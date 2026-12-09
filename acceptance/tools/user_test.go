@@ -508,6 +508,92 @@ func TestUserGetReadsWhatIsSet(t *testing.T) {
 	}
 }
 
+// Whether an account may change its own password is one switch on both servers: user_get reads it, and user_options lists it for every account in
+// one call. Off, the server refuses the account's own change and the password it had still logs in; on, the same change goes through.
+func TestWhoMayChangeTheirPassword(t *testing.T) {
+	alice, name, password := os.Getenv("EMBYFIN_TEST_USER_ID"), os.Getenv("EMBYFIN_TEST_USER"), os.Getenv("EMBYFIN_TEST_PASSWORD")
+	other := suite.Secret("fixture-pw-7h2kq4wd9n")
+	// not a Cleanup: the test's context, which the login needs, is over by then
+	defer func() {
+		if canLogIn(t, name, password) {
+			return
+		}
+		if _, err := suite.Invoke("user_edit", map[string]any{"user": name, "password": password}); err != nil {
+			t.Errorf("alice's password was not put back: %v", err)
+		}
+	}()
+
+	before := suite.Call(t, "user_get", map[string]any{"user": name})
+	if !acctest.BoolOf(before["can_change_password"]) || !acctest.BoolOf(acctest.Object(t, before["policy"], "policy")["EnableUserPreferenceAccess"]) {
+		t.Fatalf("alice may not change her password before the test stops her: %v", before)
+	}
+	// every setting the server keeps, by its own names, and what user_get picks from them agreeing with them
+	policy, configuration := acctest.Object(t, before["policy"], "policy"), acctest.Object(t, before["configuration"], "configuration")
+	if len(policy) < 30 || len(configuration) < 10 || acctest.BoolOf(policy["IsAdministrator"]) || acctest.BoolOf(policy["EnableContentDeletion"]) != acctest.BoolOf(before["can_delete"]) || acctest.BoolOf(configuration["PlayDefaultAudioTrack"]) != acctest.BoolOf(before["play_default_audio_track"]) || configuration["SubtitleMode"] != before["subtitle_mode"] {
+		t.Errorf("alice's %d permissions and %d preferences = %v, %v", len(policy), len(configuration), policy, configuration)
+	}
+
+	changePath := "/Users/" + alice + "/Password"
+	if isJellyfin() {
+		changePath = "/Users/Password?userId=" + alice
+	}
+	_, token := signInPlayer(t)
+	change := func(from, to string) int {
+		status, _ := api(t, http.MethodPost, changePath, token, map[string]any{"CurrentPw": from, "NewPw": to})
+
+		return status
+	}
+	// may reads the one switch off user_options: the accounts by whether they may
+	may := func() map[string]bool {
+		out := suite.Call(t, "user_options", map[string]any{"options": []any{"userpreferenceaccess"}})
+		rows := acctest.Rows(t, out["options"], "options")
+		if len(rows) != 1 || acctest.Str(rows[0]["option"]) != "Policy.EnableUserPreferenceAccess" {
+			t.Fatalf("user_options narrowed to the one switch = %v", out)
+		}
+		by := map[string]bool{}
+		if rows[0]["values"] == nil {
+			for _, u := range acctest.Strs(t, out["users"], "users") {
+				by[u] = acctest.BoolOf(rows[0]["value"])
+			}
+
+			return by
+		}
+		for _, v := range acctest.Rows(t, rows[0]["values"], "values") {
+			for _, u := range acctest.Strs(t, v["users"], "users") {
+				by[u] = acctest.BoolOf(v["value"])
+			}
+		}
+
+		return by
+	}
+	if by := may(); !by[name] || !by["root"] {
+		t.Errorf("before the switch is off, who may change their password = %v", by)
+	}
+
+	setPolicy(t, alice, func(policy map[string]any) { policy["EnableUserPreferenceAccess"] = false })
+	got := suite.Call(t, "user_get", map[string]any{"user": name})
+	if acctest.BoolOf(got["can_change_password"]) || acctest.BoolOf(acctest.Object(t, got["policy"], "policy")["EnableUserPreferenceAccess"]) {
+		t.Errorf("with the switch off user_get says can_change_password %v, policy %v", got["can_change_password"], got["policy"])
+	}
+	if by := may(); by[name] || !by["root"] {
+		t.Errorf("with alice's switch off, who may change their password = %v", by)
+	}
+	if status := change(password, other); status != http.StatusForbidden || canLogIn(t, name, other) || !canLogIn(t, name, password) {
+		t.Errorf("with the switch off alice's own change answered HTTP %d, the new password logs in: %v", status, canLogIn(t, name, other))
+	}
+
+	setPolicy(t, alice, func(policy map[string]any) { policy["EnableUserPreferenceAccess"] = true })
+	if got := suite.Call(t, "user_get", map[string]any{"user": name}); !acctest.BoolOf(got["can_change_password"]) {
+		t.Errorf("with the switch on again user_get says can_change_password %v", got["can_change_password"])
+	}
+	if status := change(password, other); status/100 != 2 || !canLogIn(t, name, other) {
+		t.Fatalf("with the switch on alice's own change answered HTTP %d, the new password logs in: %v", status, canLogIn(t, name, other))
+	}
+	if status := change(other, password); status/100 != 2 || !canLogIn(t, name, password) {
+		t.Errorf("alice changing her password back answered HTTP %d", status)
+	}
+}
+
 // item_set_state with a position puts an item in progress; user_next_up
 // lists it among in_progress with where it resumes, user_stats counts it;
 // marking it unwatched clears it.

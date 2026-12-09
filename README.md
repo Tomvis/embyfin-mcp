@@ -68,17 +68,17 @@ Each audit checks a whole library for one thing that goes wrong. Each name links
 
 ## The tools
 
-There are 92 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`.
+There are 93 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`.
 
 | Toolset | For | Tools |
 |---|---|---|
 | `core` | Finding libraries and items; always loaded | 6 |
 | `curation` | The audits, and everything that fixes what they find | 39 |
-| `watching` | Watch history, what is next, marking things watched | 8 |
+| `watching` | Watch history, what is next, marking things watched | 9 |
 | `organise` | Playlists and collections | 10 |
 | `remote` | What is playing, and controlling it | 4 |
 | `admin` | Libraries, scans, tasks, logs, accounts and deleting files | 25 |
-| `all` | Everything | 92 |
+| `all` | Everything | 93 |
 
 Three more settings matter early:
 

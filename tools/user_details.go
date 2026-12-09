@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"math"
 	"slices"
@@ -73,6 +74,7 @@ func registerUserDetailTools(r *registry) {
 		HasPassword       *bool    `json:"has_password,omitempty"        jsonschema:"Emby only. Jellyfin answers that every account has a password, one that can be logged into with none included, so it is left out there: it cannot be told from the server"`
 		CanDelete         bool     `json:"can_delete"                    jsonschema:"may delete media from the server"`
 		RemoteAccess      bool     `json:"remote_access"                 jsonschema:"may connect from outside the local network"`
+		CanChangePassword bool     `json:"can_change_password"           jsonschema:"may change its own password. Off, the server refuses it (seen on Emby 4.10 and Jellyfin 12.2). It is the server's EnableUserPreferenceAccess, which Emby's dashboard labels as the password and profile image; on Jellyfin it also stops the account changing its own preferences, which Emby still lets it do"`
 		Libraries         []string `json:"libraries"                     jsonschema:"the libraries the account can see; every library when all_libraries"`
 		AllLibraries      bool     `json:"all_libraries"`
 		MaxParentalRating *int     `json:"max_parental_rating,omitempty" jsonschema:"the server's rating score above which items are hidden, absent when nothing is hidden by rating. 0 is a limit, not none: Jellyfin scores G, TV-G and TV-Y 0, so an account held to those reads 0"`
@@ -84,10 +86,13 @@ func registerUserDetailTools(r *registry) {
 		SubtitleLanguage      string `json:"subtitle_language,omitempty" jsonschema:"preferred subtitle language; absent means the server's default"`
 		SubtitleMode          string `json:"subtitle_mode,omitempty"     jsonschema:"when subtitles show: Default, Always, OnlyForced, None, Smart (or HearingImpaired on Emby)"`
 		PlayDefaultAudioTrack bool   `json:"play_default_audio_track"    jsonschema:"true plays the file's default track whatever its language, rather than the one in the preferred language"`
+		// everything else the server keeps for the account, which the fields above are picked from
+		Policy        map[string]any `json:"policy"        jsonschema:"every permission the server keeps for the account, set by an administrator, each by the server's own name and as the server sent it, so Emby and Jellyfin differ in what they list"`
+		Configuration map[string]any `json:"configuration" jsonschema:"every preference the account keeps for itself, by the server's own names. Its PIN is left out"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "user_get",
-		Description: "One account in depth: whether it is an administrator, disabled or hidden, what it may do, which libraries it sees, when it last logged in, and its playback preferences (audio and subtitle language, subtitle mode). What it has watched is user_stats.",
+		Description: "One account in depth: whether it is an administrator, disabled or hidden, what it may do, which libraries it sees, when it last logged in, and its playback preferences (audio and subtitle language, subtitle mode). policy and configuration hold every other setting the server keeps for it, by the server's own names. What it has watched is user_stats, and every account's settings side by side is user_options.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in userRef) (*mcp.CallToolResult, getOut, error) {
 		u, err := client.ResolveUser(ctx, in.User)
 		if err != nil {
@@ -96,7 +101,7 @@ func registerUserDetailTools(r *registry) {
 		p := u.Policy
 		out := getOut{
 			Name: u.Name, ID: u.ID, Admin: p.IsAdministrator, Disabled: p.IsDisabled, Hidden: p.IsHidden,
-			HasPassword: u.HasPassword, CanDelete: p.EnableContentDeletion, RemoteAccess: p.EnableRemoteAccess,
+			HasPassword: u.HasPassword, CanDelete: p.EnableContentDeletion, RemoteAccess: p.EnableRemoteAccess, CanChangePassword: p.EnableUserPreferenceAccess,
 			AllLibraries: p.EnableAllFolders, MaxParentalRating: p.MaxParentalRating,
 			LastLogin: u.LastLoginDate, LastActivity: u.LastActivityDate, Libraries: []string{},
 			AudioLanguage: u.Preferences.AudioLanguage, SubtitleLanguage: u.Preferences.SubtitleLanguage,
@@ -112,6 +117,16 @@ func registerUserDetailTools(r *registry) {
 				out.Libraries = append(out.Libraries, folders[i].Name)
 			}
 		}
+
+		settings, err := client.UserSettings(ctx)
+		if err != nil {
+			return nil, getOut{}, err
+		}
+		at := slices.IndexFunc(settings, func(s embyfin.UserSettings) bool { return s.ID == u.ID })
+		if at < 0 {
+			return nil, getOut{}, fmt.Errorf("%s was not among the accounts when their settings were read a moment later: it may have just been removed", u.Name)
+		}
+		out.Policy, out.Configuration = settings[at].Policy, settings[at].Configuration
 
 		return nil, out, nil
 	})

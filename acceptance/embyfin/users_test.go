@@ -50,6 +50,44 @@ func TestAccountsAreListedAndFound(t *testing.T) {
 	}
 }
 
+// Every account's settings are read as the server keeps them, by its own names: what each may do and what each has chosen, agreeing with the
+// accounts as they are listed.
+func TestEveryAccountsSettingsAreRead(t *testing.T) {
+	ctx := server(t)
+
+	users, err := client.Users(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings, err := client.UserSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(settings) != len(users) {
+		t.Fatalf("settings for %d accounts, of the %d listed", len(settings), len(users))
+	}
+
+	for i := range users {
+		u, s := &users[i], &settings[i]
+		if s.ID != u.ID || s.Name != u.Name {
+			t.Fatalf("settings %d are %s's (%s), and the account listed there is %s (%s)", i, s.Name, s.ID, u.Name, u.ID)
+		}
+		if s.Policy["IsAdministrator"] != u.Policy.IsAdministrator || s.Policy["EnableUserPreferenceAccess"] != u.Policy.EnableUserPreferenceAccess || s.Policy["EnableContentDeletion"] != u.Policy.EnableContentDeletion {
+			t.Errorf("%s's policy = %v, and the account is listed as %+v", s.Name, s.Policy, u.Policy)
+		}
+		if s.Configuration["PlayDefaultAudioTrack"] != u.Preferences.PlayDefaultAudioTrack || s.Configuration["SubtitleMode"] != u.Preferences.SubtitleMode {
+			t.Errorf("%s's configuration = %v, and the account is listed with %+v", s.Name, s.Configuration, u.Preferences)
+		}
+		// a new account may change its own password on both servers
+		if len(s.Policy) < 30 || len(s.Configuration) < 10 || !u.Policy.EnableUserPreferenceAccess {
+			t.Errorf("%s has %d permissions and %d preferences, EnableUserPreferenceAccess %v", s.Name, len(s.Policy), len(s.Configuration), s.Policy["EnableUserPreferenceAccess"])
+		}
+		if _, pin := s.Configuration["ProfilePin"]; pin {
+			t.Errorf("%s's PIN is among its settings", s.Name)
+		}
+	}
+}
+
 // An account is never made without a password, and one made with one is listed, and gone once deleted.
 func TestAnAccountMadeAndDeleted(t *testing.T) {
 	ctx := server(t)

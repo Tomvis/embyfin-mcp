@@ -422,8 +422,8 @@ func TestTheBinary(t *testing.T) {
 					t.Errorf("%s, a %s tool, is hinted read-only %v, destructive %v", tool.Name, kind, a.ReadOnlyHint, *a.DestructiveHint)
 				}
 			}
-			if len(kinds["read"]) != 62 || len(kinds["write"]) != 24 || len(kinds["delete"]) != 6 {
-				t.Errorf("read %d, write %d, delete %d, want 62, 24 and 6", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
+			if len(kinds["read"]) != 63 || len(kinds["write"]) != 24 || len(kinds["delete"]) != 6 {
+				t.Errorf("read %d, write %d, delete %d, want 63, 24 and 6", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
 			}
 			if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
 				t.Errorf("delete tools = %v, want %v", kinds["delete"], want)

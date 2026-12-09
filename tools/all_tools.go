@@ -96,7 +96,7 @@ var Toolsets = map[string][]string{
 	// who watched what, and keeping watch state right: the users, their
 	// history, what is next and in progress, favourites, played flags
 	"watching": {
-		"user_list", "user_get", "user_history", "user_next_up", "user_stats",
+		"user_list", "user_get", "user_options", "user_history", "user_next_up", "user_stats",
 		"item_last_watched", "item_set_state",
 		"item_instant_mix",
 	},
@@ -378,6 +378,7 @@ func queueTools(r *registry) {
 	registerResolveTools(r)
 	registerUserTools(r)
 	registerUserDetailTools(r)
+	registerUserOptionsTool(r)
 	registerAccountTools(r)
 	registerPersonTools(r)
 	registerSessionTools(r)

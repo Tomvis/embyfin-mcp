@@ -2,7 +2,7 @@
 
 The default is `core`: six read-only tools, about 2,000 tokens.
 
-Every tool's definition takes room in the client's context before anyone asks a question. The whole surface is about 37,200 tokens, which is a poor way to spend a client's context by default. So a session loads the groups it needs.
+Every tool's definition takes room in the client's context before anyone asks a question. The whole surface is about 37,600 tokens, which is a poor way to spend a client's context by default. So a session loads the groups it needs.
 
 ## Toolsets
 
@@ -13,10 +13,10 @@ Every tool's definition takes room in the client's context before anyone asks a 
 | `core` (default) | 6 | 6 | 2,000 |
 | `remote` | 4 | 10 | 2,800 |
 | `admin` | 25 | 31 | 10,400 |
-| `watching` | 8 | 14 | 3,800 |
+| `watching` | 9 | 15 | 4,100 |
 | `organise` | 10 | 16 | 5,200 |
 | `curation` | 39 | 45 | 23,000 |
-| `all` | 92 | 92 | 37,200 |
+| `all` | 93 | 93 | 37,600 |
 
 - **`curation`** is for curating a library: every audit but `audit_orphans`, and everything that fixes what they find.
 - **`admin`** holds cleaning up after a removed library; see [recovery.md](recovery.md).
@@ -74,5 +74,5 @@ A pattern that matches no tool stops the server from starting and names the patt
 
 Neither list gets a tool past these two switches.
 
-- `--read-only` loads the 62 read tools and nothing else.
+- `--read-only` loads the 63 read tools and nothing else.
 - The six tools that delete load only with `--enable-delete`. They are listed in [tools.md](tools.md#deleting).
