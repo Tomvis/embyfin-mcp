@@ -4,6 +4,8 @@ package collection
 
 import (
 	"net/http"
+	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -227,6 +229,12 @@ func TestOperationGetCollectionsByIdProviderItems(t *testing.T) {
 	if result.Answer == nil || !result.Answered() {
 		t.Error("the answer was not decoded")
 	}
+	if result.GetCollectionsByIdProviderItemsAnswer != result.Answer {
+		t.Error("the embedded answer is not the answer")
+	}
+	if record, err := result.Record(); err != nil || !reflect.DeepEqual(&record, result.Answer) {
+		t.Errorf("Record = %+v, %v", record, err)
+	}
 
 	// a 204 is a null result, with no model
 	c, _ = newOperationServer(t, http.StatusNoContent, "", "")
@@ -333,6 +341,12 @@ func TestOperationGetCollectionsByIdProviderItems(t *testing.T) {
 	})
 	if err != nil || result.Answer != nil || result.Answered() {
 		t.Errorf("a 204 = %v, answer %v, answered %t", err, result.Answer, result.Answered())
+	}
+	if result.GetCollectionsByIdProviderItemsAnswer == nil {
+		t.Error("a 204 left no zero record behind the promoted fields")
+	}
+	if _, err := result.Record(); err == nil {
+		t.Error("Record of a 204 succeeded")
 	}
 
 	// an answer that does not decode is an error, with the response
@@ -556,5 +570,65 @@ func TestOperationGetCollectionsByIdProviderItems(t *testing.T) {
 	}
 	if _, err = c.GetCollectionsByIdProviderItems(t.Context(), emby.ItemID("v-id"), emby.GetCollectionsByIdProviderItemsOptions{}, emby.GetCollectionsByIdProviderItemsOptions{}); err == nil || len(s.requests) != 1 {
 		t.Errorf("two options structs = %v, %d requests", err, len(s.requests))
+	}
+}
+
+func TestOperationGetCollectionsByIdProviderItemsComplete(t *testing.T) {
+	t.Parallel()
+
+	// the three ways a walk ends: the total is reached, an empty page when the
+	// server reports no total, and a page shorter than the limit
+	for _, tc := range []struct {
+		name         string
+		total, pages int
+		options      emby.GetCollectionsByIdProviderItemsOptions
+		items        int
+		starts       []string
+	}{
+		{"total reached", 2, 9, emby.GetCollectionsByIdProviderItemsOptions{Limit: new(1)}, 2, []string{"", "1"}},
+		{"empty page", 0, 2, emby.GetCollectionsByIdProviderItemsOptions{Limit: new(1)}, 2, []string{"", "1", "2"}},
+		{"short page", 0, 9, emby.GetCollectionsByIdProviderItemsOptions{Limit: new(2)}, 1, []string{""}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			c, starts := pagedServer(t, "StartIndex", "Items", "TotalRecordCount", "{}", tc.total, tc.pages)
+			result, err := c.GetCollectionsByIdProviderItemsComplete(t.Context(), emby.ItemID("v-id"), tc.options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Items) != tc.items || !slices.Equal(*starts, tc.starts) || result.LatestHttpResponse == nil {
+				t.Errorf("Complete = %d items over pages starting %q, want %d over %q", len(result.Items), *starts, tc.items, tc.starts)
+			}
+		})
+	}
+}
+
+func TestOperationGetCollectionsByIdProviderItemsEach(t *testing.T) {
+	t.Parallel()
+
+	c, starts := pagedServer(t, "StartIndex", "Items", "TotalRecordCount", "{}", 0, 2)
+	n := 0
+	for _, err := range c.GetCollectionsByIdProviderItemsEach(t.Context(), emby.ItemID("v-id"), emby.GetCollectionsByIdProviderItemsOptions{Limit: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || len(*starts) != 3 {
+		t.Errorf("Each handed out %d results over %d pages, want 2 over 3", n, len(*starts))
+	}
+
+	// stopping after the first result asks for no page more
+	c, starts = pagedServer(t, "StartIndex", "Items", "TotalRecordCount", "{}", 0, 2)
+	for _, err := range c.GetCollectionsByIdProviderItemsEach(t.Context(), emby.ItemID("v-id"), emby.GetCollectionsByIdProviderItemsOptions{Limit: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		break
+	}
+	if len(*starts) != 1 {
+		t.Errorf("a stopped Each asked for %d pages, want 1", len(*starts))
 	}
 }

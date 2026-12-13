@@ -2383,13 +2383,23 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetCollectionsByIdProviderItemsAnswer"
         }
       },
       "ExpectedStatusCodes": [
         200,
         204
-      ]
+      ],
+      "Pageable": {
+        "StartIndexOption": "StartIndex",
+        "LimitOption": "Limit",
+        "ItemsField": "Items",
+        "TotalField": "TotalRecordCount",
+        "ItemType": {
+          "Type": "Any"
+        }
+      }
     },
     {
       "Name": "PostCollections",
@@ -2550,6 +2560,29 @@
           }
         }
       ]
+    },
+    {
+      "Name": "GetCollectionsByIdProviderItemsAnswer",
+      "Fields": [
+        {
+          "Name": "Items",
+          "JsonName": "Items",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Any"
+            }
+          }
+        },
+        {
+          "Name": "TotalRecordCount",
+          "JsonName": "TotalRecordCount",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Learned": true
     }
   ]
 }

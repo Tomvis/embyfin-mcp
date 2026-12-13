@@ -3,7 +3,7 @@
 package tmdb
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -11,14 +11,31 @@ import (
 )
 
 // MovieRecommendationsResponse is the result of MovieRecommendations.
+//
+// Answer is the MovieRecommendationsAnswer answered, nil when the server answered none (a 204), which
+// Answered tells. The same record is embedded, so res.Answer.Name may be read as
+// res.Name; when nothing was answered the embedded record is a zero one, so that
+// read is empty rather than a panic. Only the method sets the two; a response built
+// by hand sets both or neither.
 type MovieRecommendationsResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       *MovieRecommendationsAnswer
+	*MovieRecommendationsAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:
 // false for a 204, or a call that failed before one came.
 func (r MovieRecommendationsResponse) Answered() bool { return r.Answer != nil }
+
+// Record is the MovieRecommendationsAnswer answered, as a value to change and write back, or an
+// error when the server answered none.
+func (r MovieRecommendationsResponse) Record() (MovieRecommendationsAnswer, error) {
+	if r.Answer == nil {
+		return MovieRecommendationsAnswer{}, errors.New("no MovieRecommendationsAnswer answered by MovieRecommendations")
+	}
+
+	return *r.Answer, nil
+}
 
 // MovieRecommendationsOptions holds the query and header parameters of MovieRecommendations.
 type MovieRecommendationsOptions struct {
@@ -41,4 +58,10 @@ func (o MovieRecommendationsOptions) ToQuery() *client.QueryParams {
 		out.Append("page", strconv.Itoa(*o.Page))
 	}
 	return &out
+}
+
+// MovieRecommendationsCompleteResult is every result MovieRecommendationsComplete loaded.
+type MovieRecommendationsCompleteResult struct {
+	LatestHttpResponse *http.Response
+	Items              []MovieRecommendationsAnswerResults
 }

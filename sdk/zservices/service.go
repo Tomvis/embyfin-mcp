@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/katbyte/pandorest/config"
+	"github.com/katbyte/pandorest/shapes"
 )
 
 // All is every service, in the order the make targets process them.
@@ -31,6 +32,8 @@ var All = []config.Service{
 		IDs:                 embyIDs,
 		Plain:               embyPlainIDs,
 		KeepNull:            append(slices.Clone(mediaServerKeepNull), embyKeepNull...),
+		LearnAnswers:        true,
+		AnswerRules:         embyAnswers,
 	},
 	{
 		Name:                "jellyfin",
@@ -50,6 +53,8 @@ var All = []config.Service{
 		IDs:                 jellyfinIDs,
 		Plain:               jellyfinPlainIDs,
 		KeepNull:            append(slices.Clone(mediaServerKeepNull), jellyfinKeepNull...),
+		LearnAnswers:        true,
+		AnswerRules:         jellyfinAnswers,
 	},
 	{
 		Name:                "tmdb",
@@ -65,8 +70,23 @@ var All = []config.Service{
 		Paging:              tmdbPaging,
 		Dates:               tmdbDateLayouts,
 		Days:                config.Dates{Send: time.DateOnly, KeepUnread: true},
+		LearnAnswers:        true,
 	},
 }
+
+// An answer a document leaves untyped is typed from what the live suites heard the server answer (TMDB's from the recorded answers), kept
+// in api-defs/<service>-answers-<version>.json. What a plugin keeps, a setting by its key and the API's own document hold something
+// different for each one asked, so one type would be wrong for the rest: they stay untyped.
+var (
+	embyAnswers = shapes.Rules{
+		AnythingEnds: map[string][]string{"GET /Plugins/{Id}/Configuration": {""}, "GET /System/Configuration/{Key}": {""}, "GET /Users/{UserId}/TypedSettings/{Key}": {""}, "GET /openapi": {""}, "GET /swagger": {""}},
+		// the interface's text, by the name of each piece
+		Keyed: []string{"GET /web/strings"},
+	}
+	jellyfinAnswers = shapes.Rules{
+		AnythingEnds: map[string][]string{"GET /Plugins/{pluginId}/Configuration": {""}, "GET /System/Configuration/{key}": {""}},
+	}
+)
 
 // mediaServerKeepNull are the fields both servers leave out for "none" where
 // 0 means something: an episode filed with no season or no number of its own

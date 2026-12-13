@@ -3,7 +3,6 @@
 package emby_test
 
 import (
-	"encoding/json"
 	"slices"
 	"testing"
 
@@ -48,46 +47,28 @@ func TestEmbyUsers(t *testing.T) {
 	}
 }
 
-// embyKeys decodes the API key list. The spec declares no response schema
-// for GET /Auth/Keys, so the SDK hands back the raw JSON.
-type embyKeys struct {
-	Items            []embyKey `json:"Items"`
-	TotalRecordCount int       `json:"TotalRecordCount"`
-}
-
-type embyKey struct {
-	AccessToken string `json:"AccessToken"`
-	AppName     string `json:"AppName"`
-	DateCreated string `json:"DateCreated"`
-}
-
 func TestEmbyAPIKeys(t *testing.T) {
 	ctx := skipUnlessEmby(t)
 
 	if _, err := embyc.Sessions.PostAuthKeys(ctx, sdkacc.SDKApp); err != nil {
 		t.Fatal(err)
 	}
-	var keys embyKeys
-	if err := json.Unmarshal(sdkacc.Must(embyc.Sessions.GetAuthKeys(ctx, emby.GetAuthKeysOptions{})).Answer, &keys); err != nil {
-		t.Fatalf("GetAuthKeys did not decode: %v", err)
-	}
-	i := slices.IndexFunc(keys.Items, func(k embyKey) bool { return k.AppName == sdkacc.SDKApp })
+	// the document declares no answer for GET /Auth/Keys; its type is the one the live suite saw
+	keys := sdkacc.Must(embyc.Sessions.GetAuthKeys(ctx, emby.GetAuthKeysOptions{})).Answer
+	i := slices.IndexFunc(keys.Items, func(k emby.GetAuthKeysAnswerItems) bool { return k.AppName == sdkacc.SDKApp })
 	if i < 0 {
 		t.Fatalf("GetAuthKeys does not list %s: %+v", sdkacc.SDKApp, keys.Items)
 	}
 	key := keys.Items[i]
 	// (TotalRecordCount is 0 whatever the list holds)
-	if key.AccessToken == "" || key.DateCreated == "" {
+	if key.AccessToken == "" || key.DateCreated.IsZero() {
 		t.Errorf("key = %+v", key)
 	}
 
 	if _, err := embyc.Sessions.DeleteAuthKeysByKey(ctx, key.AccessToken); err != nil {
 		t.Fatal(err)
 	}
-	var after embyKeys
-	if err := json.Unmarshal(sdkacc.Must(embyc.Sessions.GetAuthKeys(ctx, emby.GetAuthKeysOptions{})).Answer, &after); err != nil {
-		t.Fatal(err)
-	}
+	after := sdkacc.Must(embyc.Sessions.GetAuthKeys(ctx, emby.GetAuthKeysOptions{})).Answer
 	for _, k := range after.Items {
 		if k.AccessToken == key.AccessToken {
 			t.Error("the key is still listed after DeleteAuthKeysByKey")

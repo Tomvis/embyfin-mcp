@@ -6,6 +6,7 @@
 
 - **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
 - **Built with Go 1.27.5, which closes a hole that let a forged certificate pass as real.**
+- **The Go clients type answers their documents leave untyped.** Emby's API keys and TMDB's recommendations among them, learned from live servers; built on pandorest 0.15.0.
 
 ## 0.10.2 (2026-10-20)
 

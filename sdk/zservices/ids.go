@@ -137,6 +137,8 @@ var embyIDs = []config.ID{
 	{
 		Name: "UserID", Of: []string{"UserDto"}, Names: []string{"ControllableByUserId", "ControllingUserId", "CopyFromUserId", "LastUserId", "SourceUserId", "TargetUserId", "ToUserIds", "UserId", "UserIds"},
 		Except: []string{
+			// an API key's user is Emby's own number for the account, not the id the rest of the API names it by
+			"GetAuthKeysAnswerItems .UserId",
 			"SessionPartyMessage .UserId",
 			"SyncJob .UserId",
 		},

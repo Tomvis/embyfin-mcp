@@ -4,6 +4,7 @@ package party
 
 import (
 	"net/http"
+	"reflect"
 	"testing"
 
 	"github.com/katbyte/pandorest/client"
@@ -26,12 +27,24 @@ func TestOperationGetParties(t *testing.T) {
 	if result.Answer == nil || !result.Answered() {
 		t.Error("the answer was not decoded")
 	}
+	if result.GetPartiesAnswer != result.Answer {
+		t.Error("the embedded answer is not the answer")
+	}
+	if record, err := result.Record(); err != nil || !reflect.DeepEqual(&record, result.Answer) {
+		t.Errorf("Record = %+v, %v", record, err)
+	}
 
 	// a 204 is a null result, with no model
 	c, _ = newOperationServer(t, http.StatusNoContent, "", "")
 	result, err = c.GetParties(t.Context())
 	if err != nil || result.Answer != nil || result.Answered() {
 		t.Errorf("a 204 = %v, answer %v, answered %t", err, result.Answer, result.Answered())
+	}
+	if result.GetPartiesAnswer == nil {
+		t.Error("a 204 left no zero record behind the promoted fields")
+	}
+	if _, err := result.Record(); err == nil {
+		t.Error("Record of a 204 succeeded")
 	}
 
 	// an answer that does not decode is an error, with the response
