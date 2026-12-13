@@ -13372,7 +13372,11 @@
                       "string"
                     ]
                   }
-                }
+                },
+                "optional": [
+                  "Logo",
+                  "Thumb"
+                ]
               },
               "IsFolder": {
                 "kinds": [

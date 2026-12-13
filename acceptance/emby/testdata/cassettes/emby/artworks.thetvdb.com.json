@@ -1,0 +1,18 @@
+{
+  "host": "artworks.thetvdb.com",
+  "interactions": [
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/264/posters/264.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/264/posters/264.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg",
+      "elided_size": 63877
+    }
+  ]
+}

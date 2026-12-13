@@ -1,0 +1,31 @@
+{
+  "host": "artworks.thetvdb.com",
+  "interactions": [
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/219/posters/1846814.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/219/posters/1846814.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg",
+      "elided_size": 420756
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/343/posters/60d1e4ec35d94.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/343/posters/60d1e4ec35d94.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg",
+      "elided_size": 188316
+    }
+  ]
+}
