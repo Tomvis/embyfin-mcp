@@ -912,7 +912,7 @@ fixtures() {
   # Alien folders are the one file held twice on purpose
   local size
   for size in $(find "${DATA}/media" -type f -name '*.mp4' -size +1048576c -exec wc -c {} + | awk '!($2 == "total" && NF == 2) {print $1}' | sort | uniq -d); do
-    if find "${DATA}/media" -type f -name '*.mp4' -size "${size}c" | grep -qv '/messy-movies/Alien (1979)'; then
+    if grep -qv '/messy-movies/Alien (1979)' < <(find "${DATA}/media" -type f -name '*.mp4' -size "${size}c"); then
       echo "fixtures: files of one size to the byte, which the duplicate audits take for one file held twice:" >&2
       find "${DATA}/media" -type f -name '*.mp4' -size "${size}c" >&2
       exit 1
