@@ -1,0 +1,37 @@
+{
+  "host": "embydata.com",
+  "interactions": [
+    {
+      "key": "GET embydata.com/admin/service/packageFiles/Emby.Dlna.dll_1.5.7.0.exe",
+      "method": "GET",
+      "host": "embydata.com",
+      "path": "/admin/service/packageFiles/Emby.Dlna.dll_1.5.7.0.exe",
+      "status": 200,
+      "headers": {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "max-age=15724800",
+        "Content-Type": "application/octet-stream",
+        "Server": "cloudflare"
+      },
+      "elided": true,
+      "elided_type": "application/octet-stream",
+      "elided_size": 950784
+    },
+    {
+      "key": "GET embydata.com/admin/service/packageFiles/MBBackup.dll_1.8.6.exe",
+      "method": "GET",
+      "host": "embydata.com",
+      "path": "/admin/service/packageFiles/MBBackup.dll_1.8.6.exe",
+      "status": 200,
+      "headers": {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "max-age=15724800",
+        "Content-Type": "application/octet-stream",
+        "Server": "cloudflare"
+      },
+      "elided": true,
+      "elided_type": "application/octet-stream",
+      "elided_size": 238592
+    }
+  ]
+}
