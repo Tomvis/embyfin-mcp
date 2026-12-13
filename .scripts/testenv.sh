@@ -26,18 +26,28 @@
 
 set -euo pipefail
 
+# built_for is the server version a backend's client is built for, from its document's name under api-defs, so the tests run that server and not
+# whatever is newest: a newer one can ask its providers for what the recordings do not hold. make spec-refresh moves both together.
+built_for() {
+  local docs=("$(dirname "${BASH_SOURCE[0]}")/../api-defs/$1-openapi-"*.json)
+  local doc="${docs[0]##*-openapi-}"
+  echo "${doc%.json}"
+}
+
 BACKEND="${EMBYFIN_TEST_BACKEND:-}"
 case "$BACKEND" in
   emby)
-    IMAGE="${EMBYFIN_TEST_IMAGE:-emby/embyserver:latest}"
+    IMAGE="${EMBYFIN_TEST_IMAGE:-emby/embyserver:$(built_for emby)}"
     PORT="${EMBYFIN_TEST_PORT:-18097}"
-    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-emby/embyserver:latest}"
+    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-$IMAGE}"
     BESIDE_PORT="${EMBYFIN_TEST_BESIDE_PORT:-18297}"
     ;;
   jellyfin)
-    IMAGE="${EMBYFIN_TEST_IMAGE:-jellyfin/jellyfin:latest}"
+    # Jellyfin tags a release by its first two numbers (12.1)
+    v="$(built_for jellyfin)"
+    IMAGE="${EMBYFIN_TEST_IMAGE:-jellyfin/jellyfin:${v%.*}}"
     PORT="${EMBYFIN_TEST_PORT:-18096}"
-    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-jellyfin/jellyfin:latest}"
+    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-$IMAGE}"
     BESIDE_PORT="${EMBYFIN_TEST_BESIDE_PORT:-18296}"
     ;;
   "")

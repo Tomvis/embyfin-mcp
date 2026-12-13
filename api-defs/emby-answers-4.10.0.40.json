@@ -14370,7 +14370,64 @@
   "GET /Packages/Updates": {
     "kinds": [
       "array"
-    ]
+    ],
+    "items": {
+      "kinds": [
+        "object"
+      ],
+      "fields": {
+        "checksum": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "classification": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "description": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "name": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "requiredVersionStr": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "runtimes": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "sourceUrl": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "targetFilename": {
+          "kinds": [
+            "string"
+          ]
+        },
+        "timestamp": {
+          "kinds": [
+            "date"
+          ]
+        },
+        "versionStr": {
+          "kinds": [
+            "string"
+          ]
+        }
+      }
+    }
   },
   "GET /Packages/{Name}": {
     "kinds": [
@@ -15152,12 +15209,22 @@
                 "date"
               ]
             },
+            "ErrorMessage": {
+              "kinds": [
+                "string"
+              ]
+            },
             "Id": {
               "kinds": [
                 "string"
               ]
             },
             "Key": {
+              "kinds": [
+                "string"
+              ]
+            },
+            "LongErrorMessage": {
               "kinds": [
                 "string"
               ]
@@ -15177,7 +15244,11 @@
                 "string"
               ]
             }
-          }
+          },
+          "optional": [
+            "ErrorMessage",
+            "LongErrorMessage"
+          ]
         },
         "Name": {
           "kinds": [
@@ -16255,7 +16326,10 @@
                 "string"
               ]
             }
-          }
+          },
+          "optional": [
+            "UserId"
+          ]
         }
       },
       "TotalRecordCount": {
