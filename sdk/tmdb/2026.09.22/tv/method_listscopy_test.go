@@ -118,7 +118,11 @@ func TestOperationListsCopyEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.ListsCopyEach(t.Context(), 7, tmdb.ListsCopyOptions{}) {
+	for _, err := range c.ListsCopyEach(t.Context(), 7, tmdb.ListsCopyOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

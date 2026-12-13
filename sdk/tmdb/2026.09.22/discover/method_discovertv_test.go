@@ -243,7 +243,11 @@ func TestOperationDiscoverTvEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.DiscoverTvEach(t.Context(), tmdb.DiscoverTvOptions{}) {
+	for _, err := range c.DiscoverTvEach(t.Context(), tmdb.DiscoverTvOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

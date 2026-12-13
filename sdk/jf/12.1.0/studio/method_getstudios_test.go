@@ -179,7 +179,11 @@ func TestOperationGetStudiosEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "startIndex", "Items", "TotalRecordCount", "{}", 0, 2)
-	for range c.GetStudiosEach(t.Context(), jf.GetStudiosOptions{Limit: new(1)}) {
+	for _, err := range c.GetStudiosEach(t.Context(), jf.GetStudiosOptions{Limit: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

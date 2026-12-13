@@ -118,7 +118,11 @@ func TestOperationTvSeriesTopRatedListEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.TvSeriesTopRatedListEach(t.Context(), tmdb.TvSeriesTopRatedListOptions{}) {
+	for _, err := range c.TvSeriesTopRatedListEach(t.Context(), tmdb.TvSeriesTopRatedListOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {
