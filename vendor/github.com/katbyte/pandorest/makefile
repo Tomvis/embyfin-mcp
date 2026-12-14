@@ -1,6 +1,9 @@
 # recipes use bash for pipefail support (ubuntu's default sh is dash)
 SHELL := /bin/bash
 
+# a bare make formats and builds; without this it runs the first rule, which builds a lint tool
+.DEFAULT_GOAL := default
+
 TEST_TIMEOUT?=5m
 
 # dev tool binaries are built into .tools/bin (gitignored) from the versions pinned in
@@ -15,11 +18,11 @@ GOLANGCI_LINT=$(TOOLS_BIN)/golangci-lint
 # binaries downloaded from their github releases, yamllint is python installed into a repo-local
 # venv, markdownlint-cli2 is npm installed into a repo-local prefix. all rebuild when this makefile
 # changes.
-MARKDOWNLINT_CLI2_VERSION=0.23.2
-SHELLCHECK_VERSION=v0.11.0
-TYPOS_VERSION=v1.50.1
+MARKDOWNLINT_CLI2_VERSION=0.24.2
+SHELLCHECK_VERSION=v0.12.0
+TYPOS_VERSION=v1.53.0
 YAMLLINT_VERSION=1.38.0
-ZIZMOR_VERSION=v1.30.1
+ZIZMOR_VERSION=v1.33.1
 MARKDOWNLINT=$(TOOLS_BIN)/markdownlint-cli2
 SHELLCHECK=$(TOOLS_BIN)/shellcheck
 TYPOS=$(TOOLS_BIN)/typos

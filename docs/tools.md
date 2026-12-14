@@ -1,6 +1,6 @@
 # The tools
 
-There are 92 tools: 62 read, 24 write and 6 delete. `embyfin-mcp tools --toolsets all --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
+There are 93 tools: 63 read, 24 write and 6 delete. `embyfin-mcp tools --toolsets all --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
 
 ## What holds for every tool
 
@@ -85,7 +85,8 @@ There are 92 tools: 62 read, 24 write and 6 delete. `embyfin-mcp tools --toolset
 ## Users
 
 - `user_list`: the accounts.
-- `user_get`: one account's permissions, libraries and playback preferences.
+- `user_get`: one account's permissions, libraries, playback preferences and every other setting, and whether it may change its own password.
+- `user_options`: every account's settings side by side, and which accounts are set differently.
 - `user_history`: what a user has played recently.
 - `user_next_up`: the next episode of each series, and everything part way through, with positions.
 - `user_stats`: films and episodes watched, in progress and favourited, hours, series finished, top genres and series, in one pass.
@@ -132,4 +133,4 @@ Six tools delete, and none of them can be undone. They load only when `--enable-
 
 The same switch also allows `library_edit`'s `remove_paths`, and `task_run` of anything but a scan.
 
-`--read-only` loads the 62 read tools and nothing else. A write tool is then absent from the tool list, not refused when called.
+`--read-only` loads the 63 read tools and nothing else. A write tool is then absent from the tool list, not refused when called.

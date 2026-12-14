@@ -126,7 +126,11 @@ func TestOperationAccountFavoriteTvEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.AccountFavoriteTvEach(t.Context(), 7, tmdb.AccountFavoriteTvOptions{}) {
+	for _, err := range c.AccountFavoriteTvEach(t.Context(), 7, tmdb.AccountFavoriteTvOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

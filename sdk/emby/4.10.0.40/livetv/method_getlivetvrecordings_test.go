@@ -641,7 +641,11 @@ func TestOperationGetLiveTvRecordingsEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "StartIndex", "Items", "TotalRecordCount", "{}", 0, 2)
-	for range c.GetLiveTvRecordingsEach(t.Context(), emby.GetLiveTvRecordingsOptions{Limit: new(1)}) {
+	for _, err := range c.GetLiveTvRecordingsEach(t.Context(), emby.GetLiveTvRecordingsOptions{Limit: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

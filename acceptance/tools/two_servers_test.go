@@ -122,7 +122,7 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 
 			return nil, fmt.Errorf("%s", strings.Join(said, "\n"))
 		}
-		out, ok := res.StructuredContent.(map[string]any)
+		out, ok := acctest.Answer(res.StructuredContent)
 		if !ok {
 			return nil, fmt.Errorf("structured content is %T", res.StructuredContent)
 		}

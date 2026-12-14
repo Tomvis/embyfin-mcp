@@ -23,9 +23,14 @@ current() { go run ./sdk resolve -service "$1" 2>/dev/null | cut -f2-; }
 
 # fetch_server BACKEND PORT PATH - the document a freshly started server serves
 fetch_server() {
-  local backend=$1 port=$2 path=$3 env="$tmp/$1.env"
-  docker pull "$(EMBYFIN_TEST_BACKEND="$backend" ./.scripts/testenv.sh image)" >/dev/null
-  EMBYFIN_TEST_BACKEND="$backend" EMBYFIN_TEST_CONTAINER="embyfin-mcp-spec-$backend" \
+  local backend=$1 port=$2 path=$3 env="$tmp/$1.env" newest
+  # the newest server, where the tests run the one the client is built for
+  case "$backend" in
+    emby) newest=emby/embyserver:latest ;;
+    jellyfin) newest=jellyfin/jellyfin:latest ;;
+  esac
+  docker pull "$newest" >/dev/null
+  EMBYFIN_TEST_BACKEND="$backend" EMBYFIN_TEST_CONTAINER="embyfin-mcp-spec-$backend" EMBYFIN_TEST_IMAGE="$newest" \
     EMBYFIN_TEST_PORT="$port" EMBYFIN_TEST_DATA="${HOME}/.cache/embyfin-mcp/testenv/spec-$backend" \
     ./.scripts/testenv.sh up | grep '^export' > "$env"
   # shellcheck disable=SC1090

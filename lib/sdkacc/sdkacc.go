@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/pandorest/definitions"
+	"github.com/katbyte/pandorest/shapes"
 	"github.com/katbyte/pandorest/sweep"
 
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
@@ -404,12 +406,21 @@ func IsScanTask(key, name string) bool {
 func RunSweep(t *testing.T, service string, sdk any, fixtures sweep.Fixtures, cases map[string]sweep.Case, missing map[string]sweep.Missing) {
 	t.Helper()
 
-	svc, err := loadDefinitions(service)
+	cfg, err := resolved(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := definitions.Load(cfg.Path(cfg.Definitions))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	sweep.Sweep{Definitions: svc, Client: sdk, StatusCode: client.StatusCode, Fixtures: fixtures, Cases: cases, MissingIDs: missing}.Run(t)
+	// what each read answered, from which the import types the answers the document leaves untyped
+	notes := &shapes.Notes{Rules: cfg.AnswerRules}
+	sweep.Sweep{Definitions: svc, Client: sdk, StatusCode: client.StatusCode, Fixtures: fixtures, Cases: cases, MissingIDs: missing, Notes: notes}.Run(t)
+	if err := notes.Save(cfg.Path(cfg.AnswersPath(cfg.Version))); err != nil {
+		t.Error(err)
+	}
 }
 
 // TypesFor is the item types a library of a kind holds, which is what its settings name fetchers for.

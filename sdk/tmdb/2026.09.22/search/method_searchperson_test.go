@@ -117,7 +117,11 @@ func TestOperationSearchPersonEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.SearchPersonEach(t.Context(), tmdb.SearchPersonOptions{}) {
+	for _, err := range c.SearchPersonEach(t.Context(), tmdb.SearchPersonOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

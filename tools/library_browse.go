@@ -242,7 +242,7 @@ func searchMatches(ctx context.Context, client *embyfin.Client, opts embyfin.Sea
 	case "":
 		return items, false, note, nil
 	case "random":
-		rand.Shuffle(len(items), func(i, j int) { items[i], items[j] = items[j], items[i] }) //nolint:gosec // an order to browse in, not a secret
+		rand.Shuffle(len(items), func(i, j int) { items[i], items[j] = items[j], items[i] })
 		return items, false, note, nil
 	}
 

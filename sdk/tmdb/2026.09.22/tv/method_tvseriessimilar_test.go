@@ -118,7 +118,11 @@ func TestOperationTvSeriesSimilarEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
-	for range c.TvSeriesSimilarEach(t.Context(), 7, tmdb.TvSeriesSimilarOptions{}) {
+	for _, err := range c.TvSeriesSimilarEach(t.Context(), 7, tmdb.TvSeriesSimilarOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

@@ -59,6 +59,7 @@ c, err := embyfin.New(embyfin.Jellyfin, "http://nas:8096", os.Getenv("EMBYFIN_TO
 The clients are generated from the services' own OpenAPI documents, kept under `api-defs/`, with [pandorest](https://github.com/katbyte/pandorest). pandorest began in this repository and is modelled on [hashicorp/pandora](https://github.com/hashicorp/pandora).
 
 - **An importer** turns each document into checked-in definitions, `api-defs/<service>-<version>/`, one file per tag. It goes through named workarounds for the document's known bugs.
+- **What a real server answered** types the answers a document leaves untyped. The SDK suites note it as shapes alone, no values, in `api-defs/<service>-answers-<version>.json`; a refreshed document is imported, the SDK suites run, then it is imported again.
 - **A differ** reports what a refreshed document changes.
 - **A generator** writes one file per operation and model from the definitions.
 

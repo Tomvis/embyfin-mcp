@@ -626,7 +626,11 @@ func TestOperationGetItemsByIdThemeSongsEach(t *testing.T) {
 
 	// stopping after the first result asks for no page more
 	c, starts = pagedServer(t, "StartIndex", "Items", "TotalRecordCount", "{}", 0, 2)
-	for range c.GetItemsByIdThemeSongsEach(t.Context(), emby.ItemID("v-id"), emby.GetItemsByIdThemeSongsOptions{Limit: new(1)}) {
+	for _, err := range c.GetItemsByIdThemeSongsEach(t.Context(), emby.ItemID("v-id"), emby.GetItemsByIdThemeSongsOptions{Limit: new(1)}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		break
 	}
 	if len(*starts) != 1 {

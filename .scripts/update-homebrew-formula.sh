@@ -23,7 +23,7 @@ class EmbyfinMcp < Formula
   homepage "https://github.com/katbyte/embyfin-mcp"
   url "https://github.com/katbyte/embyfin-mcp/archive/refs/tags/${TAG}.tar.gz"
   sha256 "${SHA256}"
-  license "GPL-3.0-only"
+  license "AGPL-3.0-only"
   head "https://github.com/katbyte/embyfin-mcp.git", branch: "main"
 
   depends_on "go" => :build

@@ -5,6 +5,7 @@ package movie
 import (
 	"context"
 	"fmt"
+	"iter"
 	"net/http"
 	"strconv"
 
@@ -22,6 +23,7 @@ func (c Client) MovieRecommendations(ctx context.Context, movieId int, options .
 		option = options[0]
 	}
 
+	result.MovieRecommendationsAnswer = &tmdb.MovieRecommendationsAnswer{}
 	opts := client.RequestOptions{
 		ExpectedStatusCodes: []int{
 			http.StatusOK,
@@ -46,9 +48,113 @@ func (c Client) MovieRecommendations(ctx context.Context, movieId int, options .
 		return result, err
 	}
 
-	if err := resp.Unmarshal(&result.Answer); err != nil {
+	var answer tmdb.MovieRecommendationsAnswer
+	result.Answer = &answer
+	if err := resp.Unmarshal(result.Answer); err != nil {
 		return result, err
 	}
+	result.MovieRecommendationsAnswer = result.Answer
 
 	return result, nil
+}
+
+// MovieRecommendationsComplete calls MovieRecommendations page by page, from the
+// page options.Page names (the first when unset), until every result is loaded.
+// The page size is the server's: a page shorter than the first is the last.
+func (c Client) MovieRecommendationsComplete(ctx context.Context, movieId int, options ...tmdb.MovieRecommendationsOptions) (result tmdb.MovieRecommendationsCompleteResult, err error) {
+	if len(options) > 1 {
+		return result, fmt.Errorf("at most one options struct for MovieRecommendationsComplete, not %d", len(options))
+	}
+	var option tmdb.MovieRecommendationsOptions
+	if len(options) == 1 {
+		option = options[0]
+	}
+
+	limit := 0
+	number := 1
+	if option.Page != nil && *option.Page > 0 {
+		number = *option.Page
+	}
+	option.Page = &number
+	for {
+		var page tmdb.MovieRecommendationsResponse
+		page, err = c.MovieRecommendations(ctx, movieId, option)
+		result.LatestHttpResponse = page.HttpResponse
+		if err != nil {
+			return result, fmt.Errorf("loading results: %w", err)
+		}
+		if page.Answer == nil || len(page.Answer.Results) == 0 {
+			return result, nil
+		}
+		result.Items = append(result.Items, page.Answer.Results...)
+		// the first page says how long a page is; a shorter one is the last, and
+		// so is the page that reaches the total, when the server reports one
+		if limit == 0 {
+			limit = len(page.Answer.Results)
+		}
+		if len(page.Answer.Results) < limit || page.Answer.TotalResults > 0 && len(result.Items) >= page.Answer.TotalResults {
+			return result, nil
+		}
+		number++
+	}
+}
+
+// MovieRecommendationsEach calls MovieRecommendations page by page as its results are ranged over, so a
+// loop that stops ends the paging:
+//
+//	for item, err := range c.MovieRecommendationsEach(ctx) {
+//		if err != nil {
+//			return err
+//		}
+//		if found(item) {
+//			break
+//		}
+//	}
+//
+// An error is the last pair handed out, with a zero tmdb.MovieRecommendationsAnswerResults. The pages are asked for as MovieRecommendationsComplete asks for them.
+func (c Client) MovieRecommendationsEach(ctx context.Context, movieId int, options ...tmdb.MovieRecommendationsOptions) iter.Seq2[tmdb.MovieRecommendationsAnswerResults, error] {
+	return func(yield func(tmdb.MovieRecommendationsAnswerResults, error) bool) {
+		var zero tmdb.MovieRecommendationsAnswerResults
+		if len(options) > 1 {
+			yield(zero, fmt.Errorf("at most one options struct for MovieRecommendationsEach, not %d", len(options)))
+			return
+		}
+		var option tmdb.MovieRecommendationsOptions
+		if len(options) == 1 {
+			option = options[0]
+		}
+
+		limit := 0
+		number := 1
+		if option.Page != nil && *option.Page > 0 {
+			number = *option.Page
+		}
+		option.Page = &number
+		loaded := 0
+		for {
+			page, err := c.MovieRecommendations(ctx, movieId, option)
+			if err != nil {
+				yield(zero, fmt.Errorf("loading results: %w", err))
+				return
+			}
+			if page.Answer == nil || len(page.Answer.Results) == 0 {
+				return
+			}
+			for i := range page.Answer.Results {
+				if !yield(page.Answer.Results[i], nil) {
+					return
+				}
+			}
+			loaded += len(page.Answer.Results)
+			// the first page says how long a page is; a shorter one is the last, and
+			// so is the page that reaches the total, when the server reports one
+			if limit == 0 {
+				limit = len(page.Answer.Results)
+			}
+			if len(page.Answer.Results) < limit || page.Answer.TotalResults > 0 && loaded >= page.Answer.TotalResults {
+				return
+			}
+			number++
+		}
+	}
 }

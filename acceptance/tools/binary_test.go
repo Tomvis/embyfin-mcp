@@ -189,7 +189,7 @@ func callOn(t *testing.T, cs *mcp.ClientSession, name string, args map[string]an
 	if res.IsError {
 		t.Fatalf("%s: %v", name, res.Content)
 	}
-	out, ok := res.StructuredContent.(map[string]any)
+	out, ok := acctest.Answer(res.StructuredContent)
 	if !ok {
 		t.Fatalf("%s: structured content is %T", name, res.StructuredContent)
 	}
@@ -422,8 +422,8 @@ func TestTheBinary(t *testing.T) {
 					t.Errorf("%s, a %s tool, is hinted read-only %v, destructive %v", tool.Name, kind, a.ReadOnlyHint, *a.DestructiveHint)
 				}
 			}
-			if len(kinds["read"]) != 62 || len(kinds["write"]) != 24 || len(kinds["delete"]) != 6 {
-				t.Errorf("read %d, write %d, delete %d, want 62, 24 and 6", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
+			if len(kinds["read"]) != 63 || len(kinds["write"]) != 24 || len(kinds["delete"]) != 6 {
+				t.Errorf("read %d, write %d, delete %d, want 63, 24 and 6", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
 			}
 			if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
 				t.Errorf("delete tools = %v, want %v", kinds["delete"], want)

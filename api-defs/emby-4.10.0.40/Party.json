@@ -11,7 +11,8 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetPartiesAnswer"
         }
       },
       "ExpectedStatusCodes": [
@@ -131,6 +132,29 @@
     }
   ],
   "Models": [
+    {
+      "Name": "GetPartiesAnswer",
+      "Fields": [
+        {
+          "Name": "Items",
+          "JsonName": "Items",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Any"
+            }
+          }
+        },
+        {
+          "Name": "TotalRecordCount",
+          "JsonName": "TotalRecordCount",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Learned": true
+    },
     {
       "Name": "QueryResultSessionPartyMessage",
       "SchemaName": "QueryResult_Session.PartyMessage",

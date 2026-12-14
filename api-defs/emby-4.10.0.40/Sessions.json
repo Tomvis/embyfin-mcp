@@ -80,13 +80,24 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetAuthKeysAnswer"
         }
       },
       "ExpectedStatusCodes": [
         200,
         204
-      ]
+      ],
+      "Pageable": {
+        "StartIndexOption": "StartIndex",
+        "LimitOption": "Limit",
+        "ItemsField": "Items",
+        "TotalField": "TotalRecordCount",
+        "ItemType": {
+          "Type": "Reference",
+          "ReferenceName": "GetAuthKeysAnswerItems"
+        }
+      }
     },
     {
       "Name": "GetAuthProviders",
@@ -835,6 +846,120 @@
           }
         }
       ]
+    },
+    {
+      "Name": "GetAuthKeysAnswer",
+      "Fields": [
+        {
+          "Name": "Items",
+          "JsonName": "Items",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetAuthKeysAnswerItems"
+            }
+          }
+        },
+        {
+          "Name": "TotalRecordCount",
+          "JsonName": "TotalRecordCount",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetAuthKeysAnswerItems",
+      "Fields": [
+        {
+          "Name": "AccessToken",
+          "JsonName": "AccessToken",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AppName",
+          "JsonName": "AppName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "AppVersion",
+          "JsonName": "AppVersion",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "DateCreated",
+          "JsonName": "DateCreated",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "DateLastActivity",
+          "JsonName": "DateLastActivity",
+          "Type": {
+            "Type": "DateTime"
+          }
+        },
+        {
+          "Name": "DeviceId",
+          "JsonName": "DeviceId",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "DeviceName",
+          "JsonName": "DeviceName",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "Id",
+          "JsonName": "Id",
+          "Type": {
+            "Type": "Integer"
+          }
+        },
+        {
+          "Name": "IpAddress",
+          "JsonName": "IpAddress",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "IsActive",
+          "JsonName": "IsActive",
+          "Type": {
+            "Type": "Boolean"
+          }
+        },
+        {
+          "Name": "ReportedDeviceId",
+          "JsonName": "ReportedDeviceId",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "UserId",
+          "JsonName": "UserId",
+          "Type": {
+            "Type": "Integer"
+          }
+        }
+      ],
+      "Learned": true
     },
     {
       "Name": "PlayRequest",

@@ -26,18 +26,27 @@
 
 set -euo pipefail
 
+# built_for is the server version a backend's client is built for, from its document's name under api-defs, so the tests run that server and not
+# whatever is newest: a newer one can ask its providers for what the recordings do not hold. make spec-refresh moves Emby's with its document.
+built_for() {
+  local docs=("$(dirname "${BASH_SOURCE[0]}")/../api-defs/$1-openapi-"*.json)
+  local doc="${docs[0]##*-openapi-}"
+  echo "${doc%.json}"
+}
+
 BACKEND="${EMBYFIN_TEST_BACKEND:-}"
 case "$BACKEND" in
   emby)
-    IMAGE="${EMBYFIN_TEST_IMAGE:-emby/embyserver:latest}"
+    IMAGE="${EMBYFIN_TEST_IMAGE:-emby/embyserver:$(built_for emby)}"
     PORT="${EMBYFIN_TEST_PORT:-18097}"
-    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-emby/embyserver:latest}"
+    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-$IMAGE}"
     BESIDE_PORT="${EMBYFIN_TEST_BESIDE_PORT:-18297}"
     ;;
   jellyfin)
-    IMAGE="${EMBYFIN_TEST_IMAGE:-jellyfin/jellyfin:latest}"
+    # the tests are written to 12.4, newer than the document (12.1): move this when the document moves past it
+    IMAGE="${EMBYFIN_TEST_IMAGE:-jellyfin/jellyfin:12.4}"
     PORT="${EMBYFIN_TEST_PORT:-18096}"
-    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-jellyfin/jellyfin:latest}"
+    BESIDE_IMAGE="${EMBYFIN_TEST_BESIDE_IMAGE:-$IMAGE}"
     BESIDE_PORT="${EMBYFIN_TEST_BESIDE_PORT:-18296}"
     ;;
   "")
@@ -912,7 +921,7 @@ fixtures() {
   # Alien folders are the one file held twice on purpose
   local size
   for size in $(find "${DATA}/media" -type f -name '*.mp4' -size +1048576c -exec wc -c {} + | awk '!($2 == "total" && NF == 2) {print $1}' | sort | uniq -d); do
-    if find "${DATA}/media" -type f -name '*.mp4' -size "${size}c" | grep -qv '/messy-movies/Alien (1979)'; then
+    if grep -qv '/messy-movies/Alien (1979)' < <(find "${DATA}/media" -type f -name '*.mp4' -size "${size}c"); then
       echo "fixtures: files of one size to the byte, which the duplicate audits take for one file held twice:" >&2
       find "${DATA}/media" -type f -name '*.mp4' -size "${size}c" >&2
       exit 1

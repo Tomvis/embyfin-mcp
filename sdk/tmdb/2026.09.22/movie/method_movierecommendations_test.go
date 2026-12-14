@@ -4,6 +4,8 @@ package movie
 
 import (
 	"net/http"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/katbyte/embyfin-mcp/sdk/tmdb/2026.09.22/tmdb"
@@ -31,6 +33,12 @@ func TestOperationMovieRecommendations(t *testing.T) {
 	}
 	if result.Answer == nil || !result.Answered() {
 		t.Error("the answer was not decoded")
+	}
+	if result.MovieRecommendationsAnswer != result.Answer {
+		t.Error("the embedded answer is not the answer")
+	}
+	if record, err := result.Record(); err != nil || !reflect.DeepEqual(&record, result.Answer) {
+		t.Errorf("Record = %+v, %v", record, err)
 	}
 
 	// an answer that does not decode is an error, with the response
@@ -60,5 +68,64 @@ func TestOperationMovieRecommendations(t *testing.T) {
 	}
 	if _, err = c.MovieRecommendations(t.Context(), 7, tmdb.MovieRecommendationsOptions{}, tmdb.MovieRecommendationsOptions{}); err == nil || len(s.requests) != 1 {
 		t.Errorf("two options structs = %v, %d requests", err, len(s.requests))
+	}
+}
+
+func TestOperationMovieRecommendationsComplete(t *testing.T) {
+	t.Parallel()
+
+	// the three ways a walk ends: the total is reached, an empty page when the
+	// server reports no total, and a page shorter than the limit
+	for _, tc := range []struct {
+		name         string
+		total, pages int
+		options      tmdb.MovieRecommendationsOptions
+		items        int
+		starts       []string
+	}{
+		{"total reached", 2, 9, tmdb.MovieRecommendationsOptions{}, 2, []string{"1", "2"}},
+		{"empty page", 0, 2, tmdb.MovieRecommendationsOptions{}, 2, []string{"1", "2", "3"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			c, starts := pagedServer(t, "page", "results", "total_results", "{}", tc.total, tc.pages)
+			result, err := c.MovieRecommendationsComplete(t.Context(), 7, tc.options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Items) != tc.items || !slices.Equal(*starts, tc.starts) || result.LatestHttpResponse == nil {
+				t.Errorf("Complete = %d items over pages starting %q, want %d over %q", len(result.Items), *starts, tc.items, tc.starts)
+			}
+		})
+	}
+}
+
+func TestOperationMovieRecommendationsEach(t *testing.T) {
+	t.Parallel()
+
+	c, starts := pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
+	n := 0
+	for _, err := range c.MovieRecommendationsEach(t.Context(), 7, tmdb.MovieRecommendationsOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		n++
+	}
+	if n != 2 || len(*starts) != 3 {
+		t.Errorf("Each handed out %d results over %d pages, want 2 over 3", n, len(*starts))
+	}
+
+	// stopping after the first result asks for no page more
+	c, starts = pagedServer(t, "page", "results", "total_results", "{}", 0, 2)
+	for _, err := range c.MovieRecommendationsEach(t.Context(), 7, tmdb.MovieRecommendationsOptions{}) {
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		break
+	}
+	if len(*starts) != 1 {
+		t.Errorf("a stopped Each asked for %d pages, want 1", len(*starts))
 	}
 }

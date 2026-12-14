@@ -17,16 +17,22 @@ import (
 
 // loadDefinitions reads a service's checked-in definitions, from a suite's folder.
 func loadDefinitions(service string) (*definitions.Service, error) {
-	cfg, ok := config.Find(zservices.All, service)
-	if !ok {
-		return nil, fmt.Errorf("no service %q", service)
-	}
-	cfg, err := cfg.In(repoRoot).Resolve()
+	cfg, err := resolved(service)
 	if err != nil {
 		return nil, err
 	}
 
 	return definitions.Load(cfg.Path(cfg.Definitions))
+}
+
+// resolved is a service's config at the release checked in.
+func resolved(service string) (config.Service, error) {
+	cfg, ok := config.Find(zservices.All, service)
+	if !ok {
+		return config.Service{}, fmt.Errorf("no service %q", service)
+	}
+
+	return cfg.In(repoRoot).Resolve()
 }
 
 // sdkFields are the field or variable each service's client sits on in embyfin's code.

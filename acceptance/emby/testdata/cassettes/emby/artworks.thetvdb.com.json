@@ -1,0 +1,222 @@
+{
+  "host": "artworks.thetvdb.com",
+  "interactions": [
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/264/posters/264.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/264/posters/264.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg",
+      "elided_size": 63877
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/1617/posters/1617.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/1617/posters/1617.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/1617/backgrounds/672d8f66019d0.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/1617/backgrounds/672d8f66019d0.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/219/posters/1846814.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/219/posters/1846814.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/219/backgrounds/60ce05d0db1d7.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/219/backgrounds/60ce05d0db1d7.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/264/backgrounds/60cde6d347afd.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/264/backgrounds/60cde6d347afd.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/290061/posters/616e265391641.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/290061/posters/616e265391641.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/290272/posters/65a3fccf3815b.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/290272/posters/65a3fccf3815b.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/290272/backgrounds/65d5d43cdb76c.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/290272/backgrounds/65d5d43cdb76c.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/306766/posters/s5KCFgPW13loHnzOTCh7GrLI5Zu.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/306766/posters/s5KCFgPW13loHnzOTCh7GrLI5Zu.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/343/posters/60d1e4ec35d94.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/343/posters/60d1e4ec35d94.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/v4/movie/343/backgrounds/61e00d8c36ef3.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/v4/movie/343/backgrounds/61e00d8c36ef3.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/3826/posters/3826.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/3826/posters/3826.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/3826/backgrounds/3826.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/3826/backgrounds/3826.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/5318/posters/5318.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/5318/posters/5318.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/5318/backgrounds/5318.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/5318/backgrounds/5318.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/654/posters/654.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/654/posters/654.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    },
+    {
+      "key": "GET artworks.thetvdb.com/banners/movies/654/backgrounds/5eb45e9b990bf.jpg",
+      "method": "GET",
+      "host": "artworks.thetvdb.com",
+      "path": "/banners/movies/654/backgrounds/5eb45e9b990bf.jpg",
+      "status": 200,
+      "headers": {
+        "Content-Type": "image/jpeg"
+      },
+      "elided": true,
+      "elided_type": "image/jpeg"
+    }
+  ]
+}

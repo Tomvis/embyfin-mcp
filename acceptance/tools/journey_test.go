@@ -918,6 +918,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"user_history":        {{"user": "alice"}},
 		"user_list":           {nil},
 		"user_next_up":        {{"user": "alice"}},
+		"user_options":        {nil, {"users": []any{"alice"}, "options": []any{"Policy."}, "differing": true}},
 		"user_stats":          {{"user": "alice"}},
 	}
 	res, err := session.ListTools(ctx, nil)
