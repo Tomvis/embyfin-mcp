@@ -290,6 +290,8 @@ func (r *registry) queued() *mcpregistry.Registry {
 			CleanAnswers:   answerLength,
 			LeaveAsIs:      handles,
 			BlankAddresses: serverSaid,
+			// most tools are never called in a session, and a built schema is most of what an idle server holds
+			SchemasOnFirstCall: true,
 		})
 	}
 

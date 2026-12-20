@@ -8,6 +8,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/serverlog"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/version"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -171,8 +172,8 @@ func registerServerTools(r *registry) {
 		Days   int    `json:"days,omitempty"   jsonschema:"how many days back to include, default 60 or as many as the server keeps if fewer"`
 		Item   string `json:"item,omitempty"   jsonschema:"only the entries about one library item, by id: a film, an episode or a track, or a series, a season or an album, whose episodes or tracks are read as the library holds them now (a play of one since deleted is not found). A collection, a playlist, an artist or a folder is refused rather than answered with nothing"`
 		User   string `json:"user,omitempty"   jsonschema:"only the entries about one user, by name or id: their logins, plays and the rest"`
-		Limit  int    `json:"limit,omitempty"  jsonschema:"page size, default 50"`
-		Offset int    `json:"offset,omitempty" jsonschema:"skip this many entries, to page"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"page size, default 50, at most 1000"`
+		Offset int    `json:"offset,omitempty" jsonschema:"entries to skip: a previous page's next_offset"`
 	}
 	type activityEntry struct {
 		Date     string `json:"date"`
@@ -182,15 +183,15 @@ func registerServerTools(r *registry) {
 		ItemID   string `json:"item_id,omitempty"  jsonschema:"the library item the entry is about, where the server records it"`
 	}
 	type activityOut struct {
-		Days     int             `json:"days"             jsonschema:"the period read, in days back from now"`
-		Item     string          `json:"item,omitempty"   jsonschema:"the item the entries were kept to"`
-		User     string          `json:"user,omitempty"   jsonschema:"the user the entries were kept to"`
-		Covers   *int            `json:"covers,omitempty" jsonschema:"item, for a series, a season or an album: how many of its episodes or tracks the log was read for, as the library holds them now"`
-		Total    int             `json:"total"            jsonschema:"entries in the period, across every page, as far as the log was read"`
-		Offset   int             `json:"offset"`
-		Entries  []activityEntry `json:"entries"          jsonschema:"newest first"`
-		Complete bool            `json:"complete"         jsonschema:"false when not all of the period could be read: it reaches back past what the server keeps of its activity log, or, kept to an item or a user, it holds more activity than one call reads. The answer then covers only the newest part of it, and note says how far back"`
-		Note     string          `json:"note,omitempty"   jsonschema:"what of the period could not be read, and why"`
+		Days   int    `json:"days"             jsonschema:"the period read, in days back from now"`
+		Item   string `json:"item,omitempty"   jsonschema:"the item the entries were kept to"`
+		User   string `json:"user,omitempty"   jsonschema:"the user the entries were kept to"`
+		Covers *int   `json:"covers,omitempty" jsonschema:"item, for a series, a season or an album: how many of its episodes or tracks the log was read for, as the library holds them now"`
+		// total is the entries in the period, across every page, as far as the log was read
+		mcpregistry.PageOut
+		Entries  []activityEntry `json:"entries"        jsonschema:"newest first"`
+		Complete bool            `json:"complete"       jsonschema:"false when not all of the period could be read: it reaches back past what the server keeps of its activity log, or, kept to an item or a user, it holds more activity than one call reads. The answer then covers only the newest part of it, and note says how far back"`
+		Note     string          `json:"note,omitempty" jsonschema:"what of the period could not be read, and why"`
 	}
 	summarise := func(e *embyfin.ActivityEntry) activityEntry {
 		summary := e.Name
@@ -205,16 +206,12 @@ func registerServerTools(r *registry) {
 		Description: "The server's activity log, newest first: logins, playback, library changes, errors. The last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box); a period asked for past what the server keeps comes back complete false, saying how far back can be seen. " +
 			"item keeps the entries about one item (who played it, when): plays are logged against what was played, so a series, a season or an album is read as its episodes or tracks, as the library holds them now. user keeps the entries about one user, by the user's id where the server records it (Jellyfin) and by the user's name leading the entry's text on Emby, whose entries carry no id a client can match. Either reads the whole period, and says so when it holds more than one call reads.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in activityIn) (*mcp.CallToolResult, activityOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 50
-		}
-		offset := max(in.Offset, 0)
+		limit, offset := mcpregistry.PageIn{Limit: mcpregistry.LimitOr(in.Limit, 50), Offset: in.Offset}.Args()
 		window, err := client.ActivityWindow(ctx, in.Days)
 		if err != nil {
 			return nil, activityOut{}, err
 		}
-		out := activityOut{Days: window.Days, Offset: offset, Entries: []activityEntry{}, Complete: !window.Short, Note: window.Note}
+		out := activityOut{Days: window.Days, PageOut: mcpregistry.Paged(offset, 0, 0), Entries: []activityEntry{}, Complete: !window.Short, Note: window.Note}
 
 		// about one item: by id when the entry names its item, and by title
 		// when it carries none; a title is a substring of others ("Dune" of
@@ -271,7 +268,7 @@ func registerServerTools(r *registry) {
 			if lerr != nil {
 				return nil, activityOut{}, lerr
 			}
-			out.Total = total
+			out.PageOut = mcpregistry.Paged(offset, len(entries), total)
 			for i := range entries {
 				out.Entries = append(out.Entries, summarise(&entries[i]))
 			}
@@ -294,9 +291,10 @@ func registerServerTools(r *registry) {
 				kept = append(kept, summarise(&activity.Entries[i]))
 			}
 		}
-		out.Total = len(kept)
-		if offset < len(kept) {
-			out.Entries = kept[offset:min(offset+limit, len(kept))]
+		if page, paged := mcpregistry.Page(kept, mcpregistry.PageIn{Limit: limit, Offset: offset}); len(page) > 0 {
+			out.Entries, out.PageOut = page, paged
+		} else {
+			out.PageOut = paged
 		}
 
 		return nil, out, nil

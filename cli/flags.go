@@ -11,6 +11,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	"github.com/katbyte/embyfin-mcp/tools"
 	"github.com/katbyte/go-kt/clog"
+	"github.com/katbyte/go-kt/httpc"
 	apiclient "github.com/katbyte/pandorest/client"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -18,38 +19,40 @@ import (
 )
 
 type FlagData struct {
-	Backend      string   `mapstructure:"backend"`
-	Server       string   `mapstructure:"server"`
-	Token        string   `mapstructure:"token"`
-	ReadOnly     bool     `mapstructure:"read-only"`
-	EnableDelete bool     `mapstructure:"enable-delete"`
-	Toolsets     []string `mapstructure:"toolsets"`
-	AllowTools   []string `mapstructure:"allow-tools"`
-	DenyTools    []string `mapstructure:"deny-tools"`
-	Listen       string   `mapstructure:"listen"`
-	AuthToken    string   `mapstructure:"auth-token"`
-	AllowNoAuth  bool     `mapstructure:"allow-no-auth"`
-	TMDBToken    string   `mapstructure:"tmdb-token"`
-	TMDBKey      string   `mapstructure:"tmdb-key"`
-	AnimeList    string   `mapstructure:"anime-list"`
+	Backend                string   `mapstructure:"backend"`
+	Server                 string   `mapstructure:"server"`
+	Token                  string   `mapstructure:"token"`
+	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
+	ReadOnly               bool     `mapstructure:"read-only"`
+	EnableDelete           bool     `mapstructure:"enable-delete"`
+	Toolsets               []string `mapstructure:"toolsets"`
+	AllowTools             []string `mapstructure:"allow-tools"`
+	DenyTools              []string `mapstructure:"deny-tools"`
+	Listen                 string   `mapstructure:"listen"`
+	AuthToken              string   `mapstructure:"auth-token"`
+	AllowNoAuth            bool     `mapstructure:"allow-no-auth"`
+	TMDBToken              string   `mapstructure:"tmdb-token"`
+	TMDBKey                string   `mapstructure:"tmdb-key"`
+	AnimeList              string   `mapstructure:"anime-list"`
 }
 
 // envNames binds each flag to its environment variable.
 var envNames = map[string]string{ //nolint:gosec // G101: these are env var names, not credentials
-	"backend":       "EMBYFIN_BACKEND",
-	"server":        "EMBYFIN_SERVER",
-	"token":         "EMBYFIN_TOKEN",
-	"read-only":     "EMBYFIN_READ_ONLY",
-	"enable-delete": "EMBYFIN_ENABLE_DELETE",
-	"toolsets":      "EMBYFIN_TOOLSETS",
-	"allow-tools":   "EMBYFIN_ALLOW_TOOLS",
-	"deny-tools":    "EMBYFIN_DENY_TOOLS",
-	"listen":        "EMBYFIN_LISTEN",
-	"auth-token":    "EMBYFIN_AUTH_TOKEN",
-	"allow-no-auth": "EMBYFIN_ALLOW_NO_AUTH",
-	"tmdb-token":    "EMBYFIN_TMDB_TOKEN",
-	"tmdb-key":      "EMBYFIN_TMDB_KEY",
-	"anime-list":    "EMBYFIN_ANIME_LIST",
+	"backend":                 "EMBYFIN_BACKEND",
+	"server":                  "EMBYFIN_SERVER",
+	"token":                   "EMBYFIN_TOKEN",
+	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
+	"read-only":               "EMBYFIN_READ_ONLY",
+	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
+	"toolsets":                "EMBYFIN_TOOLSETS",
+	"allow-tools":             "EMBYFIN_ALLOW_TOOLS",
+	"deny-tools":              "EMBYFIN_DENY_TOOLS",
+	"listen":                  "EMBYFIN_LISTEN",
+	"auth-token":              "EMBYFIN_AUTH_TOKEN",
+	"allow-no-auth":           "EMBYFIN_ALLOW_NO_AUTH",
+	"tmdb-token":              "EMBYFIN_TMDB_TOKEN",
+	"tmdb-key":                "EMBYFIN_TMDB_KEY",
+	"anime-list":              "EMBYFIN_ANIME_LIST",
 }
 
 // persistent is the flag set configureFlags bound, for the settings that
@@ -62,6 +65,7 @@ func configureFlags(root *cobra.Command) error {
 	pflags.StringP("backend", "b", "emby", "media server backend: emby or jellyfin")
 	pflags.StringP("server", "s", "", "the media server's url, e.g. http://nas:8096")
 	pflags.StringP("token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
+	pflags.String("certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
 	pflags.Bool("read-only", false, "register only tools that never change server state")
 	pflags.Bool("enable-delete", false, "register the tools that delete: media files, libraries, what a removed library left, playlists, collections and accounts")
 	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, watching, organise, remote, admin, or a resource family like item (core is always included)")
@@ -201,11 +205,19 @@ func tmdbCredential() string {
 	return ""
 }
 
-// NewClient is the client for the server the flags name. Its requests are
-// traced to the application's log, which shows them at trace level alone
-// (EMBYFIN_LOG=trace), with keys and passwords blanked.
+// NewClient is the client for the server the flags name. Its requests are traced to the application's log, which shows them at trace level alone
+// (EMBYFIN_LOG=trace), with keys and passwords blanked. Given a fingerprint, it speaks only to a server showing that certificate.
 func (f *FlagData) NewClient() (*embyfin.Client, error) {
-	return embyfin.New(embyfin.Backend(strings.ToLower(f.Backend)), f.Server, f.Token, apiclient.WithLog(clog.Log))
+	opts := []apiclient.Option{apiclient.WithLog(clog.Log)}
+	if f.CertificateFingerprint != "" {
+		pinned, err := httpc.Certificate{Fingerprint: f.CertificateFingerprint}.TLS()
+		if err != nil {
+			return nil, fmt.Errorf("the certificate fingerprint (--certificate-fingerprint / EMBYFIN_CERTIFICATE_FINGERPRINT): %w", err)
+		}
+		opts = append(opts, apiclient.WithTLS(pinned))
+	}
+
+	return embyfin.New(embyfin.Backend(strings.ToLower(f.Backend)), f.Server, f.Token, opts...)
 }
 
 // DefaultToolsets is what the binary registers when neither --toolsets nor

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/parallel"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -358,10 +359,7 @@ func previewsOff(videos []previewVideo) (makes []previewVideo, off []previewsOff
 }
 
 func auditPreviews(ctx context.Context, client *embyfin.Client, in previewsIn) (previewsOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 50
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 50)
 	checks := in.MaxChecks
 	if checks <= 0 {
 		checks = defaultPreviewChecks

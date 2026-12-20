@@ -12,6 +12,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -126,10 +127,7 @@ func turnCase(p string) string {
 }
 
 func auditOrphans(ctx context.Context, client *embyfin.Client, in orphansIn) (orphansOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 50
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 50)
 	libs, orphans, swept, err := findOrphans(ctx, client)
 	if err != nil {
 		return orphansOut{}, err
@@ -584,10 +582,7 @@ func registerOrphanTools(r *registry) {
 		case in.Limit > orphanDeleteMax:
 			return nil, deleteOut{}, fmt.Errorf("limit %d is more than the %d one call deletes: call again for the rest", in.Limit, orphanDeleteMax)
 		}
-		limit := in.Limit
-		if limit <= 0 {
-			limit = orphanDeleteDefault
-		}
+		limit := mcpregistry.LimitOr(in.Limit, orphanDeleteDefault)
 
 		libs, err := client.LibraryPaths(ctx)
 		if err != nil {

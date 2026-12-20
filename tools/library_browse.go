@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -360,13 +361,15 @@ func registerLibraryBrowseTools(r *registry) {
 		Sort            string   `json:"sort,omitempty"             jsonschema:"name (default; relevance when there is a query), added, premiered, year, runtime, rating, played (needs a user) or random"`
 		Desc            bool     `json:"desc,omitempty"             jsonschema:"sort descending"`
 		Limit           int      `json:"limit,omitempty"            jsonschema:"page size, default 25, max 1000"`
-		Offset          int      `json:"offset,omitempty"           jsonschema:"skip this many items, to page"`
+		Offset          int      `json:"offset,omitempty"           jsonschema:"items to skip: a previous page's next_offset"`
 	}
 	type itemsOut struct {
-		Total  *int          `json:"total"          jsonschema:"matches across every page, as the server stores them: on Emby each file of a film held in several is an item of its own, on Jellyfin one item with the rest in its versions. Read in a user's view (user, watched or sort played given), Emby shows a film held in several files once, counts it once, and lists that item's own file alone. A title search is counted here, neither server counting one; null when more than 2000 items match it, too many to count, when its read stopped short, the library changing too much to follow, or when more than 2000 items were added since added_since"`
-		Offset int           `json:"offset"`
-		Items  []itemSummary `json:"items"`
-		Note   string        `json:"note,omitempty" jsonschema:"a title search reads every match, to count, page and sort them: set when more than 2000 match, and when the library was seen to change while it was read, so matches added or removed meanwhile may be missing, or listed though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. Empty when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
+		Total  *int `json:"total"  jsonschema:"matches across every page, as the server stores them: on Emby each file of a film held in several is an item of its own, on Jellyfin one item with the rest in its versions. Read in a user's view (user, watched or sort played given), Emby shows a film held in several files once, counts it once, and lists that item's own file alone. A title search is counted here, neither server counting one; null when more than 2000 items match it, too many to count, when its read stopped short, the library changing too much to follow, or when more than 2000 items were added since added_since"`
+		Offset int  `json:"offset"`
+		// as go-kt's PageOut has it, which this answer cannot embed: its total is not always known
+		NextOffset int           `json:"next_offset,omitempty" jsonschema:"pass back as offset for the next page; absent on the last, and when total is not known"`
+		Items      []itemSummary `json:"items"`
+		Note       string        `json:"note,omitempty"        jsonschema:"a title search reads every match, to count, page and sort them: set when more than 2000 match, and when the library was seen to change while it was read, so matches added or removed meanwhile may be missing, or listed though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. Empty when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name: "library_items",
@@ -376,10 +379,7 @@ func registerLibraryBrowseTools(r *registry) {
 		// capped as library_episodes is: every summary carries its files'
 		// facts, so an uncapped limit was one call reading the whole library
 		// with its media sources, in one answer no client can hold
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 25
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 25)
 		limit = min(limit, episodePageMax)
 		offset := max(in.Offset, 0)
 
@@ -497,7 +497,7 @@ func registerLibraryBrowseTools(r *registry) {
 			out := itemsOut{Offset: offset, Items: summariseAll(page), Note: note}
 			if !more {
 				total := len(matches)
-				out.Total = &total
+				out.Total, out.NextOffset = &total, mcpregistry.NextOffset(offset, len(page), total)
 			}
 
 			return nil, out, nil
@@ -508,7 +508,7 @@ func registerLibraryBrowseTools(r *registry) {
 			return nil, itemsOut{}, err
 		}
 
-		return nil, itemsOut{Total: &total, Offset: offset, Items: summariseAll(items)}, nil
+		return nil, itemsOut{Total: &total, Offset: offset, NextOffset: mcpregistry.NextOffset(offset, len(items), total), Items: summariseAll(items)}, nil
 	})
 	type filtersIn struct {
 		Library string `json:"library,omitempty" jsonschema:"library name or id; default every library"`

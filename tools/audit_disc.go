@@ -10,6 +10,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -120,10 +121,7 @@ func registerDiscAudit(r *registry) {
 }
 
 func auditDiscFolders(ctx context.Context, client *embyfin.Client, in discIn) (discOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 50
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 50)
 	opts, err := sweepOptions(ctx, client, in.Library, discTypes, discTypes, "Path,MediaSources,ProviderIds")
 	if err != nil {
 		return discOut{}, err

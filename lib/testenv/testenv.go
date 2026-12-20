@@ -9,6 +9,8 @@ package testenv
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/katbyte/go-kt/test/env"
@@ -63,6 +65,11 @@ type Proxy = env.Proxy
 // proves the container can reach it, saying on stderr what the container
 // sees of the network.
 func StartProxy(ctx context.Context, cassetteDir string) (*Proxy, error) {
+	// without the port .scripts/testenv.sh chose, go-kt listens on its own default, which another repository's suite may hold at the same time
+	if port := embyfin.Var("TEST_PROXY_PORT"); os.Getenv(port) == "" {
+		return nil, fmt.Errorf("%s is not set: take it from what .scripts/testenv.sh up prints, which is the port the server was told its proxy is on", port)
+	}
+
 	return embyfin.StartProxy(ctx, replayproxy.Options{
 		CassetteDir: cassetteDir,
 		// no API key may decide a cassette match or be committed with it:

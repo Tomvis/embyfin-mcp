@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A server can be trusted by its certificate's fingerprint.** Set `--certificate-fingerprint`, for one on https with a certificate of its own.
+- **A paged list says where the next page starts.** Pass its `next_offset` back as `offset`.
+
+### Changed
+
+- **The server holds less memory.** A fifth less when idle and far less reading a big library; built on pandorest 0.17.1 and go-kt 0.9.9.
+- **An error carries the server's own words, and an edit naming a field the server does not have is refused.**
+
 ## 0.11.0 (2026-12-12)
 
 ### Changed

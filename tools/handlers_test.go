@@ -86,7 +86,7 @@ func (f *fakeServer) requests(path string) []request {
 func session(t *testing.T, f *fakeServer, opts Options) *mcp.ClientSession {
 	t.Helper()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := fixedServer()
 	opts.Toolsets = []string{"all"}
 	if _, err := RegisterAll(srv, f.client(t), opts); err != nil {
 		t.Fatal(err)
@@ -117,7 +117,7 @@ func (f *fakeServer) client(t *testing.T) *embyfin.Client {
 func hostRegistry(t *testing.T, r *registry) *mcp.ClientSession {
 	t.Helper()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := fixedServer()
 	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableDelete: true}); err != nil {
 		t.Fatal(err)
 	}

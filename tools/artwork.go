@@ -9,6 +9,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -39,10 +40,7 @@ func registerArtworkTools(r *registry) {
 		if imgType == "" {
 			imgType = "Primary"
 		}
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 10
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 10)
 		// an id no item has: Emby answers the image reads with a bare 500 and
 		// Jellyfin with a 404, neither of which says the id is wrong. A
 		// version's own id is an item's, whose images the server answers

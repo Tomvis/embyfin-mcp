@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -94,10 +95,7 @@ func registerDuplicateEpisodesAudit(r *registry) {
 }
 
 func auditDuplicateEpisodes(ctx context.Context, client *embyfin.Client, in dupTitlesIn) (dupTitlesOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 50
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 50)
 	opts, err := sweepOptions(ctx, client, in.Library, typeEpisode, typeEpisode, "Path,MediaSources")
 	if err != nil {
 		return dupTitlesOut{}, err

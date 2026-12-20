@@ -34,6 +34,7 @@ var All = []config.Service{
 		KeepNull:            append(slices.Clone(mediaServerKeepNull), embyKeepNull...),
 		LearnAnswers:        true,
 		AnswerRules:         embyAnswers,
+		OptionsFrom:         map[string]string{"GetUsersByUserIdItems": "GetItems"},
 	},
 	{
 		Name:                "jellyfin",

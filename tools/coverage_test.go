@@ -159,8 +159,8 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 	if got := number(t, out["total"], "total"); got != 1 {
 		t.Errorf("total = %d, want the matches counted, 1", got)
 	}
-	if number(t, out["offset"], "offset") != 0 {
-		t.Errorf("offset = %v", out["offset"])
+	if number(t, out["offset"], "offset") != 0 || out["next_offset"] != nil {
+		t.Errorf("offset, next_offset = %v, %v", out["offset"], out["next_offset"])
 	}
 	items := objects(t, out["items"], "items")
 	if len(items) != 1 || items[0]["id"] != "9" || items[0]["name"] != "Zzyzx" || number(t, items[0]["year"], "year") != 2001 {
@@ -513,12 +513,13 @@ func TestUserHistory(t *testing.T) {
 
 	// a page is cut from the distinct items, and the total is all of them
 	out = mustCall(t, cs, "user_history", map[string]any{"limit": 1})
-	if items = objects(t, out["items"], "items"); len(items) != 1 || items[0]["id"] != "9" || number(t, out["total"], "total") != 2 {
+	// and says where the next one starts, as every paged list does
+	if items = objects(t, out["items"], "items"); len(items) != 1 || items[0]["id"] != "9" || number(t, out["total"], "total") != 2 || number(t, out["next_offset"], "next_offset") != 1 {
 		t.Errorf("page 1 = %v", out)
 	}
 	out = mustCall(t, cs, "user_history", map[string]any{"limit": 1, "offset": 1})
-	if items = objects(t, out["items"], "items"); len(items) != 1 || items[0]["id"] != "8" || number(t, out["offset"], "offset") != 1 {
-		t.Errorf("page 2 = %v", out)
+	if items = objects(t, out["items"], "items"); len(items) != 1 || items[0]["id"] != "8" || number(t, out["offset"], "offset") != 1 || out["next_offset"] != nil {
+		t.Errorf("page 2 = %v, want the last page to name no next one", out)
 	}
 	if q := lastQuery(t, f, "/Items"); q.Get("Ids") != "8" {
 		t.Errorf("page 2 read %v, want the second item alone", q)
