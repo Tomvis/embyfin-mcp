@@ -130,14 +130,7 @@ func toolsFor(t *testing.T, opts tools.Options) []string {
 func listed(t *testing.T, cs *mcp.ClientSession) []string {
 	t.Helper()
 
-	res, err := cs.ListTools(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := make([]string, 0, len(res.Tools))
-	for _, tool := range res.Tools {
-		names = append(names, tool.Name)
-	}
+	names := acctest.Over(t.Context(), cs).ToolNames(t)
 	slices.Sort(names)
 
 	return names
@@ -178,23 +171,11 @@ func kindOf(t *testing.T, tool *mcp.Tool) string {
 	return "unregistered"
 }
 
-// callOn calls a tool on a session and returns its structured result.
+// callOn calls a tool on a session and returns its structured result, read and checked as the suite's own calls are.
 func callOn(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) map[string]any {
 	t.Helper()
 
-	res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: args})
-	if err != nil {
-		t.Fatalf("%s: %v", name, err)
-	}
-	if res.IsError {
-		t.Fatalf("%s: %v", name, res.Content)
-	}
-	out, ok := acctest.Answer(res.StructuredContent)
-	if !ok {
-		t.Fatalf("%s: structured content is %T", name, res.StructuredContent)
-	}
-
-	return out
+	return acctest.Over(t.Context(), cs).Call(t, name, args)
 }
 
 func connect(t *testing.T, transport mcp.Transport, stderr *lockedBuffer) *mcp.ClientSession {

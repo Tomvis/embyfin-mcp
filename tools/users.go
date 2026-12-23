@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -49,8 +50,8 @@ func registerUserTools(r *registry) {
 	type historyIn struct {
 		User   string `json:"user,omitempty"   jsonschema:"user name or id; defaults to the first administrator"`
 		Days   int    `json:"days,omitempty"   jsonschema:"how many days back, default 60 or as many as the server keeps if fewer"`
-		Limit  int    `json:"limit,omitempty"  jsonschema:"page size, default 25"`
-		Offset int    `json:"offset,omitempty" jsonschema:"skip this many, to page"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"page size, default 25, at most 1000"`
+		Offset int    `json:"offset,omitempty" jsonschema:"items to skip: a previous page's next_offset"`
 	}
 	type historyRow struct {
 		itemSummary
@@ -60,10 +61,10 @@ func registerUserTools(r *registry) {
 		LogLine    string `json:"log_line,omitempty" jsonschema:"the activity log's line about the play, for an item no longer in the library"`
 	}
 	type historyOut struct {
-		User     string       `json:"user"`
-		Days     int          `json:"days"           jsonschema:"the period read, in days back from now"`
-		Total    int          `json:"total"          jsonschema:"items played in the period, across every page, as far as the activity log was read - those since removed from the library included (removed on their rows)"`
-		Offset   int          `json:"offset"`
+		User string `json:"user"`
+		Days int    `json:"days" jsonschema:"the period read, in days back from now"`
+		// total is the items played in the period, across every page, as far as the activity log was read, those since removed from the library included
+		mcpregistry.PageOut
 		Items    []historyRow `json:"items"          jsonschema:"most recent first"`
 		Complete bool         `json:"complete"       jsonschema:"false when not all of the period could be read: it holds more activity than one call reads, or it reaches back past what the server keeps of its activity log. The answer then covers only the newest part of it, and note says how far back"`
 		Note     string       `json:"note,omitempty" jsonschema:"what of the period could not be read, and why"`
@@ -82,10 +83,7 @@ func registerUserTools(r *registry) {
 			return nil, historyOut{}, err
 		}
 
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 25
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 25)
 
 		// Emby's list endpoints omit LastPlayedDate from UserData (only the single-item
 		// endpoint has it), so recent history comes from the activity log's playback
@@ -114,15 +112,14 @@ func registerUserTools(r *registry) {
 			ids = append(ids, e.ItemID)
 		}
 
-		offset := max(in.Offset, 0)
+		ids, paged := mcpregistry.Page(ids, mcpregistry.PageIn{Limit: limit, Offset: in.Offset})
 		out := historyOut{
-			User: user.Name, Days: window.Days, Total: len(ids), Offset: offset, Items: []historyRow{},
+			User: user.Name, Days: window.Days, PageOut: paged, Items: []historyRow{},
 			Complete: activity.Complete && !window.Short, Note: joinNotes(window.Note, activity.Note()),
 		}
-		if offset >= len(ids) {
+		if len(ids) == 0 {
 			return nil, out, nil
 		}
-		ids = ids[offset:min(offset+limit, len(ids))]
 
 		// a batch at a time: a large limit named every id in one request,
 		// which a server refuses past a few hundred (see idsPerRequest)
@@ -174,10 +171,7 @@ func registerUserTools(r *registry) {
 			return nil, nextUpOut{}, err
 		}
 
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 25
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 25)
 
 		// one more than the limit of each: cut at the limit with nothing to
 		// say so, a full list read as everything there was

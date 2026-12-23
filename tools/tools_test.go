@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/go-kt/version"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
@@ -29,14 +30,31 @@ func newTestClient(t *testing.T) *embyfin.Client {
 	return c
 }
 
+// fixedServer is a server whose tools never change while it runs, as serve makes one: the registry builds schemas on first call, which needs that.
+func fixedServer() *mcp.Server {
+	return mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
+}
+
 func register(t *testing.T, opts Options) []string {
 	t.Helper()
 
-	names, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), opts)
+	names, err := RegisterAll(fixedServer(), newTestClient(t), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return names
+}
+
+// Every tool's schemas build. The server builds a tool's only when it is first called, so a fault in one would otherwise reach a caller and not
+// the start.
+func TestEveryToolsSchemasBuild(t *testing.T) {
+	t.Parallel()
+
+	r := &registry{client: newTestClient(t), opts: Options{EnableDelete: true, TMDBKey: "k"}}
+	queueTools(r)
+	if err := r.queued().CheckSchemas(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRegisterAllKinds(t *testing.T) {
@@ -330,10 +348,10 @@ func TestRegisterAllFilters(t *testing.T) {
 		t.Errorf("allow list not honoured: %v", got)
 	}
 
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Allow: []string{"bogus_*"}}); err == nil {
+	if _, err := RegisterAll(fixedServer(), newTestClient(t), Options{Allow: []string{"bogus_*"}}); err == nil {
 		t.Error("unknown allow pattern accepted")
 	}
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Deny: []string{"nope"}}); err == nil {
+	if _, err := RegisterAll(fixedServer(), newTestClient(t), Options{Deny: []string{"nope"}}); err == nil {
 		t.Error("unknown deny pattern accepted")
 	}
 }
@@ -446,7 +464,7 @@ func TestToolsetsPartition(t *testing.T) {
 		t.Errorf("all registered %d tools, want %d", len(got), len(register(t, Options{})))
 	}
 
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Toolsets: []string{"nope"}}); err == nil {
+	if _, err := RegisterAll(fixedServer(), newTestClient(t), Options{Toolsets: []string{"nope"}}); err == nil {
 		t.Error("unknown toolset accepted")
 	} else if !strings.Contains(err.Error(), "curation") || !strings.Contains(err.Error(), "playlist") {
 		t.Errorf("the error should name the sets and families: %v", err)

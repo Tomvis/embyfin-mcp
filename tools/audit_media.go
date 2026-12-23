@@ -13,6 +13,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -81,9 +82,7 @@ func qualityDefaults(in qualityIn) qualityIn {
 	if in.MinHeight <= 0 {
 		in.MinHeight = 720
 	}
-	if in.Limit <= 0 {
-		in.Limit = 100
-	}
+	in.Limit = mcpregistry.LimitOr(in.Limit, 100)
 
 	return in
 }
@@ -448,10 +447,7 @@ func recordAired(it *embyfin.Item, now time.Time) (bool, error) {
 const tmdbAiredOrder = "TMDB aired order"
 
 func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide seriesGuide, in episodesIn) (missingEpisodesOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 	if in.Provider && guide == nil {
 		return missingEpisodesOut{}, errors.New("reading the runs from the metadata provider needs a TMDB token: set EMBYFIN_TMDB_TOKEN (or --tmdb-token) and restart")
 	}
@@ -914,10 +910,7 @@ func registerMediaAudits(r *registry) {
 }
 
 func auditUnwatched(ctx context.Context, client *embyfin.Client, in unwatchedIn) (unwatchedOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 	types := map[string]bool{}
 	for t := range strings.SplitSeq(cmp.Or(in.Types, typeMovie), ",") {
 		switch t = strings.TrimSpace(t); t {

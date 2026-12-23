@@ -11,6 +11,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -206,10 +207,7 @@ func registerResolveTools(r *registry) {
 		if strings.TrimSpace(in.Title) == "" {
 			return nil, resolveOut{}, errors.New("a title is required")
 		}
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 5
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 5)
 
 		rel := naming.ParseRelease(in.Title)
 		if in.Year > 0 {

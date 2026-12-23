@@ -11,6 +11,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/whitespace"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -476,10 +477,7 @@ func whitespaceWanted(s string) (map[string]bool, error) {
 // every item's names and path, then the genres, tags, studios and people of
 // the films, series and albums, as audit_spelling reads those.
 func auditWhitespace(ctx context.Context, client *embyfin.Client, in whitespaceIn) (whitespaceOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 	want, err := whitespaceWanted(in.Where)
 	if err != nil {
 		return whitespaceOut{}, err

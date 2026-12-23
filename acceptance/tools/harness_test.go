@@ -24,6 +24,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	"github.com/katbyte/embyfin-mcp/tools"
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/pandorest/client"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -442,7 +443,7 @@ func start() error {
 	}
 
 	ctx = context.Background()
-	srv := mcp.NewServer(&mcp.Implementation{Name: "embyfin-mcp", Version: "test"}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "embyfin-mcp", Version: "test"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
 	if _, err := tools.RegisterAll(srv, media, tools.Options{EnableDelete: true, TMDBKey: tmdbKey(), ProviderTransport: providerTransport(), AnimeList: animeList}); err != nil {
 		return err
 	}

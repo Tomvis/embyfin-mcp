@@ -11,6 +11,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/lib/animelist"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -194,10 +195,7 @@ func registerAnimeAudit(r *registry) {
 			"Reports series whose ids disagree (a TMDB or TVDB id that is the whole show beside an AniDB id that is one of its specials), specials that are an AniDB entry of their own and could be split out into a series, and series already kept apart, with the entry that justifies it. " +
 			"Reads the specials of each series the list says holds another entry's episodes; the list is fetched once a day. A series matched to the wrong show is matched again with item_identify and item_identify_apply; a special split into a series of its own is a move of its files into a folder of their own, which a scan of the library then reads.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in animeIn) (*mcp.CallToolResult, animeOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 50
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 50)
 		// an older copy of the list answers when it could not be read
 		// again, and the note says so
 		list, err := lists.Load(ctx)

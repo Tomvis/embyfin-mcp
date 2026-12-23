@@ -69,7 +69,7 @@ NAME="${EMBYFIN_TEST_CONTAINER:-embyfin-mcp-test-${BACKEND}}"
 BESIDE_NAME="${EMBYFIN_TEST_BESIDE_CONTAINER:-embyfin-mcp-beside-${BACKEND}}"
 # the port the tests' provider proxy listens on, reached from inside the
 # container via host.docker.internal
-PROXY_PORT="${EMBYFIN_TEST_PROXY_PORT:-18080}"
+PROXY_PORT="${EMBYFIN_TEST_PROXY_PORT:-18781}"
 # not TMPDIR: on macOS that is /var/folders/..., which Docker Desktop does not
 # share by default, and the bind mounts silently come up empty
 DATA="${EMBYFIN_TEST_DATA:-${HOME}/.cache/embyfin-mcp/testenv/${BACKEND:-fixtures}}"

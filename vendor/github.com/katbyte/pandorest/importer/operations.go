@@ -94,7 +94,7 @@ func (im *importer) commandOperations(where string, o *definitions.Operation, op
 		return nil
 	}
 	set := op.Commands
-	o.Commands = &definitions.CommandSet{Get: set.Get, Status: set.Status, Finished: set.Finished, Failed: set.Failed}
+	o.Commands = &definitions.CommandSet{Get: set.Get, Status: set.Status, Finished: set.Finished, Failed: set.Failed, Body: set.Body}
 	var out []definitions.Operation
 	for _, name := range openapi.SortedKeys(set.Commands) {
 		c := definitions.Operation{Name: name, Method: o.Method, Path: o.Path, Description: "Queues the " + name + " command.", Response: o.Response, ExpectedStatusCodes: o.ExpectedStatusCodes, Command: name}
@@ -104,6 +104,25 @@ func (im *importer) commandOperations(where string, o *definitions.Operation, op
 	}
 
 	return out
+}
+
+// answersFields reports whether the operation answers a record that has every one of the fields, by the names the document gives them.
+func (im *importer) answersFields(o *definitions.Operation, fields ...string) bool {
+	if o.Response == nil {
+		return false
+	}
+	m := im.models[o.Response.Type.ReferenceName]
+	if m == nil {
+		return false
+	}
+
+	for _, want := range fields {
+		if !slices.ContainsFunc(m.Fields, func(f definitions.Field) bool { return f.JSONName == want }) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // resolveCommandGets turns each command set's Get from the key of the operation that answers a queued command into that
@@ -127,10 +146,27 @@ func (im *importer) resolveCommandGets(groups map[string]*definitions.Group) {
 				im.fail(fmt.Sprintf("%s: the commands' Get %s is not an operation of the document", g.Operations[i].Key(), set.Get))
 			case len(get.PathParameters) != 1:
 				im.fail(fmt.Sprintf("%s: the commands' Get %s takes %d path parameters, not the command's id alone", g.Operations[i].Key(), set.Get, len(get.PathParameters)))
+			case set.Body != "" && !im.answersFields(get, set.Body, "name"):
+				im.fail(fmt.Sprintf("%s: the commands' Get %s answers no record with a %q field and a \"name\" one to read a command back from", g.Operations[i].Key(), set.Get, set.Body))
 			default:
 				set.Get = get.Name
+				im.keepCommandKeys(get, set.Body)
 			}
 		}
+	}
+}
+
+// keepCommandKeys makes the record a queued command's body is read into keep the keys it has no field for, since those are the
+// command's own and the As<Name>Command methods read them back.
+func (im *importer) keepCommandKeys(get *definitions.Operation, body string) {
+	if body == "" {
+		return
+	}
+
+	answer := im.models[get.Response.Type.ReferenceName]
+	i := slices.IndexFunc(answer.Fields, func(f definitions.Field) bool { return f.JSONName == body })
+	if record := im.models[answer.Fields[i].Type.ReferenceName]; answer.Fields[i].Type.Type == definitions.Reference && record != nil && len(record.Fields) > 0 {
+		record.ExtraKeys = true
 	}
 }
 

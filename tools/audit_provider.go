@@ -10,6 +10,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -146,10 +147,7 @@ func auditAgainstProvider(ctx context.Context, client *embyfin.Client, provider 
 		}
 		want[c] = true
 	}
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 50
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 50)
 	maxLookups := in.MaxLookups
 	if maxLookups <= 0 {
 		maxLookups = defaultTMDBLookups

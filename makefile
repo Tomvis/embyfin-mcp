@@ -248,7 +248,7 @@ define live
 		env=".testenv-$(1)-$(2).sh"; \
 		export EMBYFIN_TEST_BACKEND=$(2) EMBYFIN_TEST_CONTAINER=embyfin-mcp-$(1)-$(2) \
 			EMBYFIN_TEST_DATA=$${HOME}/.cache/embyfin-mcp/testenv/$(1)-$(2) $(3); \
-		[ "$(1)" = "sdk" ] && export EMBYFIN_TEST_PORT=$$(( $$( [ $(2) = emby ] && echo 18097 || echo 18096 ) + 100 )) EMBYFIN_TEST_PROXY_PORT=18180 || true; \
+		[ "$(1)" = "sdk" ] && export EMBYFIN_TEST_PORT=$$(( $$( [ $(2) = emby ] && echo 18097 || echo 18096 ) + 100 )) EMBYFIN_TEST_PROXY_PORT=18780 || true; \
 		[ "$(1)" = "embyfin" ] && export EMBYFIN_TEST_PORT=$$(( $$( [ $(2) = emby ] && echo 18097 || echo 18096 ) + 200 )) EMBYFIN_TEST_PROXY_PORT=18190 || true; \
 		beside=$$( [ $(2) = emby ] && echo jellyfin || echo emby ); \
 		.scripts/testenv.sh up | grep '^export' > "$$env"; \

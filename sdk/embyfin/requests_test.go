@@ -745,8 +745,12 @@ func TestEditItem(t *testing.T) {
 	if !strings.Contains(body, `"TagItems":[{"Name":"new"}]`) || !strings.Contains(body, `"Genres":[]`) {
 		t.Errorf("update = %s", body)
 	}
-	if err := c.UpdateItem(t.Context(), "42", map[string]any{"Name": 7}); err == nil || !strings.Contains(err.Error(), "item fields") {
+	if err := c.UpdateItem(t.Context(), "42", map[string]any{"Name": 7}); err == nil || !strings.Contains(err.Error(), "item fields: Name takes text, not a number") {
 		t.Errorf("an update with a wrongly typed field = %v", err)
+	}
+	// a field the record does not have is refused before anything is sent, so a misspelt one cannot quietly change nothing
+	if err := c.UpdateItem(t.Context(), "42", map[string]any{"Nme": "Mononoke"}); err == nil || !strings.Contains(err.Error(), `item fields: no "Nme" (it has: `) {
+		t.Errorf("an update with a field the record does not have = %v", err)
 	}
 
 	c, f = newFake(t, Jellyfin, map[string]route{
@@ -757,12 +761,13 @@ func TestEditItem(t *testing.T) {
 	if err != nil || f.requests[0].query.Get("userId") != "u1" {
 		t.Fatalf("FullItem = %v, %v", full, err)
 	}
-	full["Tags"] = []string{"new"}
+	// an edit sets a tag in both spellings, and Jellyfin's record has only the plain one
+	full["Tags"], full["TagItems"] = []string{"new"}, []map[string]any{{"Name": "new"}}
 	if err := c.UpdateItem(t.Context(), "42", full); err != nil {
 		t.Fatal(err)
 	}
-	if body := f.only("POST /Items/42").body; !strings.Contains(body, `"Tags":["new"]`) {
-		t.Errorf("update = %s", body)
+	if body := f.only("POST /Items/42").body; !strings.Contains(body, `"Tags":["new"]`) || strings.Contains(body, "TagItems") || full["TagItems"] == nil {
+		t.Errorf("update = %s, and the edit's own map = %v", body, full)
 	}
 }
 
@@ -2319,5 +2324,22 @@ func TestItemByIDOfAnIDEmbyCannotRead(t *testing.T) {
 	}
 	if got, err := c.ItemByID(t.Context(), "42"); err == nil || errors.As(err, &none) {
 		t.Errorf("ItemByID of an id of the right shape the server failed on = %+v, %v; want the failure", got, err)
+	}
+}
+
+// What a server says went wrong is the error's words, not the start of its body: Jellyfin answers a record with a title and each field's fault, Emby a
+// line of plain text.
+func TestAServersWordsForWhatWentWrong(t *testing.T) {
+	t.Parallel()
+
+	for backend, c := range map[Backend]struct{ body, want string }{
+		Jellyfin: {`{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"Name":["The Name field is required."]},"traceId":"00-ab"}`, "One or more validation errors occurred.; Name: The Name field is required."},
+		Emby:     {"Value cannot be null. (Parameter 'name')", "Value cannot be null. (Parameter 'name')"},
+	} {
+		ec, _ := newFake(t, backend, map[string]route{"POST /Items/42": answer(http.StatusBadRequest, c.body)})
+		err := ec.UpdateItem(t.Context(), "42", map[string]any{"Name": "Mononoke"})
+		if err == nil || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), "traceId") {
+			t.Errorf("%s: a refused update = %v, want what the server said: %s", backend, err, c.want)
+		}
 	}
 }

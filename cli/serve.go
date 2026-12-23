@@ -50,11 +50,12 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 // newServer is the MCP server before any tool is registered: who it says it is, and what it tells a client that connects, which is what go-kt says of
 // every server and then this one's own words.
 func newServer() *mcp.Server {
+	// tools that take or answer the same type share its schema once they have been called
 	return mcp.NewServer(&mcp.Implementation{
 		Name:    "embyfin",
 		Title:   "Emby/Jellyfin Library Curator",
 		Version: version.Version,
-	}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...)})
+	}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...), Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 }
 
 // serveOptions is how this tool serves: stdio, or HTTP at --listen behind

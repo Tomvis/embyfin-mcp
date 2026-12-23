@@ -1,12 +1,18 @@
 package cli
 
 import (
+	"crypto/sha256"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/katbyte/go-kt/httpc"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -187,6 +193,7 @@ func TestEnvironmentBindings(t *testing.T) {
 		{"EMBYFIN_BACKEND", "jellyfin", func(f *FlagData) bool { return f.Backend == "jellyfin" }},
 		{"EMBYFIN_SERVER", testServer, func(f *FlagData) bool { return f.Server == testServer }},
 		{"EMBYFIN_TOKEN", "tok", func(f *FlagData) bool { return f.Token == "tok" }},
+		{"EMBYFIN_CERTIFICATE_FINGERPRINT", "AB:CD", func(f *FlagData) bool { return f.CertificateFingerprint == "AB:CD" }},
 		{"EMBYFIN_READ_ONLY", on, func(f *FlagData) bool { return f.ReadOnly }},
 		{"EMBYFIN_ENABLE_DELETE", on, func(f *FlagData) bool { return f.EnableDelete }},
 		{"EMBYFIN_LISTEN", ":8080", func(f *FlagData) bool { return f.Listen == ":8080" }},
@@ -295,5 +302,44 @@ func TestConfigFlagNamingNoFileIsAnError(t *testing.T) {
 	}
 	if err := loadConfig(); err == nil || !strings.Contains(err.Error(), "reading the settings file") || !strings.Contains(err.Error(), "no-such-file") {
 		t.Errorf("a named file that is not there = %v", err)
+	}
+}
+
+// A server on https with a certificate of its own is reached when that certificate's fingerprint is given, and refused when another is, or
+// none, or one that does not read.
+func TestNewClientTrustsACertificateByItsFingerprint(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ServerName":"nas","Version":"4.10.0.40","Id":"abc"}`))
+	}))
+	// the handshakes refused below are the point, not news
+	srv.Config.ErrorLog = log.New(io.Discard, "", 0)
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	own, other := sha256.Sum256(srv.Certificate().Raw), sha256.Sum256([]byte("another certificate"))
+
+	for _, c := range []struct {
+		name, fingerprint string
+		reached           bool
+	}{
+		{"its own", httpc.Fingerprint(own[:]), true},
+		{"another", httpc.Fingerprint(other[:]), false},
+		{"no", "", false},
+	} {
+		ec, err := (&FlagData{Backend: testEmby, Server: srv.URL, Token: "t", CertificateFingerprint: c.fingerprint}).NewClient()
+		if err != nil {
+			t.Fatalf("%s fingerprint: %v", c.name, err)
+		}
+
+		info, err := ec.SystemInfo(t.Context())
+		if reached := err == nil && info.Version == "4.10.0.40"; reached != c.reached {
+			t.Errorf("with %s fingerprint, reached = %v (%v)", c.name, reached, err)
+		}
+	}
+
+	if _, err := (&FlagData{Backend: testEmby, Server: srv.URL, Token: "t", CertificateFingerprint: "not one"}).NewClient(); err == nil {
+		t.Error("a fingerprint that does not read was taken")
 	}
 }

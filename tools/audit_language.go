@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -201,10 +202,7 @@ func auditLanguage(ctx context.Context, client *embyfin.Client, in languageIn) (
 	if !slices.Contains([]string{findAudio, findSubtitles, findNoAudio, findUnwatchable}, find) {
 		return languageOut{}, fmt.Errorf("find must be audio, subtitles, no_audio or unwatchable, not %q", in.Find)
 	}
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 
 	opts, err := sweepOptions(ctx, client, in.Library, in.Types, "Movie,Episode", "Path,ProductionYear,MediaSources")
 	if err != nil {

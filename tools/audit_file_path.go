@@ -15,6 +15,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -157,10 +158,7 @@ func pathChecksWanted(s string) (map[string]bool, error) {
 }
 
 func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.Facts, in pathIn) (pathOut, error) {
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 	want, err := pathChecksWanted(in.Checks)
 	if err != nil {
 		return pathOut{}, err

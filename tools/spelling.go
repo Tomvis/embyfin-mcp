@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	spell "github.com/katbyte/go-kt/spelling"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -577,10 +578,7 @@ func registerSpellingTools(r *registry) {
 			return nil, auditOut{}, err
 		}
 
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 50
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 50)
 		out := auditOut{Scanned: sweep.items, Tracks: sweep.tracks, AlbumsNote: sweep.albumsUnread, Groups: []vocabGroup{}, Note: sweep.note}
 		for _, g := range sweep.groups(fields) {
 			out.Found++

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -860,10 +861,7 @@ func registerEpisodeTools(r *registry) {
 			"A show's name is matched the way show_episodes_exist matches it: a guess or a tie is refused, naming the candidates. Paged by offset (the page walks the query, so a page whose rows were all filtered out still has pages after it); the bulk read for comparing a folder against the library. " +
 			"An episode held in more than one file lists every file in versions (Jellyfin folds a second file of one episode in one folder into it; Emby lists each file as an episode of its own), and a row's facts are the file its path names. A show held under more than one entry is read for the asked entry alone, and duplicate_entries names the rest.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in exportIn) (*mcp.CallToolResult, exportOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = episodePage
-		}
+		limit := mcpregistry.LimitOr(in.Limit, episodePage)
 		limit = min(limit, episodePageMax)
 
 		offset := max(in.Offset, 0)

@@ -9,6 +9,7 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_BACKEND` | `--backend`, `-b` | `emby`, the default, or `jellyfin` |
 | `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `http://nas:8096` |
 | `EMBYFIN_TOKEN` | `--token`, `-t` | The server's API key |
+| `EMBYFIN_CERTIFICATE_FINGERPRINT` | `--certificate-fingerprint` | For a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint |
 | `EMBYFIN_READ_ONLY` | `--read-only` | Load only tools that never change the server |
 | `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete; see below |
 | `EMBYFIN_TOOLSETS` | `--toolsets` | Groups of tools to load, `core` by default; see [toolsets.md](toolsets.md) |

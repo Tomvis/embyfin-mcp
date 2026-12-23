@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -277,10 +278,7 @@ func registerItemTools(r *registry) {
 		Name:        "item_similar",
 		Description: "Items in the library the server considers similar to the given one.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in similarIn) (*mcp.CallToolResult, similarOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 10
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 10)
 
 		user, err := r.resolveUser(ctx, in.User)
 		if err != nil {
@@ -386,10 +384,7 @@ func registerItemTools(r *registry) {
 		Name:        "item_instant_mix",
 		Description: "Generate a music mix seeded from a song, album, artist, or genre.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mixIn) (*mcp.CallToolResult, mixOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = 30
-		}
+		limit := mcpregistry.LimitOr(in.Limit, 30)
 		// Emby answers an id it does not hold with an empty mix
 		if _, err := client.ItemByID(ctx, in.ID); err != nil {
 			return nil, mixOut{}, err

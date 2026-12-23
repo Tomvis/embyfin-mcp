@@ -16,6 +16,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -65,10 +66,7 @@ func runAuditOver(ctx context.Context, client *embyfin.Client, in auditIn, field
 	if types == "" {
 		types = "Movie,Series"
 	}
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 
 	opts := embyfin.SearchOptions{IncludeItemTypes: types, Fields: fields}
 
@@ -335,10 +333,7 @@ func registerAuditTools(r *registry) {
 			"A group whose members carry a warning may not be copies at all. 'probably not copies' when a year says so - a file's or folder's year more than one off the entry's, or the entries' own years more than one apart - or TMDB gives the file's title to another film; 'may not be copies' when a file or folder only names a title the entry does not go by - a title no list holds, or with no token one TMDB was not asked about - or one TMDB lists as an entry of its own titled the film's and an edition's words (an edition, or another film), or its year alone disagrees and nothing says which is right, or TMDB could not be asked, and the warning says which; a file TMDB finds as this very film by its title and year says the year held is the one to check instead. A file whose title is the film's and whose year is two or more off is asked of TMDB by its title and year, as audit_file_path asks it: this very film says the year the item holds is the one to check (no other film), another film says 'probably', and nothing either way - or no token - that it may be another film, or the item's year is wrong. A renamer's or a release's words after the year are no title: tags in brackets or braces, a trailing '-GROUP', quality, source, HDR, IMAX, 3D, language and dub words, a stacked file's part ('cd1', 'Disc 2') and an extra's word ('Sample', 'Trailer'), read across a hyphen or a plus ('Bluray-1080p', 'HDR10+', 'German-DL'); 'Part 2', the number set apart, is a title's. Paths are read as audit_file_path reads them: with EMBYFIN_TMDB_TOKEN a title TMDB lists for the film or series, or finds it by under that title, is one it goes by, as is its title in one of TMDB's translations when the search finds it by that. A file whose words before its year are the film's own title and whose words after are more ('Dune (2021) Part Two' held as Dune) is, with EMBYFIN_TMDB_TOKEN, asked of TMDB by its whole title in no year, and its words after the year held against the films of the film's TMDB collection ('Alien (1979) - Aliens'): another film when TMDB names one of another id by them - a film of its own whose title is the film's and a number alone ('Film: Part Two', 'Film 2', 'Film II') or another film of its TMDB collection among them - 'may' only when that film's title is the film's and an edition's words alone ('Film: Ultimate Edition', 'Film: The Director's Cut'), which may be an edition TMDB lists apart, and said to be unchecked when TMDB cannot be asked. Words after the year that are an edition's alone ('Film (1982) - Final Cut') are asked nothing and stay quiet: the film's own title and year beside them can only be the film, or an edition TMDB lists apart; without a token a label and a title after the year cannot be told apart, and neither is warned. The words before the year, asked when the whole title finds nothing, count only as the same title ('Alien' is not 'Alien 2'). " +
 			"Runtimes are held against each other too, whatever the paths name: films or episodes more than twice as long as each other are 'probably not copies' of one cut - one file is cut short, a sample or holds more than one episode, or an id is wrong - and more than 15% apart (a PAL copy's 4% allowed for) are two cuts, a file cut short, or a wrong id: compare the files. quality_compare says which copy is better before the other is deleted; a show split across two folders is joined by moving its files into one folder and scanning the library. Default limit 50 groups.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in dupIn) (*mcp.CallToolResult, dupOut, error) {
-		limit := in.Limit
-		if limit <= 0 {
-			limit = duplicateLimit
-		}
+		limit := mcpregistry.LimitOr(in.Limit, duplicateLimit)
 		groups, scanned, note, placing, err := duplicateGroups(ctx, client, in.Library, in.Types)
 		if err != nil {
 			return nil, dupOut{}, err
@@ -459,10 +454,7 @@ func auditMissing(ctx context.Context, client *embyfin.Client, in metadataIn) (m
 	if len(missing) > 0 {
 		checks[missingProviderID] = missingProviders(missing)
 	}
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 100
-	}
+	limit := mcpregistry.LimitOr(in.Limit, 100)
 	opts := embyfin.SearchOptions{IncludeItemTypes: cmp.Or(in.Types, "Movie,Series"), Fields: embyfin.FieldsLean + ",ImageTags"}
 	folder, err := client.ResolveLibrary(ctx, in.Library)
 	if err != nil {
@@ -1458,9 +1450,7 @@ func registerRuntimeAudit(r *registry) {
 			"Nothing is judged against its season or its library, whose other files say nothing true about one file's length: a length against TMDB's for that film or episode is audit_provider. " +
 			"A show's extras, which Emby 4.10 holds as episodes when they sit in a season's Extras folder, are left out, and so are the server's records of episodes it has no file for. Files the server holds no runtime for are counted in unprobed and judged by nothing, and so is a disc image (.iso), counted in disc_images: the runtime a server holds for one can be a single title's or a menu's. A file cut short, a sample or a broken one is replaced on disk or deleted; a scan of the library reads a replaced file again.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in runtimeIn) (*mcp.CallToolResult, runtimeOut, error) {
-		if in.Limit <= 0 {
-			in.Limit = 100
-		}
+		in.Limit = mcpregistry.LimitOr(in.Limit, 100)
 
 		folder, err := client.ResolveLibrary(ctx, in.Library)
 		if err != nil {

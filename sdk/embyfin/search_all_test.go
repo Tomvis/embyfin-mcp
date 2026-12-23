@@ -589,6 +589,44 @@ func TestReadAllPagesWithAnOverlap(t *testing.T) {
 	}
 }
 
+// The read again asks as the read did, for an account's view as much as any: Emby takes the account in the path and Jellyfin as a parameter. It
+// reads the ids by hand rather than through the typed client, whose full records ten thousand at once take 24 MB.
+func TestReadAgainAsksForTheSameView(t *testing.T) {
+	t.Parallel()
+
+	for backend, path := range map[Backend]string{Emby: "GET /Users/u1/Items", Jellyfin: "GET /Items"} {
+		l := &library{ids: numbered("a", 25), zeroPastEnd: backend == Emby}
+		c, f := newFake(t, backend, map[string]route{path: l.route()})
+		result, err := c.ReadAll(t.Context(), SearchOptions{UserID: "u1", PageSize: 10}, ToAnswer, func([]Item) bool { return true })
+		if err != nil || result.Read != 25 || result.Changed() != "" {
+			t.Fatalf("%s: read = %+v, %q, %v", backend, result, result.Changed(), err)
+		}
+
+		requests := f.all(path)
+		if len(requests) != 3 || requests[2].query.Get("Fields")+requests[2].query.Get("fields") != readAgainFields {
+			t.Fatalf("%s: %d requests, want two pages and every match again", backend, len(requests))
+		}
+		if q := requests[2].query; backend == Jellyfin && q.Get("userId") != "u1" {
+			t.Errorf("%s: the read again asked %v, want the account's view", backend, q)
+		}
+	}
+
+	// an item the read never handed on is still told from one it did, and one gone from one still there
+	l := &library{ids: numbered("a", 25)}
+	l.before = func(n int, ids []string) []string {
+		if n == 3 {
+			return append([]string{"new"}, ids[:24]...)
+		}
+
+		return ids
+	}
+	c, _ := newFake(t, Jellyfin, map[string]route{"GET /Items": l.route()})
+	result, err := c.ReadAll(t.Context(), SearchOptions{PageSize: 10}, ToAnswer, func([]Item) bool { return true })
+	if err != nil || result.Missed != 1 || result.Gone != 1 || !result.ChangeSeen {
+		t.Errorf("a read again of a library with one in and one out = %+v, %v", result, err)
+	}
+}
+
 // A read of more than one request that saw no change reads every match again
 // at its end, whatever the server saved: an item there then that the read
 // never handed on, or one it handed on that is gone, says the library
