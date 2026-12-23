@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
 
@@ -163,6 +164,125 @@ func TestItemDelete(t *testing.T) {
 			t.Errorf("deleting the same item twice: %s", msg)
 		}
 	})
+}
+
+// Two films whose shared folder the disk has lost, with no scan since: what a folder moved or renamed under a server leaves. Jellyfin deletes each
+// film's record as asked. Emby will not: for one film, or for both in one request, it answers 404 "Could not find a part of the path" and both stay
+// listed. Seen on 4.10.0.31 through 4.11.0.27 and reported at
+// https://emby.media/community/topic/149813-delete-itemsid-fails-with-could-not-find-a-part-of-the-path-when-the-items-folder-is-gone/
+// What Emby does take is the folder's own item, and both films with it, so item_delete's error names that item; it is also how
+// item_orphans_delete gets there, deleting a folder's item after the films in it. A third film, in a folder still on disk, is left as it was. The
+// Emby half fails the day Emby deletes such a film: the hint and this test can go then.
+func TestDeletingFilmsWhoseSharedFolderIsGone(t *testing.T) {
+	if testenv.DataDir() == "" {
+		t.Skip("EMBYFIN_TEST_DATA is not set")
+	}
+	const name, shared, kept = "Folder Gone", "Matrix Collection", "The Matrix Revolutions (2003)"
+	root := filepath.Join(testenv.DataDir(), "folder-gone")
+	server := "/media/folder-gone/" + shared
+	raw := fixtureVideo(t, "movies", "Arrival (2016)", "Arrival (2016).mp4")
+	env.Mkdir(t, testenv.DataDir(), filepath.Join(root, shared))
+	env.Mkdir(t, testenv.DataDir(), filepath.Join(root, kept))
+	env.WriteFile(t, filepath.Join(root, shared, "The Matrix (1999).mp4"), raw)
+	env.WriteFile(t, filepath.Join(root, shared, "The Matrix Reloaded (2003).mp4"), raw)
+	env.WriteFile(t, filepath.Join(root, kept, kept+".mp4"), raw)
+	t.Cleanup(func() {
+		removeLibrary(t, name)
+		if err := suite.WaitForExpectedScan(isJellyfin()); err != nil {
+			t.Error(err)
+		}
+		_ = os.RemoveAll(root)
+	})
+	suite.Call(t, "library_create", map[string]any{"name": name, "type": "movies", "paths": []any{"/media/folder-gone"}, "scan": true, "providers": false})
+	if !acctest.EventuallyWithin(time.Minute, func() bool { return suite.TypeCounts(name)["Movie"] == 3 }) {
+		t.Fatalf("%s never held its three films: %v", name, suite.TypeCounts(name))
+	}
+	if err := suite.WaitForScan(); err != nil {
+		t.Fatal(err)
+	}
+	matrix := findItem(t, name, "Movie", "The Matrix")
+	reloaded := findItem(t, name, "Movie", "The Matrix Reloaded")
+	revolutions := findItem(t, name, "Movie", "The Matrix Revolutions")
+	var folder string
+	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": name, "types": "Folder", "limit": 50})["items"], "items") {
+		if acctest.Str(it["path"]) == server {
+			folder = acctest.Str(it["id"])
+		}
+	}
+	if folder == "" {
+		t.Fatalf("no folder item for %s", server)
+	}
+	gone := func(id string) bool {
+		_, err := suite.Invoke("item_get", map[string]any{"id": id})
+		return err != nil && strings.Contains(err.Error(), "no item")
+	}
+
+	if err := os.RemoveAll(filepath.Join(root, shared)); err != nil {
+		t.Fatal(err)
+	}
+	// the server's view of the disk loses the folder a moment after its files
+	var msg string
+	if !acctest.Eventually(func() bool {
+		msg = suite.CallErr(t, "item_delete", map[string]any{"id": matrix})
+		return strings.Contains(msg, "the server cannot find the folder holding the item")
+	}) {
+		t.Fatalf("the refusal for a film whose shared folder is gone: %s", msg)
+	}
+
+	if isJellyfin() {
+		for _, id := range []string{matrix, reloaded} {
+			if out := suite.Call(t, "item_delete", map[string]any{"id": id, "confirm": true}); len(removedPaths(t, out)) != 0 || !strings.Contains(acctest.Str(out["note"]), "nothing on disk") {
+				t.Errorf("item_delete of a film whose shared folder is gone = %v", out)
+			}
+		}
+		if !gone(matrix) || !gone(reloaded) {
+			t.Errorf("after both deletes The Matrix is gone %v, Reloaded %v", gone(matrix), gone(reloaded))
+		}
+	} else {
+		refusal := "Could not find a part of the path '" + server + "'"
+		msg = suite.CallErr(t, "item_delete", map[string]any{"id": matrix, "confirm": true})
+		for _, want := range []string{refusal, "the server still lists it", "item_delete of " + shared + " (id " + folder + "), which takes every item the server holds under it"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("the refused delete does not say %q: %s", want, msg)
+			}
+		}
+
+		// the request item_orphans_delete sends for a batch, and the one it falls back to for each item left
+		client := newClient(t)
+		if err := client.DeleteItems(ctx, []string{matrix, reloaded}); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("DeleteItems of both films = %v, want Emby's refusal", err)
+		}
+		if err := client.DeleteItem(ctx, reloaded); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("DeleteItem of the second film = %v, want Emby's refusal", err)
+		}
+		if gone(matrix) || gone(reloaded) || gone(folder) {
+			t.Fatalf("after the refused deletes The Matrix is gone %v, Reloaded %v, their folder's item %v: want all three listed", gone(matrix), gone(reloaded), gone(folder))
+		}
+
+		// the item the error named: it takes both films, and nothing on disk
+		const records = "the delete removes its record and those of the items under it, and nothing on disk"
+		if msg := suite.CallErr(t, "item_delete", map[string]any{"id": folder}); !strings.Contains(msg, "with it go the 2 items the server holds under it (Movie 2)") || !strings.Contains(msg, records) {
+			t.Errorf("the refusal for the gone folder's own item: %s", msg)
+		}
+		out := suite.Call(t, "item_delete", map[string]any{"id": folder, "confirm": true})
+		if acctest.Num(t, out["items_under"], "items_under") != 2 || len(removedPaths(t, out)) != 0 || !strings.Contains(acctest.Str(out["note"]), records) {
+			t.Errorf("item_delete of the gone folder's own item = %v", out)
+		}
+		if !acctest.Eventually(func() bool { return gone(matrix) && gone(reloaded) && gone(folder) }) {
+			t.Errorf("after deleting the folder's item The Matrix is gone %v, Reloaded %v, the folder's item %v", gone(matrix), gone(reloaded), gone(folder))
+		}
+	}
+
+	// the film whose folder is still there
+	if gone(revolutions) {
+		t.Error("the film in a folder still on disk was deleted")
+	}
+	if _, err := os.Stat(filepath.Join(root, kept, kept+".mp4")); err != nil {
+		t.Errorf("the file of the film in a folder still on disk: %v", err)
+	}
+	if got := suite.TypeCounts(name)["Movie"]; got != 1 {
+		t.Errorf("%s holds %d films after the deletes, want the one whose folder is there", name, got)
+	}
 }
 
 // movieNfo is a movie.nfo naming a film and, when given, its ids: the shape

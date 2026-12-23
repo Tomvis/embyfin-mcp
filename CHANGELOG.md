@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **A delete Emby refuses because the item's folder is gone says what works.** `item_delete` names the folder's own item to delete instead.
+
 ## 0.12.0 (2026-12-20)
 
 ### Added

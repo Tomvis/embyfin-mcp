@@ -37,6 +37,8 @@ type diskState struct {
 	// listing the server answers with a 500
 	deleteFails bool
 	unreadable  string
+	// refused is what the server answers the delete of an item with, a 404, taking nothing
+	refused map[string]string
 }
 
 func (d *diskState) list(dir string) ([]map[string]any, bool) {
@@ -150,6 +152,10 @@ func deleteServer(t *testing.T, items map[string]map[string]any, disk *diskState
 		w.WriteHeader(http.StatusNoContent)
 	})
 	f.mux.HandleFunc("DELETE /Items/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if msg, refused := disk.refused[r.PathValue("id")]; refused {
+			http.Error(w, msg, http.StatusNotFound)
+			return
+		}
 		disk.remove(r.PathValue("id"))
 		if disk.deleteFails {
 			http.Error(w, "database is locked", http.StatusInternalServerError)
@@ -211,6 +217,59 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 	msg = mustRefuse(t, hostRegistry(t, lr), "library_delete", map[string]any{"library": "Zzyzx Films", "confirm": true})
 	if !strings.Contains(msg, "the delete of the Zzyzx Films library failed, and it is still listed, read back") || !strings.Contains(msg, "database table is locked") {
 		t.Errorf("a library delete that failed: %s", msg)
+	}
+}
+
+// Emby will not delete an item whose folder is gone from the disk when that folder held another item too, and lets them both go with the folder's
+// own item (seen live on 4.10 and 4.11). The error for the refused delete names that item, and deleting it says what goes: the items under it, and
+// nothing on disk.
+func TestADeleteRefusedForAGoneFolderNamesItsItem(t *testing.T) {
+	t.Parallel()
+
+	const folder = "/zz/films/Zzyzx Collection"
+	const refusal = "Could not find a part of the path '" + folder + "'."
+	items := map[string]map[string]any{
+		"7":  {"Id": "7", "Name": "Zzyzx", "Type": "Movie", "Path": folder + "/Zzyzx (2001).mkv", "ParentId": "9"},
+		"8":  {"Id": "8", "Name": "Zzyzx II", "Type": "Movie", "Path": folder + "/Zzyzx II (2003).mkv", "ParentId": "9"},
+		"9":  {"Id": "9", "Name": "Zzyzx Collection", "Type": "Folder", "IsFolder": true, "Path": folder, "ParentId": "1"},
+		"10": {"Id": "10", "Name": "Plugh", "Type": "Movie", "Path": "/zz/films/Plugh (2002)/Plugh (2002).mkv", "ParentId": "11"},
+		"11": {"Id": "11", "Name": "films", "Type": "Folder", "IsFolder": true, "Path": "/zz/films"},
+	}
+	disk := &diskState{
+		paths:   map[string]bool{"/zz/": true, "/zz/films/": true},
+		refused: map[string]string{"7": refusal, "8": refusal, "10": refusal},
+	}
+	disk.under = map[string][]map[string]any{"9": {items["7"], items["8"]}}
+	f := deleteServer(t, items, disk)
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	registerItemTools(r)
+	cs := hostRegistry(t, r)
+
+	const hint = "lets it go with the folder's own item: item_delete of "
+	msg := mustRefuse(t, cs, "item_delete", map[string]any{"id": "7", "confirm": true})
+	for _, want := range []string{refusal, "Read back, the server still lists it", "the server could not find the folder holding it before", hint + "Zzyzx Collection (id 9), which takes every item the server holds under it and nothing on disk"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("a delete refused for a gone folder: %s, want %q", msg, want)
+		}
+	}
+
+	// the item above is not the gone folder's own: no item is named
+	if msg := mustRefuse(t, cs, "item_delete", map[string]any{"id": "10", "confirm": true}); !strings.Contains(msg, refusal) || strings.Contains(msg, hint) {
+		t.Errorf("a refused delete whose item above is another folder's: %s", msg)
+	}
+
+	// the folder's own item: the refusal counts what goes with it, and neither it nor the answer names anything on disk
+	const gone = "the server cannot find the item's folder: the delete removes its record and those of the items under it, and nothing on disk"
+	if msg := mustRefuse(t, cs, "item_delete", map[string]any{"id": "9"}); !strings.Contains(msg, "with it go the 2 items the server holds under it (Movie 2)") || !strings.Contains(msg, gone) || strings.Contains(msg, "would remove") {
+		t.Errorf("the refusal for a folder item whose folder is gone: %s", msg)
+	}
+	out := mustCall(t, cs, "item_delete", map[string]any{"id": "9", "confirm": true})
+	removed, listed := out["removed"].([]any)
+	if !listed || out["items_under"] != float64(2) || len(removed) != 0 || out["note"] != gone {
+		t.Errorf("item_delete of a folder item whose folder is gone = %v", out)
+	}
+	if !slices.Equal(disk.deleted, []string{"9"}) {
+		t.Errorf("deletes sent = %v, want the folder's item alone", disk.deleted)
 	}
 }
 
