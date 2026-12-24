@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
@@ -135,7 +136,7 @@ func loadConfig() error {
 	if path := configPath(); path != "" {
 		viper.SetConfigFile(path)
 		if err := viper.ReadInConfig(); err != nil {
-			return fmt.Errorf("reading the settings file %s (--config / %s): %w", path, configEnv, err)
+			return fmt.Errorf("reading the settings file %s (--config / %s): %w", path, configEnv, unquoted(err))
 		}
 	} else {
 		viper.SetConfigName(".embyfin-mcp")
@@ -147,7 +148,7 @@ func loadConfig() error {
 		}
 		if err := viper.ReadInConfig(); err != nil {
 			if _, ok := errors.AsType[viper.ConfigFileNotFoundError](err); !ok {
-				clog.Log.Errorf("Error reading config file: %v", err)
+				clog.Log.Errorf("Error reading config file %s: %v", viper.ConfigFileUsed(), unquoted(err))
 			}
 		}
 	}
@@ -251,4 +252,18 @@ func (f *FlagData) ToolOptions() tools.Options {
 		TMDBKey:      cmp.Or(f.TMDBToken, f.TMDBKey),
 		AnimeList:    f.AnimeList,
 	}
+}
+
+// aLine is how the settings reader quotes a line it cannot read.
+var aLine = regexp.MustCompile("line `[^`]*`")
+
+// unquoted is why a settings file could not be read, without the line that could not be read: the reader's error repeats that line whole, and
+// the line may hold a key.
+func unquoted(err error) error {
+	said := err.Error()
+	if !aLine.MatchString(said) {
+		return err
+	}
+
+	return errors.New(aLine.ReplaceAllString(said, "a line") + ": each line is NAME=value, a setting of two words written as the environment writes it, as TMDB_TOKEN")
 }

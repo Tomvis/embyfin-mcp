@@ -13,6 +13,10 @@
 - **A delete Emby refuses because the item's folder is gone says what works.** `item_delete` names the folder's own item to delete instead.
 - **A long list is read to its end on a server that caps a page.** Built on pandorest 0.19.0 and go-kt 0.10.0.
 
+### Fixed
+
+- **A mistyped settings line is no longer logged.** The error names the file, not the line, which may hold a key.
+
 ## 0.12.0 (2026-12-20)
 
 ### Added
