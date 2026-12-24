@@ -5,6 +5,8 @@
 ### Added
 
 - **Writes and deletes can wait for a yes.** `--ask` asks you before each call of a tool that changes the server.
+- **Plugins can be managed.** `plugin_catalog`, `plugin_install`, `plugin_uninstall`, `plugin_config`, `plugin_config_edit` and `plugin_set_state`; installing needs `--enable-delete`.
+- **The server can be restarted.** `server_restart` waits for it to come back, and refuses while anything is playing unless told otherwise.
 
 ### Changed
 

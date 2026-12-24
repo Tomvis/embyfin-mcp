@@ -461,6 +461,10 @@ func start() error {
 	if !isJellyfin() {
 		cannotAnswer["server_config_edit"] = "none of Emby's server settings is on the list it changes, and it says so"
 	}
+	// and a plugin is switched off and on only on Jellyfin
+	if !isJellyfin() {
+		cannotAnswer["plugin_set_state"] = "Emby has no switch for a plugin, and the tool says so"
+	}
 	connected.CannotAnswer = cannotAnswer
 	suite.Suite = connected
 

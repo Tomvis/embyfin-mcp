@@ -32,12 +32,12 @@ An API key acts as the server, not as a user. So the tools that read or change w
 
 ### Deleting
 
-`EMBYFIN_ENABLE_DELETE` loads the six tools that delete:
+`EMBYFIN_ENABLE_DELETE` loads the seven tools that delete:
 
 - `item_delete`, which removes the item's files, and a film's or a series' whole folder.
-- `item_orphans_delete`, `library_delete`, `playlist_delete`, `collection_delete` and `user_delete`.
+- `item_orphans_delete`, `library_delete`, `playlist_delete`, `collection_delete`, `user_delete` and `plugin_uninstall`.
 
-It also allows `library_edit`'s `remove_paths`, and `task_run` of anything but a scan.
+It also allows `library_edit`'s `remove_paths`, `task_run` of anything but a scan, and `plugin_install`.
 
 ### Asking first
 
@@ -45,7 +45,7 @@ With `EMBYFIN_ASK` each call of a tool that writes or deletes stops and asks the
 
 - Yes runs it. No, or closing the question, does not.
 - A client that cannot ask its user is refused the call. Over HTTP only a client on the newest protocol can be asked.
-- It loads nothing more. The tools that delete, `library_edit`'s `remove_paths` and `task_run` of anything but a scan still need `EMBYFIN_ENABLE_DELETE`: without it such a call is refused before anyone is asked, and with both set it asks too.
+- It loads nothing more. The tools that delete, `library_edit`'s `remove_paths`, `task_run` of anything but a scan and `plugin_install` still need `EMBYFIN_ENABLE_DELETE`: without it such a call is refused before anyone is asked, and with both set it asks too.
 - A delete tool called without `confirm` only says what it would remove, so that call is not asked about.
 - Beside `EMBYFIN_READ_ONLY` the server refuses to start: nothing is left to ask about.
 

@@ -1,6 +1,6 @@
 # The tools
 
-There are 93 tools: 63 read, 24 write and 6 delete. `embyfin-mcp tools --toolsets all --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
+There are 100 tools: 65 read, 28 write and 7 delete. `embyfin-mcp tools --toolsets all --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
 
 ## What holds for every tool
 
@@ -27,6 +27,17 @@ There are 93 tools: 63 read, 24 write and 6 delete. `embyfin-mcp tools --toolset
 - `server_log_search`: the log between two times or over its last stretch, filtered. It answers as entries, counts, a histogram, the gaps of a freeze, or the slow answers.
 - `server_config`: the server's own settings, in groups.
 - `server_config_edit`: on Jellyfin, the settings that tune trickplay images and scanning, and no others.
+- `server_restart`: restart the server and wait for it to come back. It is refused while anything is playing or a task is running, unless told otherwise.
+
+## Plugins
+
+- `plugin_catalog`: what the server's catalogue offers, and which installed plugins it has a newer version of.
+- `plugin_install`: install a plugin from the catalogue, or move one to another version. It needs `--enable-delete`. An install the server gives up on is an error, with the reason from its log.
+- `plugin_config`: one plugin's settings, with passwords, keys and tokens hidden. Many of Emby's plugins keep their settings their own way, and those cannot be read here.
+- `plugin_config_edit`: change settings a plugin already has.
+- `plugin_set_state`: on Jellyfin, switch a plugin off or on.
+
+A plugin change takes hold when the server next starts. `plugin_uninstall` is under [Deleting](#deleting).
 
 ## Tasks
 
@@ -116,7 +127,7 @@ There are 93 tools: 63 read, 24 write and 6 delete. `embyfin-mcp tools --toolset
 
 ## Deleting
 
-Six tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set. With `--ask` beside it, each call asks the person first.
+Seven tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set. With `--ask` beside it, each call asks the person first.
 
 - `item_delete` permanently removes the item's files.
   - A film alone in its folder, or a series, goes with the whole folder.
@@ -126,11 +137,12 @@ Six tools delete, and none of them can be undone. They load only when `--enable-
 - `item_orphans_delete` removes what a removed library left behind, once its folder is gone. The steps are in [recovery.md](recovery.md).
 - `library_delete` removes a library.
 - `playlist_delete` and `collection_delete` remove the list or the grouping, never the items. Without `confirm` they say what it holds.
+- `plugin_uninstall` takes a plugin out of the server. Without `confirm` it says whether the catalogue could install it again.
 - `user_delete` removes an account.
   - It never removes the last administrator.
   - The account's playlists stay.
   - On Jellyfin it waits three seconds first and refuses an account that is playing. Jellyfin 12.2 stops when an account is deleted in the half second after its watch state changes.
 
-The same switch also allows `library_edit`'s `remove_paths`, and `task_run` of anything but a scan.
+The same switch also allows `library_edit`'s `remove_paths`, `task_run` of anything but a scan, and `plugin_install`, which has the server run code from outside.
 
-`--read-only` loads the 63 read tools and nothing else. A write tool is then absent from the tool list, not refused when called. It is refused beside `--ask`, which asks the person before each write.
+`--read-only` loads the 65 read tools and nothing else. A write tool is then absent from the tool list, not refused when called. It is refused beside `--ask`, which asks the person before each write.

@@ -403,10 +403,10 @@ func TestTheBinary(t *testing.T) {
 					t.Errorf("%s, a %s tool, is hinted read-only %v, destructive %v", tool.Name, kind, a.ReadOnlyHint, *a.DestructiveHint)
 				}
 			}
-			if len(kinds["read"]) != 63 || len(kinds["write"]) != 24 || len(kinds["delete"]) != 6 {
-				t.Errorf("read %d, write %d, delete %d, want 63, 24 and 6", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
+			if len(kinds["read"]) != 65 || len(kinds["write"]) != 28 || len(kinds["delete"]) != 7 {
+				t.Errorf("read %d, write %d, delete %d, want 65, 28 and 7", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
 			}
-			if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
+			if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "plugin_uninstall", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
 				t.Errorf("delete tools = %v, want %v", kinds["delete"], want)
 			}
 			if !slices.Contains(kinds["read"], "library_export") {
@@ -424,7 +424,7 @@ func TestTheBinary(t *testing.T) {
 				}
 			}
 			if want := matching(every, func(n string) bool {
-				return !slices.Contains([]string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "user_delete"}, n)
+				return !slices.Contains([]string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "plugin_uninstall", "user_delete"}, n)
 			}); !slices.Equal(got, want) {
 				t.Errorf("tools = %v\nwant %v", got, want)
 			}

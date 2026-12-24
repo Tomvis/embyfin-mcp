@@ -119,7 +119,8 @@ var Toolsets = map[string][]string{
 	// scheduled tasks, scans, libraries, what a removed library leaves behind,
 	// the tools that remove things, and the accounts: making one, saying what it sees, removing it
 	"admin": {
-		"server_health", "server_stats", "server_activity", "server_devices", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit",
+		"server_health", "server_stats", "server_activity", "server_devices", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit", "server_restart",
+		"plugin_catalog", "plugin_config", "plugin_config_edit", "plugin_install", "plugin_set_state", "plugin_uninstall",
 		"task_list", "task_get", "task_run", "task_stop", "task_edit", "library_scan", "library_options", "library_create", "library_edit", "library_delete", "item_delete", "audit_orphans", "item_orphans_delete",
 		"user_create", "user_edit", "user_delete",
 	},
@@ -214,6 +215,16 @@ var toolHints = map[string]mcpregistry.Hints{
 	"task_run": {},
 	// settings written over, the same ones again the second time
 	"server_config_edit": {Idempotent: true},
+	// a plugin's settings written over, the same ones again the second time
+	"plugin_config_edit": {Idempotent: true},
+	// the server downloads code from outside and runs it
+	"plugin_install": {Installs: true, Risk: "It runs code from outside inside the server."},
+	// switched off, a plugin stops doing what it did; the same switch again changes nothing more
+	"plugin_set_state": {Idempotent: true, Risk: "Off stops the plugin at the server's next start."},
+	// every stream and running task ends
+	"server_restart": {Risk: "Every stream and running task ends."},
+	// what the plugin did stops; the catalogue may no longer offer it
+	"plugin_uninstall": {Risk: "The plugin stops at the server's next start."},
 	// a task stops where it is, part of its work done; asked again of a
 	// task that has stopped, nothing more happens
 	"task_stop": {Idempotent: true},
@@ -378,6 +389,7 @@ func queueTools(r *registry) {
 	registerTaskTools(r)
 	registerConfigTools(r)
 	registerPluginsTool(r)
+	registerPluginTools(r)
 	registerHealthTool(r)
 	registerLibraryOptionsTool(r)
 	registerLibraryTools(r)
