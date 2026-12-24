@@ -571,8 +571,7 @@ func TestOperationGetUsersByUserIdSuggestions(t *testing.T) {
 func TestOperationGetUsersByUserIdSuggestionsComplete(t *testing.T) {
 	t.Parallel()
 
-	// the three ways a walk ends: the total is reached, an empty page when the
-	// server reports no total, and a page shorter than the limit
+	// the ways a walk ends: the total is reached, an empty page whatever the total says, and a page shorter than the limit
 	for _, tc := range []struct {
 		name         string
 		total, pages int
@@ -582,6 +581,8 @@ func TestOperationGetUsersByUserIdSuggestionsComplete(t *testing.T) {
 	}{
 		{"total reached", 2, 9, emby.GetUsersByUserIdSuggestionsOptions{Limit: new(1)}, 2, []string{"", "1"}},
 		{"empty page", 0, 2, emby.GetUsersByUserIdSuggestionsOptions{Limit: new(1)}, 2, []string{"", "1", "2"}},
+		{"total past the end", 6, 1, emby.GetUsersByUserIdSuggestionsOptions{Limit: new(2)}, 1, []string{"", "1"}},
+		{"capped page", 3, 9, emby.GetUsersByUserIdSuggestionsOptions{Limit: new(2)}, 3, []string{"", "1", "2"}},
 		{"short page", 0, 9, emby.GetUsersByUserIdSuggestionsOptions{Limit: new(2)}, 1, []string{""}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
