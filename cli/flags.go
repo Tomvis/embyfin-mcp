@@ -25,6 +25,7 @@ type FlagData struct {
 	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
 	ReadOnly               bool     `mapstructure:"read-only"`
 	EnableDelete           bool     `mapstructure:"enable-delete"`
+	Ask                    bool     `mapstructure:"ask"`
 	Toolsets               []string `mapstructure:"toolsets"`
 	AllowTools             []string `mapstructure:"allow-tools"`
 	DenyTools              []string `mapstructure:"deny-tools"`
@@ -44,6 +45,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
 	"read-only":               "EMBYFIN_READ_ONLY",
 	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
+	"ask":                     "EMBYFIN_ASK",
 	"toolsets":                "EMBYFIN_TOOLSETS",
 	"allow-tools":             "EMBYFIN_ALLOW_TOOLS",
 	"deny-tools":              "EMBYFIN_DENY_TOOLS",
@@ -66,8 +68,9 @@ func configureFlags(root *cobra.Command) error {
 	pflags.StringP("server", "s", "", "the media server's url, e.g. http://nas:8096")
 	pflags.StringP("token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
 	pflags.String("certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
-	pflags.Bool("read-only", false, "register only tools that never change server state")
+	pflags.Bool("read-only", false, "register only tools that never change server state (not beside --ask)")
 	pflags.Bool("enable-delete", false, "register the tools that delete: media files, libraries, what a removed library left, playlists, collections and accounts")
+	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused. It registers nothing more: the tools that delete still need --enable-delete. Not beside --read-only")
 	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, watching, organise, remote, admin, or a resource family like item (core is always included)")
 	pflags.StringSlice("allow-tools", nil, "register these tools by name: names, prefix globs like library_*, or the essential preset. On its own, only these; beside --toolsets, these as well as the sets")
 	pflags.StringSlice("deny-tools", nil, "never register these tools, whatever asked for them: names or prefix globs like *_delete")
@@ -241,6 +244,7 @@ func (f *FlagData) ToolOptions() tools.Options {
 	return tools.Options{
 		ReadOnly:     f.ReadOnly,
 		EnableDelete: f.EnableDelete,
+		Ask:          f.Ask,
 		Toolsets:     sets,
 		Allow:        f.AllowTools,
 		Deny:         f.DenyTools,

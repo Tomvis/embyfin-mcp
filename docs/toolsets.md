@@ -76,3 +76,4 @@ Neither list gets a tool past these two switches.
 
 - `--read-only` loads the 63 read tools and nothing else.
 - The six tools that delete load only with `--enable-delete`. They are listed in [tools.md](tools.md#deleting).
+- `--ask` loads nothing more. It asks the person before each call of a write or delete tool the other switches loaded, and is refused beside `--read-only`. See [configuration.md](configuration.md#asking-first).

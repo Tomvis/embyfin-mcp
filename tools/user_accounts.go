@@ -88,8 +88,8 @@ func registerAccountTools(r *registry) {
 
 	type createIn struct {
 		Name      string   `json:"name"                jsonschema:"the new account's name, which it logs in with"`
-		Password  string   `json:"password"            jsonschema:"its password. Required: an account made with none can be logged into by anyone who knows its name"`
 		Libraries []string `json:"libraries,omitempty" jsonschema:"the libraries it may see, by name or id, and no others. Empty leaves it every library, which is what both servers give a new account"`
+		Password  string   `json:"password"            jsonschema:"its password. Required: an account made with none can be logged into by anyone who knows its name"`
 	}
 	type createOut struct {
 		accountRow
@@ -153,9 +153,9 @@ func registerAccountTools(r *registry) {
 
 	type editIn struct {
 		User         string   `json:"user"                    jsonschema:"the account, by name or id"`
-		Password     string   `json:"password,omitempty"      jsonschema:"a new password, set with this server key's right to and without the old one"`
 		Libraries    []string `json:"libraries,omitempty"     jsonschema:"the libraries it may see, by name or id: exactly these, in place of what it saw"`
 		AllLibraries bool     `json:"all_libraries,omitempty" jsonschema:"true lets it see every library, those added later included"`
+		Password     string   `json:"password,omitempty"      jsonschema:"a new password, set with this server key's right to and without the old one"`
 	}
 	type accountWas struct {
 		Libraries    []string `json:"libraries"`

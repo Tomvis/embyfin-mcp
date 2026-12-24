@@ -319,8 +319,8 @@ func registerLibraryTools(r *registry) {
 		if in.Name == "" && len(in.AddPaths) == 0 && len(in.RemovePaths) == 0 && in.SaveNfo == nil {
 			return nil, editOut{}, errors.New("nothing to change: pass name, add_paths, remove_paths or save_nfo")
 		}
-		if len(in.RemovePaths) > 0 && !r.opts.EnableDelete {
-			return nil, editOut{}, fmt.Errorf("refusing to take %s out of %s without --enable-delete: a folder taken out drops every item under it, with %s. Nothing was changed; embyfin-mcp started with --enable-delete takes it out", strings.Join(in.RemovePaths, ", "), in.Library, goneWithItems)
+		if err := r.refuseFolderRemoval(in.Library, in.RemovePaths); err != nil {
+			return nil, editOut{}, err
 		}
 		// the folders and the rename go by name on Jellyfin, so a library not
 		// yet scanned can still be edited; only nfo saving needs its id
@@ -481,6 +481,7 @@ func registerLibraryTools(r *registry) {
 
 		return nil, out, nil
 	})
+	r.beforeAsk("library_edit", r.beforeLibraryEdit)
 
 	type deleteLibraryIn struct {
 		Library string `json:"library"           jsonschema:"library name (case-insensitive) or library id"`

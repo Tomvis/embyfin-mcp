@@ -71,6 +71,7 @@ Needs no server: it reports what would be registered, not what a server accepts.
   embyfin-mcp tools --toolsets all         # every tool
   embyfin-mcp tools --toolsets curation    # audits and the tools that fix what they find
   embyfin-mcp tools --read-only            # only the tools that never change state
+  embyfin-mcp tools --ask                  # the same tools, with those that ask the person first marked
   embyfin-mcp tools -q                     # names only`,
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
@@ -97,8 +98,25 @@ Needs no server: it reports what would be registered, not what a server accepts.
 				byset[t.Toolset] = append(byset[t.Toolset], t)
 			}
 			counts := map[string]int{}
+			asks := 0
 			for _, t := range list {
 				counts[t.Kind]++
+				if t.Asks {
+					asks++
+				}
+			}
+
+			// a tool that asks first says so beside its kind, in a column wide enough for it only when one does
+			kind, width := func(t tools.ToolInfo) string { return t.Kind }, 6
+			if asks > 0 {
+				width = 12
+				kind = func(t tools.ToolInfo) string {
+					if t.Asks {
+						return t.Kind + ", asks"
+					}
+
+					return t.Kind
+				}
 			}
 
 			for _, set := range toolsetOrder {
@@ -108,11 +126,14 @@ Needs no server: it reports what would be registered, not what a server accepts.
 				}
 				_, _ = fmt.Fprintf(out, "\n%s (%d)\n", set, len(in))
 				for _, t := range in {
-					_, _ = fmt.Fprintf(out, "  %-32s %-6s %s\n", t.Name, t.Kind, text.FirstSentence(t.Description))
+					_, _ = fmt.Fprintf(out, "  %-32s %-*s %s\n", t.Name, width, kind(t), text.FirstSentence(t.Description))
 				}
 			}
 			_, _ = fmt.Fprintf(out, "\n%d tools: %d read, %d write, %d delete\n",
 				len(list), counts["read"], counts["write"], counts["delete"])
+			if asks > 0 {
+				_, _ = fmt.Fprintf(out, "%d ask first: each call waits for the person at the client to say yes, and a client that cannot ask its user is refused\n", asks)
+			}
 			if !f.EnableDelete {
 				_, _ = fmt.Fprintln(out, "delete tools are hidden; --enable-delete registers them")
 			}

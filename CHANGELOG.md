@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Writes and deletes can wait for a yes.** `--ask` asks you before each call of a tool that changes the server.
+
 ### Changed
 
 - **A delete Emby refuses because the item's folder is gone says what works.** `item_delete` names the folder's own item to delete instead.

@@ -116,7 +116,7 @@ There are 93 tools: 63 read, 24 write and 6 delete. `embyfin-mcp tools --toolset
 
 ## Deleting
 
-Six tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set.
+Six tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set. With `--ask` beside it, each call asks the person first.
 
 - `item_delete` permanently removes the item's files.
   - A film alone in its folder, or a series, goes with the whole folder.
@@ -133,4 +133,4 @@ Six tools delete, and none of them can be undone. They load only when `--enable-
 
 The same switch also allows `library_edit`'s `remove_paths`, and `task_run` of anything but a scan.
 
-`--read-only` loads the 63 read tools and nothing else. A write tool is then absent from the tool list, not refused when called.
+`--read-only` loads the 63 read tools and nothing else. A write tool is then absent from the tool list, not refused when called. It is refused beside `--ask`, which asks the person before each write.

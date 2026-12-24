@@ -80,10 +80,11 @@ There are 93 tools. Only `core` loads by default, because every tool's descripti
 | `admin` | Libraries, scans, tasks, logs, accounts and deleting files | 25 |
 | `all` | Everything | 93 |
 
-Three more settings matter early:
+Four more settings matter early:
 
 - `EMBYFIN_READ_ONLY` loads only the tools that change nothing.
 - `EMBYFIN_ENABLE_DELETE` loads the tools that delete. It is off by default, and nothing deleted can be brought back.
+- `EMBYFIN_ASK` asks you before each call of a tool that writes or deletes.
 - `EMBYFIN_TMDB_TOKEN` adds the checks that compare with TMDB.
 
 ## More

@@ -172,13 +172,8 @@ func registerTaskTools(r *registry) {
 			}
 			want = append(want, trigger)
 		}
-		if len(task.Triggers) == 0 && len(want) > 0 && !r.opts.EnableDelete && !task.IsLibraryScan() {
-			what := task.Category
-			if task.Description != "" {
-				what += ": " + task.Description
-			}
-
-			return nil, taskEditOut{}, fmt.Errorf("refusing to give %q (%s) a trigger without --enable-delete: nothing starts it now, and a task other than the library scan can delete or rewrite files, clear watch state or install updates, which no tool undoes. Nothing was changed; embyfin-mcp started with --enable-delete sets it", task.Name, what)
+		if err := r.refuseFirstTrigger(task, len(want)); err != nil {
+			return nil, taskEditOut{}, err
 		}
 
 		before := taskRowOf(task).Triggers
@@ -203,4 +198,5 @@ func registerTaskTools(r *registry) {
 
 		return nil, out, nil
 	})
+	r.beforeAsk("task_edit", r.beforeTaskEdit)
 }

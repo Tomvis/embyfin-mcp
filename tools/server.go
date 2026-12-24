@@ -430,12 +430,8 @@ func registerServerTools(r *registry) {
 		if err != nil {
 			return nil, taskRunOut{}, err
 		}
-		if !r.opts.EnableDelete && !task.IsLibraryScan() {
-			what := task.Category
-			if task.Description != "" {
-				what += ": " + task.Description
-			}
-			return nil, taskRunOut{}, fmt.Errorf("refusing to start %q (%s) without --enable-delete: a task other than the library scan can delete or rewrite files, clear watch state or install updates, which no tool undoes. Nothing was started; embyfin-mcp started with --enable-delete runs it", task.Name, what)
+		if err := r.refuseTaskRun(task); err != nil {
+			return nil, taskRunOut{}, err
 		}
 		// read before the start: afterwards, the task itself is the scan
 		scans, err := client.ScansRunning(ctx)
@@ -457,4 +453,5 @@ func registerServerTools(r *registry) {
 
 		return nil, out, nil
 	})
+	r.beforeAsk("task_run", r.beforeTaskRun)
 }
