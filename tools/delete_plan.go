@@ -112,6 +112,10 @@ func planDelete(ctx context.Context, client *embyfin.Client, it *embyfin.Item, v
 		// folder, a folder of a mixed library: the item is a folder
 		return treePlan(ctx, client, it.Path)
 	}
+	if self < 0 && it.IsFolder {
+		// a folder item whose own folder is gone while the one above it is there: read on, it would be taken for a file in that one
+		return deletePlan{note: "the server cannot find the item's folder: the delete removes its record and those of the items under it, and nothing on disk"}, nil
+	}
 	shared, err := sharedFolder(ctx, client, it, parent, entries, versions)
 	if err != nil {
 		return deletePlan{}, err
@@ -362,15 +366,37 @@ func (r *registry) afterFailedDelete(ctx context.Context, plan deletePlan, it *e
 	case len(removed) > 0:
 		disk = "from the disk, these went: " + removedSaid(removed)
 	}
-	listed := "the server still lists it"
+	listed, hint := "the server still lists it", ""
 	if _, lerr := r.client.ItemByID(ctx, it.ID); lerr != nil {
 		listed = "the server no longer lists it"
 		if !strings.Contains(lerr.Error(), "no item with id") {
 			listed = "reading whether the server still lists it failed: " + lerr.Error()
 		}
+	} else if plan.watch == "" && !plan.unknown && mediapath.OnDisk(it.Path) {
+		hint = r.folderGoneHint(ctx, it)
 	}
 
-	return fmt.Errorf("the delete of %s answered an error: %w. Read back, %s; %s", it.Name, err, listed, disk)
+	return fmt.Errorf("the delete of %s answered an error: %w. Read back, %s; %s%s", it.Name, err, listed, disk, hint)
+}
+
+// folderGoneHint says how to delete an item the server refused and still lists, when the folder that held it is gone: by deleting that folder's
+// own item. Emby refuses every item of a gone folder that held more than one, and lets them all go with the folder's item (seen on 4.10 and
+// 4.11). It is "" when the item above is not that folder's, or is one item_delete does not take.
+func (r *registry) folderGoneHint(ctx context.Context, it *embyfin.Item) string {
+	// the id of the item above it is a field a server gives only when asked
+	read, _, err := r.client.Search(ctx, embyfin.SearchOptions{IDs: it.ID, Fields: "Path,ParentId", Limit: 2})
+	if err != nil || len(read) != 1 || read[0].ID != it.ID || read[0].ParentID == "" {
+		return ""
+	}
+	parent, err := r.client.ItemByID(ctx, read[0].ParentID)
+	if err != nil || !parent.IsFolder || mediapath.Trim(parent.Path) != mediapath.Trim(mediapath.Dir(it.Path)) {
+		return ""
+	}
+	if _, refused := notForItemDelete[parent.Type]; refused {
+		return ""
+	}
+
+	return fmt.Sprintf(". A server that will not delete an item whose folder is gone lets it go with the folder's own item: item_delete of %s (id %s), which takes every item the server holds under it and nothing on disk", parent.Name, parent.ID)
 }
 
 // ownFileNow says whether an item's own file is still on the server's disk,

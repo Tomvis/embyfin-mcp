@@ -38,6 +38,7 @@ extend-ignore-re = [
   '"(fre|tha|wel)"',       # three-letter language codes
   '\.fre\.',               # and one in a subtitle's file name
   'Librarys(Name|Folder)', # possessives in test names, which take no apostrophe
+  'PluginStatusSuperceded', # Jellyfin's older spelling of a plugin state
   'AnEntrysNumber',
   'ToAnothersIDs',
 ]

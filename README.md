@@ -68,7 +68,7 @@ Each audit checks a whole library for one thing that goes wrong. Each name links
 
 ## The tools
 
-There are 93 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`.
+There are 100 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`.
 
 | Toolset | For | Tools |
 |---|---|---|
@@ -77,13 +77,14 @@ There are 93 tools. Only `core` loads by default, because every tool's descripti
 | `watching` | Watch history, what is next, marking things watched | 9 |
 | `organise` | Playlists and collections | 10 |
 | `remote` | What is playing, and controlling it | 4 |
-| `admin` | Libraries, scans, tasks, logs, accounts and deleting files | 25 |
-| `all` | Everything | 93 |
+| `admin` | Libraries, scans, tasks, logs, accounts, plugins and deleting files | 32 |
+| `all` | Everything | 100 |
 
-Three more settings matter early:
+Four more settings matter early:
 
 - `EMBYFIN_READ_ONLY` loads only the tools that change nothing.
 - `EMBYFIN_ENABLE_DELETE` loads the tools that delete. It is off by default, and nothing deleted can be brought back.
+- `EMBYFIN_ASK` asks you before each call of a tool that writes or deletes.
 - `EMBYFIN_TMDB_TOKEN` adds the checks that compare with TMDB.
 
 ## More

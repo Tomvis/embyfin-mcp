@@ -67,9 +67,9 @@ func registerIdentifyTools(r *registry) {
 
 	type applyIn struct {
 		ID               string            `json:"id"                           jsonschema:"the library item id"`
-		Kind             string            `json:"kind"                         jsonschema:"movie for a film, series for a show: the item's own kind"`
 		Candidate        int               `json:"candidate"                    jsonschema:"index from item_identify's candidates"`
 		CandidateIDs     map[string]string `json:"candidate_ids,omitempty"      jsonschema:"the candidate's metadata_provider_ids exactly as item_identify gave them: the search is asked again, and the candidate carrying these ids is the one applied. Required: a candidate without ids cannot be applied"`
+		Kind             string            `json:"kind"                         jsonschema:"movie for a film, series for a show: the item's own kind"`
 		Name             string            `json:"name,omitempty"               jsonschema:"the name override used in item_identify, so the search asked again is the same"`
 		Year             int               `json:"year,omitempty"               jsonschema:"the year override used in item_identify"`
 		ReplaceAllImages bool              `json:"replace_all_images,omitempty"`

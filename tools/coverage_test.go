@@ -2234,6 +2234,11 @@ func TestServerFamily(t *testing.T) {
 	if reqs := f.requests("/ScheduledTasks/Running/t2"); len(reqs) != 1 {
 		t.Errorf("run requests = %v", reqs)
 	}
+	// --ask does not stand in for --enable-delete: a task that deletes is refused before the person is asked, and is not started
+	asking, person := askingSession(t, f, Options{Ask: true}, "accept")
+	if msg := mustRefuse(t, asking, "task_run", map[string]any{"task": "Clean cache"}); !strings.Contains(msg, "without --enable-delete") || len(person.seen()) != 0 || len(f.requests("/ScheduledTasks/Running/t2")) != 1 {
+		t.Errorf("a task that deletes under --ask alone: %s, after asking %q", msg, person.seen())
+	}
 }
 
 // show_seasons names the series and lists its seasons by number, the

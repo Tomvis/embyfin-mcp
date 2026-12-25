@@ -82,8 +82,7 @@ func TestOperationAccountRatedTvEpisodes(t *testing.T) {
 func TestOperationAccountRatedTvEpisodesComplete(t *testing.T) {
 	t.Parallel()
 
-	// the three ways a walk ends: the total is reached, an empty page when the
-	// server reports no total, and a page shorter than the limit
+	// the ways a walk ends: the total is reached, an empty page whatever the total says, and a page shorter than the limit
 	for _, tc := range []struct {
 		name         string
 		total, pages int
@@ -93,6 +92,7 @@ func TestOperationAccountRatedTvEpisodesComplete(t *testing.T) {
 	}{
 		{"total reached", 2, 9, tmdb.AccountRatedTvEpisodesOptions{}, 2, []string{"1", "2"}},
 		{"empty page", 0, 2, tmdb.AccountRatedTvEpisodesOptions{}, 2, []string{"1", "2", "3"}},
+		{"total past the end", 6, 1, tmdb.AccountRatedTvEpisodesOptions{}, 1, []string{"1", "2"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

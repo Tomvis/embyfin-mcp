@@ -483,10 +483,10 @@ func registerItemTools(r *registry) {
 
 	type setStateIn struct {
 		ID        string `json:"id"                   jsonschema:"the library item id: one film, episode or song, or a series, season, collection or other folder, whose watched mark then goes on every item under it"`
-		User      string `json:"user,omitempty"       jsonschema:"user name or id; defaults to the first administrator"`
 		Watched   *bool  `json:"watched,omitempty"    jsonschema:"true marks played; false marks unplayed, which clears the play count, last played date and resume point for good"`
 		Favourite *bool  `json:"favourite,omitempty"  jsonschema:"true favourites, false unfavourites: the item's own, not what is under it"`
 		PositionS *int   `json:"position_s,omitempty" jsonschema:"where playback resumes from, in seconds from the start, above zero: the item shows under continue watching from there and is marked not yet watched. One item's own; refused on a folder"`
+		User      string `json:"user,omitempty"       jsonschema:"user name or id; defaults to the first administrator"`
 	}
 	type setStateOut struct {
 		Item        string `json:"item"`

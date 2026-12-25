@@ -21,8 +21,9 @@ func registerPluginsTool(r *registry) {
 		Name        string `json:"name"`
 		Version     string `json:"version"`
 		Description string `json:"description,omitempty"`
-		Status      string `json:"status,omitempty"      jsonschema:"Jellyfin: Active, Restart (waiting for the server to be restarted), Disabled, NotSupported, Malfunctioned, Superseded or Deleted. Emby says nothing of the kind"`
-		Bundled     bool   `json:"bundled,omitempty"     jsonschema:"Jellyfin: the plugin came with the server and cannot be taken out. Emby does not say which of its plugins did"`
+		Status      string `json:"status,omitempty"       jsonschema:"Jellyfin: Active, Restart (waiting for the server to be restarted), Disabled, NotSupported, Malfunctioned, Superseded or Deleted. Emby says nothing of the kind"`
+		Bundled     bool   `json:"bundled,omitempty"      jsonschema:"Jellyfin: the plugin came with the server and cannot be taken out. Emby does not say which of its plugins did"`
+		HasSettings bool   `json:"has_settings,omitempty" jsonschema:"the plugin keeps a settings file with the server, which plugin_config reads"`
 	}
 	type pluginsOut struct {
 		Backend string      `json:"backend"`
@@ -45,7 +46,7 @@ func registerPluginsTool(r *registry) {
 		out := pluginsOut{Backend: string(client.Backend()), Count: len(plugins), Plugins: make([]pluginRow, 0, len(plugins))}
 		var notRunning []string
 		for _, p := range plugins {
-			out.Plugins = append(out.Plugins, pluginRow{Name: p.Name, Version: p.Version, Description: p.Description, Status: p.Status, Bundled: p.Bundled})
+			out.Plugins = append(out.Plugins, pluginRow{Name: p.Name, Version: p.Version, Description: p.Description, Status: p.Status, Bundled: p.Bundled, HasSettings: p.HasSettings})
 			if p.Status != "" && p.Status != pluginRunning {
 				notRunning = append(notRunning, fmt.Sprintf("%s (%s)", p.Name, p.Status))
 			}

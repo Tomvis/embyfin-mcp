@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0 (2026-12-24)
+
+### Added
+
+- **Writes and deletes can wait for a yes.** `--ask` asks you before each call of a tool that changes the server.
+- **Plugins can be managed.** `plugin_catalog`, `plugin_install`, `plugin_uninstall`, `plugin_config`, `plugin_config_edit` and `plugin_set_state`; installing needs `--enable-delete`.
+- **The server can be restarted.** `server_restart` waits for it to come back, and refuses while anything is playing unless told otherwise.
+
+### Changed
+
+- **A delete Emby refuses because the item's folder is gone says what works.** `item_delete` names the folder's own item to delete instead.
+- **A long list is read to its end on a server that caps a page.** Built on pandorest 0.19.0 and go-kt 0.10.0.
+
+### Fixed
+
+- **A mistyped settings line is no longer logged.** The error names the file, not the line, which may hold a key.
+
 ## 0.12.0 (2026-12-20)
 
 ### Added

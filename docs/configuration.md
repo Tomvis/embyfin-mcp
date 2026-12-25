@@ -12,6 +12,7 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_CERTIFICATE_FINGERPRINT` | `--certificate-fingerprint` | For a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint |
 | `EMBYFIN_READ_ONLY` | `--read-only` | Load only tools that never change the server |
 | `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete; see below |
+| `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; see below |
 | `EMBYFIN_TOOLSETS` | `--toolsets` | Groups of tools to load, `core` by default; see [toolsets.md](toolsets.md) |
 | `EMBYFIN_ALLOW_TOOLS` | `--allow-tools` | Load these tools by name; see [toolsets.md](toolsets.md#allow-and-deny-lists) |
 | `EMBYFIN_DENY_TOOLS` | `--deny-tools` | Never load these tools |
@@ -35,12 +36,24 @@ An API key acts as the server, not as a user. So the tools that read or change w
 
 ### Deleting
 
-`EMBYFIN_ENABLE_DELETE` loads the six tools that delete:
+`EMBYFIN_ENABLE_DELETE` loads the seven tools that delete:
 
 - `item_delete`, which removes the item's files, and a film's or a series' whole folder.
-- `item_orphans_delete`, `library_delete`, `playlist_delete`, `collection_delete` and `user_delete`.
+- `item_orphans_delete`, `library_delete`, `playlist_delete`, `collection_delete`, `user_delete` and `plugin_uninstall`.
 
-It also allows `library_edit`'s `remove_paths`, and `task_run` of anything but a scan.
+It also allows `library_edit`'s `remove_paths`, `task_run` of anything but a scan, and `plugin_install`.
+
+### Asking first
+
+With `EMBYFIN_ASK` each call of a tool that writes or deletes stops and asks the person at the client. They are shown the tool, what it can do and what it was called with, passwords blanked.
+
+- Yes runs it. No, or closing the question, does not.
+- A client that cannot ask its user is refused the call. Over HTTP only a client on the newest protocol can be asked.
+- It loads nothing more. The tools that delete, `library_edit`'s `remove_paths`, `task_run` of anything but a scan and `plugin_install` still need `EMBYFIN_ENABLE_DELETE`: without it such a call is refused before anyone is asked, and with both set it asks too.
+- A delete tool called without `confirm` only says what it would remove, so that call is not asked about.
+- Beside `EMBYFIN_READ_ONLY` the server refuses to start: nothing is left to ask about.
+
+`embyfin-mcp tools --ask` marks the tools that ask.
 
 ### The TMDB key
 

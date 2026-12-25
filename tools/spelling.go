@@ -591,10 +591,10 @@ func registerSpellingTools(r *registry) {
 	})
 
 	type renameIn struct {
-		Field   string `json:"field"             jsonschema:"genres, tags or studios, as audit_spelling reports it"`
 		From    string `json:"from"              jsonschema:"the value to replace, exactly as it is spelled now"`
 		To      string `json:"to,omitempty"      jsonschema:"the value to keep; renaming onto one an item already carries merges the two"`
 		Remove  bool   `json:"remove,omitempty"  jsonschema:"instead of renaming: take the value off every item that carries it"`
+		Field   string `json:"field"             jsonschema:"genres, tags or studios, as audit_spelling reports it"`
 		Library string `json:"library,omitempty" jsonschema:"library name or id; default every library"`
 	}
 	type renameOut struct {

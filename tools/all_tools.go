@@ -7,8 +7,10 @@
 // server state, write tools do (and are dropped under --read-only), and delete
 // tools remove what cannot be put back - media files, libraries, the items a
 // removed library left, playlists and collections - and are only registered
-// with --enable-delete. --toolsets picks the groups a session needs, and
-// --allow-tools / --deny-tools narrow the set further.
+// with --enable-delete. --ask registers nothing more: it has each call of a
+// write or delete tool wait for the person at the client to say yes.
+// --toolsets picks the groups a session needs, and --allow-tools /
+// --deny-tools narrow the set further.
 package tools
 
 import (
@@ -32,6 +34,9 @@ type Options struct {
 	// file), item_orphans_delete, library_delete, playlist_delete and
 	// collection_delete. Off unless the operator opts in.
 	EnableDelete bool
+	// Ask has each call of a write or delete tool wait for the person at the client to say yes first. It registers nothing: the delete tools still
+	// need EnableDelete. A client that cannot ask its user is refused the call. It is refused beside ReadOnly, which leaves nothing to ask about.
+	Ask bool
 	// Toolsets, when set, restricts registration to the named groups (see
 	// Toolsets). "core" is always included, so a set can be asked for on its
 	// own. Allow and Deny narrow whatever is left.
@@ -120,7 +125,8 @@ var Toolsets = map[string][]string{
 	// scheduled tasks, scans, libraries, what a removed library leaves behind,
 	// the tools that remove things, and the accounts: making one, saying what it sees, removing it
 	"admin": {
-		"server_health", "server_stats", "server_activity", "server_devices", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit",
+		"server_health", "server_stats", "server_activity", "server_devices", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit", "server_restart",
+		"plugin_catalog", "plugin_config", "plugin_config_edit", "plugin_install", "plugin_set_state", "plugin_uninstall",
 		"task_list", "task_get", "task_run", "task_stop", "task_edit", "library_scan", "library_options", "library_create", "library_edit", "library_delete", "item_delete", "audit_orphans", "item_orphans_delete",
 		"user_create", "user_edit", "user_delete",
 	},
@@ -154,6 +160,8 @@ type registry struct {
 	opts   Options
 	// tools holds every tool queued, made when the first is (see queued)
 	tools *mcpregistry.Registry
+	// asks is each tool's say over a call before the person is asked about it, which the registry is handed and reads at each call (see beforeAsk)
+	asks map[string]func(context.Context, mcpregistry.AskedCall) (mcpregistry.AskedCall, error)
 
 	// the library's series, read once and shared by every call; see
 	// series_index.go
@@ -213,6 +221,16 @@ var toolHints = map[string]mcpregistry.Hints{
 	"task_run": {},
 	// settings written over, the same ones again the second time
 	"server_config_edit": {Idempotent: true},
+	// a plugin's settings written over, the same ones again the second time
+	"plugin_config_edit": {Idempotent: true},
+	// the server downloads code from outside and runs it
+	"plugin_install": {Installs: true, Risk: "It runs code from outside inside the server."},
+	// switched off, a plugin stops doing what it did; the same switch again changes nothing more
+	"plugin_set_state": {Idempotent: true, Risk: "Off stops the plugin at the server's next start."},
+	// every stream and running task ends
+	"server_restart": {Risk: "Every stream and running task ends."},
+	// what the plugin did stops; the catalogue may no longer offer it
+	"plugin_uninstall": {Risk: "The plugin stops at the server's next start."},
 	// a task stops where it is, part of its work done; asked again of a
 	// task that has stopped, nothing more happens
 	"task_stop": {Idempotent: true},
@@ -248,10 +266,10 @@ var toolHints = map[string]mcpregistry.Hints{
 	"session_message": {Additive: true},
 	// the first playlist made on an Emby server starts a library scan, which
 	// drops the items whose files are gone
-	"playlist_create": {},
+	"playlist_create": {Risk: "It only adds. The first on an Emby server starts a library scan."},
 	// the first collection made on a server starts a scan of every library
 	// (seen on Emby 4.11 and Jellyfin 12.1)
-	"collection_create": {},
+	"collection_create": {Risk: "It only adds. The first on a server starts a scan of every library."},
 	// entries taken out, a name written over, a Jellyfin move that takes
 	// entries out and puts them back; an item appended again is another
 	// entry, where a collection holds an item once
@@ -287,6 +305,7 @@ var shownArguments = map[string][]string{
 // when the first tool is.
 func (r *registry) queued() *mcpregistry.Registry {
 	if r.tools == nil {
+		r.asks = map[string]func(context.Context, mcpregistry.AskedCall) (mcpregistry.AskedCall, error){}
 		r.tools = mcpregistry.New(mcpregistry.Config{
 			Toolsets:       Toolsets,
 			Essential:      EssentialTools,
@@ -297,6 +316,10 @@ func (r *registry) queued() *mcpregistry.Registry {
 			CleanAnswers:   answerLength,
 			LeaveAsIs:      handles,
 			BlankAddresses: serverSaid,
+			// every tool that takes confirm only says what it would do without it, so that call is not put to the person under --ask
+			Confirm: "confirm",
+			// and a write tool that deletes on some calls only refuses such a call, with deletes off, before anyone is asked about it
+			BeforeAsk: r.asks,
 			// most tools are never called in a session, and a built schema is most of what an idle server holds
 			SchemasOnFirstCall: true,
 		})
@@ -333,13 +356,27 @@ func add[In, Out any](r *registry, kind mcpregistry.Kind, t *mcp.Tool, h mcp.Too
 // the names registered. It fails when an allow/deny pattern matches no tool,
 // so a typo cannot silently hide one.
 func RegisterAll(server *mcp.Server, client *embyfin.Client, opts Options) ([]string, error) {
-	if opts.UserOnly && opts.User == "" {
-		return nil, errors.New("user-only needs a user to act for (--user / EMBYFIN_USER)")
+	if err := opts.check(); err != nil {
+		return nil, err
 	}
+
 	r := &registry{client: client, opts: opts}
 	queueTools(r)
 
 	return r.queued().Register(server, opts.selection())
+}
+
+// check refuses options that contradict each other.
+func (o *Options) check() error {
+	if o.ReadOnly && o.Ask {
+		return errors.New("--read-only and --ask are both set: --read-only loads no tool that changes the server, so --ask has nothing to ask about. Set one of them")
+	}
+
+	if o.UserOnly && o.User == "" {
+		return errors.New("user-only needs a user to act for (--user / EMBYFIN_USER)")
+	}
+
+	return nil
 }
 
 // selection is the part of the options that chooses tools, as go-kt's
@@ -348,6 +385,7 @@ func (o *Options) selection() mcpregistry.Selection {
 	return mcpregistry.Selection{
 		ReadOnly:     o.ReadOnly,
 		EnableDelete: o.EnableDelete,
+		Ask:          o.Ask,
 		Toolsets:     o.Toolsets,
 		Allow:        o.Allow,
 		Deny:         o.Deny,
@@ -361,6 +399,7 @@ func queueTools(r *registry) {
 	registerTaskTools(r)
 	registerConfigTools(r)
 	registerPluginsTool(r)
+	registerPluginTools(r)
 	registerHealthTool(r)
 	registerLibraryOptionsTool(r)
 	registerLibraryTools(r)
@@ -418,6 +457,10 @@ func described(opts Options) (*mcpregistry.Registry, error) {
 // Describe lists the tools opts would register, for `embyfin-mcp tools`. It
 // needs no connectivity, and makes the same choice RegisterAll does.
 func Describe(opts Options) ([]ToolInfo, error) {
+	if err := opts.check(); err != nil {
+		return nil, err
+	}
+
 	reg, err := described(opts)
 	if err != nil {
 		return nil, err

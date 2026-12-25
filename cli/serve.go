@@ -42,9 +42,30 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 			}
 			clog.Log.Infof("registered %d tools", len(registered))
 
+			if asks := asking(f.ToolOptions()); asks > 0 {
+				clog.Log.Infof("%d of them ask the person at the client before each call (--ask)", asks)
+			}
+
 			return server.Run(cmd.Context(), srv, f.serveOptions())
 		},
 	}
+}
+
+// asking is how many of the tools the options register ask the person at the client before each call.
+func asking(opts tools.Options) int {
+	list, err := tools.Describe(opts)
+	if err != nil {
+		return 0
+	}
+
+	n := 0
+	for _, t := range list {
+		if t.Asks {
+			n++
+		}
+	}
+
+	return n
 }
 
 // newServer is the MCP server before any tool is registered: who it says it is, and what it tells a client that connects, which is what go-kt says of

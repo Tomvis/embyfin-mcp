@@ -1,0 +1,75 @@
+{
+  "host": "repo.jellyfin.org",
+  "interactions": [
+    {
+      "key": "GET repo.jellyfin.org/files/plugin/anidb/anidb_12.0.0.0.zip",
+      "method": "GET",
+      "host": "repo.jellyfin.org",
+      "path": "/files/plugin/anidb/anidb_12.0.0.0.zip",
+      "status": 302,
+      "headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "text/html; charset=utf-8",
+        "Link": "\u003chttps://nyc2.mirror.jellyfin.org/files/plugin/anidb/anidb_12.0.0.0.zip\u003e; rel=duplicate; pri=1; geo=us",
+        "Location": "https://sfo1.mirror.jellyfin.org/files/plugin/anidb/anidb_12.0.0.0.zip",
+        "Server": "nginx"
+      }
+    },
+    {
+      "key": "GET repo.jellyfin.org/files/plugin/anidb/anidb_13.0.0.0.zip",
+      "method": "GET",
+      "host": "repo.jellyfin.org",
+      "path": "/files/plugin/anidb/anidb_13.0.0.0.zip",
+      "status": 302,
+      "headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "text/html; charset=utf-8",
+        "Link": "\u003chttps://nyc2.mirror.jellyfin.org/files/plugin/anidb/anidb_13.0.0.0.zip\u003e; rel=duplicate; pri=1; geo=us",
+        "Location": "https://sfo1.mirror.jellyfin.org/files/plugin/anidb/anidb_13.0.0.0.zip",
+        "Server": "nginx"
+      }
+    },
+    {
+      "key": "GET repo.jellyfin.org/files/plugin/images/jellyfin-plugin-anidb.png",
+      "method": "GET",
+      "host": "repo.jellyfin.org",
+      "path": "/files/plugin/images/jellyfin-plugin-anidb.png",
+      "status": 200,
+      "headers": {
+        "Accept-Ranges": "bytes",
+        "Content-Type": "image/png",
+        "Server": "nginx"
+      },
+      "elided": true,
+      "elided_type": "image/png",
+      "elided_size": 84936
+    },
+    {
+      "key": "GET repo.jellyfin.org/files/plugin/manifest.json",
+      "method": "GET",
+      "host": "repo.jellyfin.org",
+      "path": "/files/plugin/manifest.json",
+      "status": 302,
+      "headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "text/html; charset=utf-8",
+        "Link": "\u003chttps://nyc2.mirror.jellyfin.org/files/plugin/manifest.json\u003e; rel=duplicate; pri=1; geo=us",
+        "Location": "https://sfo1.mirror.jellyfin.org/files/plugin/manifest.json",
+        "Server": "nginx"
+      }
+    },
+    {
+      "key": "GET repo.jellyfin.org/releases/plugin/images/jellyfin-plugin-anidb.png",
+      "method": "GET",
+      "host": "repo.jellyfin.org",
+      "path": "/releases/plugin/images/jellyfin-plugin-anidb.png",
+      "status": 302,
+      "headers": {
+        "Content-Type": "text/html",
+        "Location": "https://repo.jellyfin.org/files/plugin/images/jellyfin-plugin-anidb.png",
+        "Server": "nginx"
+      },
+      "body": "\u003chtml\u003e\r\n\u003chead\u003e\u003ctitle\u003e302 Found\u003c/title\u003e\u003c/head\u003e\r\n\u003cbody\u003e\r\n\u003ccenter\u003e\u003ch1\u003e302 Found\u003c/h1\u003e\u003c/center\u003e\r\n\u003chr\u003e\u003ccenter\u003enginx\u003c/center\u003e\r\n\u003c/body\u003e\r\n\u003c/html\u003e\r\n"
+    }
+  ]
+}

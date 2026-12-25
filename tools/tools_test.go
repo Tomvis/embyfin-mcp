@@ -104,7 +104,7 @@ func TestRegisterAllKinds(t *testing.T) {
 	}
 }
 
-// The surface is 80 tools, 56 of them reads and 5 deletes, and the essential
+// The surface is 100 tools, 65 of them reads and 7 deletes, and the essential
 // preset is enough to find things, read them and keep watch state in sync. A
 // tool added, merged, removed or moved between kinds changes these on
 // purpose, and this is where that is said.
@@ -119,8 +119,8 @@ func TestSurfaceSize(t *testing.T) {
 	for _, ti := range list {
 		kinds[ti.Kind]++
 	}
-	if len(list) != 93 || kinds["read"] != 63 || kinds["write"] != 24 || kinds["delete"] != 6 {
-		t.Errorf("surface = %d tools: %v, want 93 with 63 read, 24 write, 6 delete", len(list), kinds)
+	if len(list) != 100 || kinds["read"] != 65 || kinds["write"] != 28 || kinds["delete"] != 7 {
+		t.Errorf("surface = %d tools: %v, want 100 with 65 read, 28 write, 7 delete", len(list), kinds)
 	}
 	for _, gone := range []string{
 		"library_search", "user_favourites", "item_set_watched", "item_set_favourite", "item_set_progress", "item_batch_edit", "library_people", "audit_year_mismatch", "audit_title_mismatch", "audit_media_facts", "audit_unprobed", "audit_movie_ids", "user_in_progress", "show_episodes",
@@ -201,6 +201,8 @@ func TestEveryWriteToolIsHinted(t *testing.T) {
 			if kinds[name] != "read" {
 				t.Errorf("%s is a %s tool; it changes nothing on the server", name, kinds[name])
 			}
+		case kinds[name] == "delete" && h.Risk != "" && !h.Additive && !h.Idempotent && !h.SendsOut && !h.Installs:
+			// a delete tool's only hint is what a person is told is at stake when asked about it
 		case !seen[name]:
 			t.Errorf("toolHints names %s, which is no write tool", name)
 		default:

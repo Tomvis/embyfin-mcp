@@ -854,6 +854,12 @@ func TestLookupsChangeNothing(t *testing.T) {
 	}
 	before := snapshot()
 
+	// a plugin each server comes with that keeps its settings where the server hands them out
+	withSettings := "Backup & Restore"
+	if isJellyfin() {
+		withSettings = "TMDb"
+	}
+
 	lookups := map[string][]map[string]any{
 		"audit_all":                {nil, {"library": "Messy Movies"}},
 		"audit_anime_ids":          {{"library": "Messy Shows"}},
@@ -897,6 +903,8 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"plan_check":          {{"library": "Movies", "entries": []map[string]any{{"path": acctest.Str(suite.Call(t, "item_get", map[string]any{"id": arrival})["path"])}}}},
 		"playlist_get":        {{"playlist": pl}},
 		"playlist_list":       {nil},
+		"plugin_catalog":      {nil, {"only": "updates"}, {"search": "subtitles"}},
+		"plugin_config":       {{"plugin": withSettings}},
 		"quality_compare":     {{"a": map[string]any{"item_id": arrival}, "b": map[string]any{"item_id": messyArrival}}},
 		"server_activity":     {{"days": 1, "limit": 5}, {"item": mononoke, "days": 7}, {"user": "alice", "days": 1}},
 		"server_config":       {nil, {"groups": []any{"scanning"}, "full": true}},
