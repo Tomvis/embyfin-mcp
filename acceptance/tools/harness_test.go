@@ -444,7 +444,7 @@ func start() error {
 
 	ctx = context.Background()
 	srv := mcp.NewServer(&mcp.Implementation{Name: "embyfin-mcp", Version: "test"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
-	if _, err := tools.RegisterAll(srv, media, tools.Options{EnableDelete: true, TMDBKey: tmdbKey(), ProviderTransport: providerTransport(), AnimeList: animeList}); err != nil {
+	if _, err := tools.RegisterAll(srv, media, tools.Options{EnableWrite: true, EnableDelete: true, TMDBKey: tmdbKey(), ProviderTransport: providerTransport(), AnimeList: animeList}); err != nil {
 		return err
 	}
 	connected, err := acctest.Connect(ctx, srv)

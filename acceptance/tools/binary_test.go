@@ -158,7 +158,7 @@ func listedTools(t *testing.T, cs *mcp.ClientSession) []*mcp.Tool {
 func kindOf(t *testing.T, tool *mcp.Tool) string {
 	t.Helper()
 
-	infos, err := tools.Describe(tools.Options{Toolsets: []string{"all"}, EnableDelete: true})
+	infos, err := tools.Describe(tools.Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestTheBinary(t *testing.T) {
 	}
 	path, coverDir := buildBinary(t)
 	bin := binary{path: path, coverDir: coverDir}
-	every := toolsFor(t, tools.Options{Toolsets: []string{"all"}, EnableDelete: true})
+	every := toolsFor(t, tools.Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true})
 	core := toolsFor(t, tools.Options{Toolsets: []string{"core"}})
 
 	t.Run("version and info", func(t *testing.T) {
@@ -356,8 +356,9 @@ func TestTheBinary(t *testing.T) {
 			want tools.Options
 		}{
 			{"the default", nil, nil, tools.Options{Toolsets: []string{"core"}}},
-			{"toolsets from the environment", []string{"EMBYFIN_TOOLSETS=all", "EMBYFIN_ENABLE_DELETE=true"}, nil, tools.Options{Toolsets: []string{"all"}, EnableDelete: true}},
-			{"read only from a flag", nil, []string{"--toolsets", "all", "--read-only"}, tools.Options{Toolsets: []string{"all"}, ReadOnly: true}},
+			{"toolsets from the environment", []string{"EMBYFIN_TOOLSETS=all", "EMBYFIN_ENABLE_WRITE=true", "EMBYFIN_ENABLE_DELETE=true"}, nil, tools.Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true}},
+			{"writes from a flag", nil, []string{"--toolsets", "all", "--enable-write"}, tools.Options{Toolsets: []string{"all"}, EnableWrite: true}},
+			{"read only said out loud", nil, []string{"--toolsets", "all", "--read-only"}, tools.Options{Toolsets: []string{"all"}}},
 		} {
 			t.Run(c.name, func(t *testing.T) {
 				cmd, stderr := bin.command(t, c.env, append([]string{"serve"}, c.args...)...)
@@ -382,7 +383,7 @@ func TestTheBinary(t *testing.T) {
 		// delete tools, and library_export writes only this machine's disk,
 		// so it is a read tool
 		t.Run("the kinds a client is told", func(t *testing.T) {
-			cs := bin.serveStdio(t, nil, "--toolsets", "all", "--enable-delete")
+			cs := bin.serveStdio(t, nil, "--toolsets", "all", "--enable-write", "--enable-delete")
 			kinds := map[string][]string{}
 			for _, tool := range listedTools(t, cs) {
 				kind := kindOf(t, tool)
@@ -416,7 +417,7 @@ func TestTheBinary(t *testing.T) {
 
 		// every tool, but not the ones that delete, unless asked for
 		t.Run("all without delete", func(t *testing.T) {
-			cs := bin.serveStdio(t, nil, "--toolsets", "all")
+			cs := bin.serveStdio(t, nil, "--toolsets", "all", "--enable-write")
 			got := listed(t, cs)
 			for _, tool := range listedTools(t, cs) {
 				if kindOf(t, tool) == "delete" {
@@ -458,21 +459,20 @@ func TestTheBinary(t *testing.T) {
 			}
 		})
 
-		// --read-only wins over --enable-delete: nothing that changes the
-		// server is listed, and a write asked for anyway is refused as a
-		// tool the server does not have, and changes nothing
-		t.Run("read only refuses writes", func(t *testing.T) {
-			cs := bin.serveStdio(t, nil, "--toolsets", "all", "--read-only", "--enable-delete")
+		// with no flag that says otherwise a session only reads: nothing that changes the server is listed, and a write asked for anyway is
+		// refused as a tool the server does not have, and changes nothing
+		t.Run("the default refuses writes", func(t *testing.T) {
+			cs := bin.serveStdio(t, nil, "--toolsets", "all")
 			served := listedTools(t, cs)
 			got := make([]string, 0, len(served))
 			for _, tool := range served {
 				got = append(got, tool.Name)
 				if k := kindOf(t, tool); k != "read" {
-					t.Errorf("%s is listed under --read-only as a %s tool", tool.Name, k)
+					t.Errorf("%s is listed without --enable-write as a %s tool", tool.Name, k)
 				}
 			}
 			slices.Sort(got)
-			if want := toolsFor(t, tools.Options{Toolsets: []string{"all"}, ReadOnly: true, EnableDelete: true}); !slices.Equal(got, want) || !slices.Contains(got, "library_export") {
+			if want := toolsFor(t, tools.Options{Toolsets: []string{"all"}}); !slices.Equal(got, want) || !slices.Contains(got, "library_export") {
 				t.Errorf("tools = %v\nwant %v", got, want)
 			}
 
@@ -482,7 +482,7 @@ func TestTheBinary(t *testing.T) {
 			}
 			before := favourites()
 			// a delete of nothing and a favourite: neither could do harm had
-			// read-only failed, and neither is there to call
+			// the default failed, and neither is there to call
 			for name, args := range map[string]map[string]any{
 				"item_set_state": {"id": arrival, "favourite": true},
 				"item_delete":    {"id": unknownID(), "confirm": true},
@@ -490,26 +490,26 @@ func TestTheBinary(t *testing.T) {
 				res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: args})
 				switch {
 				case err == nil && !res.IsError:
-					t.Errorf("%s ran under --read-only: %v", name, res.StructuredContent)
+					t.Errorf("%s ran without --enable-write: %v", name, res.StructuredContent)
 				case err == nil || !strings.Contains(err.Error(), fmt.Sprintf("unknown tool %q", name)):
-					t.Errorf("%s under --read-only: %v %v, want it refused as a tool the server does not have", name, err, res)
+					t.Errorf("%s without --enable-write: %v %v, want it refused as a tool the server does not have", name, err, res)
 				}
 			}
 			if after := favourites(); after != before {
-				t.Errorf("root's favourites went from %d to %d under --read-only", before, after)
+				t.Errorf("root's favourites went from %d to %d without --enable-write", before, after)
 			}
 		})
 
 		// read-only from the environment is read-only too
 		t.Run("read only from the environment", func(t *testing.T) {
 			cs := bin.serveStdio(t, []string{"EMBYFIN_READ_ONLY=true", "EMBYFIN_TOOLSETS=all"})
-			if got, want := listed(t, cs), toolsFor(t, tools.Options{Toolsets: []string{"all"}, ReadOnly: true}); !slices.Equal(got, want) || slices.Contains(got, "item_set_state") {
+			if got, want := listed(t, cs), toolsFor(t, tools.Options{Toolsets: []string{"all"}}); !slices.Equal(got, want) || slices.Contains(got, "item_set_state") {
 				t.Errorf("tools = %v\nwant %v", got, want)
 			}
 		})
 
 		t.Run("a write", func(t *testing.T) {
-			cs := bin.serveStdio(t, []string{"EMBYFIN_TOOLSETS=all"})
+			cs := bin.serveStdio(t, []string{"EMBYFIN_TOOLSETS=all", "EMBYFIN_ENABLE_WRITE=true"})
 			arrival := findItem(t, "Movies", "Movie", "Arrival")
 			favourite := func(on bool) bool {
 				callOn(t, cs, "item_set_state", map[string]any{"id": arrival, "favourite": on})
@@ -541,17 +541,17 @@ func TestTheBinary(t *testing.T) {
 			want []string
 		}{
 			{"a family", nil, []string{"--toolsets", "show"}, withCore(func(n string) bool { return strings.HasPrefix(n, "show_") })},
-			{"a list of families", nil, []string{"--toolsets", "show,user"}, withCore(func(n string) bool {
+			{"a list of families", nil, []string{"--toolsets", "show,user", "--enable-write"}, withCore(func(n string) bool {
 				return strings.HasPrefix(n, "show_") || (strings.HasPrefix(n, "user_") && n != "user_delete")
 			})},
-			{"a family from the environment", []string{"EMBYFIN_TOOLSETS=session"}, nil, withCore(func(n string) bool { return strings.HasPrefix(n, "session_") })},
-			{"allowed by name and glob", nil, []string{"--allow-tools", "library_*,item_get"}, matching(every, func(n string) bool {
+			{"a family from the environment", []string{"EMBYFIN_TOOLSETS=session", "EMBYFIN_ENABLE_WRITE=true"}, nil, withCore(func(n string) bool { return strings.HasPrefix(n, "session_") })},
+			{"allowed by name and glob", nil, []string{"--allow-tools", "library_*,item_get", "--enable-write"}, matching(every, func(n string) bool {
 				return (strings.HasPrefix(n, "library_") && n != "library_delete") || n == "item_get"
 			})},
 			{"allowed from the environment", []string{"EMBYFIN_ALLOW_TOOLS=user_get,*_list"}, nil, matching(every, func(n string) bool {
 				return n == "user_get" || strings.HasSuffix(n, "_list")
 			})},
-			{"denied by glob and name", nil, []string{"--toolsets", "all", "--enable-delete", "--deny-tools", "*_delete,audit_*,server_info"}, matching(every, func(n string) bool {
+			{"denied by glob and name", nil, []string{"--toolsets", "all", "--enable-write", "--enable-delete", "--deny-tools", "*_delete,audit_*,server_info"}, matching(every, func(n string) bool {
 				return !strings.HasSuffix(n, "_delete") && !strings.HasPrefix(n, "audit_") && n != "server_info"
 			})},
 			{"allowed and then denied", nil, []string{"--allow-tools", "show_*", "--deny-tools", "show_missing"}, []string{"show_episodes_exist", "show_resolve", "show_seasons"}},
@@ -572,7 +572,7 @@ func TestTheBinary(t *testing.T) {
 
 		// `embyfin-mcp tools -q` is what serve registers, for the same flags
 		t.Run("tools -q is what serve lists", func(t *testing.T) {
-			for _, args := range [][]string{nil, {"--toolsets", "curation"}, {"--toolsets", "all", "--enable-delete", "--deny-tools", "audit_*"}} {
+			for _, args := range [][]string{nil, {"--toolsets", "curation"}, {"--toolsets", "all", "--enable-write", "--enable-delete", "--deny-tools", "audit_*"}} {
 				cmd, stderr := bin.command(t, nil, append([]string{"tools", "-q"}, args...)...)
 				out, err := cmd.Output()
 				if err != nil {
@@ -589,7 +589,7 @@ func TestTheBinary(t *testing.T) {
 	// a .embyfin-mcp in $HOME is read, spelling each setting as the
 	// environment does less its prefix, and a flag beats it
 	t.Run("the config file", func(t *testing.T) {
-		config := []string{"TOOLSETS=show", "READ_ONLY=true"}
+		config := []string{"TOOLSETS=user", "ENABLE_WRITE=true"}
 		serve := func(args ...string) []string {
 			cmd, stderr := bin.command(t, nil, append([]string{"serve"}, args...)...)
 			if err := os.WriteFile(filepath.Join(cmd.Dir, ".embyfin-mcp"), []byte(strings.Join(config, "\n")+"\n"), 0o600); err != nil {
@@ -599,15 +599,15 @@ func TestTheBinary(t *testing.T) {
 			defer func() { _ = cs.Close() }()
 			return listed(t, cs)
 		}
-		if got, want := serve(), toolsFor(t, tools.Options{Toolsets: []string{"show"}, ReadOnly: true}); !slices.Equal(got, want) {
+		if got, want := serve(), toolsFor(t, tools.Options{Toolsets: []string{"user"}, EnableWrite: true}); !slices.Equal(got, want) || !slices.Contains(got, "user_create") {
 			t.Errorf("with the config file, tools = %v\nwant %v", got, want)
 		}
-		if got, want := serve("--toolsets", "user"), toolsFor(t, tools.Options{Toolsets: []string{"user"}, ReadOnly: true}); !slices.Equal(got, want) || slices.ContainsFunc(got, func(n string) bool { return strings.HasPrefix(n, "show_") }) {
-			t.Errorf("with --toolsets user over the file's show, tools = %v\nwant %v", got, want)
+		if got, want := serve("--toolsets", "session"), toolsFor(t, tools.Options{Toolsets: []string{"session"}, EnableWrite: true}); !slices.Equal(got, want) || slices.ContainsFunc(got, func(n string) bool { return strings.HasPrefix(n, "user_") && !slices.Contains(core, n) }) {
+			t.Errorf("with --toolsets session over the file's user, tools = %v\nwant %v", got, want)
 		}
 		// a file named with --config, or by the environment, is read in
 		// place of the one in $HOME: nothing of that one reaches the run, so
-		// it is not read-only, which is how a second instance serves a
+		// it cannot write, which is how a second instance serves a
 		// second server
 		second := filepath.Join(t.TempDir(), "second.env")
 		if err := os.WriteFile(second, []byte("TOOLSETS=user\n"), 0o600); err != nil {
@@ -706,6 +706,10 @@ func TestTheBinary(t *testing.T) {
 		}{
 			{"without a media server token", []string{"EMBYFIN_TOKEN="}, []string{"serve"}, "token parameter can't be empty"},
 			{"on a port without a bearer token", nil, []string{"serve", "--listen", "127.0.0.1:0"}, "--listen needs --auth-token"},
+			{"told to read only and to write", nil, []string{"serve", "--read-only", "--enable-write"}, "--read-only and --enable-write contradict each other"},
+			{"told to read only and to ask", nil, []string{"serve", "--read-only", "--ask"}, "--read-only and --ask contradict each other"},
+			{"told to delete and not to write", []string{"EMBYFIN_ENABLE_DELETE=true"}, []string{"serve"}, "--enable-delete needs --enable-write (EMBYFIN_ENABLE_WRITE=true)"},
+			{"told to ask with nothing to ask about", nil, []string{"serve", "--ask"}, "--ask needs --enable-write (EMBYFIN_ENABLE_WRITE=true)"},
 			{"with a toolset that is none", nil, []string{"serve", "--toolsets", "core,zzyzx"}, `unknown toolset "zzyzx" (sets: all, `},
 			{"with an allow pattern that matches no tool", nil, []string{"serve", "--allow-tools", "zzyzx_*"}, `allow-tools pattern "zzyzx_*" matches no tool`},
 			{"with a deny pattern that matches no tool", []string{"EMBYFIN_DENY_TOOLS=item_zzyzx"}, []string{"serve"}, `deny-tools pattern "item_zzyzx" matches no tool`},

@@ -603,7 +603,7 @@ func TestReadsThatCannotBeSure(t *testing.T) {
 				if tc.n > 0 {
 					g.n = tc.n
 				}
-				cs := session(t, growingServer(t, jellyfin, g), Options{EnableDelete: true})
+				cs := session(t, growingServer(t, jellyfin, g), Options{EnableWrite: true, EnableDelete: true})
 				args := map[string]any{}
 				maps.Copy(args, tc.args)
 				path := filepath.Join(t.TempDir(), "export.jsonl")
@@ -812,7 +812,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 					g.n = tc.n
 				}
 				f := growingServer(t, jellyfin, g)
-				cs := session(t, f, Options{EnableDelete: true, TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
+				cs := session(t, f, Options{EnableWrite: true, EnableDelete: true, TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
 				args := map[string]any{}
 				maps.Copy(args, tc.args)
 				if tc.tool == "library_export" {

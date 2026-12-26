@@ -33,7 +33,7 @@ func TestItemDeleteNamesTheSidecarsTheServerTakes(t *testing.T) {
 		disk.paths[dir+"/"+name] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 

@@ -335,7 +335,7 @@ func TestItemOrphansDelete(t *testing.T) {
 	// a collection holding one of the leftovers and a film that stays
 	o.items = append(o.items, orphanItem{ID: "c9", Name: "Zzyzx Docs", Type: "BoxSet", Path: "/config/collections/Zzyzx Docs [boxset]"})
 	o.members = map[string][]string{"c9": {"o1", "m1"}}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	for folder, want := range map[string]string{
 		"":                         "full path",
@@ -410,7 +410,7 @@ func TestItemOrphansDeleteStopsWhenTheFolderReturns(t *testing.T) {
 			o.dirs["/data/doc"] = true
 		}
 	}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true})
 	if number(t, out["deleted"], "deleted") != 50 || number(t, out["remaining"], "remaining") != 15 || !strings.Contains(text(out["stopped"]), "can still see") {
@@ -432,7 +432,7 @@ func TestItemOrphansDeleteOnJellyfin(t *testing.T) {
 			o.items = slices.DeleteFunc(o.items, func(it orphanItem) bool { return it.ID == "o1" })
 		}
 	}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true, "limit": 5})
 	if number(t, out["deleted"], "deleted") != 4 || number(t, out["remaining"], "remaining") != 1 {
@@ -469,7 +469,7 @@ func TestItemOrphansDeleteReadsBackWhatFailed(t *testing.T) {
 
 	o := newOrphanServer(t, false)
 	o.refuse["o3"] = true // the server will not delete it when it is named
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true})
 	if number(t, out["deleted"], "deleted") != 5 || number(t, out["remaining"], "remaining") != 0 || out["failed"] != nil {
@@ -507,7 +507,7 @@ func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 	}
 	o.dirs = map[string]bool{"/media": true, "/media/films": true, "/media/tv": true, "/mnt": true, "/mnt/old": true, "/mnt/other": true, "/mnt/rec": true}
 	o.files = map[string]bool{"/mnt/rec/news.ts": true}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "audit_orphans", nil)
 	got := map[string]string{}

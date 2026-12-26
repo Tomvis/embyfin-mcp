@@ -26,6 +26,7 @@ type FlagData struct {
 	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
 	AllowHTTP              bool     `mapstructure:"allow-http"`
 	ReadOnly               bool     `mapstructure:"read-only"`
+	EnableWrite            bool     `mapstructure:"enable-write"`
 	EnableDelete           bool     `mapstructure:"enable-delete"`
 	Ask                    bool     `mapstructure:"ask"`
 	Toolsets               []string `mapstructure:"toolsets"`
@@ -47,6 +48,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
 	"allow-http":              "EMBYFIN_ALLOW_HTTP",
 	"read-only":               "EMBYFIN_READ_ONLY",
+	"enable-write":            "EMBYFIN_ENABLE_WRITE",
 	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
 	"ask":                     "EMBYFIN_ASK",
 	"toolsets":                "EMBYFIN_TOOLSETS",
@@ -72,9 +74,10 @@ func configureFlags(root *cobra.Command) error {
 	pflags.StringP("token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
 	pflags.String("certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
 	pflags.Bool("allow-http", false, "talk to a media server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
-	pflags.Bool("read-only", false, "register only tools that never change server state (not beside --ask)")
-	pflags.Bool("enable-delete", false, "register the tools that delete: media files, libraries, what a removed library left, playlists, collections and accounts")
-	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused. It registers nothing more: the tools that delete still need --enable-delete. Not beside --read-only")
+	pflags.Bool("enable-write", false, "register the tools that change something; without it every tool only reads")
+	pflags.Bool("enable-delete", false, "register the tools that delete as well: media files, libraries, what a removed library left, playlists, collections and accounts; needs --enable-write")
+	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused; needs --enable-write")
+	pflags.Bool("read-only", false, "register only tools that never change anything: the default, said out loud, and refused beside --enable-write or --ask")
 	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, watching, organise, remote, admin, or a resource family like item (core is always included)")
 	pflags.StringSlice("allow-tools", nil, "register these tools by name: names, prefix globs like library_*, or the essential preset. On its own, only these; beside --toolsets, these as well as the sets")
 	pflags.StringSlice("deny-tools", nil, "never register these tools, whatever asked for them: names or prefix globs like *_delete")
@@ -243,18 +246,27 @@ func (f *FlagData) NewClient() (*embyfin.Client, error) {
 // everything.
 var DefaultToolsets = []string{"core"}
 
-// ToolOptions maps the flags onto the tool registration options. An allow
-// list with no --toolsets is the whole of what loads: it already says which
-// tools, so the default set is not put beside it. Beside --toolsets it adds
-// the tools it names to the sets.
-func (f *FlagData) ToolOptions() tools.Options {
+// ToolOptions maps the flags onto the tool registration options. An allow list with no --toolsets is the whole of what loads: it already says which
+// tools, so the default set is not put beside it. Beside --toolsets it adds the tools it names to the sets.
+//
+// A session only reads unless --enable-write says otherwise. --read-only says what is already so: beside --enable-write or --ask it is a
+// contradiction, and refused.
+func (f *FlagData) ToolOptions() (tools.Options, error) {
+	if f.ReadOnly && f.EnableWrite {
+		return tools.Options{}, errors.New("--read-only and --enable-write contradict each other: give one")
+	}
+
+	if f.ReadOnly && f.Ask {
+		return tools.Options{}, errors.New("--read-only and --ask contradict each other: give one")
+	}
+
 	sets := f.Toolsets
 	if len(sets) == 0 && len(f.AllowTools) == 0 {
 		sets = DefaultToolsets
 	}
 
 	return tools.Options{
-		ReadOnly:     f.ReadOnly,
+		EnableWrite:  f.EnableWrite,
 		EnableDelete: f.EnableDelete,
 		Ask:          f.Ask,
 		Toolsets:     sets,
@@ -262,7 +274,7 @@ func (f *FlagData) ToolOptions() tools.Options {
 		Deny:         f.DenyTools,
 		TMDBKey:      cmp.Or(f.TMDBToken, f.TMDBKey),
 		AnimeList:    f.AnimeList,
-	}
+	}, nil
 }
 
 // aLine is how the settings reader quotes a line it cannot read.

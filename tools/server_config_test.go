@@ -140,7 +140,7 @@ func TestServerConfigEditChangesOnlyWhatIsAsked(t *testing.T) {
 	t.Parallel()
 
 	s := newSettingsServer(t)
-	cs := session(t, s.fakeServer, Options{})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
 	out := mustCall(t, cs, "server_config_edit", map[string]any{"set": map[string]any{
 		"TrickplayOptions.ProcessThreads": 4, "TrickplayOptions.EnableHwAcceleration": true, "TrickplayOptions.WidthResolutions": []any{320, 480},
 		"LibraryScanFanoutConcurrency": 2, "TrickplayOptions.Qscale": 4,
@@ -184,7 +184,7 @@ func TestServerConfigEditRefusals(t *testing.T) {
 	t.Parallel()
 
 	s := newSettingsServer(t)
-	cs := session(t, s.fakeServer, Options{})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
 	for _, c := range []struct {
 		set  map[string]any
 		want string
@@ -216,14 +216,14 @@ func TestServerConfigEditRefusals(t *testing.T) {
 	// a server whose version has no such setting is sent nothing either
 	old := newSettingsServer(t)
 	old.doc = `{"ServerName": "Zzyzx", "TrickplayOptions": {"ProcessThreads": 1}}`
-	if msg := mustRefuse(t, session(t, old.fakeServer, Options{}), "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.JpegQuality": 80}}); !strings.Contains(msg, "hold no TrickplayOptions.JpegQuality") || len(old.sent(t)) != 0 {
+	if msg := mustRefuse(t, session(t, old.fakeServer, Options{EnableWrite: true}), "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.JpegQuality": 80}}); !strings.Contains(msg, "hold no TrickplayOptions.JpegQuality") || len(old.sent(t)) != 0 {
 		t.Errorf("a setting the server does not have = %q, with %d documents sent", msg, len(old.sent(t)))
 	}
 
 	// one that answers a change and keeps what it had is not believed
 	deaf := newSettingsServer(t)
 	deaf.ignore = true
-	if msg := mustRefuse(t, session(t, deaf.fakeServer, Options{}), "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 4}}); !strings.Contains(msg, "gives TrickplayOptions.ProcessThreads as 1, not the 4 asked for") {
+	if msg := mustRefuse(t, session(t, deaf.fakeServer, Options{EnableWrite: true}), "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 4}}); !strings.Contains(msg, "gives TrickplayOptions.ProcessThreads as 1, not the 4 asked for") {
 		t.Errorf("a change the server did not keep = %q", msg)
 	}
 
@@ -234,7 +234,7 @@ func TestServerConfigEditRefusals(t *testing.T) {
 		writeJSON(t, w, map[string]any{"ServerName": "Zzyzx", "CertificatePassword": "sekrit", "CertificatePath": "/certs/zzyzx.pfx", "LogFileRetentionDays": 3, "DatabaseCacheSizeMB": 400})
 	})
 	emby.mux.HandleFunc("POST /System/Configuration", func(http.ResponseWriter, *http.Request) { posts++ })
-	ecs := session(t, emby, Options{})
+	ecs := session(t, emby, Options{EnableWrite: true})
 	out := mustCall(t, ecs, "server_config", map[string]any{})
 	groups := object(t, out["groups"], "groups")
 	if len(texts(out["editable"])) != 0 || out["editable"] == nil || object(t, groups["network"], "network")["CertificatePassword"] != "***" || object(t, groups["paths"], "paths")["CertificatePath"] != "/certs/zzyzx.pfx" ||

@@ -320,7 +320,7 @@ func TestPartEditsSayWhatLanded(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for name, args := range map[string]map[string]any{
 		"item_edit":       {"ids": []any{"1", "2", "3"}, "add_tags": []any{"space"}},
@@ -485,7 +485,7 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 		}
 		_, _ = io.WriteString(w, `{"Items":[{"Id":"1","Name":"Alien","Genres":["Sci-Fi","Horror"]},{"Id":"2","Name":"Aliens","Genres":["sci-fi"]}],"TotalRecordCount":2}`)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out, msg := callTool(t, cs, "item_edit", map[string]any{"ids": []any{"1", "2"}, "add_tags": []any{"Classic", "SPACE"}, "remove_genres": []any{"horror"}, "official_rating": "R"})
 	if msg != "" || number(t, out["updated"], "updated") != 2 {

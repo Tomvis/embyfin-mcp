@@ -279,7 +279,7 @@ func TestSpellingReadsTheTracks(t *testing.T) {
 				}
 			})
 			adminView(t, f)
-			cs := session(t, f, Options{})
+			cs := session(t, f, Options{EnableWrite: true})
 
 			out := mustCall(t, cs, "audit_spelling", map[string]any{})
 			if albumsRead || number(t, out["tracks_scanned"], "tracks_scanned") != len(tc.tracks) {

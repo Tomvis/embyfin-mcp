@@ -97,7 +97,7 @@ func TestToolsCommand(t *testing.T) {
 		t.Error("an audit tool is listed by default; the default is core")
 	}
 	// and it says how to get more
-	for _, want := range []string{"toolsets:", "families:", "--toolsets all", "--enable-delete"} {
+	for _, want := range []string{"toolsets:", "families:", "--toolsets all", "only tools that read are listed", "--enable-write", "--enable-delete"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q missing from the footer:\n%s", want, out)
 		}
@@ -126,7 +126,7 @@ func TestToolsCommandToolsets(t *testing.T) {
 		t.Errorf("-q printed more than names:\n%s", out)
 	}
 
-	out, err = run(t, "tools", "--toolsets", "all", "--enable-delete")
+	out, err = run(t, "tools", "--toolsets", "all", "--enable-write", "--enable-delete")
 	if err != nil {
 		t.Fatalf("tools --toolsets all: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestToolsCommandToolsets(t *testing.T) {
 	}
 
 	// --ask lists the same tools, the writes marked as asking, and the delete tools still need their own flag
-	out, err = run(t, "tools", "--toolsets", "all", "--ask", "--enable-delete=false")
+	out, err = run(t, "tools", "--toolsets", "all", "--enable-write", "--ask", "--enable-delete=false")
 	if err != nil {
 		t.Fatalf("tools --ask: %v", err)
 	}
@@ -148,14 +148,21 @@ func TestToolsCommandToolsets(t *testing.T) {
 		t.Errorf("--ask by itself listed a delete tool:\n%s", out)
 	}
 
-	out, err = run(t, "tools", "--toolsets", "all", "--ask", "--enable-delete")
+	out, err = run(t, "tools", "--toolsets", "all", "--enable-write", "--ask", "--enable-delete")
 	if err != nil || !strings.Contains(out, "delete, asks") {
 		t.Errorf("tools --ask --enable-delete = %v:\n%s", err, out)
 	}
 
-	// --read-only leaves nothing to ask about
-	if _, err = run(t, "tools", "--ask", "--read-only", "--enable-delete=false"); err == nil || !strings.Contains(err.Error(), "--read-only and --ask are both set") {
-		t.Errorf("tools --ask --read-only = %v, want it refused", err)
+	// with nothing loaded that changes there is nothing to ask about, and a delete is a change
+	for _, flag := range []string{"--ask", "--enable-delete"} {
+		if _, err = run(t, "tools", flag, "--enable-write=false"); err == nil || !strings.Contains(err.Error(), flag+" needs --enable-write") {
+			t.Errorf("tools %s = %v, want it refused", flag, err)
+		}
+	}
+
+	// --read-only says what is already so, and contradicts a flag that asks for a change
+	if _, err = run(t, "tools", "--read-only", "--enable-write", "--ask=false", "--enable-delete=false"); err == nil || !strings.Contains(err.Error(), "--read-only and --enable-write contradict each other") {
+		t.Errorf("tools --read-only --enable-write = %v, want it refused", err)
 	}
 }
 

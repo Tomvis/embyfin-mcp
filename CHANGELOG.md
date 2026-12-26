@@ -5,6 +5,7 @@
 ### Breaking
 
 - **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `--allow-http`.
+- **A session only reads unless told otherwise.** Add `--enable-write` to change anything; `--enable-delete` and `--ask` now need it.
 
 ### Changed
 

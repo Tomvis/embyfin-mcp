@@ -67,12 +67,12 @@ with its kind (read, write or delete) and what it does.
 
 Needs no server: it reports what would be registered, not what a server accepts.
 
-  embyfin-mcp tools                        # the default set (core)
-  embyfin-mcp tools --toolsets all         # every tool
-  embyfin-mcp tools --toolsets curation    # audits and the tools that fix what they find
-  embyfin-mcp tools --read-only            # only the tools that never change state
-  embyfin-mcp tools --ask                  # the same tools, with those that ask the person first marked
-  embyfin-mcp tools -q                     # names only`,
+  embyfin-mcp tools                                       # the default set (core)
+  embyfin-mcp tools --toolsets all                        # every tool that reads
+  embyfin-mcp tools --toolsets all --enable-write         # and the ones that change something
+  embyfin-mcp tools --toolsets curation --enable-write    # audits and the tools that fix what they find
+  embyfin-mcp tools --toolsets all --enable-write --ask   # those, each asking the person first
+  embyfin-mcp tools -q                                    # names only`,
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -81,7 +81,12 @@ Needs no server: it reports what would be registered, not what a server accepts.
 			quiet, _ := cmd.Flags().GetBool("quiet")
 
 			f := GetFlags()
-			list, err := tools.Describe(f.ToolOptions())
+			opts, err := f.ToolOptions()
+			if err != nil {
+				return err
+			}
+
+			list, err := tools.Describe(opts)
 			if err != nil {
 				return err
 			}
@@ -129,18 +134,19 @@ Needs no server: it reports what would be registered, not what a server accepts.
 					_, _ = fmt.Fprintf(out, "  %-32s %-*s %s\n", t.Name, width, kind(t), text.FirstSentence(t.Description))
 				}
 			}
-			_, _ = fmt.Fprintf(out, "\n%d tools: %d read, %d write, %d delete\n",
-				len(list), counts["read"], counts["write"], counts["delete"])
+			_, _ = fmt.Fprintf(out, "\n%d tools: %d read, %d write, %d delete\n", len(list), counts["read"], counts["write"], counts["delete"])
 			if asks > 0 {
 				_, _ = fmt.Fprintf(out, "%d ask first: each call waits for the person at the client to say yes, and a client that cannot ask its user is refused\n", asks)
 			}
-			if !f.EnableDelete {
+			switch {
+			case !f.EnableWrite:
+				_, _ = fmt.Fprintln(out, "only tools that read are listed; --enable-write registers the ones that change something, and --enable-delete beside it the ones that delete; --ask beside them has each ask the person at the client first")
+			case !f.EnableDelete:
 				_, _ = fmt.Fprintln(out, "delete tools are hidden; --enable-delete registers them")
 			}
 			_, _ = fmt.Fprintf(out, "\ntoolsets: all, %s\n", strings.Join(tools.ToolsetNames(), ", "))
 			_, _ = fmt.Fprintf(out, "families: %s\n", strings.Join(tools.FamilyNames(), ", "))
-			_, _ = fmt.Fprintf(out, "select with --toolsets / EMBYFIN_TOOLSETS; core is always included. "+
-				"Default is %s - use --toolsets all for every tool; --allow-tools adds tools by name to the sets, and with no --toolsets loads only the tools it names.\n", strings.Join(DefaultToolsets, ","))
+			_, _ = fmt.Fprintf(out, "select with --toolsets / EMBYFIN_TOOLSETS; core is always included. Default is %s - use --toolsets all for every tool; --allow-tools adds tools by name to the sets, and with no --toolsets loads only the tools it names.\n", strings.Join(DefaultToolsets, ","))
 
 			return nil
 		},

@@ -144,7 +144,7 @@ func TestTaskEdit(t *testing.T) {
 	t.Parallel()
 
 	s := newTaskServer(t)
-	cs := session(t, s.fakeServer, Options{})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
 	out := mustCall(t, cs, "task_edit", map[string]any{"task": "Calculate statistics", "triggers": []any{"Daily 6:00", "weekly sunday 04:15, for at most 2h", "every 90m", "at  startup"}})
 	if !slices.Equal(texts(out["before"]), []string{"daily 00:00"}) || !slices.Equal(texts(out["after"]), []string{"daily 06:00", "weekly Sunday 04:15, for at most 2h", "every 1h30m", "at startup"}) || out["edited"] != "Calculate statistics" {
 		t.Errorf("task_edit = %v", out)
@@ -189,7 +189,7 @@ func TestTaskEdit(t *testing.T) {
 	s.mu.Unlock()
 
 	// with them it is, and the library scan needs none either way
-	withDelete := session(t, s.fakeServer, Options{EnableDelete: true})
+	withDelete := session(t, s.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 	if out := mustCall(t, withDelete, "task_edit", map[string]any{"task": "Back up", "triggers": []any{"daily 03:00"}}); !slices.Equal(texts(out["after"]), []string{"daily 03:00"}) {
 		t.Errorf("a first trigger with the delete tools = %v", out)
 	}

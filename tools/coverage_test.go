@@ -1033,7 +1033,7 @@ func TestItemSetState(t *testing.T) {
 		mu.Unlock()
 		_, _ = io.WriteString(w, `{}`)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for _, tc := range []struct{ args, want string }{
 		{`{"id":"9"}`, "nothing to set"},
@@ -1405,7 +1405,7 @@ func TestACollectionNamedWithASlash(t *testing.T) {
 
 	f, s := newCollectionServer(t)
 	s.shown, s.replaces = true, true
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	id := text(mustCall(t, cs, "collection_create", map[string]any{"name": "Zzyzx AC/DC", "item_ids": []string{"9", "11"}})["id"])
 	mustCall(t, cs, "collection_edit", map[string]any{"collection": id, "name": "Zzyzx Rock"})
@@ -1452,7 +1452,7 @@ func TestCollectionChangesDuringAScan(t *testing.T) {
 	t.Parallel()
 
 	f, s := newCollectionServer(t)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 	const said = "(Scan media library) was running: it may put back or drop members once it finishes; check the collection afterwards"
 
 	s.mu.Lock()
@@ -1512,7 +1512,7 @@ func TestCollectionFamily(t *testing.T) {
 	t.Parallel()
 
 	f, s := newCollectionServer(t)
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	if cols := objects(t, mustCall(t, cs, "collection_list", map[string]any{})["collections"], "collections"); len(cols) != 0 {
 		t.Errorf("collections before any = %v", cols)
@@ -1797,7 +1797,7 @@ func TestPlaylistFamily(t *testing.T) {
 	t.Parallel()
 
 	f, s := newPlaylistServer(t)
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "playlist_create", map[string]any{"name": "Zzyzx Night", "item_ids": []string{"9", "11"}, "media_type": "Video"})
 	if out["id"] != "pl1" || out["name"] != "Zzyzx Night" || number(t, out["entries"], "entries") != 2 {
@@ -2027,7 +2027,7 @@ func TestSessionFamily(t *testing.T) {
 		}
 		writeJSON(t, w, page())
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	rows := objects(t, mustCall(t, cs, "session_list", map[string]any{})["sessions"], "sessions")
 	if len(rows) != 2 {
@@ -2136,7 +2136,7 @@ func TestServerFamily(t *testing.T) {
 		})
 	})
 	f.mux.HandleFunc("POST /ScheduledTasks/Running/{id}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "server_stats", map[string]any{})
 	for k, want := range map[string]int{"movies": 40, "series": 3, "episodes": 50, "collections": 2, "active_sessions": 1, "users": 2} {
@@ -2227,7 +2227,7 @@ func TestServerFamily(t *testing.T) {
 		t.Errorf("the refused task was started: %v", reqs)
 	}
 	// with it, it runs, and the answer says it was already running
-	out = mustCall(t, session(t, f, Options{EnableDelete: true}), "task_run", map[string]any{"task": "Clean cache"})
+	out = mustCall(t, session(t, f, Options{EnableWrite: true, EnableDelete: true}), "task_run", map[string]any{"task": "Clean cache"})
 	if out["started"] != "Clean cache" || !boolean(t, out["was_running"], "was_running") || !strings.Contains(text(out["note"]), "already running") || out["description"] != "Deletes cache files no longer needed by the system" {
 		t.Errorf("run of a running task with --enable-delete = %v", out)
 	}
@@ -2235,7 +2235,7 @@ func TestServerFamily(t *testing.T) {
 		t.Errorf("run requests = %v", reqs)
 	}
 	// --ask does not stand in for --enable-delete: a task that deletes is refused before the person is asked, and is not started
-	asking, person := askingSession(t, f, Options{Ask: true}, "accept")
+	asking, person := askingSession(t, f, Options{EnableWrite: true, Ask: true}, "accept")
 	if msg := mustRefuse(t, asking, "task_run", map[string]any{"task": "Clean cache"}); !strings.Contains(msg, "without --enable-delete") || len(person.seen()) != 0 || len(f.requests("/ScheduledTasks/Running/t2")) != 1 {
 		t.Errorf("a task that deletes under --ask alone: %s, after asking %q", msg, person.seen())
 	}
@@ -2572,7 +2572,7 @@ func TestItemArtwork(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	// an id no item has is refused as that, where the servers answer the
 	// image reads with a bare 500 or 404
@@ -2826,7 +2826,7 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 			writeJSON(t, w, page())
 		}
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	if msg := mustRefuse(t, cs, "library_create", map[string]any{"name": "Zzyzx Docs", "type": "movies", "paths": []string{}}); !strings.Contains(msg, "at least one path") {
 		t.Errorf("create without a path: %s", msg)
@@ -2896,7 +2896,7 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 	}
 	// and without --enable-delete a folder is not taken out at all
 	f.reset()
-	if msg := mustRefuse(t, session(t, f, Options{}), "library_edit", map[string]any{"library": "lib9", "remove_paths": []string{"/zz/more"}}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was changed") {
+	if msg := mustRefuse(t, session(t, f, Options{EnableWrite: true}), "library_edit", map[string]any{"library": "lib9", "remove_paths": []string{"/zz/more"}}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was changed") {
 		t.Errorf("remove_paths without --enable-delete: %s", msg)
 	}
 	if reqs := f.requests("/Library/VirtualFolders/Paths/Delete"); len(reqs) != 0 {
@@ -2948,7 +2948,7 @@ func TestLibraryRenameSaysWhoLostIt(t *testing.T) {
 			{"Id": "u3", "Name": "Xyzzy", "Policy": map[string]any{"EnableAllFolders": false, "EnabledFolders": []string{"other"}}},
 		})
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "library_edit", map[string]any{"library": "Zzyzx Films", "name": "Zzyzx Cinema"})
 	if out["id"] != "new2" || out["was_id"] != "old1" || strings.Join(texts(out["access_lost"]), ",") != "Plugh" {
@@ -2970,7 +2970,7 @@ func TestLibraryEditChecksFirstAndSaysWhatLanded(t *testing.T) {
 	f.mux.HandleFunc("POST /Library/VirtualFolders/Name", func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "a library by that name already exists", http.StatusBadRequest)
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 	changes := func() int {
 		n := 0
 		for _, path := range []string{"/Library/VirtualFolders/LibraryOptions", "/Library/VirtualFolders/Paths", "/Library/VirtualFolders/Paths/Delete", "/Library/VirtualFolders/Name"} {
@@ -3025,7 +3025,7 @@ func TestALibraryWithNoIDIsNeverTheWholeServer(t *testing.T) {
 	f.mux.HandleFunc("GET /ScheduledTasks", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, []map[string]any{{"Id": "t1", "Key": "RefreshLibrary", "Name": "Scan Media Library", "State": "Idle"}})
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	for name, args := range map[string]map[string]any{
 		"library_items":          {"library": "zzyzx new"},
@@ -3105,7 +3105,7 @@ func TestLibraryNamesPreferTheExactOne(t *testing.T) {
 	}
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page()) })
 	f.mux.HandleFunc("POST /Library/VirtualFolders/Delete", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	for asked, want := range map[string]string{"Movies": "m1", "movies": "m2", "zzyzx shows": "s1", "m2": "m2"} {
 		if out := mustCall(t, cs, "library_get", map[string]any{"library": asked}); out["id"] != want {
@@ -3543,7 +3543,7 @@ func TestAFolderMarkForALimitedUserOnJellyfin(t *testing.T) {
 			writeRaw(t, w, `{}`)
 		})
 	}
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": true})
 	out := mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": false})

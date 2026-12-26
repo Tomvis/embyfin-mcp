@@ -181,7 +181,7 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 		deleteFails: true,
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5", "confirm": true})
 	for _, want := range []string{"the delete of Zzyzx answered an error", "database is locked", "Read back, the server still lists it", "from the disk, these went: " + folder} {
@@ -212,7 +212,7 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 	})
 	lf.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page()) })
 	idleScans(t, lf)
-	lr := &registry{client: lf.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	lr := &registry{client: lf.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerLibraryTools(lr)
 	msg = mustRefuse(t, hostRegistry(t, lr), "library_delete", map[string]any{"library": "Zzyzx Films", "confirm": true})
 	if !strings.Contains(msg, "the delete of the Zzyzx Films library failed, and it is still listed, read back") || !strings.Contains(msg, "database table is locked") {
@@ -241,7 +241,7 @@ func TestADeleteRefusedForAGoneFolderNamesItsItem(t *testing.T) {
 	}
 	disk.under = map[string][]map[string]any{"9": {items["7"], items["8"]}}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -305,7 +305,7 @@ func TestItemDeleteSaysWhatItRemoves(t *testing.T) {
 		disk.paths[p] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -376,7 +376,7 @@ func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 		}
 		disk := &diskState{paths: map[string]bool{"/zz/": true, "/zz/films/": true, folder + "/": true, folder + "/Zzyzx (2001).mkv": true}, deletes: map[string][]string{"5": {folder + "/"}}, scan: tc.scan, refreshing: tc.refreshing}
 		f := deleteServer(t, items, disk)
-		r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+		r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 		registerItemTools(r)
 		cs := hostRegistry(t, r)
 
@@ -392,7 +392,7 @@ func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 	items := map[string]map[string]any{"5": {"Id": "5", "Name": "Zzyzx", "Type": "Movie", "Path": "/zz/films/Zzyzx (2001)/Zzyzx (2001).mkv"}}
 	disk := &diskState{paths: map[string]bool{"/zz/": true, "/zz/films/": true, "/zz/films/Zzyzx (2001)/": true, "/zz/films/Zzyzx (2001)/Zzyzx (2001).mkv": true}, tasksFail: true}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	if msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5", "confirm": true}); !strings.Contains(msg, "could not tell whether a scan was running, so Zzyzx was not deleted") {
 		t.Errorf("a task list that failed: %s", msg)
@@ -431,7 +431,7 @@ func TestItemDeleteSaysWhatGoesWithIt(t *testing.T) {
 		}},
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -476,7 +476,7 @@ func TestItemDeleteCountsABigFolder(t *testing.T) {
 		disk.paths[fmt.Sprintf("%s/extras/still%04d.jpg", folder, i)] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5"})
 	if want := fmt.Sprintf("with everything in it, %d files and folders", treeMax+12); !strings.Contains(msg, want) || !strings.Contains(msg, fmt.Sprintf("of %d in all", treeMax+12)) {
@@ -534,7 +534,7 @@ func TestItemDeleteNamesOnlyWhatGoes(t *testing.T) {
 		collections: map[string][]string{"c1": {"26"}},
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 

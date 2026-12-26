@@ -141,13 +141,13 @@ func TestConfigFileTwoWordKeys(t *testing.T) {
 	write(t, home, "SERVER=http://from-home\nTMDB_TOKEN=from-home\nREAD_ONLY=true\nDENY_TOOLS=item_delete\n")
 
 	f := load(t, home, t.TempDir())
-	if f.ToolOptions().TMDBKey != "from-home" || !f.ReadOnly || len(f.DenyTools) != 1 || f.DenyTools[0] != "item_delete" {
+	if toolOptions(t, f).TMDBKey != "from-home" || !f.ReadOnly || len(f.DenyTools) != 1 || f.DenyTools[0] != "item_delete" {
 		t.Errorf("tmdb token %q, read only %v, deny %v: want each from the file", f.TMDBToken, f.ReadOnly, f.DenyTools)
 	}
 
 	// and the environment still beats the file
 	t.Setenv("EMBYFIN_TMDB_TOKEN", "from-env")
-	if got := load(t, home, t.TempDir()).ToolOptions().TMDBKey; got != "from-env" {
+	if got := toolOptions(t, load(t, home, t.TempDir())).TMDBKey; got != "from-env" {
 		t.Errorf("tmdb token = %q, want the environment", got)
 	}
 }
@@ -158,11 +158,11 @@ func TestTMDBTokenAndItsOlderName(t *testing.T) {
 	home := t.TempDir()
 
 	write(t, home, "TMDB_KEY=older\n")
-	if got := load(t, home, t.TempDir()).ToolOptions().TMDBKey; got != "older" {
+	if got := toolOptions(t, load(t, home, t.TempDir())).TMDBKey; got != "older" {
 		t.Errorf("TMDB_KEY alone = %q", got)
 	}
 	write(t, home, "TMDB_KEY=older\nTMDB_TOKEN=newer\n")
-	if got := load(t, home, t.TempDir()).ToolOptions().TMDBKey; got != "newer" {
+	if got := toolOptions(t, load(t, home, t.TempDir())).TMDBKey; got != "newer" {
 		t.Errorf("both = %q, want the token", got)
 	}
 
@@ -170,13 +170,13 @@ func TestTMDBTokenAndItsOlderName(t *testing.T) {
 	// name beats the file under the other, as it would under the same name
 	write(t, home, "TMDB_TOKEN=from-file\n")
 	t.Setenv("EMBYFIN_TMDB_KEY", "from-env-key")
-	if got := load(t, home, t.TempDir()).ToolOptions().TMDBKey; got != "from-env-key" {
+	if got := toolOptions(t, load(t, home, t.TempDir())).TMDBKey; got != "from-env-key" {
 		t.Errorf("file TMDB_TOKEN and env TMDB_KEY = %q, want the environment", got)
 	}
-	if got := loadArgs(t, home, t.TempDir(), "--tmdb-key", "from-flag").ToolOptions().TMDBKey; got != "from-flag" {
+	if got := toolOptions(t, loadArgs(t, home, t.TempDir(), "--tmdb-key", "from-flag")).TMDBKey; got != "from-flag" {
 		t.Errorf("file TMDB_TOKEN, env TMDB_KEY and --tmdb-key = %q, want the flag", got)
 	}
-	if got := loadArgs(t, home, t.TempDir(), "--tmdb-token", "from-token-flag", "--tmdb-key", "from-key-flag").ToolOptions().TMDBKey; got != "from-token-flag" {
+	if got := toolOptions(t, loadArgs(t, home, t.TempDir(), "--tmdb-token", "from-token-flag", "--tmdb-key", "from-key-flag")).TMDBKey; got != "from-token-flag" {
 		t.Errorf("both flags = %q, want --tmdb-token", got)
 	}
 }
@@ -197,6 +197,7 @@ func TestEnvironmentBindings(t *testing.T) {
 		{"EMBYFIN_TOKEN", "tok", func(f *FlagData) bool { return f.Token == "tok" }},
 		{"EMBYFIN_CERTIFICATE_FINGERPRINT", "AB:CD", func(f *FlagData) bool { return f.CertificateFingerprint == "AB:CD" }},
 		{"EMBYFIN_READ_ONLY", on, func(f *FlagData) bool { return f.ReadOnly }},
+		{"EMBYFIN_ENABLE_WRITE", on, func(f *FlagData) bool { return f.EnableWrite }},
 		{"EMBYFIN_ENABLE_DELETE", on, func(f *FlagData) bool { return f.EnableDelete }},
 		{"EMBYFIN_LISTEN", ":8080", func(f *FlagData) bool { return f.Listen == ":8080" }},
 		{"EMBYFIN_AUTH_TOKEN", "bearer", func(f *FlagData) bool { return f.AuthToken == "bearer" }},

@@ -334,7 +334,7 @@ func TestPreviewToolsAreEmbysAlone(t *testing.T) {
 
 	f := newFakeServer(t)
 	f.jellyfin = true
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 	for tool, args := range map[string]map[string]any{
 		"audit_previews":           nil,
 		"item_previews_regenerate": {"ids": []any{"a"}},

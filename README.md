@@ -38,10 +38,10 @@ Check that it connects, and register it with Claude Code:
 
 ```bash
 embyfin-mcp info
-claude mcp add embyfin -e EMBYFIN_TOOLSETS=curation -- embyfin-mcp serve
+claude mcp add embyfin -e EMBYFIN_TOOLSETS=curation -e EMBYFIN_ENABLE_WRITE=true -- embyfin-mcp serve
 ```
 
-That loads the audits and everything that fixes what they find. Without `EMBYFIN_TOOLSETS` it loads six read-only tools.
+That loads the audits and everything that fixes what they find. Without `EMBYFIN_ENABLE_WRITE` it loads only tools that read, and without `EMBYFIN_TOOLSETS` only six of them.
 
 ## The audits
 
@@ -70,7 +70,7 @@ Each audit checks a whole library for one thing that goes wrong. Each name links
 
 ## The tools
 
-There are 100 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`.
+There are 100 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`. A session only reads until `EMBYFIN_ENABLE_WRITE` is set.
 
 | Toolset | For | Tools |
 |---|---|---|
@@ -84,9 +84,9 @@ There are 100 tools. Only `core` loads by default, because every tool's descript
 
 Four more settings matter early:
 
-- `EMBYFIN_READ_ONLY` loads only the tools that change nothing.
-- `EMBYFIN_ENABLE_DELETE` loads the tools that delete. It is off by default, and nothing deleted can be brought back.
-- `EMBYFIN_ASK` asks you before each call of a tool that writes or deletes.
+- `EMBYFIN_ENABLE_WRITE` loads the tools that change something. Without it every tool only reads.
+- `EMBYFIN_ENABLE_DELETE` beside it loads the tools that delete. Nothing deleted can be brought back.
+- `EMBYFIN_ASK` beside it asks you before each call of a tool that writes or deletes.
 - `EMBYFIN_TMDB_TOKEN` adds the checks that compare with TMDB.
 
 ## More

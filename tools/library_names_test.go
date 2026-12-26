@@ -23,7 +23,7 @@ func TestLibraryEditRefusesAnotherLibrarysName(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	f.mux.HandleFunc("POST /Library/VirtualFolders/Paths", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for _, name := range []string{"Zzyzx Docs", "zzyzx docs", "ZZYZX DOCS"} {
 		msg := mustRefuse(t, cs, "library_edit", map[string]any{"library": "Zzyzx Films", "name": name, "add_paths": []string{"/zz/more"}})

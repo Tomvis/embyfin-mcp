@@ -55,7 +55,7 @@ func askingSession(t *testing.T, f *fakeServer, opts Options, action string) (*m
 	return cs, a
 }
 
-// --ask registers nothing: whatever the other flags register that writes or deletes asks, and beside --read-only it is refused.
+// --ask registers nothing: whatever the other flags register that writes or deletes asks, and without --enable-write it is refused.
 func TestAskCoversWhatTheOtherFlagsLoad(t *testing.T) {
 	t.Parallel()
 
@@ -78,27 +78,29 @@ func TestAskCoversWhatTheOtherFlagsLoad(t *testing.T) {
 		return asking, all
 	}
 
-	// by itself: the tools there are without it, the writes asking, and no delete tool
-	_, usual := described(Options{})
-	asking, all := described(Options{Ask: true})
+	// beside --enable-write: the tools there are without it, the writes asking, and no delete tool
+	_, usual := described(Options{EnableWrite: true})
+	asking, all := described(Options{EnableWrite: true, Ask: true})
 	if !slices.Equal(all, usual) || !slices.Contains(asking, "item_edit") || slices.Contains(all, "item_delete") {
 		t.Errorf("--ask registers %d tools where %d are registered without it, and asks about %v", len(all), len(usual), asking)
 	}
 
 	// beside --enable-delete: the delete tools too, asking
-	_, everything := described(Options{EnableDelete: true})
-	asking, all = described(Options{Ask: true, EnableDelete: true})
+	_, everything := described(Options{EnableWrite: true, EnableDelete: true})
+	asking, all = described(Options{EnableWrite: true, Ask: true, EnableDelete: true})
 	if !slices.Equal(all, everything) || !slices.Contains(asking, "item_delete") || !slices.Contains(asking, "item_edit") {
 		t.Errorf("--ask --enable-delete registers %d of %d tools and asks about %v", len(all), len(everything), asking)
 	}
 
-	// --read-only leaves nothing to ask about, so the pair is refused wherever the tools are chosen
-	contradicts := Options{Ask: true, ReadOnly: true, Toolsets: []string{"all"}}
-	if _, err := Describe(contradicts); err == nil || !strings.Contains(err.Error(), "--read-only and --ask are both set") {
-		t.Errorf("describing --read-only --ask = %v, want it refused", err)
-	}
-	if _, err := RegisterAll(fixedServer(), newTestClient(t), contradicts); err == nil || !strings.Contains(err.Error(), "Set one of them") {
-		t.Errorf("registering --read-only --ask = %v, want it refused", err)
+	// with nothing loaded that changes there is nothing to ask about, and a delete is a change: each is refused wherever the tools are chosen
+	for _, alone := range []Options{{Ask: true, Toolsets: []string{"all"}}, {EnableDelete: true, Toolsets: []string{"all"}}} {
+		if _, err := Describe(alone); err == nil || !strings.Contains(err.Error(), "needs --enable-write (EMBYFIN_ENABLE_WRITE=true)") {
+			t.Errorf("describing %+v = %v, want it refused", alone, err)
+		}
+
+		if _, err := RegisterAll(fixedServer(), newTestClient(t), alone); err == nil || !strings.Contains(err.Error(), "needs --enable-write (EMBYFIN_ENABLE_WRITE=true)") {
+			t.Errorf("registering %+v = %v, want it refused", alone, err)
+		}
 	}
 }
 
@@ -108,7 +110,7 @@ func TestAToolThatAsksWaitsForAYes(t *testing.T) {
 
 	// no: the account stays
 	s := newAccountServer(t)
-	cs, a := askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "decline")
+	cs, a := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "decline")
 	msg := mustRefuse(t, cs, "user_delete", map[string]any{"user": "alice", "confirm": true})
 	if !strings.Contains(msg, "did not say yes") || !slices.Equal(s.names(), []string{"root", "alice"}) {
 		t.Errorf("a declined user_delete = %q, leaving %v", msg, s.names())
@@ -128,7 +130,7 @@ func TestAToolThatAsksWaitsForAYes(t *testing.T) {
 
 	// yes: it runs
 	s = newAccountServer(t)
-	cs, a = askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "accept")
+	cs, a = askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "accept")
 	if out := mustCall(t, cs, "user_delete", map[string]any{"user": "alice", "confirm": true}); out["deleted"] != "alice" || !slices.Equal(s.names(), []string{"root"}) {
 		t.Errorf("an accepted user_delete = %v, leaving %v", out, s.names())
 	}
@@ -138,7 +140,7 @@ func TestAToolThatAsksWaitsForAYes(t *testing.T) {
 
 	// a client with no way to ask is refused, and nothing is deleted
 	s = newAccountServer(t)
-	msg = mustRefuse(t, session(t, s.fakeServer, Options{Ask: true, EnableDelete: true}), "user_delete", map[string]any{"user": "alice", "confirm": true})
+	msg = mustRefuse(t, session(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}), "user_delete", map[string]any{"user": "alice", "confirm": true})
 	if !strings.Contains(msg, "cannot ask its user") || !slices.Equal(s.names(), []string{"root", "alice"}) {
 		t.Errorf("user_delete from a client that cannot ask = %q, leaving %v", msg, s.names())
 	}
@@ -149,7 +151,7 @@ func TestTheQuestionAPersonIsAsked(t *testing.T) {
 	t.Parallel()
 
 	s := newAccountServer(t)
-	cs, a := askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "decline")
+	cs, a := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "decline")
 	mustRefuse(t, cs, "user_delete", map[string]any{"user": "alice", "confirm": true})
 	mustRefuse(t, cs, "user_edit", map[string]any{"user": "alice", "password": "hunter2hunter2"})
 	mustRefuse(t, cs, "user_create", map[string]any{"name": "bob", "password": "hunter2hunter2"})
@@ -168,7 +170,7 @@ func TestACallThatCannotRunIsNotAskedAbout(t *testing.T) {
 	t.Parallel()
 
 	s := newTaskServer(t)
-	cs, a := askingSession(t, s.fakeServer, Options{Ask: true}, "accept")
+	cs, a := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true}, "accept")
 	for _, c := range []struct {
 		tool string
 		args map[string]any
@@ -190,7 +192,7 @@ func TestACallThatCannotRunIsNotAskedAbout(t *testing.T) {
 	}
 
 	// with deletes on each is asked about, with what this call puts at stake
-	cs, a = askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "decline")
+	cs, a = askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "decline")
 	for _, c := range []struct {
 		tool string
 		args map[string]any
@@ -227,7 +229,7 @@ func TestACallThatCannotRunIsNotAskedAbout(t *testing.T) {
 func TestTheToolsThatTakeConfirm(t *testing.T) {
 	t.Parallel()
 
-	listed, err := session(t, newFakeServer(t), Options{EnableDelete: true}).ListTools(t.Context(), nil)
+	listed, err := session(t, newFakeServer(t), Options{EnableWrite: true, EnableDelete: true}).ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

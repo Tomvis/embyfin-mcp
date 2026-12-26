@@ -298,16 +298,16 @@ func TestPluginInstall(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	if msg := mustRefuse(t, session(t, s.fakeServer, Options{}), "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was installed") {
+	if msg := mustRefuse(t, session(t, s.fakeServer, Options{EnableWrite: true}), "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was installed") {
 		t.Errorf("an install with deletes off = %q", msg)
 	}
 	// under --ask too, and before anyone is asked
-	asking, person := askingSession(t, s.fakeServer, Options{Ask: true}, "accept")
+	asking, person := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true}, "accept")
 	if msg := mustRefuse(t, asking, "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || len(person.seen()) != 0 {
 		t.Errorf("an install with deletes off under --ask = %q, after asking %q", msg, person.seen())
 	}
 
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	for _, c := range []struct {
 		args map[string]any
 		want string
@@ -460,7 +460,7 @@ func TestPluginUninstall(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	if msg := mustRefuse(t, cs, "plugin_uninstall", map[string]any{"plugin": "Zzyzx Subtitles"}); !strings.Contains(msg, "refusing to uninstall Zzyzx Subtitles 1.9.0.0 without confirm=true") || !strings.Contains(msg, "the server's catalogue offers it") {
 		t.Errorf("an uninstall without confirm = %q", msg)
 	}
@@ -482,7 +482,7 @@ func TestPluginUninstall(t *testing.T) {
 	// Jellyfin takes one out by its version, and refuses one that came with it
 	jf := newPluginServer(t)
 	jf.jellyfin = true
-	cs = jf.tools(t, Options{EnableDelete: true})
+	cs = jf.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	if msg := mustRefuse(t, cs, "plugin_uninstall", map[string]any{"plugin": "Plugh Metadata", "confirm": true}); !strings.Contains(msg, "came with the server") {
 		t.Errorf("an uninstall of a plugin that came with the server = %q", msg)
 	}
@@ -504,7 +504,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	s.jellyfin = true
 	s.plugins = append(s.plugins, map[string]any{"Name": "Zzyzx Subtitles", "Version": "1.10.0.0", "Id": id, "CanUninstall": true, "Status": "Restart"})
 	s.plugins[0]["Status"] = "Superseded"
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 
 	if rows := objects(t, mustCall(t, cs, "plugin_catalog", map[string]any{"plugin": "Zzyzx Subtitles"})["plugins"], "plugins"); len(rows) != 1 || rows[0]["installed"] != "1.10.0.0" || rows[0]["update"] != nil {
 		t.Errorf("the catalogue's row for a plugin kept at two versions = %v", rows)
@@ -531,7 +531,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	down := newPluginServer(t)
 	down.jellyfin = true
 	down.plugins[0]["Version"] = "1.10.0.0"
-	out := mustCall(t, down.tools(t, Options{EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles", "version": "1.9.0.0"})
+	out := mustCall(t, down.tools(t, Options{EnableWrite: true, EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles", "version": "1.9.0.0"})
 	if out["version"] != "1.9.0.0" || out["was"] != "1.10.0.0" || fmt.Sprint(out["removed"]) != "[1.10.0.0]" || !boolean(t, out["landed"], "landed") {
 		t.Errorf("a move down = %v", out)
 	}
@@ -542,7 +542,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	// a move up leaves the older one to the server, which drops it as it starts
 	up := newPluginServer(t)
 	up.jellyfin = true
-	out = mustCall(t, up.tools(t, Options{EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles"})
+	out = mustCall(t, up.tools(t, Options{EnableWrite: true, EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles"})
 	if out["version"] != "1.10.0.0" || out["was"] != "1.9.0.0" || out["removed"] != nil || len(up.uninstalls) != 0 {
 		t.Errorf("a move up = %v, taking out %v", out, up.uninstalls)
 	}
@@ -589,7 +589,7 @@ func TestThePluginToolsAsk(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	cs, a := askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "decline")
+	cs, a := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "decline")
 	for _, c := range []struct {
 		tool string
 		args map[string]any

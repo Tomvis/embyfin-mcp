@@ -69,7 +69,7 @@ func TestSharedNamesAndHeldItems(t *testing.T) {
 	f.mux.HandleFunc("GET /Library/VirtualFolders/Query", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"Items":[],"TotalRecordCount":0}`)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	// a name two playlists share is refused, naming both
 	if _, msg := callTool(t, cs, "playlist_get", map[string]any{"playlist": "MIX"}); !strings.Contains(msg, "2 playlists are named") || !strings.Contains(msg, "p1, p2") {
@@ -159,7 +159,7 @@ func TestParallelEditsKeepEveryChange(t *testing.T) {
 		mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	var wg sync.WaitGroup
 	for i := range 6 {
@@ -267,7 +267,7 @@ func TestReplaceAllNeedsFetchers(t *testing.T) {
 		mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	// /media/messy-movies is not inside /media/messy
 	if out, msg := callTool(t, cs, "item_refresh", map[string]any{"id": "1", "replace_all": true}); msg != "" || !boolean(t, out["landed"], "landed") {
@@ -365,7 +365,7 @@ func TestNoChangesForAUserWhoCannotSee(t *testing.T) {
 	f.mux.HandleFunc("GET /Library/VirtualFolders/Query", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"Items":[],"TotalRecordCount":0}`)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for _, args := range []map[string]any{
 		{"id": "e2", "user": "alice", "watched": true},
@@ -503,7 +503,7 @@ func TestIdentifyApplyWithTheFetchersOff(t *testing.T) {
 				mu.Unlock()
 				w.WriteHeader(http.StatusNoContent)
 			})
-			cs := session(t, f, Options{})
+			cs := session(t, f, Options{EnableWrite: true})
 
 			out, msg := callTool(t, cs, "item_identify_apply", map[string]any{"id": c.id, "kind": "series", "candidate": 0, "candidate_ids": map[string]any{"tmdb": "655"}})
 			if msg != "" {
@@ -583,7 +583,7 @@ func TestARefreshSaysWhenTheTitleChanged(t *testing.T) {
 			f.mux.HandleFunc("GET /Library/VirtualFolders/Query", func(w http.ResponseWriter, _ *http.Request) {
 				writeRaw(t, w, `{"Items":[],"TotalRecordCount":0}`)
 			})
-			cs := session(t, f, Options{})
+			cs := session(t, f, Options{EnableWrite: true})
 
 			out := mustCall(t, cs, "item_refresh", map[string]any{"id": "1"})
 			before, after := object(t, out["before"], "before"), object(t, out["after"], "after")
@@ -651,7 +651,7 @@ func TestIdentifyApplyTakesTheCandidateByItsIDs(t *testing.T) {
 		ids = map[string]any{"Tmdb": sent["Tmdb"]}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	cands := objects(t, mustCall(t, cs, "item_identify", map[string]any{"id": "4", "kind": "movie"})["candidates"], "candidates")
 	chosen := object(t, cands[0]["metadata_provider_ids"], "metadata_provider_ids")
@@ -735,7 +735,7 @@ func TestARefreshNamesWhatItTookFromBesideTheMedia(t *testing.T) {
 		refreshed = true
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mu.Lock()
 	listFails = true

@@ -1,16 +1,11 @@
-// Package tools defines the MCP tools exposed by embyfin-mcp, split by the
-// resource they act on (server.go, libraries.go, items.go, ...). Tools are
-// named resource-first (library_*, item_*, audit_*) so they group by what
-// they act on.
+// Package tools defines the MCP tools exposed by embyfin-mcp, split by the resource they act on (server.go, libraries.go, items.go, ...). Tools are
+// named resource-first (library_*, item_*, audit_*) so they group by what they act on.
 //
-// Every tool is registered through add with a kind: read tools never change
-// server state, write tools do (and are dropped under --read-only), and delete
-// tools remove what cannot be put back - media files, libraries, the items a
-// removed library left, playlists and collections - and are only registered
-// with --enable-delete. --ask registers nothing more: it has each call of a
-// write or delete tool wait for the person at the client to say yes.
-// --toolsets picks the groups a session needs, and --allow-tools /
-// --deny-tools narrow the set further.
+// Every tool is registered through add with a kind: read tools never change server state, write tools do and are only registered with --enable-write,
+// and delete tools remove what cannot be put back - media files, libraries, the items a removed library left, playlists and collections - and are
+// only registered with --enable-delete as well. A session reads until it is told otherwise. --ask registers nothing more: it has each call of a write
+// or delete tool wait for the person at the client to say yes. --toolsets picks the groups a session needs, and --allow-tools / --deny-tools narrow
+// the set further.
 package tools
 
 import (
@@ -28,14 +23,13 @@ import (
 
 // Options controls which tools are registered.
 type Options struct {
-	// ReadOnly registers only tools that never change server state.
-	ReadOnly bool
-	// EnableDelete registers the tools that delete: item_delete (the media
-	// file), item_orphans_delete, library_delete, playlist_delete and
-	// collection_delete. Off unless the operator opts in.
+	// EnableWrite registers the tools that change something. Off unless the operator opts in: with nothing said, a session can only read.
+	EnableWrite bool
+	// EnableDelete registers the tools that delete: item_delete (the media file), item_orphans_delete, library_delete, playlist_delete and
+	// collection_delete. A delete is a change, so it needs EnableWrite too, and is refused without it.
 	EnableDelete bool
-	// Ask has each call of a write or delete tool wait for the person at the client to say yes first. It registers nothing: the delete tools still
-	// need EnableDelete. A client that cannot ask its user is refused the call. It is refused beside ReadOnly, which leaves nothing to ask about.
+	// Ask has each call of a write or delete tool, as EnableWrite and EnableDelete load them, wait for the person at the client to say yes first. It
+	// needs EnableWrite: with nothing loaded that changes, there is nothing to ask about. A client that cannot ask its user is refused the call.
 	Ask bool
 	// Toolsets, when set, restricts registration to the named groups (see
 	// Toolsets). "core" is always included, so a set can be asked for on its
@@ -362,18 +356,22 @@ func RegisterAll(server *mcp.Server, client *embyfin.Client, opts Options) ([]st
 
 // check refuses options that contradict each other.
 func (o *Options) check() error {
-	if o.ReadOnly && o.Ask {
-		return errors.New("--read-only and --ask are both set: --read-only loads no tool that changes the server, so --ask has nothing to ask about. Set one of them")
+	if o.EnableDelete && !o.EnableWrite {
+		return errors.New("--enable-delete needs --enable-write (EMBYFIN_ENABLE_WRITE=true) beside it: a delete is a change, and no change is made without that")
+	}
+
+	if o.Ask && !o.EnableWrite {
+		return errors.New("--ask needs --enable-write (EMBYFIN_ENABLE_WRITE=true) beside it: it asks before each change that loads, and with none there is nothing to ask about")
 	}
 
 	return nil
 }
 
-// selection is the part of the options that chooses tools, as go-kt's
-// registry takes it.
+// selection is the part of the options that chooses tools, as go-kt's registry takes it: its read-only is this application's default, which enabling
+// writes lifts.
 func (o *Options) selection() mcpregistry.Selection {
 	return mcpregistry.Selection{
-		ReadOnly:     o.ReadOnly,
+		ReadOnly:     !o.EnableWrite,
 		EnableDelete: o.EnableDelete,
 		Ask:          o.Ask,
 		Toolsets:     o.Toolsets,

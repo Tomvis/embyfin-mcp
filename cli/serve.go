@@ -36,13 +36,18 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 
 			srv := newServer()
 
-			registered, err := tools.RegisterAll(srv, client, f.ToolOptions())
+			opts, err := f.ToolOptions()
+			if err != nil {
+				return err
+			}
+
+			registered, err := tools.RegisterAll(srv, client, opts)
 			if err != nil {
 				return err
 			}
 			clog.Log.Infof("registered %d tools", len(registered))
 
-			if asks := asking(f.ToolOptions()); asks > 0 {
+			if asks := asking(opts); asks > 0 {
 				clog.Log.Infof("%d of them ask the person at the client before each call (--ask)", asks)
 			}
 
