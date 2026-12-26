@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"io"
 	"log"
@@ -13,171 +12,166 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/katbyte/go-kt/clog"
+	"github.com/katbyte/embyfin-mcp/tools"
 	"github.com/katbyte/go-kt/httpc"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
-// viper is global, so none of these can run in parallel and each resets it.
 const (
 	testServer = "http://nas:8096"
 	testTool   = "item_get"
-	testUse    = "embyfin-mcp"
 	// the two backends, and a toolset, as flags and settings files name them
 	testEmby     = "emby"
 	testJellyfin = "jellyfin"
 	testCuration = "curation"
+	testWatching = "watching"
+	testAll      = "all"
+	// where a value came from, as the value
+	fromEnv  = "from-env"
+	fromFile = "from-file"
+	// a pattern for tools
+	testDeletes = "*_delete"
+	// a flag more than one test passes
+	flagEnableDelete = "--enable-delete"
+	// a key no error may repeat
+	testKey = "Q_CFNjTuj7aj-not-a-real-token"
 )
 
-// load drives the real flag wiring against a temporary home and working directory.
-func load(t *testing.T, home, wd string) *FlagData {
+// load reads a command line as the binary does and fills the rest of the settings from the environment given and the settings file in home. Reading
+// the settings is go-kt's and tested there; what is tested here is that every setting of this tool is read that way.
+func load(t *testing.T, home string, env map[string]string, args ...string) (*FlagData, error) {
 	t.Helper()
 
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	t.Setenv("HOME", home)
-	t.Chdir(wd)
+	root := &cobra.Command{Use: toolName}
+	f := configureFlags(root)
+	f.from.Home = home
+	f.from.Getenv = func(name string) (string, bool) {
+		value, set := env[name]
 
-	if err := configureFlags(&cobra.Command{Use: testUse}); err != nil {
-		t.Fatalf("configureFlags: %v", err)
-	}
-	if err := loadConfig(); err != nil {
-		t.Fatalf("loadConfig: %v", err)
-	}
-
-	return GetFlags()
-}
-
-// loadArgs is load with command-line arguments parsed as well.
-func loadArgs(t *testing.T, home, wd string, args ...string) *FlagData {
-	t.Helper()
-
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	t.Setenv("HOME", home)
-	t.Chdir(wd)
-
-	root := &cobra.Command{Use: testUse}
-	if err := configureFlags(root); err != nil {
-		t.Fatalf("configureFlags: %v", err)
+		return value, set
 	}
 	if err := root.ParseFlags(args); err != nil {
 		t.Fatalf("ParseFlags: %v", err)
 	}
-	if err := loadConfig(); err != nil {
-		t.Fatalf("loadConfig: %v", err)
-	}
 
-	return GetFlags()
+	err := f.load(root)
+
+	return f, err
 }
 
-func write(t *testing.T, dir, body string) {
+func write(t *testing.T, dir, name, body string) string {
 	t.Helper()
 
-	if err := os.WriteFile(filepath.Join(dir, ".embyfin-mcp"), []byte(body), 0o600); err != nil {
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
+
+	return path
 }
 
-// on is how a boolean is switched on from the environment.
-const on = "true"
+// A flag beats the environment, and the environment the settings file, for this tool's own settings and the ones every server shares.
+func TestSettingsComeFromFlagsTheEnvironmentAndTheHomeFile(t *testing.T) {
+	t.Parallel()
 
-// A .embyfin-mcp in the working directory is documented as per-project settings, which it only is if it is found before the one in $HOME. viper reads
-// the first file it finds.
-//
-//nolint:paralleltest // viper is global state; these mutate it
-func TestConfigFilePrecedence(t *testing.T) {
-	home, project := t.TempDir(), t.TempDir()
-
-	t.Run("project wins over home", func(t *testing.T) {
-		write(t, home, "SERVER=http://from-home\n")
-		write(t, project, "SERVER=http://from-project\n")
-		if got := load(t, home, project).Server; got != "http://from-project" {
-			t.Errorf("server = %q, want the project config", got)
-		}
-	})
-
-	t.Run("home is used when there is no project config", func(t *testing.T) {
-		empty := t.TempDir()
-		if got := load(t, home, empty).Server; got != "http://from-home" {
-			t.Errorf("server = %q, want the home config", got)
-		}
-	})
-
-	t.Run("no config at all is not an error", func(t *testing.T) {
-		if got := load(t, t.TempDir(), t.TempDir()).Server; got != "" {
-			t.Errorf("server = %q, want empty", got)
-		}
-	})
-}
-
-// The environment beats a config file, so a container can override what is baked into an image.
-func TestEnvironmentOverridesConfigFile(t *testing.T) {
 	home := t.TempDir()
-	write(t, home, "SERVER=http://from-home\nTOKEN=from-home\n")
+	write(t, home, ".embyfin-mcp", "BACKEND=jellyfin\nSERVER=https://from-file\nTOKEN=from-file\ncertificate-fingerprint=AB:CD\nEMBYFIN_TMDB_TOKEN=from-file\nANIME_LIST=/lists/anime.xml\nENABLE_WRITE=true\nTOOLSETS=curation, watching\nLISTEN=:1\nAUTH_TOKEN=from-file\n")
 
-	t.Setenv("EMBYFIN_SERVER", "http://from-env")
-	f := load(t, home, t.TempDir())
-
-	if f.Server != "http://from-env" {
-		t.Errorf("server = %q, want the environment", f.Server)
-	}
-	// and a key the environment did not set still comes from the file
-	if f.Token != "from-home" {
-		t.Errorf("token = %q, want the config file", f.Token)
-	}
-}
-
-// A config file names a setting the way the environment does, less the prefix: TMDB_TOKEN for --tmdb-token. viper matched a file's keys against the
-// flags' own spelling, so every two-word setting in a file was ignored without a word.
-func TestConfigFileTwoWordKeys(t *testing.T) {
-	home := t.TempDir()
-	write(t, home, "SERVER=http://from-home\nTMDB_TOKEN=from-home\nENABLE_WRITE=true\nDENY_TOOLS=item_delete\n")
-
-	f := load(t, home, t.TempDir())
-	if f.ToolOptions().TMDBToken != "from-home" || !f.EnableWrite || len(f.DenyTools) != 1 || f.DenyTools[0] != "item_delete" {
-		t.Errorf("tmdb token %q, write %v, deny %v: want each from the file", f.TMDBToken, f.EnableWrite, f.DenyTools)
+	f, err := load(t, home, map[string]string{"EMBYFIN_SERVER": "https://from-env", "EMBYFIN_TOKEN": fromEnv, "EMBYFIN_ALLOW_HTTP": "true", "EMBYFIN_AUTH_TOKEN": fromEnv, "EMBYFIN_ENABLE_DELETE": "true", "EMBYFIN_DENY_TOOLS": testDeletes}, "--server", testServer, "--allow-tools", testTool)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	// and the environment still beats the file
-	t.Setenv("EMBYFIN_TMDB_TOKEN", "from-env")
-	if got := load(t, home, t.TempDir()).ToolOptions().TMDBToken; got != "from-env" {
-		t.Errorf("tmdb token = %q, want the environment", got)
+	if f.Backend != testJellyfin || f.Server != testServer || f.Token != fromEnv || f.CertificateFingerprint != "AB:CD" || !f.AllowHTTP || f.TMDBToken != fromFile || f.AnimeList != "/lists/anime.xml" {
+		t.Errorf("this tool's settings: backend %q, server %q, fingerprint %q, plain http %t, anime list %q, and the key and token from %q and %q", f.Backend, f.Server, f.CertificateFingerprint, f.AllowHTTP, f.AnimeList, f.Token, f.TMDBToken)
+	}
+
+	if !f.Tools.EnableWrite || !f.Tools.EnableDelete || f.Tools.Ask || !slices.Equal(f.Tools.Toolsets, []string{testCuration, testWatching}) || !slices.Equal(f.Tools.Allow, []string{testTool}) || !slices.Equal(f.Tools.Deny, []string{testDeletes}) {
+		t.Errorf("which tools = %+v", f.Tools)
+	}
+
+	if f.Serve.Listen != ":1" || f.Serve.AuthToken != fromEnv || f.Serve.AllowNoAuth || f.Serve.Name != toolName || f.Serve.EnvPrefix != "EMBYFIN" {
+		t.Errorf("how it serves: listen %q, no auth %t, name %q, prefix %q, token from %q", f.Serve.Listen, f.Serve.AllowNoAuth, f.Serve.Name, f.Serve.EnvPrefix, f.Serve.AuthToken)
 	}
 }
 
-// Every documented EMBYFIN_* variable has to actually reach its field; a typo in the binding map is invisible until someone sets the variable and
-// nothing happens.
-//
-//nolint:paralleltest // viper is global state; these mutate it
-func TestEnvironmentBindings(t *testing.T) {
-	dir := t.TempDir()
-	for _, env := range []struct {
-		key, value string
-		check      func(*FlagData) bool
+// With no settings file and nothing in the environment, nothing is set but the backend: the tool only reads, over stdio.
+func TestNothingIsSetByDefault(t *testing.T) {
+	t.Parallel()
+
+	f, err := load(t, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if f.Backend != testEmby || f.Server != "" || f.Token != "" || f.AllowHTTP || f.TMDBToken != "" || f.Tools.EnableWrite || f.Tools.EnableDelete || f.Tools.Ask || f.Serve.Listen != "" || f.Serve.AllowNoAuth {
+		t.Errorf("flags = %+v, want nothing set", f)
+	}
+}
+
+// --config names a settings file to read in place of the one in home, which is how two instances serve two servers, and a name in either that is no
+// setting stops the start. --read-only and the TMDB token's older name were settings once: a file that still holds one is told so, and not quietly
+// left to do nothing.
+func TestTheSettingsFile(t *testing.T) {
+	t.Parallel()
+
+	home, elsewhere := t.TempDir(), t.TempDir()
+	write(t, home, ".embyfin-mcp", "SERVER=https://from-home\nTOKEN=from-home\nENABLE_WRITE=true\n")
+	named := write(t, elsewhere, "second", "BACKEND=jellyfin\nSERVER=https://from-named\n")
+
+	for name, how := range map[string]struct {
+		env  map[string]string
+		args []string
 	}{
-		{"EMBYFIN_BACKEND", "jellyfin", func(f *FlagData) bool { return f.Backend == "jellyfin" }},
-		{"EMBYFIN_SERVER", testServer, func(f *FlagData) bool { return f.Server == testServer }},
-		{"EMBYFIN_TOKEN", "tok", func(f *FlagData) bool { return f.Token == "tok" }},
-		{"EMBYFIN_CERTIFICATE_FINGERPRINT", "AB:CD", func(f *FlagData) bool { return f.CertificateFingerprint == "AB:CD" }},
-		{"EMBYFIN_ENABLE_WRITE", on, func(f *FlagData) bool { return f.EnableWrite }},
-		{"EMBYFIN_ENABLE_DELETE", on, func(f *FlagData) bool { return f.EnableDelete }},
-		{"EMBYFIN_LISTEN", ":8080", func(f *FlagData) bool { return f.Listen == ":8080" }},
-		{"EMBYFIN_AUTH_TOKEN", "bearer", func(f *FlagData) bool { return f.AuthToken == "bearer" }},
-		{"EMBYFIN_ALLOW_NO_AUTH", on, func(f *FlagData) bool { return f.AllowNoAuth }},
-		{"EMBYFIN_ALLOW_HTTP", on, func(f *FlagData) bool { return f.AllowHTTP }},
-		{"EMBYFIN_TMDB_TOKEN", "token", func(f *FlagData) bool { return f.TMDBToken == "token" }},
-		{"EMBYFIN_ANIME_LIST", "/lists/anime.xml", func(f *FlagData) bool { return f.AnimeList == "/lists/anime.xml" }},
-		{"EMBYFIN_TOOLSETS", "curation", func(f *FlagData) bool { return len(f.Toolsets) == 1 && f.Toolsets[0] == "curation" }},
-		{"EMBYFIN_ALLOW_TOOLS", testTool, func(f *FlagData) bool { return len(f.AllowTools) == 1 && f.AllowTools[0] == testTool }},
-		{"EMBYFIN_DENY_TOOLS", "*_delete", func(f *FlagData) bool { return len(f.DenyTools) == 1 && f.DenyTools[0] == "*_delete" }},
+		"the flag":     {nil, []string{"--config", named}},
+		"the variable": {map[string]string{"EMBYFIN_CONFIG": named}, nil},
 	} {
-		t.Setenv(env.key, env.value)
-		if f := load(t, dir, dir); !env.check(f) {
-			t.Errorf("%s=%s did not reach its field: %+v", env.key, env.value, f)
+		if f, err := load(t, home, how.env, how.args...); err != nil || f.Backend != testJellyfin || f.Server != "https://from-named" || f.Token != "" || f.Tools.EnableWrite {
+			t.Errorf("a file named by %s: backend %q, server %q, token set %t, writes %t, %v; want the named file alone", name, f.Backend, f.Server, f.Token != "", f.Tools.EnableWrite, err)
 		}
-		_ = os.Unsetenv(env.key)
+	}
+
+	if _, err := load(t, home, nil, "--config", filepath.Join(elsewhere, "no-such-file")); err == nil || !strings.Contains(err.Error(), "no-such-file") {
+		t.Errorf("a named file that is not there = %v, want the start stopped", err)
+	}
+
+	for name, body := range map[string]string{"READ_ONLY": "SERVER=" + testServer + "\nREAD_ONLY=true\n", "TMDB_KEY": "TMDB_KEY=" + testKey + "\n", "ENABLE_WRITES": "ENABLE_WRITES=true\nTOKEN=" + testKey + "\n"} {
+		wrong := t.TempDir()
+		path := write(t, wrong, ".embyfin-mcp", body)
+		if _, err := load(t, wrong, nil); err == nil || !strings.Contains(err.Error(), name+" in "+path+" names no setting") || strings.Contains(err.Error(), testKey) {
+			t.Errorf("a file holding %s: %v, want the start stopped naming it and the file", name, err)
+		}
+	}
+}
+
+// The binary registers core unless told otherwise, with nothing that changes anything, and what cannot be meant is refused in this tool's own names.
+func TestToolOptions(t *testing.T) {
+	t.Parallel()
+
+	options := func(args ...string) (tools.Options, error) {
+		f, err := load(t, t.TempDir(), nil, args...)
+		if err != nil {
+			t.Fatalf("load with %v: %v", args, err)
+		}
+
+		return f.ToolOptions()
+	}
+
+	opts, err := options()
+	if err != nil || !slices.Equal(opts.Toolsets, DefaultToolsets) || opts.EnableWrite || opts.EnableDelete || opts.Ask || len(opts.Allow) != 0 || opts.TMDBToken != "" {
+		t.Errorf("with nothing asked for = %+v, %v", opts, err)
+	}
+
+	opts, err = options("--toolsets", testWatching+","+testAll, "--allow-tools", "library_*", "--deny-tools", testDeletes, "--enable-write", flagEnableDelete, "--ask", "--tmdb-token", "k", "--anime-list", "/lists/anime.xml")
+	if err != nil || !slices.Equal(opts.Toolsets, []string{testWatching, testAll}) || !slices.Equal(opts.Allow, []string{"library_*"}) || !slices.Equal(opts.Deny, []string{testDeletes}) || !opts.EnableWrite || !opts.EnableDelete || !opts.Ask || opts.TMDBToken != "k" || opts.AnimeList != "/lists/anime.xml" {
+		t.Errorf("everything asked for = %+v, %v", opts, err)
+	}
+
+	// deletes and asking are changes, so each is refused with writes off, naming this tool's variable
+	for _, alone := range []string{flagEnableDelete, "--ask"} {
+		if _, err := options(alone); err == nil || !strings.Contains(err.Error(), alone+" needs --enable-write (EMBYFIN_ENABLE_WRITE=true)") {
+			t.Errorf("%s with writes off = %v", alone, err)
+		}
 	}
 }
 
@@ -207,74 +201,6 @@ func TestNewClientValidation(t *testing.T) {
 	}
 	if _, err := (&FlagData{Backend: testEmby, Server: "http://localhost:8096", Token: "t"}).NewClient(); err != nil {
 		t.Errorf("a server on this machine over plain http was refused: %v", err)
-	}
-}
-
-// --config names the settings file to read, and it is read in place of the usual ones: nothing of a .embyfin-mcp in the working directory or in $HOME
-// reaches an instance told to read another, which is how two instances serve two servers. The environment can name it too, a flag beats that, and a
-// leading ~/ is the home directory.
-func TestConfigFlagReadsThatFileAndNoOther(t *testing.T) {
-	home, wd := t.TempDir(), t.TempDir()
-	write(t, home, "SERVER=http://from-home\nTOKEN=home-token\nENABLE_DELETE=true\nTMDB_TOKEN=home-tmdb\n")
-	write(t, wd, "TOOLSETS=curation\n")
-	second := filepath.Join(home, ".embyfin-mcp-jf")
-	if err := os.WriteFile(second, []byte("BACKEND=jellyfin\nSERVER=http://second\nTOKEN=second-token\nENABLE_WRITE=true\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	third := filepath.Join(wd, "third.env")
-	if err := os.WriteFile(third, []byte("SERVER=http://third\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	// with no file named, the usual ones are read as before: the first found, which is the working directory's
-	if f := load(t, home, wd); !slices.Equal(f.Toolsets, []string{testCuration}) || f.Server != "" {
-		t.Errorf("with no file named: %+v", f)
-	}
-
-	for name, f := range map[string]*FlagData{
-		"the flag":            loadArgs(t, home, wd, "--config", second),
-		"the flag, from home": loadArgs(t, home, wd, "--config", "~/.embyfin-mcp-jf"),
-	} {
-		if f.Backend != testJellyfin || f.Server != "http://second" || f.Token != "second-token" || !f.EnableWrite {
-			t.Errorf("%s: the named file was not read: %+v", name, f)
-		}
-		if f.EnableDelete || f.TMDBToken != "" || len(f.Toolsets) != 0 {
-			t.Errorf("%s: settings of a file that was not named came through: delete %v, tmdb %q, toolsets %v", name, f.EnableDelete, f.TMDBToken, f.Toolsets)
-		}
-	}
-
-	t.Setenv(configEnv, second)
-	if f := load(t, home, wd); f.Server != "http://second" || f.EnableDelete {
-		t.Errorf("named by the environment: %+v", f)
-	}
-	if f := loadArgs(t, home, wd, "--config", third); f.Server != "http://third" || f.Backend != testEmby {
-		t.Errorf("a flag over the environment's file: %+v", f)
-	}
-	// and a flag or the environment still beats what the file says
-	t.Setenv("EMBYFIN_SERVER", "http://from-env")
-	if f := loadArgs(t, home, wd, "--config", second, "--backend", testEmby); f.Server != "http://from-env" || f.Backend != testEmby || f.Token != "second-token" {
-		t.Errorf("a flag and the environment over the named file: %+v", f)
-	}
-}
-
-// A settings file that was named and is not there is an error, not a run with no settings: an instance meant for one server would otherwise come up
-// with nothing, or be given another's by the environment.
-func TestConfigFlagNamingNoFileIsAnError(t *testing.T) {
-	home := t.TempDir()
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-	t.Setenv("HOME", home)
-	t.Chdir(home)
-
-	root := &cobra.Command{Use: testUse}
-	if err := configureFlags(root); err != nil {
-		t.Fatal(err)
-	}
-	if err := root.ParseFlags([]string{"--config", filepath.Join(home, "no-such-file")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := loadConfig(); err == nil || !strings.Contains(err.Error(), "reading the settings file") || !strings.Contains(err.Error(), "no-such-file") {
-		t.Errorf("a named file that is not there = %v", err)
 	}
 }
 
@@ -314,33 +240,5 @@ func TestNewClientTrustsACertificateByItsFingerprint(t *testing.T) {
 
 	if _, err := (&FlagData{Backend: testEmby, Server: srv.URL, Token: "t", CertificateFingerprint: "not one"}).NewClient(); err == nil {
 		t.Error("a fingerprint that does not read was taken")
-	}
-}
-
-// A line of the settings file that cannot be read is not repeated, in the log or in the error: it may hold a key.
-func TestABadConfigLineIsNotRepeated(t *testing.T) {
-	const key = "Q_CFNjTuj7aj-not-a-real-token"
-
-	var logged bytes.Buffer
-	was := clog.Log.Out
-	clog.Log.SetOutput(&logged)
-	t.Cleanup(func() { clog.Log.SetOutput(was) })
-
-	home := t.TempDir()
-	write(t, home, "SERVER="+testServer+"\ntmdb-token="+key+"\n")
-	load(t, home, t.TempDir())
-
-	if said := logged.String(); !strings.Contains(said, filepath.Join(home, ".embyfin-mcp")) || !strings.Contains(said, "each line is NAME=value") || strings.Contains(said, key) {
-		t.Errorf("logged %q", said)
-	}
-
-	// and a file that was named answers the same way
-	viper.Reset()
-	t.Setenv(configEnv, filepath.Join(home, ".embyfin-mcp"))
-	if err := configureFlags(&cobra.Command{Use: testUse}); err != nil {
-		t.Fatalf("configureFlags: %v", err)
-	}
-	if err := loadConfig(); err == nil || !strings.Contains(err.Error(), "each line is NAME=value") || strings.Contains(err.Error(), key) {
-		t.Errorf("loadConfig of a named file with a bad line = %v", err)
 	}
 }

@@ -299,6 +299,7 @@ func runSuite(m *testing.M) int {
 	}
 
 	code := m.Run()
+	built.Remove()
 	if err := proxy.Stop(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}

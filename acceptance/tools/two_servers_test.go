@@ -74,8 +74,6 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 		t.Fatalf("both servers call themselves %q: nothing would tell their answers apart", ownName)
 	}
 
-	path, coverDir := buildBinary(t)
-	bin := binary{path: path, coverDir: coverDir}
 	settings := func(name string, s aServer, more ...string) string {
 		file := filepath.Join(t.TempDir(), name)
 		lines := append([]string{"BACKEND=" + s.backend, "SERVER=" + s.address, "TOKEN=" + s.token}, more...)
@@ -85,17 +83,9 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 
 		return file
 	}
-	// start runs an instance whose environment names no server: the suite's own is taken out of it, so the settings file is the only thing that says
-	// which server to serve
+	// start runs an instance whose environment names no server, so the settings file is the only thing that says which server to serve
 	start := func(env []string, args ...string) *mcp.ClientSession {
-		cmd, stderr := bin.command(t, env, append([]string{"serve"}, args...)...)
-		cmd.Env = slices.DeleteFunc(cmd.Env, func(kv string) bool {
-			name, _, _ := strings.Cut(kv, "=")
-
-			return slices.Contains([]string{"EMBYFIN_BACKEND", "EMBYFIN_SERVER", "EMBYFIN_TOKEN"}, name)
-		})
-		cs := connect(t, &mcp.CommandTransport{Command: cmd}, stderr)
-		t.Cleanup(func() { _ = cs.Close() })
+		cs, _, _ := built.Stdio(t, "", acctest.BareEnv(t, env...), append([]string{"serve"}, args...)...)
 
 		return cs
 	}

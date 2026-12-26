@@ -8,6 +8,5 @@ embyfin-mcp
 .tools/npm/
 __pycache__/
 .env
-.embyfin-mcp
 .testenv*.sh
 .coverage/

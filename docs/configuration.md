@@ -19,7 +19,7 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_DENY_TOOLS` | `--deny-tools` | Never load these tools |
 | `EMBYFIN_TMDB_TOKEN` | `--tmdb-token` | A TMDB key; see below |
 | `EMBYFIN_ANIME_LIST` | `--anime-list` | Where `audit_anime_ids` reads the Anime-Lists mapping: a URL or a file |
-| `EMBYFIN_LOG` | | How much to log; see below |
+| `EMBYFIN_LOG` | `--log` | How much to log; see below |
 | `EMBYFIN_LISTEN` | `--listen` | Serve over HTTP on this address, such as `:8080`, instead of stdio; see [service.md](service.md) |
 | `EMBYFIN_AUTH_TOKEN` | `--auth-token` | The bearer token an HTTP client must send; required with `--listen` |
 | `EMBYFIN_ALLOW_NO_AUTH` | `--allow-no-auth` | Serve HTTP with no token at all: anyone who can reach the port can use every tool |
@@ -82,7 +82,7 @@ Answers are kept an hour. `provider_cache_clear` forgets them at once.
 
 ### Logging
 
-`EMBYFIN_LOG` sets the log level. It has no flag.
+`EMBYFIN_LOG` sets the log level. A word that is no level stops the start.
 
 - `WARN` is the default.
 - `INFO` adds a line for every call of a write or delete tool.
@@ -90,9 +90,9 @@ Answers are kept an hour. `provider_cache_clear` forgets them at once.
 
 ## The settings file
 
-Put a `.embyfin-mcp` file in your home folder for settings everywhere, or in the current folder for one project. The one in the current folder is read in place of the one at home.
+Put a `.embyfin-mcp` file in your home folder. No file in the current folder is read.
 
-Keys are the long flag names, written the way the environment writes them:
+Each line is `NAME=value`, named as the environment names it, with or without `EMBYFIN_`, or as the flag is:
 
 ```env
 BACKEND=jellyfin
@@ -101,7 +101,7 @@ TOKEN=ey...
 TMDB_TOKEN=...
 ```
 
-A two-word flag takes an underscore: `TMDB_TOKEN` for `--tmdb-token`.
+A flag or an environment variable beats the file. A name in the file that is no setting stops the start, and says which.
 
 `--config` or `EMBYFIN_CONFIG` names the file to read, and it is then the only one read. Nothing in `~/.embyfin-mcp` reaches that run. A file that is named and is not there stops the server from starting.
 

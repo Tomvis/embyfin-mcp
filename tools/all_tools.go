@@ -10,7 +10,6 @@ package tools
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -294,7 +293,7 @@ func add[In, Out any](r *registry, kind mcpregistry.Kind, t *mcp.Tool, h mcp.Too
 // RegisterAll adds every tool permitted by opts to the MCP server and returns the names registered. It fails when an allow/deny pattern matches no
 // tool, so a typo cannot silently hide one.
 func RegisterAll(server *mcp.Server, client *embyfin.Client, opts Options) ([]string, error) {
-	if err := opts.check(); err != nil {
+	if err := opts.selection().Check(envPrefix); err != nil {
 		return nil, err
 	}
 
@@ -304,24 +303,13 @@ func RegisterAll(server *mcp.Server, client *embyfin.Client, opts Options) ([]st
 	return r.queued().Register(server, opts.selection())
 }
 
-// check refuses options that contradict each other.
-func (o *Options) check() error {
-	if o.EnableDelete && !o.EnableWrite {
-		return errors.New("--enable-delete needs --enable-write (EMBYFIN_ENABLE_WRITE=true) beside it: a delete is a change, and no change is made without that")
-	}
+// envPrefix starts the environment variables the binary reads, for a refusal that names one.
+const envPrefix = "EMBYFIN"
 
-	if o.Ask && !o.EnableWrite {
-		return errors.New("--ask needs --enable-write (EMBYFIN_ENABLE_WRITE=true) beside it: it asks before each change that loads, and with none there is nothing to ask about")
-	}
-
-	return nil
-}
-
-// selection is the part of the options that chooses tools, as go-kt's registry takes it: its read-only is this application's default, which enabling
-// writes lifts.
+// selection is the part of the options that chooses tools, as go-kt's registry takes it.
 func (o *Options) selection() mcpregistry.Selection {
 	return mcpregistry.Selection{
-		ReadOnly:     !o.EnableWrite,
+		EnableWrite:  o.EnableWrite,
 		EnableDelete: o.EnableDelete,
 		Ask:          o.Ask,
 		Toolsets:     o.Toolsets,
@@ -392,7 +380,7 @@ func described(opts Options) (*mcpregistry.Registry, error) {
 
 // Describe lists the tools opts would register, for `embyfin-mcp tools`. It needs no connectivity, and makes the same choice RegisterAll does.
 func Describe(opts Options) ([]ToolInfo, error) {
-	if err := opts.check(); err != nil {
+	if err := opts.selection().Check(envPrefix); err != nil {
 		return nil, err
 	}
 

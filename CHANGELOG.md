@@ -7,9 +7,12 @@
 - **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `--allow-http`.
 - **A session only reads unless told otherwise.** Add `--enable-write` to change anything; `--enable-delete` and `--ask` now need it, and `--read-only` is gone.
 - **`--tmdb-key` is gone.** Use `--tmdb-token`, or `TMDB_TOKEN` in a settings file.
+- **One settings file, in your home folder.** One in the current folder is no longer read; `--config` names another.
+- **A name in the settings file that is no setting stops the start.** Before, it did nothing.
 
 ### Changed
 
+- **How much is logged is a setting like any other.** `--log`, or `LOG` in the settings file, beside `EMBYFIN_LOG`.
 - **The question before a restart says how many are watching.** With `--ask`, `server_restart` also names the tasks it would end.
 
 ## 0.13.0 (2026-12-24)

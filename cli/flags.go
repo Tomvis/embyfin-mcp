@@ -3,169 +3,94 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	"github.com/katbyte/embyfin-mcp/tools"
 	"github.com/katbyte/go-kt/clog"
 	"github.com/katbyte/go-kt/httpc"
+	"github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
+	"github.com/katbyte/go-kt/settings"
 	apiclient "github.com/katbyte/pandorest/client"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"github.com/spf13/viper"
 )
 
+const (
+	toolName = "embyfin-mcp"
+	// envPrefix starts every environment variable the tool reads: EMBYFIN_SERVER for --server
+	envPrefix = "EMBYFIN"
+)
+
+// FlagData is every setting the tool takes. The command line fills what was typed, and load the rest from the environment and the settings file.
 type FlagData struct {
-	Backend                string   `mapstructure:"backend"`
-	Server                 string   `mapstructure:"server"`
-	Token                  string   `mapstructure:"token"`
-	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
-	AllowHTTP              bool     `mapstructure:"allow-http"`
-	EnableWrite            bool     `mapstructure:"enable-write"`
-	EnableDelete           bool     `mapstructure:"enable-delete"`
-	Ask                    bool     `mapstructure:"ask"`
-	Toolsets               []string `mapstructure:"toolsets"`
-	AllowTools             []string `mapstructure:"allow-tools"`
-	DenyTools              []string `mapstructure:"deny-tools"`
-	Listen                 string   `mapstructure:"listen"`
-	AuthToken              string   `mapstructure:"auth-token"`
-	AllowNoAuth            bool     `mapstructure:"allow-no-auth"`
-	TMDBToken              string   `mapstructure:"tmdb-token"`
-	AnimeList              string   `mapstructure:"anime-list"`
+	Backend                string
+	Server                 string
+	Token                  string
+	CertificateFingerprint string
+	AllowHTTP              bool
+
+	TMDBToken string
+	AnimeList string
+
+	// Tools is which tools a session gets and Serve is how the server is reached: the settings every server shares, declared by go-kt
+	Tools registry.Selection
+	Serve server.Options
+
+	// flags holds every setting, and from says where one not typed comes from
+	flags *pflag.FlagSet
+	from  settings.From
 }
 
-// envNames binds each flag to its environment variable.
-var envNames = map[string]string{ //nolint:gosec // G101: these are env var names, not credentials
-	"backend":                 "EMBYFIN_BACKEND",
-	"server":                  "EMBYFIN_SERVER",
-	"token":                   "EMBYFIN_TOKEN",
-	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
-	"allow-http":              "EMBYFIN_ALLOW_HTTP",
-	"enable-write":            "EMBYFIN_ENABLE_WRITE",
-	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
-	"ask":                     "EMBYFIN_ASK",
-	"toolsets":                "EMBYFIN_TOOLSETS",
-	"allow-tools":             "EMBYFIN_ALLOW_TOOLS",
-	"deny-tools":              "EMBYFIN_DENY_TOOLS",
-	"listen":                  "EMBYFIN_LISTEN",
-	"auth-token":              "EMBYFIN_AUTH_TOKEN",
-	"allow-no-auth":           "EMBYFIN_ALLOW_NO_AUTH",
-	"tmdb-token":              "EMBYFIN_TMDB_TOKEN",
-	"anime-list":              "EMBYFIN_ANIME_LIST",
-}
-
-// persistent is the flag set configureFlags bound, for the settings that have to be read source by source rather than through viper.
-var persistent *pflag.FlagSet
-
-func configureFlags(root *cobra.Command) error {
+func configureFlags(root *cobra.Command) *FlagData {
 	pflags := root.PersistentFlags()
+	f := &FlagData{Serve: server.Options{Name: toolName, EnvPrefix: envPrefix}, flags: pflags, from: settings.From{Prefix: envPrefix, File: "." + toolName}}
 
-	pflags.StringP("backend", "b", "emby", "media server backend: emby or jellyfin")
-	pflags.StringP("server", "s", "", "the media server's url, e.g. http://nas:8096")
-	pflags.StringP("token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
-	pflags.String("certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
-	pflags.Bool("allow-http", false, "talk to a media server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
-	pflags.Bool("enable-write", false, "register the tools that change something; without it every tool only reads")
-	pflags.Bool("enable-delete", false, "register the tools that delete as well: media files, libraries, what a removed library left, playlists, collections and accounts; needs --enable-write")
-	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused; needs --enable-write")
-	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, watching, organise, remote, admin, or a resource family like item (core is always included)")
-	pflags.StringSlice("allow-tools", nil, "register these tools by name: names, prefix globs like library_*, or the essential preset. On its own, only these; beside --toolsets, these as well as the sets")
-	pflags.StringSlice("deny-tools", nil, "never register these tools, whatever asked for them: names or prefix globs like *_delete")
-	pflags.String("listen", "", "serve MCP over HTTP on this address (e.g. :8080) instead of stdio")
-	pflags.String("auth-token", "", "bearer token required on the HTTP endpoint (consider exporting to EMBYFIN_AUTH_TOKEN instead)")
-	pflags.Bool("allow-no-auth", false, "serve HTTP with no bearer token: anyone who can reach the port can use every tool")
-	pflags.String("tmdb-token", "", "TMDB API Read Access Token, or the older API Key, enables the provider-backed audits and show_missing's fallback (consider exporting to EMBYFIN_TMDB_TOKEN instead)")
-	pflags.String("anime-list", "", "where audit_anime_ids reads the Anime-Lists mapping from: a URL or a file (default the list on GitHub)")
-	pflags.String("config", "", "read settings from this file and no other, in place of ./.embyfin-mcp or ~/.embyfin-mcp: how a second instance serves a second server (or export EMBYFIN_CONFIG)")
+	pflags.StringVarP(&f.Backend, "backend", "b", "emby", "media server backend: emby or jellyfin")
+	pflags.StringVarP(&f.Server, "server", "s", "", "the media server's url, e.g. https://nas:8920")
+	pflags.StringVarP(&f.Token, "token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
+	pflags.StringVar(&f.CertificateFingerprint, "certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
+	pflags.BoolVar(&f.AllowHTTP, "allow-http", false, "talk to a media server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
 
-	persistent = pflags
-	m := envNames
+	pflags.StringVar(&f.TMDBToken, "tmdb-token", "", "TMDB API Read Access Token, or the older API Key, enables the provider-backed audits and show_missing's fallback (consider exporting to EMBYFIN_TMDB_TOKEN instead)")
+	pflags.StringVar(&f.AnimeList, "anime-list", "", "where audit_anime_ids reads the Anime-Lists mapping from: a URL or a file (default the list on GitHub)")
 
-	for name, env := range m {
-		if err := viper.BindPFlag(name, pflags.Lookup(name)); err != nil {
-			return fmt.Errorf("error binding '%s' flag: %w", name, err)
-		}
+	registry.Flags(pflags, &f.Tools, "groups of tools to register: all, "+strings.Join(toolsetOrder, ", ")+" (core by default, and always included), or a resource family like item")
+	server.Flags(pflags, &f.Serve)
+	settings.Flags(pflags, f.from)
 
-		if env != "" {
-			if err := viper.BindEnv(name, env); err != nil {
-				return fmt.Errorf("error binding '%s' to env '%s' : %w", name, env, err)
-			}
-		}
+	return f
+}
+
+// load fills every setting not typed on the command line from the environment, or else from the settings file. A command that reads a setting calls
+// it first; one that reads none, as version, still runs beside a settings file that is wrong. A setting that is wrong is said alone, with no list of
+// every flag after it.
+func (f *FlagData) load(cmd *cobra.Command) error {
+	if err := settings.Load(f.flags, f.from); err != nil {
+		cmd.SilenceUsage = true
+
+		return err
 	}
 
 	return nil
 }
 
-// configEnv names the settings file from the environment, as --config does on the command line.
-const configEnv = "EMBYFIN_CONFIG"
-
-// configPath is the settings file a run was told to read, "" for none: the flag's, then the environment's. A leading ~/ is the home directory, for a
-// client that hands its arguments over without a shell to expand it.
-func configPath() string {
-	path := os.Getenv(configEnv)
-	if persistent != nil {
-		if fl := persistent.Lookup("config"); fl != nil && fl.Changed {
-			path = fl.Value.String()
-		}
-	}
-	if rest, ok := strings.CutPrefix(path, "~/"); ok {
-		if home, err := os.UserHomeDir(); err == nil {
-			path = filepath.Join(home, rest)
-		}
+// connection fills the settings, and refuses a start with no media server to reach or no key for it, before anything is asked of one.
+func (f *FlagData) connection(cmd *cobra.Command) error {
+	if err := f.load(cmd); err != nil {
+		return err
 	}
 
-	return path
-}
-
-// loadConfig reads the settings file, once the flags are parsed: the one --config or EMBYFIN_CONFIG names and no other, or else the first
-// .embyfin-mcp found in the working directory and then in $HOME.
-//
-// A file that was named and cannot be read is an error: an instance meant for one server must not come up with another's settings, or with none. One
-// merely absent from the usual places is not.
-func loadConfig() error {
-	viper.SetConfigType("env")
-	if path := configPath(); path != "" {
-		viper.SetConfigFile(path)
-		if err := viper.ReadInConfig(); err != nil {
-			return fmt.Errorf("reading the settings file %s (--config / %s): %w", path, configEnv, unquoted(err))
-		}
-	} else {
-		viper.SetConfigName(".embyfin-mcp")
-		// viper reads the first file it finds, so the working directory comes first: a per-project .embyfin-mcp overrides the one in $HOME
-		viper.AddConfigPath(".")
-		if home, err := os.UserHomeDir(); err == nil {
-			viper.AddConfigPath(home)
-		}
-		if err := viper.ReadInConfig(); err != nil {
-			if _, ok := errors.AsType[viper.ConfigFileNotFoundError](err); !ok {
-				clog.Log.Errorf("Error reading config file %s: %v", viper.ConfigFileUsed(), unquoted(err))
-			}
-		}
+	if f.Server == "" {
+		return errors.New("server parameter can't be empty")
 	}
 
-	// a config file spells a setting the way the environment does, less the prefix - TMDB_TOKEN for --tmdb-token - and viper only matches a key
-	// spelled as the flag is, so every two-word setting was ignored. Carried across as defaults, they still lose to a flag or the environment.
-	for name := range envNames {
-		if alt := strings.ReplaceAll(name, "-", "_"); alt != name && viper.InConfig(alt) {
-			viper.SetDefault(name, viper.Get(alt))
-		}
+	if f.Token == "" {
+		return errors.New("token parameter can't be empty")
 	}
 
 	return nil
-}
-
-// GetFlags returns the fully populated FlagData. We must unmarshal from Viper instead of using globally bound pflags variables because pflags only
-// parses command-line arguments. Viper merges environment variables (and config files) on top of the CLI flags.
-func GetFlags() *FlagData {
-	var f FlagData
-	if err := viper.Unmarshal(&f); err != nil {
-		clog.Log.Fatalf("failed to unmarshal configuration: %v", err)
-	}
-
-	return &f
 }
 
 // NewClient is the client for the server the flags name. Its requests are traced to the application's log, which shows them at trace level alone
@@ -196,38 +121,23 @@ func (f *FlagData) NewClient() (*embyfin.Client, error) {
 // context on by default. Ask for more with --toolsets, or --toolsets all for everything.
 var DefaultToolsets = []string{"core"}
 
-// ToolOptions maps the flags onto the tool registration options. An allow list with no --toolsets is the whole of what loads: it already says which
-// tools, so the default set is not put beside it. Beside --toolsets it adds the tools it names to the sets.
-//
-// A session only reads unless --enable-write says otherwise.
-func (f *FlagData) ToolOptions() tools.Options {
-	sets := f.Toolsets
-	if len(sets) == 0 && len(f.AllowTools) == 0 {
-		sets = DefaultToolsets
+// ToolOptions maps the flags onto the tool registration options, refusing deletes or asking with writes off. An allow list with no --toolsets is the
+// whole of what loads: it already says which tools, so the default set is not put beside it. Beside --toolsets it adds the tools it names to the
+// sets.
+func (f *FlagData) ToolOptions() (tools.Options, error) {
+	if err := f.Tools.Check(envPrefix); err != nil {
+		return tools.Options{}, err
 	}
+	sel := f.Tools.WithDefaultSets(DefaultToolsets...)
 
 	return tools.Options{
-		EnableWrite:  f.EnableWrite,
-		EnableDelete: f.EnableDelete,
-		Ask:          f.Ask,
-		Toolsets:     sets,
-		Allow:        f.AllowTools,
-		Deny:         f.DenyTools,
+		EnableWrite:  sel.EnableWrite,
+		EnableDelete: sel.EnableDelete,
+		Ask:          sel.Ask,
+		Toolsets:     sel.Toolsets,
+		Allow:        sel.Allow,
+		Deny:         sel.Deny,
 		TMDBToken:    f.TMDBToken,
 		AnimeList:    f.AnimeList,
-	}
-}
-
-// aLine is how the settings reader quotes a line it cannot read.
-var aLine = regexp.MustCompile("line `[^`]*`")
-
-// unquoted is why a settings file could not be read, without the line that could not be read: the reader's error repeats that line whole, and the
-// line may hold a key.
-func unquoted(err error) error {
-	said := err.Error()
-	if !aLine.MatchString(said) {
-		return err
-	}
-
-	return errors.New(aLine.ReplaceAllString(said, "a line") + ": each line is NAME=value, a setting of two words written as the environment writes it, as TMDB_TOKEN")
+	}, nil
 }
