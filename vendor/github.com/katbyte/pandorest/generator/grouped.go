@@ -285,6 +285,7 @@ var helpers = []helper{
 	{"WithTransport", "// WithTransport has the client send through a transport of the caller's own.\nfunc WithTransport(base http.RoundTripper) Option { return client.WithTransport(base) }\n"},
 	{"WithRetry", "// WithRetry sets how a read is asked again.\nfunc WithRetry(retry client.Retry) Option { return client.WithRetry(retry) }\n"},
 	{"WithCookies", "// WithCookies has the client keep the cookies a server gives it.\nfunc WithCookies(jar http.CookieJar) Option { return client.WithCookies(jar) }\n"},
+	{"WithUserAgent", "// WithUserAgent sends a program's own name and version with every request, in place of the package's.\nfunc WithUserAgent(agent string) Option { return client.WithUserAgent(agent) }\n"},
 	{"WithPlainHTTP", "// WithPlainHTTP lets the client talk to a server over plain http, which New otherwise refuses unless the server is on this machine.\nfunc WithPlainHTTP() Option { return client.WithPlainHTTP() }\n"},
 	{"ErrPlainHTTP", "// ErrPlainHTTP is why New refuses a server url that is plain http, for errors.Is.\nvar ErrPlainHTTP = client.ErrPlainHTTP\n"},
 	{"StatusCode", "// StatusCode is the status of an error for a status the operation does not document, and 0 for any other error.\nfunc StatusCode(err error) int { return client.StatusCode(err) }\n"},

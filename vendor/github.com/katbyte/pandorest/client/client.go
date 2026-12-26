@@ -272,6 +272,7 @@ type settings struct {
 	secrets   []string
 	misfits   func(where string, places []string)
 	plainHTTP bool
+	userAgent string
 }
 
 // ErrPlainHTTP is why New refuses a server url that is plain http, and why a redirect down to one is not followed: errors.Is finds it, so an
@@ -341,6 +342,12 @@ func WithRetry(retry httpc.Retry) Option {
 // server that also takes a session it gives on login.
 func WithCookies(jar http.CookieJar) Option {
 	return func(c *settings) { c.cookies = jar }
+}
+
+// WithUserAgent sends agent with every request in place of the Service's UserAgent, for a program built on a server's package that wants its
+// own name and version in the server's log. Empty keeps the Service's.
+func WithUserAgent(agent string) Option {
+	return func(c *settings) { c.userAgent = agent }
 }
 
 // Client sends requests to one server.
@@ -417,6 +424,9 @@ func (s Service) New(baseURL string, authorizer Authorizer, opts ...Option) (*Cl
 		return nil, fmt.Errorf("server url %q: %w", httpc.RedactURL(baseURL), ErrPlainHTTP)
 	}
 
+	service := s
+	service.UserAgent = cmp.Or(cfg.userAgent, s.UserAgent)
+
 	retries := httpc.New(cfg.http)
 	retries.Timeout = s.timeout()
 	retries.Jar = cfg.cookies
@@ -435,7 +445,7 @@ func (s Service) New(baseURL string, authorizer Authorizer, opts ...Option) (*Cl
 		secrets = append(secrets, holder.Secrets()...)
 	}
 
-	return &Client{BaseURL: strings.TrimRight(baseURL, "/"), HTTPClient: retries.Client, Authorizer: authorizer, service: s, calls: cfg.calls, misfits: cfg.misfits, secrets: secrets, retries: retries, retry: cfg.http.Retry, redirects: retries.CheckRedirect, follow: follow}, nil
+	return &Client{BaseURL: strings.TrimRight(baseURL, "/"), HTTPClient: retries.Client, Authorizer: authorizer, service: service, calls: cfg.calls, misfits: cfg.misfits, secrets: secrets, retries: retries, retry: cfg.http.Retry, redirects: retries.CheckRedirect, follow: follow}, nil
 }
 
 // AnswersIn is the service reading every answer from inside the member named, as AnswerIn says; a generated New calls it for a service

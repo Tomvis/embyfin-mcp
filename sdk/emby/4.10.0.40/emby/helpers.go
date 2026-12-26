@@ -53,6 +53,9 @@ func WithRetry(retry client.Retry) Option { return client.WithRetry(retry) }
 // WithCookies has the client keep the cookies a server gives it.
 func WithCookies(jar http.CookieJar) Option { return client.WithCookies(jar) }
 
+// WithUserAgent sends a program's own name and version with every request, in place of the package's.
+func WithUserAgent(agent string) Option { return client.WithUserAgent(agent) }
+
 // WithPlainHTTP lets the client talk to a server over plain http, which New otherwise refuses unless the server is on this machine.
 func WithPlainHTTP() Option { return client.WithPlainHTTP() }
 
