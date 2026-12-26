@@ -4,7 +4,7 @@
 
 ### Breaking
 
-- **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `--allow-http`.
+- **A server on plain http is refused, unless it is on this machine.** Use https, or name it with `--allow-http-for`; `--allow-http` allows any.
 - **A session only reads unless told otherwise.** Add `--enable-write` to change anything; `--enable-delete` and `--ask` now need it, and `--read-only` is gone.
 - **`--tmdb-key` is gone.** Use `--tmdb-token`, or `TMDB_TOKEN` in a settings file.
 - **One settings file, in your home folder.** One in the current folder is no longer read; `--config` names another.

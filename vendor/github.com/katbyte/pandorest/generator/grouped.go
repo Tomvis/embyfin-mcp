@@ -287,6 +287,7 @@ var helpers = []helper{
 	{"WithCookies", "// WithCookies has the client keep the cookies a server gives it.\nfunc WithCookies(jar http.CookieJar) Option { return client.WithCookies(jar) }\n"},
 	{"WithUserAgent", "// WithUserAgent sends a program's own name and version with every request, in place of the package's.\nfunc WithUserAgent(agent string) Option { return client.WithUserAgent(agent) }\n"},
 	{"WithPlainHTTP", "// WithPlainHTTP lets the client talk to a server over plain http, which New otherwise refuses unless the server is on this machine.\nfunc WithPlainHTTP() Option { return client.WithPlainHTTP() }\n"},
+	{"WithPlainHTTPFor", "// WithPlainHTTPFor lets the client talk over plain http to the servers at these addresses and to no other.\nfunc WithPlainHTTPFor(addresses ...string) Option { return client.WithPlainHTTPFor(addresses...) }\n"},
 	{"ErrPlainHTTP", "// ErrPlainHTTP is why New refuses a server url that is plain http, for errors.Is.\nvar ErrPlainHTTP = client.ErrPlainHTTP\n"},
 	{"StatusCode", "// StatusCode is the status of an error for a status the operation does not document, and 0 for any other error.\nfunc StatusCode(err error) int { return client.StatusCode(err) }\n"},
 	{"Messages", "// Messages is what the server said went wrong, one message to an entry.\nfunc Messages(err error) []string { return client.Messages(err) }\n"},

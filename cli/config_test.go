@@ -14,6 +14,7 @@ import (
 
 	"github.com/katbyte/embyfin-mcp/tools"
 	"github.com/katbyte/go-kt/httpc"
+	"github.com/katbyte/go-kt/settings"
 	"github.com/spf13/cobra"
 )
 
@@ -75,15 +76,18 @@ func TestSettingsComeFromFlagsTheEnvironmentAndTheHomeFile(t *testing.T) {
 	t.Parallel()
 
 	home := t.TempDir()
-	write(t, home, ".embyfin-mcp", "BACKEND=jellyfin\nSERVER=https://from-file\nTOKEN=from-file\ncertificate-fingerprint=AB:CD\nEMBYFIN_TMDB_TOKEN=from-file\nANIME_LIST=/lists/anime.xml\nENABLE_WRITE=true\nTOOLSETS=curation, watching\nLISTEN=:1\nAUTH_TOKEN=from-file\n")
+	write(t, home, ".embyfin-mcp", "BACKEND=jellyfin\nSERVER=https://from-file\nTOKEN=from-file\ncertificate-fingerprint=AB:CD\nEMBYFIN_TMDB_TOKEN=from-file\nANIME_LIST=/lists/anime.xml\nENABLE_WRITE=true\nALLOW_HTTP_FOR=http://nas:8096, other:8096\nTOOLSETS=curation, watching\nLISTEN=:1\nAUTH_TOKEN=from-file\n")
 
 	f, err := load(t, home, map[string]string{"EMBYFIN_SERVER": "https://from-env", "EMBYFIN_TOKEN": fromEnv, "EMBYFIN_ALLOW_HTTP": "true", "EMBYFIN_AUTH_TOKEN": fromEnv, "EMBYFIN_ENABLE_DELETE": "true", "EMBYFIN_DENY_TOOLS": testDeletes}, "--server", testServer, "--allow-tools", testTool)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if f.Backend != testJellyfin || f.Server != testServer || f.Token != fromEnv || f.CertificateFingerprint != "AB:CD" || !f.AllowHTTP || f.TMDBToken != fromFile || f.AnimeList != "/lists/anime.xml" {
-		t.Errorf("this tool's settings: backend %q, server %q, fingerprint %q, plain http %t, anime list %q, and the key and token from %q and %q", f.Backend, f.Server, f.CertificateFingerprint, f.AllowHTTP, f.AnimeList, f.Token, f.TMDBToken)
+	if f.Backend != testJellyfin || f.Server != testServer || f.Token != fromEnv || f.CertificateFingerprint != "AB:CD" || !f.Plain.Allow || f.TMDBToken != fromFile || f.AnimeList != "/lists/anime.xml" {
+		t.Errorf("this tool's settings: backend %q, server %q, fingerprint %q, plain http %t, anime list %q, and the key and token from %q and %q", f.Backend, f.Server, f.CertificateFingerprint, f.Plain.Allow, f.AnimeList, f.Token, f.TMDBToken)
+	}
+	if len(f.Plain.For) != 2 || f.Plain.For[0] != testServer || f.Plain.For[1] != "other:8096" {
+		t.Errorf("the servers plain http is allowed for = %q, want the two the file lists", f.Plain.For)
 	}
 
 	if !f.Tools.EnableWrite || !f.Tools.EnableDelete || f.Tools.Ask || !slices.Equal(f.Tools.Toolsets, []string{testCuration, testWatching}) || !slices.Equal(f.Tools.Allow, []string{testTool}) || !slices.Equal(f.Tools.Deny, []string{testDeletes}) {
@@ -104,7 +108,7 @@ func TestNothingIsSetByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if f.Backend != testEmby || f.Server != "" || f.Token != "" || f.AllowHTTP || f.TMDBToken != "" || f.Tools.EnableWrite || f.Tools.EnableDelete || f.Tools.Ask || f.Serve.Listen != "" || f.Serve.AllowNoAuth {
+	if f.Backend != testEmby || f.Server != "" || f.Token != "" || f.Plain.Allow || len(f.Plain.For) != 0 || f.TMDBToken != "" || f.Tools.EnableWrite || f.Tools.EnableDelete || f.Tools.Ask || f.Serve.Listen != "" || f.Serve.AllowNoAuth {
 		t.Errorf("flags = %+v, want nothing set", f)
 	}
 }
@@ -192,12 +196,25 @@ func TestNewClientValidation(t *testing.T) {
 		t.Errorf("a complete configuration was refused: %v", err)
 	}
 
-	// a server on plain http across the network is refused with the switch that allows it, and taken with that switch
-	if _, err := (&FlagData{Backend: testEmby, Server: testServer, Token: "t"}).NewClient(); err == nil || !strings.Contains(err.Error(), "--allow-http / EMBYFIN_ALLOW_HTTP") {
-		t.Errorf("a server on plain http = %v, want a refusal that names --allow-http", err)
+	// a server on plain http across the network is refused with the two settings that allow it, and taken with either
+	plain := func(allow settings.PlainHTTP) *FlagData {
+		return &FlagData{Backend: testEmby, Server: testServer, Token: "t", Plain: allow, from: settings.From{Prefix: envPrefix}}
 	}
-	if _, err := (&FlagData{Backend: testEmby, Server: testServer, Token: "t", AllowHTTP: true}).NewClient(); err != nil {
+	if _, err := plain(settings.PlainHTTP{}).NewClient(); err == nil || !strings.Contains(err.Error(), "--allow-http-for nas:8096 (EMBYFIN_ALLOW_HTTP_FOR) allows this server alone, or --allow-http (EMBYFIN_ALLOW_HTTP=true) any") {
+		t.Errorf("a server on plain http = %v, want a refusal that names both settings", err)
+	}
+	if _, err := plain(settings.PlainHTTP{Allow: true}).NewClient(); err != nil {
 		t.Errorf("a server on plain http with --allow-http was refused: %v", err)
+	}
+
+	// --allow-http-for takes the servers it names, by url or by host and port, and still refuses any other
+	for _, named := range []string{testServer, strings.TrimPrefix(testServer, "http://"), testServer + "/emby"} {
+		if _, err := plain(settings.PlainHTTP{For: []string{"http://other:8096", named}}).NewClient(); err != nil {
+			t.Errorf("a server on plain http with --allow-http-for %s was refused: %v", named, err)
+		}
+	}
+	if _, err := plain(settings.PlainHTTP{For: []string{"http://other:8096"}}).NewClient(); err == nil || !strings.Contains(err.Error(), "--allow-http-for nas:8096") {
+		t.Errorf("a server --allow-http-for does not name = %v, want a refusal that says how to name it", err)
 	}
 	if _, err := (&FlagData{Backend: testEmby, Server: "http://localhost:8096", Token: "t"}).NewClient(); err != nil {
 		t.Errorf("a server on this machine over plain http was refused: %v", err)

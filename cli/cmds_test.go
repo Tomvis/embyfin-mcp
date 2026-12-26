@@ -186,6 +186,19 @@ func TestToolsCommandRejectsAnUnknownToolset(t *testing.T) {
 	}
 }
 
+// A plain http choice that contradicts itself stops the start before anything is asked of the server.
+//
+//nolint:paralleltest // the environment and the home folder are the process's, and run sets both
+func TestAPlainHTTPChoiceThatContradictsItself(t *testing.T) {
+	if _, err := run(t, "info", "--server", "http://nas.invalid:8096", "--token", "t", "--allow-http", "--allow-http-for", "nas.invalid:8096"); err == nil || !strings.Contains(err.Error(), "narrows nothing") {
+		t.Errorf("info with --allow-http and --allow-http-for = %v, want one of them asked for", err)
+	}
+
+	if _, err := run(t, "info", "--server", "https://nas.invalid:8920", "--token", "t", "--allow-http-for", "https://nas.invalid:8920"); err == nil || !strings.Contains(err.Error(), "--allow-http-for (EMBYFIN_ALLOW_HTTP_FOR) lists an address that is not plain http") {
+		t.Errorf("info with an https address in --allow-http-for = %v, want it refused by name", err)
+	}
+}
+
 // Every command that reads a setting reads the settings file, and stops on one that is wrong. One that reads none still runs beside it.
 //
 //nolint:paralleltest // the environment and the home folder are the process's, and run sets both

@@ -52,7 +52,7 @@ found, err := c.Find.FindById(ctx, "tt0137523", tmdb.FindByIdOptions{ExternalSou
 c, err := embyfin.New(embyfin.Jellyfin, "https://nas:8920", os.Getenv("EMBYFIN_TOKEN"))
 ```
 
-Either client refuses a plain http address unless the server is on this machine. Pass `client.WithPlainHTTP()` from pandorest's `client` package to allow one.
+Either client refuses a plain http address unless the server is on this machine. Pass `client.WithPlainHTTPFor("nas:8096")` from pandorest's `client` package to allow that one, or `client.WithPlainHTTP()` to allow any.
 
 [api-defs/README.md](../api-defs/README.md) records where the two servers differ and how this layer hides that.
 

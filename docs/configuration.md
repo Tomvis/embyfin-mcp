@@ -10,7 +10,8 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `https://nas:8920` |
 | `EMBYFIN_TOKEN` | `--token`, `-t` | The server's API key |
 | `EMBYFIN_CERTIFICATE_FINGERPRINT` | `--certificate-fingerprint` | For a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint |
-| `EMBYFIN_ALLOW_HTTP` | `--allow-http` | Talk to a server over plain http on the network; see below |
+| `EMBYFIN_ALLOW_HTTP_FOR` | `--allow-http-for` | Talk over plain http to the servers listed and no other; see below |
+| `EMBYFIN_ALLOW_HTTP` | `--allow-http` | Talk to any server over plain http on the network; see below |
 | `EMBYFIN_ENABLE_WRITE` | `--enable-write` | Load the tools that change something; see below |
 | `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete as well; needs `--enable-write` |
 | `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; needs `--enable-write` |
@@ -36,7 +37,8 @@ An API key acts as the server, not as a user. So the tools that read or change w
 A server address on plain http is refused, because the API key would cross the network where anything on the way can read it. Use the server's https address.
 
 - A server on this machine, at `localhost` or `127.0.0.1`, is taken over http as before.
-- For a server that offers only http, on a network you trust, set `EMBYFIN_ALLOW_HTTP`.
+- For a server that offers only http, on a network you trust, name it in `EMBYFIN_ALLOW_HTTP_FOR`: its address, or its host and port, such as `nas:8096`. Several are split by commas.
+- `EMBYFIN_ALLOW_HTTP` allows plain http for any server. Set one or the other, not both.
 
 ### Writing
 

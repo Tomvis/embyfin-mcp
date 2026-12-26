@@ -32,7 +32,7 @@ SERVER=https://nas:8920
 TOKEN=...
 ```
 
-A server on plain http is refused unless it is on this machine. Add `ALLOW_HTTP=true` for one that offers nothing else.
+A server on plain http is refused unless it is on this machine. Add `ALLOW_HTTP_FOR=nas:8096`, with its own host and port, for one that offers nothing else.
 
 Check that it connects, and register it with Claude Code:
 

@@ -29,7 +29,9 @@ type FlagData struct {
 	Server                 string
 	Token                  string
 	CertificateFingerprint string
-	AllowHTTP              bool
+
+	// Plain is how far it may talk to the media server over plain http: the two flags every server with such a choice shares, declared by go-kt
+	Plain settings.PlainHTTP
 
 	TMDBToken string
 	AnimeList string
@@ -45,13 +47,13 @@ type FlagData struct {
 
 func configureFlags(root *cobra.Command) *FlagData {
 	pflags := root.PersistentFlags()
-	f := &FlagData{Serve: server.Options{Name: toolName, EnvPrefix: envPrefix}, flags: pflags, from: settings.From{Prefix: envPrefix, File: "." + toolName}}
+	f := &FlagData{Plain: settings.PlainHTTP{Server: "the media server", Secret: "the API key"}, Serve: server.Options{Name: toolName, EnvPrefix: envPrefix}, flags: pflags, from: settings.From{Prefix: envPrefix, File: "." + toolName}}
 
 	pflags.StringVarP(&f.Backend, "backend", "b", "emby", "media server backend: emby or jellyfin")
 	pflags.StringVarP(&f.Server, "server", "s", "", "the media server's url, e.g. https://nas:8920")
 	pflags.StringVarP(&f.Token, "token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
 	pflags.StringVar(&f.CertificateFingerprint, "certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
-	pflags.BoolVar(&f.AllowHTTP, "allow-http", false, "talk to a media server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
+	settings.PlainHTTPFlags(pflags, &f.Plain)
 
 	pflags.StringVar(&f.TMDBToken, "tmdb-token", "", "TMDB API Read Access Token, or the older API Key, enables the provider-backed audits and show_missing's fallback (consider exporting to EMBYFIN_TMDB_TOKEN instead)")
 	pflags.StringVar(&f.AnimeList, "anime-list", "", "where audit_anime_ids reads the Anime-Lists mapping from: a URL or a file (default the list on GitHub)")
@@ -76,7 +78,8 @@ func (f *FlagData) load(cmd *cobra.Command) error {
 	return nil
 }
 
-// connection fills the settings, and refuses a start with no media server to reach or no key for it, before anything is asked of one.
+// connection fills the settings, and refuses a start with no media server to reach, no key for it, or a plain http choice that contradicts itself,
+// before anything is asked of one.
 func (f *FlagData) connection(cmd *cobra.Command) error {
 	if err := f.load(cmd); err != nil {
 		return err
@@ -90,7 +93,7 @@ func (f *FlagData) connection(cmd *cobra.Command) error {
 		return errors.New("token parameter can't be empty")
 	}
 
-	return nil
+	return f.Plain.Check(f.from)
 }
 
 // NewClient is the client for the server the flags name. Its requests are traced to the application's log, which shows them at trace level alone
@@ -104,13 +107,16 @@ func (f *FlagData) NewClient() (*embyfin.Client, error) {
 		}
 		opts = append(opts, apiclient.WithTLS(pinned))
 	}
-	if f.AllowHTTP {
+	if f.Plain.Allow {
 		opts = append(opts, apiclient.WithPlainHTTP())
+	}
+	if len(f.Plain.For) > 0 {
+		opts = append(opts, apiclient.WithPlainHTTPFor(f.Plain.For...))
 	}
 
 	c, err := embyfin.New(embyfin.Backend(strings.ToLower(f.Backend)), f.Server, f.Token, opts...)
 	if errors.Is(err, apiclient.ErrPlainHTTP) {
-		return nil, fmt.Errorf("%w, or allow plain http with --allow-http / EMBYFIN_ALLOW_HTTP", err)
+		return nil, fmt.Errorf("%w; %s", err, f.Plain.Hint(f.from, f.Server))
 	}
 
 	return c, err

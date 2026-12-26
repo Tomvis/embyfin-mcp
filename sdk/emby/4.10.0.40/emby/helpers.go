@@ -59,6 +59,9 @@ func WithUserAgent(agent string) Option { return client.WithUserAgent(agent) }
 // WithPlainHTTP lets the client talk to a server over plain http, which New otherwise refuses unless the server is on this machine.
 func WithPlainHTTP() Option { return client.WithPlainHTTP() }
 
+// WithPlainHTTPFor lets the client talk over plain http to the servers at these addresses and to no other.
+func WithPlainHTTPFor(addresses ...string) Option { return client.WithPlainHTTPFor(addresses...) }
+
 // ErrPlainHTTP is why New refuses a server url that is plain http, for errors.Is.
 var ErrPlainHTTP = client.ErrPlainHTTP
 
