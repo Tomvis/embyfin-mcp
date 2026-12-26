@@ -19,7 +19,7 @@ import (
 // creating one under a name that exists answers with that collection (and Jellyfin replaces what it holds). Emby cannot create one empty (a 500), so
 // there it needs an item. Emby also answers a 500 (a FOREIGN KEY constraint) to a collection named like one deleted while a metadata refresh of it
 // was still queued (behind a library scan, say): the refresh runs after the delete and leaves the name unusable until Emby restarts. The error says
-// so.
+// so. Follow it with KeepMembers: Jellyfin can save a new collection without the items it was made with.
 func (c *Client) CreateCollection(ctx context.Context, name string, itemIDs []string) (string, error) {
 	if c.isEmby() {
 		if len(itemIDs) == 0 {

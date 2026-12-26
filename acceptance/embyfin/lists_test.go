@@ -55,6 +55,12 @@ func TestACollectionMadeChangedAndDeleted(t *testing.T) {
 	})
 	held := func() ([]string, error) { return client.CollectionMembers(ctx, id) }
 
+	// Jellyfin can save a new collection without the items it was made with, which is what KeepMembers is for: a caller follows the one with the
+	// other
+	if err := client.KeepMembers(ctx, id, []string{alien.ID}); err != nil {
+		t.Fatal(err)
+	}
+
 	if got := members(t, held, alien.ID); !slices.Equal(got, []string{alien.ID}) {
 		t.Fatalf("the new collection holds %v, want %s", got, alien.ID)
 	}

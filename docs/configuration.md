@@ -112,7 +112,7 @@ A two-word flag takes an underscore: `TMDB_TOKEN` for `--tmdb-token`.
 From the shell, passing settings as environment variables:
 
 ```bash
-claude mcp add embyfin -e EMBYFIN_SERVER=https://nas:8920 -e EMBYFIN_TOKEN=... -e EMBYFIN_ENABLE_WRITE=true -- embyfin-mcp serve
+claude mcp add embyfin -e EMBYFIN_SERVER=https://nas:8920 -e EMBYFIN_TOKEN=... -- embyfin-mcp serve
 ```
 
 Or in `.mcp.json`:
