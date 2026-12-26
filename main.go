@@ -10,9 +10,6 @@ import (
 )
 
 func main() {
-	// the log level comes from EMBYFIN_LOG here, before anything logs; --log and the settings file set it once the settings are read
-	clog.SetLevelFromEnv("EMBYFIN_LOG")
-
 	if err := cli.Make().Execute(); err != nil {
 		clog.Log.Error(c.Sprintf("<red>embyfin-mcp:</> %v", err))
 
