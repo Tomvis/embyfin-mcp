@@ -140,7 +140,7 @@ func listedTools(t *testing.T, cs *mcp.ClientSession) []*mcp.Tool {
 	return res.Tools
 }
 
-// kindOf is a listed tool's kind - read, write or delete - as the tools package registers it: what --read-only and --enable-delete choose between.
+// kindOf is a listed tool's kind - read, write or delete - as the tools package registers it: what --enable-write and --enable-delete choose between.
 // The hints a client sees say more than the kind, and so cannot give it back: a write that can take away what was there is marked destructive as a
 // delete is, and library_export, a read of the server that writes a file on this machine, is not marked read-only.
 func kindOf(t *testing.T, tool *mcp.Tool) string {
@@ -340,7 +340,6 @@ func TestTheBinary(t *testing.T) {
 			{"the default", nil, nil, tools.Options{Toolsets: []string{"core"}}},
 			{"toolsets from the environment", []string{"EMBYFIN_TOOLSETS=all", "EMBYFIN_ENABLE_WRITE=true", "EMBYFIN_ENABLE_DELETE=true"}, nil, tools.Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true}},
 			{"writes from a flag", nil, []string{"--toolsets", "all", "--enable-write"}, tools.Options{Toolsets: []string{"all"}, EnableWrite: true}},
-			{"read only said out loud", nil, []string{"--toolsets", "all", "--read-only"}, tools.Options{Toolsets: []string{"all"}}},
 		} {
 			t.Run(c.name, func(t *testing.T) {
 				cmd, stderr := bin.command(t, c.env, append([]string{"serve"}, c.args...)...)
@@ -470,14 +469,6 @@ func TestTheBinary(t *testing.T) {
 			}
 			if after := favourites(); after != before {
 				t.Errorf("root's favourites went from %d to %d without --enable-write", before, after)
-			}
-		})
-
-		// read-only from the environment is read-only too
-		t.Run("read only from the environment", func(t *testing.T) {
-			cs := bin.serveStdio(t, []string{"EMBYFIN_READ_ONLY=true", "EMBYFIN_TOOLSETS=all"})
-			if got, want := listed(t, cs), toolsFor(t, tools.Options{Toolsets: []string{"all"}}); !slices.Equal(got, want) || slices.Contains(got, "item_set_state") {
-				t.Errorf("tools = %v\nwant %v", got, want)
 			}
 		})
 
@@ -674,8 +665,6 @@ func TestTheBinary(t *testing.T) {
 		}{
 			{"without a media server token", []string{"EMBYFIN_TOKEN="}, []string{"serve"}, "token parameter can't be empty"},
 			{"on a port without a bearer token", nil, []string{"serve", "--listen", "127.0.0.1:0"}, "--listen needs --auth-token"},
-			{"told to read only and to write", nil, []string{"serve", "--read-only", "--enable-write"}, "--read-only and --enable-write contradict each other"},
-			{"told to read only and to ask", nil, []string{"serve", "--read-only", "--ask"}, "--read-only and --ask contradict each other"},
 			{"told to delete and not to write", []string{"EMBYFIN_ENABLE_DELETE=true"}, []string{"serve"}, "--enable-delete needs --enable-write (EMBYFIN_ENABLE_WRITE=true)"},
 			{"told to ask with nothing to ask about", nil, []string{"serve", "--ask"}, "--ask needs --enable-write (EMBYFIN_ENABLE_WRITE=true)"},
 			{"with a toolset that is none", nil, []string{"serve", "--toolsets", "core,zzyzx"}, `unknown toolset "zzyzx" (sets: all, `},

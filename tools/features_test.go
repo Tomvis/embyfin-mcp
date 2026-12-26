@@ -205,7 +205,7 @@ func TestAuditTitleMismatchDiagnosesByTMDB(t *testing.T) {
 		{season: 1, number: 3, name: "In Perpetuity", path: "/s/Severance S01E03 - Nowhere To Be Found.mkv"}, // a title TMDB never heard of
 	}
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity"}}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 	out := mustCall(t, cs, "audit_file_path", map[string]any{"library": "Shows"})
 	rows := objects(t, out["findings"], "findings")
 	if len(rows) != 2 {

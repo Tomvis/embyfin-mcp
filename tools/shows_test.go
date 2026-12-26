@@ -588,7 +588,7 @@ func TestShowMissingFixture(t *testing.T) {
 		{season: 1, number: 3, name: "In Perpetuity", path: "/m/s01e03.mkv"},
 	}
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity"}}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || out["source"] != sourceTMDB {
@@ -613,7 +613,7 @@ func TestShowMissingReadsTheWholeRun(t *testing.T) {
 	t.Parallel()
 
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity", "The You Are", "The Grim Barbarity of Optics and Design", "Hide and Seek", "Defiant Jazz", "What's for Dinner?", "The We Are"}}
-	cs := session(t, tvServer(t, severance()), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, severance()), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	want := []string{"S01E03", "S01E04", "S01E05", "S01E06", "S01E07", "S01E08", "S01E09"}
@@ -645,7 +645,7 @@ func TestShowMissingSaysWhenTheFilesAreNumberedAnotherWay(t *testing.T) {
 	s := severance()
 	s.episodes = append(s.episodes, ep{season: 1, number: 12, name: "Twelve", path: "/media/shows/Severance/Season 01/S01E12.mkv"}, ep{season: 0, number: 3, name: "Special", path: "/media/shows/Severance/Specials/S00E03.mkv"})
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity"}}
-	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)}), "show_missing", map[string]any{"series_id": "sev"})
+	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)}), "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || !slices.Equal(codes(t, out["missing"], "missing"), []string{"S01E03"}) {
 		t.Fatalf("show_missing = %v", out)
 	}
@@ -663,7 +663,7 @@ func TestShowMissingComplete(t *testing.T) {
 	t.Parallel()
 
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop"}}
-	cs := session(t, tvServer(t, severance()), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, severance()), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || out["source"] != sourceTMDB {
@@ -691,7 +691,7 @@ func TestShowMissingLeavesUnairedOut(t *testing.T) {
 		}
 		return "2022-01-01"
 	}
-	cs := session(t, tvServer(t, severance()), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, dates)})
+	cs := session(t, tvServer(t, severance()), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, dates)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if got := codes(t, out["missing"], "missing"); len(got) != 0 {
@@ -714,7 +714,7 @@ func TestShowMissingPlacesASeriesByItsTVDBID(t *testing.T) {
 	s := severance()
 	s.ids = map[string]string{"Tvdb": "371980"}
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity"}}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || out["source"] != sourceTMDB {
@@ -737,7 +737,7 @@ func TestShowMissingUnidentifiedSeries(t *testing.T) {
 		{season: 1, number: 4, name: "four", path: "/m/s01e04.mkv"},
 		{season: 3, number: 1, name: "one", path: "/m/s03e01.mkv"},
 	}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"a", "b", "c"}}, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"a", "b", "c"}}, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if boolean(t, out["supported"], "supported") || out["missing"] != nil {
@@ -761,7 +761,7 @@ func TestShowMissingPrefersTheServersOwnRecords(t *testing.T) {
 
 	s := severance()
 	s.episodes = append(s.episodes, ep{season: 1, number: 3, name: "In Perpetuity", missing: true, premiere: "2022-02-25T00:00:00.0000000Z"})
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"a", "b", "c", "d", "e"}}, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"a", "b", "c", "d", "e"}}, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || out["source"] != sourceServer {
@@ -785,7 +785,7 @@ func TestShowMissingSurvivesAProviderOutage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cs := session(t, tvServer(t, severance()), Options{TMDBKey: "k", ProviderTransport: rewrite{target}})
+	cs := session(t, tvServer(t, severance()), Options{TMDBToken: "k", ProviderTransport: rewrite{target}})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if boolean(t, out["supported"], "supported") || out["missing"] != nil {
@@ -835,7 +835,7 @@ func TestShowMissingOnJellyfin(t *testing.T) {
 
 	//nolint:dupword // "The You You Are" is the episode's real title
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity", "The You You Are"}}
-	cs := session(t, tvServerJellyfin(t, severance()), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServerJellyfin(t, severance()), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "sev"})
 	if !boolean(t, out["supported"], "supported") || out["source"] != sourceTMDB {
@@ -1006,7 +1006,7 @@ func TestShowMissingRefusesAFilmsIDs(t *testing.T) {
 		episodes: []ep{{season: 1, number: 1, name: "Episode I", path: "/m/ax/S01E01.mkv"}, {season: 1, number: 2, name: "Episode II", path: "/m/ax/S01E02.mkv"}},
 	}
 	rt, runs := filmIDsGuide(t)
-	cs := session(t, tvServer(t, asterix), Options{TMDBKey: "k", ProviderTransport: rt})
+	cs := session(t, tvServer(t, asterix), Options{TMDBToken: "k", ProviderTransport: rt})
 
 	out := mustCall(t, cs, "show_missing", map[string]any{"series_id": "ax"})
 	if boolean(t, out["supported"], "supported") || out["missing"] != nil || out["source"] != sourceNone {
@@ -1051,7 +1051,7 @@ func TestShowMissingChecksTheSeriesIDsAgree(t *testing.T) {
 			episodes: []ep{{season: 1, number: 1, name: "one", path: "/m/cl/S01E01.mkv"}},
 		}
 		rt, _ := filmIDsGuide(t)
-		out := mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: rt}), "show_missing", map[string]any{"series_id": "cl"})
+		out := mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: rt}), "show_missing", map[string]any{"series_id": "cl"})
 		if boolean(t, out["supported"], "supported") != tc.supported || !strings.Contains(text(out["reason"]), tc.reason) {
 			t.Errorf("imdb %s = supported %v, reason %q; want %v, %q", tc.imdb, out["supported"], out["reason"], tc.supported, tc.reason)
 		}

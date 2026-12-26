@@ -29,7 +29,7 @@ func needsTMDBAnswers(t *testing.T, requests ...[]string) {
 	t.Helper()
 
 	if testenv.Recording() {
-		if os.Getenv("EMBYFIN_TMDB_TOKEN") == "" && os.Getenv("EMBYFIN_TMDB_KEY") == "" {
+		if os.Getenv("EMBYFIN_TMDB_TOKEN") == "" {
 			t.Skip("recording the TMDB lookups needs EMBYFIN_TMDB_TOKEN")
 		}
 		return

@@ -261,7 +261,7 @@ func TestAuditFilePathTitles(t *testing.T) {
 		writeJSON(t, w, page(rows...))
 	})
 
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: titlesTMDB(t)})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: titlesTMDB(t)})
 	out := mustCall(t, cs, "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 	rows := map[string]map[string]any{}
 	for _, r := range objects(t, out["findings"], "findings") {
@@ -376,7 +376,7 @@ func TestProviderCacheClear(t *testing.T) {
 	}
 
 	f := newFakeServer(t)
-	r := &registry{client: f.client(t), opts: Options{Toolsets: []string{"all"}, TMDBKey: "k", ProviderTransport: titlesTMDB(t)}}
+	r := &registry{client: f.client(t), opts: Options{Toolsets: []string{"all"}, TMDBToken: "k", ProviderTransport: titlesTMDB(t)}}
 	queueTools(r)
 	if len(r.providerCaches) == 0 {
 		t.Fatal("no TMDB cache was kept for provider_cache_clear")

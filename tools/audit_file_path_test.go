@@ -428,7 +428,7 @@ func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.
 		{season: 1, number: 1, name: "Pilot", path: "/z/Zzyzx Show S01E01 - Not The Pilot.mkv"},
 	}}
 	run := map[int][]string{0: {"Inside The Office"}, 1: {"Good News About Hell", "Half Loop"}}
-	cs := session(t, tvServer(t, s, unidentified), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s, unidentified), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	byPath := func(out map[string]any) map[string]map[string]any {
 		rows := map[string]map[string]any{}
@@ -457,7 +457,7 @@ func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.
 	down := roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusBadGateway, Body: io.NopCloser(strings.NewReader("down")), Header: http.Header{}, Request: r}, nil
 	})
-	out = mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: down}), "audit_file_path", map[string]any{"library": "Shows"})
+	out = mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: down}), "audit_file_path", map[string]any{"library": "Shows"})
 	for name, r := range byPath(out) {
 		if r["tmdb_episode"] != nil || !strings.HasPrefix(text(r["diagnosis"]), "TMDB could not be asked for the series' episodes") || !strings.Contains(text(r["diagnosis"]), "502") {
 			t.Errorf("%s with TMDB down = %v", name, r)
@@ -591,7 +591,7 @@ func TestAuditFilePathAsksTMDBRowByRow(t *testing.T) {
 	}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
 	// Mononoke's folder is a title TMDB lists for it, read on the second try; Arrival's search never answered, which its row says, and nothing else
 	rows := objects(t, out["findings"], "findings")
@@ -633,7 +633,7 @@ func TestAuditFilePathStopsAskingATMDBThatIsDown(t *testing.T) {
 	}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
 	// three reads failed through every try, and nothing asked after
 	if n := int(reads.Load()); n != 3*tmdb.TriesPerRead() {
@@ -766,7 +766,7 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	}}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
 	rows := map[string]map[string]any{}
 	for _, r := range objects(t, out["findings"], "findings") {
@@ -988,7 +988,7 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 	refused := roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusUnauthorized, Body: io.NopCloser(strings.NewReader("no")), Header: http.Header{}, Request: r}, nil
 	})
-	out = mustCall(t, session(t, tvServer(t, shows()...), Options{TMDBKey: "k", ProviderTransport: refused}), "audit_file_path", map[string]any{"library": "Shows"})
+	out = mustCall(t, session(t, tvServer(t, shows()...), Options{TMDBToken: "k", ProviderTransport: refused}), "audit_file_path", map[string]any{"library": "Shows"})
 	if r := bySeries(out)["Zzyzx Other"]; len(r) != 1 || !strings.HasPrefix(text(r[0]["diagnosis"]), "TMDB could not be asked which titles TMDB lists for the series") || !strings.Contains(text(r[0]["diagnosis"]), "401") {
 		t.Errorf("the show's row with TMDB refusing = %v", r)
 	}
@@ -1055,7 +1055,7 @@ func TestAuditFilePathPlacesATitleTMDBSpellsOtherwise(t *testing.T) {
 		{season: 1, number: 2, name: guide[1], path: "/media/shows/Zzyzx Guide/Season 01/Zzyzx Guide S01E02 - The Zzyzx of Both Worlds (1).mkv"},
 		{season: 1, number: 3, name: guide[2], path: "/media/shows/Zzyzx Guide/Season 01/Zzyzx Guide S01E03 - The Zzyzx Search.mkv"},
 	}}
-	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)}), "audit_file_path", map[string]any{"library": "Shows"})
+	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)}), "audit_file_path", map[string]any{"library": "Shows"})
 	rows := map[int]map[string]any{}
 	for _, r := range objects(t, out["findings"], "findings") {
 		rows[number(t, r["episode"], "episode")] = r
@@ -1103,7 +1103,7 @@ func TestAuditFilePathKeepsASpinOffsFilesNamedForItsParent(t *testing.T) {
 	for _, token := range []bool{false, true} {
 		opts := Options{}
 		if token {
-			opts = Options{TMDBKey: "k", ProviderTransport: rewrite{target}}
+			opts = Options{TMDBToken: "k", ProviderTransport: rewrite{target}}
 		}
 		out := mustCall(t, session(t, tvServer(t, show()), opts), "audit_file_path", map[string]any{"library": "Shows"})
 		rows := objects(t, out["findings"], "findings")
@@ -1141,7 +1141,7 @@ func TestAuditFilePathKeepsAFileNumberedInAnotherOrderOutOfTheShowsRow(t *testin
 
 		return s
 	}
-	cs := session(t, tvServer(t, show("a", "Zzyzx Twelve", 12), show("b", "Zzyzx Ten", 10)), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)})
+	cs := session(t, tvServer(t, show("a", "Zzyzx Twelve", 12), show("b", "Zzyzx Ten", 10)), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)})
 	out := mustCall(t, cs, "audit_file_path", map[string]any{"library": "Shows"})
 
 	type tally struct{ reordered, unknown, shows int }

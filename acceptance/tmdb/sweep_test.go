@@ -10,7 +10,6 @@ package tmdb_test
 // (EMBYFIN_TEST_RECORD=1 and EMBYFIN_TMDB_TOKEN) into testdata/cassettes/tmdb, and replayed after with no token and no network.
 
 import (
-	"cmp"
 	"io"
 	"log"
 	"net/http"
@@ -63,7 +62,7 @@ func TestTMDBSweep(t *testing.T) {
 	mode, token := replayproxy.Replay, "replay" // the proxy leaves api_key out of a match
 	switch {
 	case testenv.Recording(), testenv.Verifying():
-		token = cmp.Or(os.Getenv("EMBYFIN_TMDB_TOKEN"), os.Getenv("EMBYFIN_TMDB_KEY"))
+		token = os.Getenv("EMBYFIN_TMDB_TOKEN")
 		if token == "" {
 			t.Skip("recording TMDB needs EMBYFIN_TMDB_TOKEN")
 		}

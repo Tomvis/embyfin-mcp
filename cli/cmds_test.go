@@ -156,11 +156,6 @@ func TestToolsCommandToolsets(t *testing.T) {
 			t.Errorf("tools %s = %v, want it refused", flag, err)
 		}
 	}
-
-	// --read-only says what is already so, and contradicts a flag that asks for a change
-	if _, err = run(t, "tools", "--read-only", "--enable-write", "--ask=false", "--enable-delete=false"); err == nil || !strings.Contains(err.Error(), "--read-only and --enable-write contradict each other") {
-		t.Errorf("tools --read-only --enable-write = %v, want it refused", err)
-	}
 }
 
 //nolint:paralleltest // viper is global state; Make mutates it

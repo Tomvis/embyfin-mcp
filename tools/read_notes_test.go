@@ -761,7 +761,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 					g.n = tc.n
 				}
 				f := growingServer(t, jellyfin, g)
-				cs := session(t, f, Options{EnableWrite: true, EnableDelete: true, TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
+				cs := session(t, f, Options{EnableWrite: true, EnableDelete: true, TMDBToken: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
 				args := map[string]any{}
 				maps.Copy(args, tc.args)
 				if tc.tool == "library_export" {

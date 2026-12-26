@@ -14,7 +14,7 @@ func TestDefaultToolsetsIsCore(t *testing.T) {
 	t.Parallel()
 
 	var f FlagData
-	opts := toolOptions(t, &f)
+	opts := f.ToolOptions()
 	if !slices.Equal(opts.Toolsets, []string{"core"}) {
 		t.Errorf("default toolsets = %v, want [core]", opts.Toolsets)
 	}
@@ -41,8 +41,8 @@ func TestDefaultToolsetsIsCore(t *testing.T) {
 func TestExplicitToolsetsOverrideTheDefault(t *testing.T) {
 	t.Parallel()
 
-	opts := toolOptions(t, &FlagData{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true, Ask: true, TMDBKey: "k", AllowTools: []string{"a"}, DenyTools: []string{"b"}})
-	if !opts.EnableWrite || !opts.EnableDelete || !opts.Ask || opts.TMDBKey != "k" || len(opts.Allow) != 1 || len(opts.Deny) != 1 {
+	opts := (&FlagData{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true, Ask: true, TMDBToken: "k", AllowTools: []string{"a"}, DenyTools: []string{"b"}}).ToolOptions()
+	if !opts.EnableWrite || !opts.EnableDelete || !opts.Ask || opts.TMDBToken != "k" || len(opts.Allow) != 1 || len(opts.Deny) != 1 {
 		t.Errorf("options lost a flag: %+v", opts)
 	}
 	got, err := tools.Describe(tools.Options{Toolsets: opts.Toolsets})
@@ -54,39 +54,19 @@ func TestExplicitToolsetsOverrideTheDefault(t *testing.T) {
 	}
 }
 
-// toolOptions is what the flags register, for flags that do not contradict each other.
-func toolOptions(t *testing.T, f *FlagData) tools.Options {
-	t.Helper()
+// A session only reads unless --enable-write is given.
+func TestReadingIsTheDefault(t *testing.T) {
+	t.Parallel()
 
-	opts, err := f.ToolOptions()
+	f := FlagData{Toolsets: []string{"all"}}
+	got, err := tools.Describe(f.ToolOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	return opts
-}
-
-// A session only reads unless --enable-write is given. --read-only says so out loud, and is refused beside a flag that asks for a change.
-func TestReadOnlyIsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	every := []string{"all"}
-	for name, f := range map[string]FlagData{"no flag": {Toolsets: every}, "--read-only": {Toolsets: every, ReadOnly: true}} {
-		got, err := tools.Describe(toolOptions(t, &f))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		for _, ti := range got {
-			if ti.Kind != "read" {
-				t.Errorf("%s: %s is a %s tool, want only tools that read", name, ti.Name, ti.Kind)
-			}
-		}
-	}
-
-	for name, f := range map[string]FlagData{"--enable-write": {ReadOnly: true, EnableWrite: true}, "--ask": {ReadOnly: true, Ask: true}} {
-		if _, err := f.ToolOptions(); err == nil || !strings.Contains(err.Error(), "--read-only and "+name+" contradict each other") {
-			t.Errorf("--read-only %s = %v, want it refused", name, err)
+	for _, ti := range got {
+		if ti.Kind != "read" {
+			t.Errorf("%s is a %s tool, want only tools that read", ti.Name, ti.Kind)
 		}
 	}
 }
@@ -101,7 +81,7 @@ func TestAnAllowListChoosesFromEveryTool(t *testing.T) {
 
 		// the essential preset names a tool that writes
 		f.EnableWrite = true
-		got, err := tools.Describe(toolOptions(t, &f))
+		got, err := tools.Describe(f.ToolOptions())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -114,7 +94,7 @@ func TestAnAllowListChoosesFromEveryTool(t *testing.T) {
 	}
 	essential, organise := []string{"essential"}, []string{"organise"}
 
-	if opts := toolOptions(t, &FlagData{AllowTools: essential}); len(opts.Toolsets) != 0 {
+	if opts := (&FlagData{AllowTools: essential}).ToolOptions(); len(opts.Toolsets) != 0 {
 		t.Errorf("an allow list kept the default toolsets: %v", opts.Toolsets)
 	}
 	want := slices.Clone(tools.EssentialTools)
@@ -158,7 +138,7 @@ func TestAnAllowListChoosesFromEveryTool(t *testing.T) {
 		t.Errorf("--toolsets organise --allow-tools essential = %v", got)
 	}
 	// with neither, the default is still core
-	if opts := toolOptions(t, &FlagData{}); !slices.Equal(opts.Toolsets, DefaultToolsets) {
+	if opts := (&FlagData{}).ToolOptions(); !slices.Equal(opts.Toolsets, DefaultToolsets) {
 		t.Errorf("no flags = %v", opts.Toolsets)
 	}
 }

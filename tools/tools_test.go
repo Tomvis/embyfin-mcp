@@ -50,7 +50,7 @@ func register(t *testing.T, opts Options) []string {
 func TestEveryToolsSchemasBuild(t *testing.T) {
 	t.Parallel()
 
-	r := &registry{client: newTestClient(t), opts: Options{EnableWrite: true, EnableDelete: true, TMDBKey: "k"}}
+	r := &registry{client: newTestClient(t), opts: Options{EnableWrite: true, EnableDelete: true, TMDBToken: "k"}}
 	queueTools(r)
 	if err := r.queued().CheckSchemas(); err != nil {
 		t.Fatal(err)

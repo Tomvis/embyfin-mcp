@@ -36,10 +36,7 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 
 			srv := newServer()
 
-			opts, err := f.ToolOptions()
-			if err != nil {
-				return err
-			}
+			opts := f.ToolOptions()
 
 			registered, err := tools.RegisterAll(srv, client, opts)
 			if err != nil {

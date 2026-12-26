@@ -1473,10 +1473,10 @@ func (r *registry) newTitleCheck() *titleCheck {
 }
 
 func tmdbFacts(opts Options, rt http.RoundTripper) *tmdb.Facts {
-	if opts.TMDBKey == "" {
+	if opts.TMDBToken == "" {
 		return nil
 	}
-	facts, err := tmdb.NewFacts(opts.TMDBKey, rt)
+	facts, err := tmdb.NewFacts(opts.TMDBToken, rt)
 	if err != nil {
 		return nil
 	}

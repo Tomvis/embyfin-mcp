@@ -662,7 +662,7 @@ func TestAuditProviderJudgesEpisodesByTMDBsOwnLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cs := session(t, tvServer(t, s, unmatched), Options{TMDBKey: "k", ProviderTransport: rewrite{target}})
+	cs := session(t, tvServer(t, s, unmatched), Options{TMDBToken: "k", ProviderTransport: rewrite{target}})
 
 	out := mustCall(t, cs, "audit_provider", map[string]any{"types": "Episode"})
 	findings := objects(t, out["findings"], "findings")

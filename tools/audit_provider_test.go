@@ -72,7 +72,7 @@ func TestAuditProviderIDs(t *testing.T) {
 		"tt9000005": `{"movie_results":[],"tv_results":[],"tv_episode_results":[{"id":1,"name":"Bargain Bin","show_id":8005,"season_number":1,"episode_number":21}]}`,
 		"tt9000007": `{"movie_results":[{"id":9007,"title":"Only On IMDb","release_date":"2007-07-07"}],"tv_results":[],"tv_episode_results":[]}`,
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdb})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: tmdb})
 
 	out := mustCall(t, cs, "audit_provider", map[string]any{})
 	if number(t, out["items_scanned"], "items_scanned") != len(films) || out["next_offset"] != nil {
@@ -141,7 +141,7 @@ func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 		writeJSON(t, w, page(rows...))
 	})
 	// every film with an id runs a minute against TMDB's two hours: each one asked about is a finding naming it
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdbTransport(t, map[string]int{"348": 117, "329865": 116, "78": 117})})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: tmdbTransport(t, map[string]int{"348": 117, "329865": 116, "78": 117})})
 
 	seen := map[string]int{}
 	scanned, offset := 0, 0
@@ -217,7 +217,7 @@ func TestAuditsRefuseIDsTheyCannotRead(t *testing.T) {
 
 		return tmdb.RoundTrip(r)
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: counted})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: counted})
 
 	for _, tool := range []string{"audit_provider", "audit_file_path"} {
 		for _, tc := range []struct {

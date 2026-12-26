@@ -80,10 +80,7 @@ Needs no server: it reports what would be registered, not what a server accepts.
 			quiet, _ := cmd.Flags().GetBool("quiet")
 
 			f := GetFlags()
-			opts, err := f.ToolOptions()
-			if err != nil {
-				return err
-			}
+			opts := f.ToolOptions()
 
 			list, err := tools.Describe(opts)
 			if err != nil {

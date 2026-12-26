@@ -14,7 +14,6 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_ENABLE_WRITE` | `--enable-write` | Load the tools that change something; see below |
 | `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete as well; needs `--enable-write` |
 | `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; needs `--enable-write` |
-| `EMBYFIN_READ_ONLY` | `--read-only` | Load only tools that read: the default, said out loud |
 | `EMBYFIN_TOOLSETS` | `--toolsets` | Groups of tools to load, `core` by default; see [toolsets.md](toolsets.md) |
 | `EMBYFIN_ALLOW_TOOLS` | `--allow-tools` | Load these tools by name; see [toolsets.md](toolsets.md#allow-and-deny-lists) |
 | `EMBYFIN_DENY_TOOLS` | `--deny-tools` | Never load these tools |
@@ -43,8 +42,7 @@ A server address on plain http is refused, because the API key would cross the n
 
 A session only reads until `EMBYFIN_ENABLE_WRITE` is set. Without it a tool that changes something is absent from the tool list, not refused when called.
 
-- `EMBYFIN_ENABLE_DELETE` and `EMBYFIN_ASK` each need it, and the server refuses to start with either alone.
-- `EMBYFIN_READ_ONLY` says what is already so. Beside `EMBYFIN_ENABLE_WRITE` or `EMBYFIN_ASK` the server refuses to start.
+`EMBYFIN_ENABLE_DELETE` and `EMBYFIN_ASK` each need it, and the server refuses to start with either alone.
 
 ### Deleting
 
@@ -69,7 +67,7 @@ With `EMBYFIN_ASK` each call of a tool that writes or deletes stops and asks the
 
 ### The TMDB key
 
-`EMBYFIN_TMDB_TOKEN` takes a TMDB API Read Access Token, or the older API Key. `EMBYFIN_TMDB_KEY` and `--tmdb-key` still work. It turns on:
+`EMBYFIN_TMDB_TOKEN` takes a TMDB API Read Access Token, or the older API Key. It turns on:
 
 - `audit_provider`: films' ids and runtimes, and episodes' runtimes, checked against TMDB.
 - `audit_missing_episodes` with `provider: true`: each series' whole run.

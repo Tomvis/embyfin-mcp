@@ -6,7 +6,6 @@
 package tools_test
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -377,10 +376,10 @@ var cannotAnswer = map[string]string{
 // ask) through the proxy, trusting its CA, so they replay like everything else.
 func providerTransport() http.RoundTripper { return proxy.Transport() }
 
-// tmdbKey is the TMDB token the tools are given: audit_provider checks films' ids and runtimes with it, and show_missing reads a series' run.
+// tmdbToken is the TMDB token the tools are given: audit_provider checks films' ids and runtimes with it, and show_missing reads a series' run.
 // Recording needs a real one; replay matches with any, because the proxy redacts api_key.
-func tmdbKey() string {
-	if k := cmp.Or(os.Getenv("EMBYFIN_TMDB_TOKEN"), os.Getenv("EMBYFIN_TMDB_KEY")); k != "" {
+func tmdbToken() string {
+	if k := os.Getenv("EMBYFIN_TMDB_TOKEN"); k != "" {
 		return k
 	}
 
@@ -398,7 +397,7 @@ func start() error {
 
 	ctx = context.Background()
 	srv := mcp.NewServer(&mcp.Implementation{Name: "embyfin-mcp", Version: "test"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
-	if _, err := tools.RegisterAll(srv, media, tools.Options{EnableWrite: true, EnableDelete: true, TMDBKey: tmdbKey(), ProviderTransport: providerTransport(), AnimeList: animeList}); err != nil {
+	if _, err := tools.RegisterAll(srv, media, tools.Options{EnableWrite: true, EnableDelete: true, TMDBToken: tmdbToken(), ProviderTransport: providerTransport(), AnimeList: animeList}); err != nil {
 		return err
 	}
 	connected, err := acctest.Connect(ctx, srv)
@@ -424,7 +423,7 @@ func start() error {
 
 	// everything a tool says from here on is read for these, and for the token of each account a test signs in (LeakReport, in runSuite): the
 	// server's API key, the password the test accounts share, the second server's key, and a real TMDB token when one is given to record with
-	for _, name := range []string{"EMBYFIN_TOKEN", "EMBYFIN_TEST_PASSWORD", "EMBYFIN_TEST_BESIDE_TOKEN", "EMBYFIN_TMDB_TOKEN", "EMBYFIN_TMDB_KEY"} {
+	for _, name := range []string{"EMBYFIN_TOKEN", "EMBYFIN_TEST_PASSWORD", "EMBYFIN_TEST_BESIDE_TOKEN", "EMBYFIN_TMDB_TOKEN"} {
 		if secret := os.Getenv(name); secret != "" {
 			suite.Secret(secret)
 		}

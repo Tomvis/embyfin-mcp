@@ -235,7 +235,7 @@ func TestAuditProviderRuntimePages(t *testing.T) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("Limit"))
 		_, _ = io.WriteString(w, movieRows(films, start, limit))
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdbTransport(t, map[string]int{"348": 117, "329865": 116, "78": 117, "157336": 169, "1": 0})})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: tmdbTransport(t, map[string]int{"348": 117, "329865": 116, "78": 117, "157336": 169, "1": 0})})
 
 	out := mustCall(t, cs, "audit_provider", map[string]any{"library": "Movies", "checks": "runtime"})
 	if got := number(t, out["total_findings"], "total_findings"); got != 2 {

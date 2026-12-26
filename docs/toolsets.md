@@ -75,7 +75,7 @@ A pattern that matches no tool stops the server from starting and names the patt
 
 Neither list gets a tool past these switches.
 
-- With no switch a session loads only the 65 read tools. `--read-only` says the same out loud.
+- With no switch a session loads only the 65 read tools.
 - The 28 write tools load only with `--enable-write`.
 - The seven tools that delete load only with `--enable-delete` beside it. They are listed in [tools.md](tools.md#deleting).
 - `--ask` loads nothing more. It asks the person before each call of a write or delete tool the other switches loaded, and needs `--enable-write`. See [configuration.md](configuration.md#asking-first).

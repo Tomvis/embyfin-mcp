@@ -35,7 +35,7 @@ func TestSeriesIDsMustNameASeries(t *testing.T) {
 	f.mux.HandleFunc("GET /Shows/sev/Episodes", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, page(library[1]))
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil)})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: tmdbTransport(t, nil)})
 
 	film := "12 is a film, Arrival (2016), not a series"
 	episode := "e1 is an episode, Severance S01E01 Good News About Hell, not a series: its series is Severance, id sev"

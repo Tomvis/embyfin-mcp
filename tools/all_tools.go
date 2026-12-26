@@ -40,10 +40,10 @@ type Options struct {
 	Allow []string
 	// Deny removes matching tools from whatever Allow left.
 	Deny []string
-	// TMDBKey enables what needs the metadata provider's own facts: audit_provider (films' ids and runtimes against TMDB's), audit_missing_episodes
+	// TMDBToken enables what needs the metadata provider's own facts: audit_provider (films' ids and runtimes against TMDB's), audit_missing_episodes
 	// with provider true (each series' whole run), audit_file_path naming the episode TMDB gives a file's title to, and show_missing's fallback for a
 	// server that keeps no record of a series' run. Empty disables them.
-	TMDBKey string
+	TMDBToken string
 	// AnimeList is where audit_anime_ids reads the Anime-Lists mapping: a URL, or a file on disk. Empty is the list its maintainers publish.
 	AnimeList string
 	// ProviderTransport, when set, carries the calls embyfin-mcp itself makes to metadata providers (TMDB). The tests point it at a record/replay

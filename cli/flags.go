@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -25,7 +24,6 @@ type FlagData struct {
 	Token                  string   `mapstructure:"token"`
 	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
 	AllowHTTP              bool     `mapstructure:"allow-http"`
-	ReadOnly               bool     `mapstructure:"read-only"`
 	EnableWrite            bool     `mapstructure:"enable-write"`
 	EnableDelete           bool     `mapstructure:"enable-delete"`
 	Ask                    bool     `mapstructure:"ask"`
@@ -36,7 +34,6 @@ type FlagData struct {
 	AuthToken              string   `mapstructure:"auth-token"`
 	AllowNoAuth            bool     `mapstructure:"allow-no-auth"`
 	TMDBToken              string   `mapstructure:"tmdb-token"`
-	TMDBKey                string   `mapstructure:"tmdb-key"`
 	AnimeList              string   `mapstructure:"anime-list"`
 }
 
@@ -47,7 +44,6 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"token":                   "EMBYFIN_TOKEN",
 	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
 	"allow-http":              "EMBYFIN_ALLOW_HTTP",
-	"read-only":               "EMBYFIN_READ_ONLY",
 	"enable-write":            "EMBYFIN_ENABLE_WRITE",
 	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
 	"ask":                     "EMBYFIN_ASK",
@@ -58,7 +54,6 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"auth-token":              "EMBYFIN_AUTH_TOKEN",
 	"allow-no-auth":           "EMBYFIN_ALLOW_NO_AUTH",
 	"tmdb-token":              "EMBYFIN_TMDB_TOKEN",
-	"tmdb-key":                "EMBYFIN_TMDB_KEY",
 	"anime-list":              "EMBYFIN_ANIME_LIST",
 }
 
@@ -76,7 +71,6 @@ func configureFlags(root *cobra.Command) error {
 	pflags.Bool("enable-write", false, "register the tools that change something; without it every tool only reads")
 	pflags.Bool("enable-delete", false, "register the tools that delete as well: media files, libraries, what a removed library left, playlists, collections and accounts; needs --enable-write")
 	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused; needs --enable-write")
-	pflags.Bool("read-only", false, "register only tools that never change anything: the default, said out loud, and refused beside --enable-write or --ask")
 	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, watching, organise, remote, admin, or a resource family like item (core is always included)")
 	pflags.StringSlice("allow-tools", nil, "register these tools by name: names, prefix globs like library_*, or the essential preset. On its own, only these; beside --toolsets, these as well as the sets")
 	pflags.StringSlice("deny-tools", nil, "never register these tools, whatever asked for them: names or prefix globs like *_delete")
@@ -84,7 +78,6 @@ func configureFlags(root *cobra.Command) error {
 	pflags.String("auth-token", "", "bearer token required on the HTTP endpoint (consider exporting to EMBYFIN_AUTH_TOKEN instead)")
 	pflags.Bool("allow-no-auth", false, "serve HTTP with no bearer token: anyone who can reach the port can use every tool")
 	pflags.String("tmdb-token", "", "TMDB API Read Access Token, or the older API Key, enables the provider-backed audits and show_missing's fallback (consider exporting to EMBYFIN_TMDB_TOKEN instead)")
-	pflags.String("tmdb-key", "", "the same as --tmdb-token, by its older name")
 	pflags.String("anime-list", "", "where audit_anime_ids reads the Anime-Lists mapping from: a URL or a file (default the list on GitHub)")
 	pflags.String("config", "", "read settings from this file and no other, in place of ./.embyfin-mcp or ~/.embyfin-mcp: how a second instance serves a second server (or export EMBYFIN_CONFIG)")
 
@@ -171,36 +164,8 @@ func GetFlags() *FlagData {
 	if err := viper.Unmarshal(&f); err != nil {
 		clog.Log.Fatalf("failed to unmarshal configuration: %v", err)
 	}
-	f.TMDBToken = tmdbCredential()
 
 	return &f
-}
-
-// tmdbCredential is the TMDB token by either of its names, from the highest source that sets one: a flag, then the environment, then the config file.
-// viper settles each name on its own, so left to it a TMDB_TOKEN in the file would beat a --tmdb-key on the command line.
-func tmdbCredential() string {
-	names := []string{"tmdb-token", "tmdb-key"}
-	sources := []func(name string) string{
-		func(name string) string {
-			if persistent != nil {
-				if fl := persistent.Lookup(name); fl != nil && fl.Changed {
-					return fl.Value.String()
-				}
-			}
-			return ""
-		},
-		func(name string) string { return os.Getenv(envNames[name]) },
-		func(name string) string { return viper.GetString(strings.ReplaceAll(name, "-", "_")) },
-	}
-	for _, source := range sources {
-		for _, name := range names {
-			if v := source(name); v != "" {
-				return v
-			}
-		}
-	}
-
-	return ""
 }
 
 // NewClient is the client for the server the flags name. Its requests are traced to the application's log, which shows them at trace level alone
@@ -234,17 +199,8 @@ var DefaultToolsets = []string{"core"}
 // ToolOptions maps the flags onto the tool registration options. An allow list with no --toolsets is the whole of what loads: it already says which
 // tools, so the default set is not put beside it. Beside --toolsets it adds the tools it names to the sets.
 //
-// A session only reads unless --enable-write says otherwise. --read-only says what is already so: beside --enable-write or --ask it is a
-// contradiction, and refused.
-func (f *FlagData) ToolOptions() (tools.Options, error) {
-	if f.ReadOnly && f.EnableWrite {
-		return tools.Options{}, errors.New("--read-only and --enable-write contradict each other: give one")
-	}
-
-	if f.ReadOnly && f.Ask {
-		return tools.Options{}, errors.New("--read-only and --ask contradict each other: give one")
-	}
-
+// A session only reads unless --enable-write says otherwise.
+func (f *FlagData) ToolOptions() tools.Options {
 	sets := f.Toolsets
 	if len(sets) == 0 && len(f.AllowTools) == 0 {
 		sets = DefaultToolsets
@@ -257,9 +213,9 @@ func (f *FlagData) ToolOptions() (tools.Options, error) {
 		Toolsets:     sets,
 		Allow:        f.AllowTools,
 		Deny:         f.DenyTools,
-		TMDBKey:      cmp.Or(f.TMDBToken, f.TMDBKey),
+		TMDBToken:    f.TMDBToken,
 		AnimeList:    f.AnimeList,
-	}, nil
+	}
 }
 
 // aLine is how the settings reader quotes a line it cannot read.

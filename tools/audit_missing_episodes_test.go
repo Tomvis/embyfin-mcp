@@ -23,7 +23,7 @@ func TestAuditMissingEpisodesAsksTheProvider(t *testing.T) {
 		{season: 1, number: 1, name: "pilot", path: "/m/z01.mkv"},
 	}}
 	run := map[int][]string{1: {"one", "two", "three", "four"}}
-	cs := session(t, tvServer(t, s, nobody), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s, nobody), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	// without the provider, neither series has a gap between its files
 	plain := mustCall(t, cs, "audit_missing_episodes", map[string]any{"library": "Shows"})
@@ -72,7 +72,7 @@ func TestAuditMissingEpisodesPagesSeriesOfOneNameOnce(t *testing.T) {
 		{id: "t1", name: "Zzyzx Twin", path: "/media/shows/Zzyzx Twin (2001)", episodes: []ep{{season: 1, number: 1, name: "one", path: "/m/t1.mkv"}}},
 		{id: "t2", name: "Zzyzx Twin", path: "/media/shows/Zzyzx Twin (2011)", episodes: []ep{{season: 1, number: 1, name: "one", path: "/m/t2.mkv"}}},
 	}
-	cs := session(t, tvServer(t, twins...), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"one"}}, aired2022)})
+	cs := session(t, tvServer(t, twins...), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: {"one"}}, aired2022)})
 
 	asked := func(offset int) string {
 		out := mustCall(t, cs, "audit_missing_episodes", map[string]any{"provider": true, "max_lookups": 1, "offset": offset})
@@ -167,7 +167,7 @@ func TestAuditMissingEpisodesJudgesASplitShowAsOne(t *testing.T) {
 		{season: 1, number: 3, name: "three", path: "/m/a1/s01e03.mkv"},
 	}}
 	run := map[int][]string{1: {"one", "two", "three", "four"}}
-	cs := session(t, tvServer(t, before, after, apart), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, before, after, apart), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	// from the files alone: the split show's E02 is in its other folder, and the show held once still has its gap
 	plain := mustCall(t, cs, "audit_missing_episodes", map[string]any{})
@@ -237,7 +237,7 @@ func TestAuditMissingEpisodesFlagsFilesNumberedAnotherWay(t *testing.T) {
 		{season: 3, number: 1, name: "three one", path: "/m/s03e01.mkv"},
 	}
 	run := map[int][]string{1: {"one", "two", "three"}, 2: {"two one"}}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 	out := mustCall(t, cs, "audit_missing_episodes", map[string]any{"provider": true})
 
 	other := objects(t, out["numbered_otherwise"], "numbered_otherwise")
