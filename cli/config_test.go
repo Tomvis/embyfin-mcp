@@ -201,6 +201,7 @@ func TestEnvironmentBindings(t *testing.T) {
 		{"EMBYFIN_LISTEN", ":8080", func(f *FlagData) bool { return f.Listen == ":8080" }},
 		{"EMBYFIN_AUTH_TOKEN", "bearer", func(f *FlagData) bool { return f.AuthToken == "bearer" }},
 		{"EMBYFIN_ALLOW_NO_AUTH", on, func(f *FlagData) bool { return f.AllowNoAuth }},
+		{"EMBYFIN_ALLOW_HTTP", on, func(f *FlagData) bool { return f.AllowHTTP }},
 		{"EMBYFIN_TMDB_TOKEN", "token", func(f *FlagData) bool { return f.TMDBToken == "token" }},
 		{"EMBYFIN_TMDB_KEY", "key", func(f *FlagData) bool { return f.TMDBKey == "key" }},
 		{"EMBYFIN_ANIME_LIST", "/lists/anime.xml", func(f *FlagData) bool { return f.AnimeList == "/lists/anime.xml" }},
@@ -221,17 +222,28 @@ func TestEnvironmentBindings(t *testing.T) {
 func TestNewClientValidation(t *testing.T) {
 	t.Parallel()
 
-	if _, err := (&FlagData{Backend: "emby"}).NewClient(); err == nil {
+	if _, err := (&FlagData{Backend: testEmby}).NewClient(); err == nil {
 		t.Error("a client with no server should be refused")
 	}
-	if _, err := (&FlagData{Backend: "emby", Server: testServer}).NewClient(); err == nil {
+	if _, err := (&FlagData{Backend: testEmby, Server: testServer}).NewClient(); err == nil {
 		t.Error("a client with no token should be refused")
 	}
 	if _, err := (&FlagData{Backend: "plex", Server: testServer, Token: "t"}).NewClient(); err == nil {
 		t.Error("an unknown backend should be refused")
 	}
-	if _, err := (&FlagData{Backend: "Jellyfin", Server: testServer, Token: "t"}).NewClient(); err != nil {
+	if _, err := (&FlagData{Backend: "Jellyfin", Server: "https://nas:8920", Token: "t"}).NewClient(); err != nil {
 		t.Errorf("a complete configuration was refused: %v", err)
+	}
+
+	// a server on plain http across the network is refused with the switch that allows it, and taken with that switch
+	if _, err := (&FlagData{Backend: testEmby, Server: testServer, Token: "t"}).NewClient(); err == nil || !strings.Contains(err.Error(), "--allow-http / EMBYFIN_ALLOW_HTTP") {
+		t.Errorf("a server on plain http = %v, want a refusal that names --allow-http", err)
+	}
+	if _, err := (&FlagData{Backend: testEmby, Server: testServer, Token: "t", AllowHTTP: true}).NewClient(); err != nil {
+		t.Errorf("a server on plain http with --allow-http was refused: %v", err)
+	}
+	if _, err := (&FlagData{Backend: testEmby, Server: "http://localhost:8096", Token: "t"}).NewClient(); err != nil {
+		t.Errorf("a server on this machine over plain http was refused: %v", err)
 	}
 }
 

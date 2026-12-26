@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `--allow-http`.
+
 ## 0.13.0 (2026-12-24)
 
 ### Added

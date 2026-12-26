@@ -7,9 +7,10 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | Variable | Flag | What it does |
 |---|---|---|
 | `EMBYFIN_BACKEND` | `--backend`, `-b` | `emby`, the default, or `jellyfin` |
-| `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `http://nas:8096` |
+| `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `https://nas:8920` |
 | `EMBYFIN_TOKEN` | `--token`, `-t` | The server's API key |
 | `EMBYFIN_CERTIFICATE_FINGERPRINT` | `--certificate-fingerprint` | For a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint |
+| `EMBYFIN_ALLOW_HTTP` | `--allow-http` | Talk to a server over plain http on the network; see below |
 | `EMBYFIN_READ_ONLY` | `--read-only` | Load only tools that never change the server |
 | `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete; see below |
 | `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; see below |
@@ -29,6 +30,13 @@ Every option can be passed as a command-line flag, as an environment variable, o
 Make the key in the server's dashboard: under Advanced, API Keys on Emby, and under API Keys on Jellyfin.
 
 An API key acts as the server, not as a user. So the tools that read or change watch state take a `user`, by name or id, and default to the first administrator.
+
+### Plain http
+
+A server address on plain http is refused, because the API key would cross the network where anything on the way can read it. Use the server's https address.
+
+- A server on this machine, at `localhost` or `127.0.0.1`, is taken over http as before.
+- For a server that offers only http, on a network you trust, set `EMBYFIN_ALLOW_HTTP`.
 
 ### Deleting
 
@@ -82,7 +90,7 @@ Keys are the long flag names, written the way the environment writes them:
 
 ```env
 BACKEND=jellyfin
-SERVER=http://nas:8096
+SERVER=https://nas:8920
 TOKEN=ey...
 TMDB_TOKEN=...
 ```
@@ -96,7 +104,7 @@ A two-word flag takes an underscore: `TMDB_TOKEN` for `--tmdb-token`.
 From the shell, passing settings as environment variables:
 
 ```bash
-claude mcp add embyfin -e EMBYFIN_SERVER=http://nas:8096 -e EMBYFIN_TOKEN=... -- embyfin-mcp serve
+claude mcp add embyfin -e EMBYFIN_SERVER=https://nas:8920 -e EMBYFIN_TOKEN=... -- embyfin-mcp serve
 ```
 
 Or in `.mcp.json`:
@@ -109,7 +117,7 @@ Or in `.mcp.json`:
       "args": ["serve"],
       "env": {
         "EMBYFIN_BACKEND": "jellyfin",
-        "EMBYFIN_SERVER": "http://nas:8096",
+        "EMBYFIN_SERVER": "https://nas:8920",
         "EMBYFIN_TOKEN": "...",
         "EMBYFIN_TOOLSETS": "curation"
       }

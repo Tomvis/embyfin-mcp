@@ -24,6 +24,7 @@ type FlagData struct {
 	Server                 string   `mapstructure:"server"`
 	Token                  string   `mapstructure:"token"`
 	CertificateFingerprint string   `mapstructure:"certificate-fingerprint"`
+	AllowHTTP              bool     `mapstructure:"allow-http"`
 	ReadOnly               bool     `mapstructure:"read-only"`
 	EnableDelete           bool     `mapstructure:"enable-delete"`
 	Ask                    bool     `mapstructure:"ask"`
@@ -44,6 +45,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"server":                  "EMBYFIN_SERVER",
 	"token":                   "EMBYFIN_TOKEN",
 	"certificate-fingerprint": "EMBYFIN_CERTIFICATE_FINGERPRINT",
+	"allow-http":              "EMBYFIN_ALLOW_HTTP",
 	"read-only":               "EMBYFIN_READ_ONLY",
 	"enable-delete":           "EMBYFIN_ENABLE_DELETE",
 	"ask":                     "EMBYFIN_ASK",
@@ -69,6 +71,7 @@ func configureFlags(root *cobra.Command) error {
 	pflags.StringP("server", "s", "", "the media server's url, e.g. http://nas:8096")
 	pflags.StringP("token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
 	pflags.String("certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
+	pflags.Bool("allow-http", false, "talk to a media server over plain http on the network, where anything on the way can read the API key. A server on this machine needs no flag")
 	pflags.Bool("read-only", false, "register only tools that never change server state (not beside --ask)")
 	pflags.Bool("enable-delete", false, "register the tools that delete: media files, libraries, what a removed library left, playlists, collections and accounts")
 	pflags.Bool("ask", false, "ask the person at the client before each call of a tool that writes or deletes: yes runs it, anything else does not, and a client that cannot ask its user is refused. It registers nothing more: the tools that delete still need --enable-delete. Not beside --read-only")
@@ -220,8 +223,16 @@ func (f *FlagData) NewClient() (*embyfin.Client, error) {
 		}
 		opts = append(opts, apiclient.WithTLS(pinned))
 	}
+	if f.AllowHTTP {
+		opts = append(opts, apiclient.WithPlainHTTP())
+	}
 
-	return embyfin.New(embyfin.Backend(strings.ToLower(f.Backend)), f.Server, f.Token, opts...)
+	c, err := embyfin.New(embyfin.Backend(strings.ToLower(f.Backend)), f.Server, f.Token, opts...)
+	if errors.Is(err, apiclient.ErrPlainHTTP) {
+		return nil, fmt.Errorf("%w, or allow plain http with --allow-http / EMBYFIN_ALLOW_HTTP", err)
+	}
+
+	return c, err
 }
 
 // DefaultToolsets is what the binary registers when neither --toolsets nor

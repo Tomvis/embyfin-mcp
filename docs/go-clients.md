@@ -16,7 +16,7 @@ import (
     "github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-c, err := client.New("http://nas:8096", os.Getenv("EMBYFIN_TOKEN"))
+c, err := client.New("https://nas:8920", os.Getenv("EMBYFIN_TOKEN"))
 res, err := c.Library.GetItems(ctx, jf.GetItemsOptions{
     Recursive: new(true), IncludeItemTypes: []jf.BaseItemKind{jf.BaseItemKindMovie}, Limit: new(50),
 })
@@ -49,8 +49,10 @@ found, err := c.Find.FindById(ctx, "tt0137523", tmdb.FindByIdOptions{ExternalSou
 `sdk/embyfin` is the layer the tools use. It holds the item, library, user, session and provider operations a curation session needs, and answers the same way on both servers.
 
 ```go
-c, err := embyfin.New(embyfin.Jellyfin, "http://nas:8096", os.Getenv("EMBYFIN_TOKEN"))
+c, err := embyfin.New(embyfin.Jellyfin, "https://nas:8920", os.Getenv("EMBYFIN_TOKEN"))
 ```
+
+Either client refuses a plain http address unless the server is on this machine. Pass `client.WithPlainHTTP()` from pandorest's `client` package to allow one.
 
 [api-defs/README.md](../api-defs/README.md) records where the two servers differ and how this layer hides that.
 

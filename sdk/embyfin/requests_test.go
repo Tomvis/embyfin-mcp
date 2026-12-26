@@ -175,16 +175,30 @@ func TestNew(t *testing.T) {
 		{"plex", "http://nas", "t", "unknown backend"},
 		{Emby, "", "t", "server URL is required"},
 		{Jellyfin, "http://nas", "", "API token is required"},
-		{Emby, "nas", "t", `server url "nas" must be the address Emby answers on, with its scheme and host, e.g. http://nas:8096`},
+		{Emby, "nas", "t", `server url "nas" must be the address Emby answers on, with its scheme and host, e.g. https://nas:8096`},
+		{Emby, "http://nas:8096", "t", "plain http would send the key or token across the network"},
 		{Jellyfin, "http://quux:sekrit@nas:8096", "t", "must not contain credentials"},
 	} {
 		if _, err := New(tt.backend, tt.url, tt.token); err == nil || !strings.Contains(err.Error(), tt.wantContains) {
 			t.Errorf("New(%s, %q, %q) = %v, want %q", tt.backend, tt.url, tt.token, err, tt.wantContains)
 		}
 	}
-	c, err := New(Jellyfin, "http://nas:8096/", "t")
-	if err != nil || c.Backend() != Jellyfin || c.BaseURL() != "http://nas:8096" {
+	c, err := New(Jellyfin, "https://nas:8096/", "t")
+	if err != nil || c.Backend() != Jellyfin || c.BaseURL() != "https://nas:8096" {
 		t.Errorf("New = %+v, %v", c, err)
+	}
+
+	// plain http is for a server on this machine, or one the caller says may be talked to that way
+	if _, err := New(Emby, "http://nas:8096", "t"); !errors.Is(err, client.ErrPlainHTTP) {
+		t.Errorf("New over plain http = %v, want ErrPlainHTTP", err)
+	}
+	for _, local := range []string{"http://localhost:8096", "http://127.0.0.1:8096"} {
+		if _, err := New(Emby, local, "t"); err != nil {
+			t.Errorf("New(%s) = %v", local, err)
+		}
+	}
+	if c, err := New(Emby, "http://nas:8096", "t", client.WithPlainHTTP()); err != nil || c.BaseURL() != "http://nas:8096" {
+		t.Errorf("New over plain http that was allowed = %+v, %v", c, err)
 	}
 }
 

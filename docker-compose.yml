@@ -30,7 +30,8 @@ services:
     environment:
       - "TZ=America/Vancouver"
       - "EMBYFIN_BACKEND=emby"
-      - "EMBYFIN_SERVER=http://nas:8096"
+      - "EMBYFIN_SERVER=https://nas:8920"
+      # - "EMBYFIN_ALLOW_HTTP=true"    # for a server that offers only plain http, on a network you trust
       - "EMBYFIN_LISTEN=:8080"
       - "EMBYFIN_LOG=INFO"
       # - "EMBYFIN_TOOLSETS=curation"  # the audits and everything that fixes what they find; default core

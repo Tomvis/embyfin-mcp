@@ -28,9 +28,11 @@ Make an API key in the server's dashboard, then put three settings in `~/.embyfi
 
 ```env
 BACKEND=jellyfin
-SERVER=http://nas:8096
+SERVER=https://nas:8920
 TOKEN=...
 ```
+
+A server on plain http is refused unless it is on this machine. Add `ALLOW_HTTP=true` for one that offers nothing else.
 
 Check that it connects, and register it with Claude Code:
 
