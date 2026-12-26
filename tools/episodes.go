@@ -589,18 +589,6 @@ func unnumberedWarning(files []*embyfin.Item) string {
 	return fmt.Sprintf("the show also holds %d file(s) the server has no season or episode number for (%s): any of them may be an episode read as absent here, so an absence is not proof the library lacks it", len(files), someOf(pathsOf(files)))
 }
 
-// joinWarnings puts two warnings in one field.
-func joinWarnings(a, b string) string {
-	switch {
-	case a == "":
-		return b
-	case b == "":
-		return a
-	}
-
-	return a + "; " + b
-}
-
 // otherFiles are the copies an episode is held in beyond the one a row
 // answers for: every other entry's episode, and every version folded into
 // either, each file once.
@@ -753,7 +741,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 	others, anime, oerr := r.otherEntriesFor(ctx, series)
 	if oerr != nil {
 		// not checked is not "held once": say so, or an absence reads as proof
-		out.Warning = joinWarnings(fmt.Sprintf("whether the library holds %q under another entry could not be checked (the library's series could not be read: %v), so an absence above is not proof the library lacks the episode", series.Name, oerr), out.Warning)
+		out.Warning = joinNotes(fmt.Sprintf("whether the library holds %q under another entry could not be checked (the library's series could not be read: %v), so an absence above is not proof the library lacks the episode", series.Name, oerr), out.Warning)
 	}
 	where := func(list []embyfin.Item) string {
 		at := make([]string, 0, len(list))
@@ -789,7 +777,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 	}
 	if len(warnings) > 0 {
 		// beside what was said already of the files with no numbers
-		out.Warning = joinWarnings(strings.Join(warnings, "; and "), out.Warning)
+		out.Warning = joinNotes(strings.Join(warnings, "; and "), out.Warning)
 	}
 
 	return out, nil
@@ -821,7 +809,7 @@ func entriesWarning(ctx context.Context, r *registry, series *embyfin.Item, seas
 		return nil, "", err
 	}
 	if len(unnumbered) > 0 {
-		warning = joinWarnings(warning, fmt.Sprintf("the show also holds %d file(s) the server has no season or episode number for (%s), which no season's list includes: read the show without season to see them", len(unnumbered), someOf(pathsOf(unnumbered))))
+		warning = joinNotes(warning, fmt.Sprintf("the show also holds %d file(s) the server has no season or episode number for (%s), which no season's list includes: read the show without season to see them", len(unnumbered), someOf(pathsOf(unnumbered))))
 	}
 
 	return others, warning, nil

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 	"github.com/katbyte/go-kt/version"
 	"github.com/katbyte/pandorest/client"
 )
@@ -16,7 +17,7 @@ const userAgent = "embyfin-mcp"
 // followed, with the credentials kept to the server's own host: a server
 // behind a reverse proxy is often reached through one.
 // Jellyfin says what went wrong as a line of plain text, or as a record with a title and each field's fault, which are read as the error's messages.
-var service = client.Service{Name: "Jellyfin", UserAgent: userAgent, Example: "nas:8096", SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Messages: client.MessagesIn("title", "detail", "errors"), Note: note}
+var service = client.Service{Name: "Jellyfin", UserAgent: userAgent, Example: "nas:8096", SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Messages: client.MessagesIn("title", "detail", "errors"), Note: mediaserver.Note}
 
 // credential is an API key or a user access token. Jellyfin takes the token
 // and the client's identity from one MediaBrowser Authorization header
@@ -25,16 +26,4 @@ type credential string
 
 func (t credential) Authorize(req *http.Request) {
 	req.Header.Set("Authorization", fmt.Sprintf(`MediaBrowser Client=%q, Device=%q, DeviceId=%q, Version=%q, Token=%q`, userAgent, userAgent, userAgent, version.Version, string(t)))
-}
-
-// note is what a refusal most often means on a server of the caller's own.
-func note(f client.Failure) string {
-	switch f.StatusCode {
-	case http.StatusUnauthorized:
-		return "API key rejected; check the token"
-	case http.StatusForbidden:
-		return "the API key's user lacks permission for this; most write operations need an administrator"
-	}
-
-	return ""
 }

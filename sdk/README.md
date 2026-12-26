@@ -6,6 +6,7 @@
 |---|---|
 | `zservices` | the three APIs: where each document, its definitions and its package live, how its methods are named, how its lists page, how it writes a date, which of its ids are told apart (`ids.go`), which base client and authorizer it uses, and the wording of its `New` |
 | `emby/workarounds`, `jf/workarounds`, `tmdb/workarounds` | one named fix for each bug in that service's document |
+| `mediaserver` | what Emby and Jellyfin, which forked from it, share: what a refusal means, and the item types a library holds |
 | `main.go` | hands both to pandorest and runs its command |
 
 ```text

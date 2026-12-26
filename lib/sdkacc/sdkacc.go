@@ -422,17 +422,3 @@ func RunSweep(t *testing.T, service string, sdk any, fixtures sweep.Fixtures, ca
 		t.Error(err)
 	}
 }
-
-// TypesFor is the item types a library of a kind holds, which is what its settings name fetchers for.
-func TypesFor(collectionType string) []string {
-	switch collectionType {
-	case "movies":
-		return []string{"Movie"}
-	case "tvshows":
-		return []string{"Series", "Season", "Episode"}
-	case "music":
-		return []string{"MusicArtist", "MusicAlbum", "Audio"}
-	default:
-		return []string{"Movie", "Series", "Season", "Episode", "MusicArtist", "MusicAlbum", "Audio", "Video"}
-	}
-}

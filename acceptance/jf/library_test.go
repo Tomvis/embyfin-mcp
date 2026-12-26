@@ -13,6 +13,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/sdkacc"
 
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 	"github.com/katbyte/pandorest/client"
 )
 
@@ -30,7 +31,7 @@ func jfLibraryOptions(l sdkacc.LibraryFixture) *jf.LibraryOptions {
 	if !l.Providers {
 		// an entry per type with no fetchers named switches the internet
 		// providers off for that type; the nfo readers stay on
-		for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+		for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 			opts.TypeOptions = append(opts.TypeOptions, jf.TypeOptions{Type: typ})
 		}
 	}

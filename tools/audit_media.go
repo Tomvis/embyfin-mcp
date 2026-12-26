@@ -176,7 +176,7 @@ func auditQuality(ctx context.Context, client *embyfin.Client, in qualityIn) (qu
 	if err != nil {
 		return qualityOut{}, err
 	}
-	out.Note, out.changed = joinWarnings(read, placing), read
+	out.Note, out.changed = joinNotes(read, placing), read
 	for g := range groups {
 		shown := &groups[g].Item
 		if extraEpisode(shown) {
@@ -217,7 +217,7 @@ func auditQuality(ctx context.Context, client *embyfin.Client, in qualityIn) (qu
 	out.Unprobed = append(out.Unprobed, unprobed[:min(len(unprobed), in.Limit)]...)
 	out.Replaced = append(out.Replaced, replaced[:min(len(replaced), in.Limit)]...)
 	if client.Backend() == embyfin.Jellyfin {
-		out.Note = joinWarnings("Jellyfin does not say when a file was last written, so replaced files cannot be told apart here; compare sizes against the files", out.Note)
+		out.Note = joinNotes("Jellyfin does not say when a file was last written, so replaced files cannot be told apart here; compare sizes against the files", out.Note)
 	}
 
 	// the lowest resolution first, so a capped worklist starts with the worst
@@ -715,7 +715,7 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 		answer.Note = fmt.Sprintf("the run of %d of the %d shows asked about could not be read (unknown says why): they are judged only by the numbers skipped between their files, so one not listed here is not known to be complete.", answer.TotalUnknown, answer.Series)
 	}
 	answer.changed = changedNote(reads...)
-	answer.Note = joinWarnings(answer.Note, answer.changed)
+	answer.Note = joinNotes(answer.Note, answer.changed)
 
 	return answer, nil
 }

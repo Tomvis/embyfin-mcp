@@ -121,7 +121,7 @@ func auditDuplicateEpisodes(ctx context.Context, client *embyfin.Client, in dupT
 	if err != nil {
 		return dupTitlesOut{}, err
 	}
-	out.changed, out.Note = note, joinWarnings(note, placing)
+	out.changed, out.Note = note, joinNotes(note, placing)
 	for i := range items {
 		it := &items[i]
 		// two seasons' featurettes Emby took for episodes are not one

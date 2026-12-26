@@ -151,7 +151,7 @@ func registerExportTool(r *registry) {
 		out.Note = swept.Changed()
 		st, err := os.Stat(path)
 		if err != nil {
-			out.Note = joinWarnings("the file was written whole, but reading its size failed: "+err.Error(), out.Note)
+			out.Note = joinNotes("the file was written whole, but reading its size failed: "+err.Error(), out.Note)
 		} else {
 			out.Bytes = new(st.Size())
 		}

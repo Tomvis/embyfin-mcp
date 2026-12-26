@@ -218,7 +218,7 @@ func auditLanguage(ctx context.Context, client *embyfin.Client, in languageIn) (
 	if err != nil {
 		return languageOut{}, err
 	}
-	out.changed, out.Note = note, joinWarnings(note, placing)
+	out.changed, out.Note = note, joinNotes(note, placing)
 	for i := range items {
 		it := &items[i]
 		// the record a server keeps of an episode it has no file for has no

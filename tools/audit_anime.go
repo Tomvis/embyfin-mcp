@@ -223,7 +223,7 @@ func registerAnimeAudit(r *registry) {
 
 		out := animeOut{Source: lists.Source(), Entries: list.Len(), Scanned: len(series), Note: read.Changed()}
 		if stale != nil {
-			out.Note = joinWarnings(out.Note, stale.Error())
+			out.Note = joinNotes(out.Note, stale.Error())
 		}
 		heldAs := map[string]string{} // AniDB id to the series holding it as its own
 		for i := range series {

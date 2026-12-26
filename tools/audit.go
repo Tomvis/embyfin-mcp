@@ -113,7 +113,7 @@ func runAuditOver(ctx context.Context, client *embyfin.Client, in auditIn, field
 			return auditOut{}, serr
 		}
 		score(items)
-		out.changed, out.Note = note, joinWarnings(note, placing)
+		out.changed, out.Note = note, joinNotes(note, placing)
 
 		return out, nil
 	}
@@ -343,7 +343,7 @@ func registerAuditTools(r *registry) {
 			return nil, dupOut{}, err
 		}
 
-		out := dupOut{Scanned: scanned, TotalGroups: len(groups) + folders.Found, TotalFolders: folders.Found, FolderGroups: folders.Groups, Note: joinWarnings(joinWarnings(note, placing), folders.Note)}
+		out := dupOut{Scanned: scanned, TotalGroups: len(groups) + folders.Found, TotalFolders: folders.Found, FolderGroups: folders.Groups, Note: joinNotes(joinNotes(note, placing), folders.Note)}
 		if len(groups) > limit {
 			groups = groups[:limit]
 		}
@@ -1130,7 +1130,7 @@ func runAuditAll(ctx context.Context, steps []auditAllStep) (auditAllOut, error)
 		}
 		row.Audit, row.Problems = s.audit, s.problems
 		if row.changed != "" {
-			row.Note = joinWarnings(row.Note, row.changed)
+			row.Note = joinNotes(row.Note, row.changed)
 			changed = append(changed, s.audit)
 		}
 		if !row.Skipped { // a row that turned out to have nothing to read was not timed as an audit
@@ -1145,7 +1145,7 @@ func runAuditAll(ctx context.Context, steps []auditAllStep) (auditAllOut, error)
 		out.Note = fmt.Sprintf("the counts of %s may be off: the library changed while they read it, or they could not tell whether it did; each row's note says which", strings.Join(changed, ", "))
 	}
 	if len(cut) > 0 {
-		out.Note = joinWarnings(out.Note, strings.Join(cut, ", ")+" could not be counted: the library changed too much while they read it to follow it; run them again")
+		out.Note = joinNotes(out.Note, strings.Join(cut, ", ")+" could not be counted: the library changed too much while they read it to follow it; run them again")
 	}
 
 	return out, nil
@@ -1298,7 +1298,7 @@ func auditAllSteps(ctx context.Context, client *embyfin.Client, library string, 
 			return auditAllRow{}, err
 		}
 
-		return auditAllRow{Findings: len(groups) + folders.Found, Scanned: scanned, Note: fmt.Sprintf("groups of entries sharing a provider id, films series and episodes (%d), and series held twice from two folders of one name (%d, its folder_groups)", len(groups), folders.Found), changed: joinWarnings(note, folders.Note)}, nil
+		return auditAllRow{Findings: len(groups) + folders.Found, Scanned: scanned, Note: fmt.Sprintf("groups of entries sharing a provider id, films series and episodes (%d), and series held twice from two folders of one name (%d, its folder_groups)", len(groups), folders.Found), changed: joinNotes(note, folders.Note)}, nil
 	})
 	run("audit_duplicate_episodes", func() (auditAllRow, error) {
 		titles, err := auditDuplicateEpisodes(ctx, client, dupTitlesIn{Library: library, Limit: 1})

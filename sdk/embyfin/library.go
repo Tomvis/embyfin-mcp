@@ -10,6 +10,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/mediapath"
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 )
 
 type VirtualFolder struct {
@@ -148,21 +149,6 @@ type LibrarySpec struct {
 	SaveNfo *bool
 }
 
-// libraryTypes lists the item types a collection can hold, which is what the
-// per-type fetcher settings are keyed by.
-func libraryTypes(collectionType string) []string {
-	switch collectionType {
-	case "movies":
-		return []string{"Movie"}
-	case "tvshows":
-		return []string{"Series", "Season", "Episode"}
-	case "music":
-		return []string{"MusicArtist", "MusicAlbum", "Audio"}
-	default:
-		return []string{"Movie", "Series", "Season", "Episode", "MusicArtist", "MusicAlbum", "Audio", "Video"}
-	}
-}
-
 // CreateLibrary adds a library. Emby takes everything in the JSON body;
 // Jellyfin takes the name, type and paths as query parameters and only the
 // options in the body. Both new libraries get realtime monitoring and
@@ -192,7 +178,7 @@ func (c *Client) CreateLibrary(ctx context.Context, spec LibrarySpec) error {
 			}
 			options.TypeOptions = defaults
 		} else {
-			for _, t := range libraryTypes(spec.CollectionType) {
+			for _, t := range mediaserver.TypesFor(spec.CollectionType) {
 				options.TypeOptions = append(options.TypeOptions, emby.TypeOptions{Type: t, MetadataFetchers: []string{}, ImageFetchers: []string{}})
 			}
 		}
@@ -220,7 +206,7 @@ func (c *Client) CreateLibrary(ctx context.Context, spec LibrarySpec) error {
 		options.PathInfos = append(options.PathInfos, jf.MediaPathInfo{Path: p})
 	}
 	if !spec.Providers {
-		for _, t := range libraryTypes(spec.CollectionType) {
+		for _, t := range mediaserver.TypesFor(spec.CollectionType) {
 			options.TypeOptions = append(options.TypeOptions, jf.TypeOptions{Type: t, MetadataFetchers: []string{}, ImageFetchers: []string{}})
 		}
 	}

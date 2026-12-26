@@ -12,6 +12,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/sdkacc"
 
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 )
 
 // embyLibraryOptions builds the options both fixtures share. Emby takes the
@@ -31,7 +32,7 @@ func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixtu
 	if !l.Providers {
 		// an entry per type with no fetchers named switches the internet
 		// providers off for that type; the nfo readers stay on
-		for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+		for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 			opts.TypeOptions = append(opts.TypeOptions, emby.TypeOptions{Type: typ})
 		}
 
@@ -41,7 +42,7 @@ func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixtu
 	available := sdkacc.Must(embyc.Library.GetLibrariesAvailableOptions(ctx, emby.GetLibrariesAvailableOptionsOptions{
 		LibraryContentType: l.CollectionType, IsNewLibrary: new(true),
 	})).Answer
-	for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+	for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 		i := slices.IndexFunc(available.TypeOptions, func(o emby.LibraryTypeOptions) bool { return o.Type == typ })
 		if i < 0 {
 			t.Fatalf("GetLibrariesAvailableOptions lists no defaults for %s: %+v", typ, available.TypeOptions)

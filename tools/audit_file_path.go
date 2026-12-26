@@ -265,7 +265,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		if readErr != nil {
 			return pathOut{}, readErr
 		}
-		out.changed = joinWarnings(out.changed, versions.Changed())
+		out.changed = joinNotes(out.changed, versions.Changed())
 	}
 	// a file named for the series by its original title, its sort name or a
 	// title TMDB lists for it is named for this series
@@ -274,7 +274,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	if err != nil {
 		return pathOut{}, err
 	}
-	out.changed = joinWarnings(out.changed, seriesRead)
+	out.changed = joinNotes(out.changed, seriesRead)
 	out.Note = out.changed
 	// what TMDB says of each episode's title comes before a show's rows are
 	// rolled up: a file TMDB places at another number is its own row, not
@@ -959,7 +959,7 @@ func clearSeriesTitles(ctx context.Context, client *embyfin.Client, titles *tmdb
 		if err != nil {
 			return nil, "", fmt.Errorf("reading the series the files are named for: %w", err)
 		}
-		changed = joinWarnings(changed, read.Changed())
+		changed = joinNotes(changed, read.Changed())
 	}
 
 	kept = rows[:0]

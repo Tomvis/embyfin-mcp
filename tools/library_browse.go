@@ -235,7 +235,7 @@ func searchMatches(ctx context.Context, client *embyfin.Client, opts embyfin.Sea
 		if sort != "" {
 			return nil, false, "", fmt.Errorf("%q matches more than %d items, too many to sort (neither server sorts a search, so it is sorted here): narrow the search, or leave out the sort", opts.SearchTerm, searchSortMax)
 		}
-		note = joinWarnings(fmt.Sprintf("more than %d items match %q, too many to count: these are among the %d that match best, and no page past them can be given; narrow the search", searchSortMax, opts.SearchTerm, searchSortMax), note)
+		note = joinNotes(fmt.Sprintf("more than %d items match %q, too many to count: these are among the %d that match best, and no page past them can be given; narrow the search", searchSortMax, opts.SearchTerm, searchSortMax), note)
 
 		return items[:searchSortMax], true, note, nil
 	}
