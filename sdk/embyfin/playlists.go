@@ -16,10 +16,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-// CreatePlaylist makes a new playlist owned by userID containing the given
-// items and returns its id. mediaType is Video or Audio (empty lets the
-// server infer). Emby takes the fields as query parameters; Jellyfin wants a
-// JSON body and answers 400 to the query form.
+// CreatePlaylist makes a new playlist owned by userID containing the given items and returns its id. mediaType is Video or Audio (empty lets the
+// server infer). Emby takes the fields as query parameters; Jellyfin wants a JSON body and answers 400 to the query form.
 func (c *Client) CreatePlaylist(ctx context.Context, name string, itemIDs []string, mediaType, userID string) (string, error) {
 	if c.isEmby() {
 		res, err := c.emby.Playlist.PostPlaylists(ctx, emby.PostPlaylistsOptions{
@@ -45,8 +43,7 @@ func (c *Client) CreatePlaylist(ctx context.Context, name string, itemIDs []stri
 	return res.Answer.Id, nil
 }
 
-// PlaylistItems returns a playlist's entries in order, as seen by userID.
-// Each item carries PlaylistItemID, which is what removal requires.
+// PlaylistItems returns a playlist's entries in order, as seen by userID. Each item carries PlaylistItemID, which is what removal requires.
 func (c *Client) PlaylistItems(ctx context.Context, playlistID, userID string) ([]Item, int, error) {
 	if c.isEmby() {
 		res, err := c.emby.Playlist.GetPlaylistsByIdItems(ctx, emby.ItemID(playlistID), emby.GetPlaylistsByIdItemsOptions{UserId: emby.UserID(userID), Fields: FieldsDefault})
@@ -66,8 +63,7 @@ func (c *Client) PlaylistItems(ctx context.Context, playlistID, userID string) (
 	return itemsFromJF(res.Answer.Items), res.Answer.TotalRecordCount, nil
 }
 
-// PlaylistMembers lists the ids of the items a playlist holds, one per
-// entry, every entry (see PlaylistHeld), read with the fewest fields: what
+// PlaylistMembers lists the ids of the items a playlist holds, one per entry, every entry (see PlaylistHeld), read with the fewest fields: what
 // finding the lists an item is in needs, across every playlist on a server.
 func (c *Client) PlaylistMembers(ctx context.Context, playlistID string) ([]string, error) {
 	items, err := c.readPlaylist(ctx, playlistID, FieldsLean)
@@ -82,12 +78,9 @@ func (c *Client) PlaylistMembers(ctx context.Context, playlistID string) ([]stri
 	return ids, nil
 }
 
-// PlaylistHeld is every entry a playlist holds, in order. A read in a
-// user's view leaves out the entries of items that user cannot see (seen on
-// Emby 4.10 and Jellyfin 12.1: a playlist's episode, gone from the view of
-// an administrator not given its show), so Emby's is read with no user,
-// which lists them all, and Jellyfin's - which refuses a read with none - in
-// the view of an account that sees everything (FullViewerID); with none, the
+// PlaylistHeld is every entry a playlist holds, in order. A read in a user's view leaves out the entries of items that user cannot see (seen on Emby
+// 4.10 and Jellyfin 12.1: a playlist's episode, gone from the view of an administrator not given its show), so Emby's is read with no user, which
+// lists them all, and Jellyfin's - which refuses a read with none - in the view of an account that sees everything (FullViewerID); with none, the
 // read is ErrNoFullView.
 func (c *Client) PlaylistHeld(ctx context.Context, playlistID string) ([]Item, error) {
 	return c.readPlaylist(ctx, playlistID, FieldsDefault)
@@ -121,20 +114,14 @@ func (c *Client) readPlaylist(ctx context.Context, playlistID, fields string) ([
 	return nil, errors.New("unreachable")
 }
 
-// AddToPlaylist appends items (by item id) to a playlist on behalf of
-// userID, who must be allowed to edit it (its owner is), and checks they
-// stay. A library scan validates every playlist, and on Emby one that is
-// running when an add lands saves the playlist as it was before: the add is
-// answered, logged and saved, then lost (the first playlist on a server
-// queues such a scan itself). What has not stayed is sent once more before
-// it is an error. Changes to one playlist from this process are made one at a
-// time (see lockItem), so a check never sees another change's entries land.
+// AddToPlaylist appends items (by item id) to a playlist on behalf of userID, who must be allowed to edit it (its owner is), and checks they stay. A
+// library scan validates every playlist, and on Emby one that is running when an add lands saves the playlist as it was before: the add is answered,
+// logged and saved, then lost (the first playlist on a server queues such a scan itself). What has not stayed is sent once more before it is an
+// error. Changes to one playlist from this process are made one at a time (see lockItem), so a check never sees another change's entries land.
 //
-// Both servers put a folder (a series, a season, an album) in a playlist as
-// the items beneath it rather than as itself, so what is checked is what the
-// add puts in (see playlistAdds): the folder's own id never shows, and a
-// check for it would send the folder again, putting every item in twice. What
-// is sent again is only what is missing, item by item, never the folder.
+// Both servers put a folder (a series, a season, an album) in a playlist as the items beneath it rather than as itself, so what is checked is what
+// the add puts in (see playlistAdds): the folder's own id never shows, and a check for it would send the folder again, putting every item in twice.
+// What is sent again is only what is missing, item by item, never the folder.
 func (c *Client) AddToPlaylist(ctx context.Context, playlistID string, itemIDs []string, userID string) error {
 	unlock := c.lockItem(playlistID)
 	defer unlock()
@@ -165,11 +152,9 @@ func (c *Client) AddToPlaylist(ctx context.Context, playlistID string, itemIDs [
 	return fmt.Errorf("the server did not keep %s in the playlist", strings.Join(missing, ", "))
 }
 
-// KeepPlaylistEntries checks a playlist just made holds what it was made
-// with - a folder's items in the folder's place (see playlistAdds) - and
-// still does a moment later: the library scan the first playlist on an Emby
-// server queues saves it as the scan found it. What it lost is sent once
-// more before it is an error.
+// KeepPlaylistEntries checks a playlist just made holds what it was made with - a folder's items in the folder's place (see playlistAdds) - and still
+// does a moment later: the library scan the first playlist on an Emby server queues saves it as the scan found it. What it lost is sent once more
+// before it is an error.
 func (c *Client) KeepPlaylistEntries(ctx context.Context, playlistID, userID string, itemIDs []string) error {
 	unlock := c.lockItem(playlistID)
 	defer unlock()
@@ -196,23 +181,17 @@ func (c *Client) KeepPlaylistEntries(ctx context.Context, playlistID, userID str
 	return fmt.Errorf("the server did not keep %s in the playlist", strings.Join(missing, ", "))
 }
 
-// playlistAdds is what adding itemIDs to a playlist puts in it, an item id per
-// entry. Both servers expand what they are handed (Playlist.GetPlaylistItems):
-// an artist or a music genre becomes its songs, any other folder the items
-// anywhere beneath it that are not folders, of the playlist's media type, and
-// anything else is itself. The folders are told apart with one read of the
-// items asked for; an id that read does not answer is taken as itself.
+// playlistAdds is what adding itemIDs to a playlist puts in it, an item id per entry. Both servers expand what they are handed
+// (Playlist.GetPlaylistItems): an artist or a music genre becomes its songs, any other folder the items anywhere beneath it that are not folders, of
+// the playlist's media type, and anything else is itself. The folders are told apart with one read of the items asked for; an id that read does not
+// answer is taken as itself.
 //
-// A record the server keeps of an item it has no file for (a missing
-// episode) is left out of what is expected, as is anything of another media
-// type: whether a server puts those in is its own affair, and expecting less
-// than it adds only checks less, where expecting more would send items it
-// never meant to add. A folder holding nothing the playlist can take is an
-// error before anything is sent, as is one seen to change while it is read.
+// A record the server keeps of an item it has no file for (a missing episode) is left out of what is expected, as is anything of another media type:
+// whether a server puts those in is its own affair, and expecting less than it adds only checks less, where expecting more would send items it never
+// meant to add. A folder holding nothing the playlist can take is an error before anything is sent, as is one seen to change while it is read.
 func (c *Client) playlistAdds(ctx context.Context, playlistID, userID string, itemIDs []string) ([]string, error) {
 	asked := slices.Compact(slices.Sorted(slices.Values(itemIDs)))
-	// capped, as ItemByID's is, for Emby answering the whole library to an
-	// id it cannot parse; only the ids asked for are read off the answer
+	// capped, as ItemByID's is, for Emby answering the whole library to an id it cannot parse; only the ids asked for are read off the answer
 	items, _, err := c.Search(ctx, SearchOptions{IDs: strings.Join(asked, ","), Fields: "Path", Limit: len(asked) + 1})
 	if err != nil {
 		return nil, err
@@ -263,9 +242,8 @@ func (c *Client) playlistAdds(ctx context.Context, playlistID, userID string, it
 		if err != nil {
 			return nil, err
 		}
-		// what it holds is what the add is checked against: read while it
-		// changed, that could send an item again that is gone, or pass an
-		// add short of what the server put in
+		// what it holds is what the add is checked against: read while it changed, that could send an item again that is gone, or pass an add short
+		// of what the server put in
 		if note := read.Changed(); note != "" {
 			return nil, fmt.Errorf("%s %q (%s) changed while what it holds was read, so what the playlist should hold after the add cannot be told, and nothing was sent (%s): ask again", it.Type, it.Name, id, note)
 		}
@@ -278,8 +256,7 @@ func (c *Client) playlistAdds(ctx context.Context, playlistID, userID string, it
 	return adds, nil
 }
 
-// playlistMediaType is the media type a folder added to the playlist is
-// narrowed to: the playlist's own, Audio or Video, or both when it names
+// playlistMediaType is the media type a folder added to the playlist is narrowed to: the playlist's own, Audio or Video, or both when it names
 // neither (both servers take the two from a folder at most).
 func (c *Client) playlistMediaType(ctx context.Context, userID, playlistID string) (string, error) {
 	full, err := c.FullItem(ctx, userID, playlistID)
@@ -293,9 +270,8 @@ func (c *Client) playlistMediaType(ctx context.Context, userID, playlistID strin
 	return "Audio,Video", nil
 }
 
-// playlistMissing waits for a playlist to hold at least want of each item,
-// then looks again a moment later to see the entries stayed, and returns
-// the item ids short of it (an id once per missing copy).
+// playlistMissing waits for a playlist to hold at least want of each item, then looks again a moment later to see the entries stayed, and returns the
+// item ids short of it (an id once per missing copy).
 func (c *Client) playlistMissing(ctx context.Context, playlistID string, want map[string]int) ([]string, error) {
 	var missing []string
 	held := false
@@ -357,25 +333,21 @@ func (c *Client) addItems(ctx context.Context, playlistID string, itemIDs []stri
 	return err
 }
 
-// RemovedEntry is an entry a removal took out: the item it held and where it
-// was in the playlist, 1 for the top.
+// RemovedEntry is an entry a removal took out: the item it held and where it was in the playlist, 1 for the top.
 type RemovedEntry struct {
 	Item     Item
 	Position int
 }
 
-// PlaylistRemoval is what a removal did: the entries it took out, and the
-// entries that appeared in the playlist while it ran, which it was not asked
+// PlaylistRemoval is what a removal did: the entries it took out, and the entries that appeared in the playlist while it ran, which it was not asked
 // about and left in (someone else's add).
 type PlaylistRemoval struct {
 	Removed  []RemovedEntry
 	Appeared []Item
 }
 
-// PlaylistFingerprint names a playlist's entries as they were read: each
-// entry's id and the item it holds, in order. Any change to the playlist -
-// an entry added, removed or moved, the entries numbered again - gives
-// another.
+// PlaylistFingerprint names a playlist's entries as they were read: each entry's id and the item it holds, in order. Any change to the playlist - an
+// entry added, removed or moved, the entries numbered again - gives another.
 func PlaylistFingerprint(entries []Item) string {
 	h := sha256.New()
 	for i := range entries {
@@ -385,44 +357,30 @@ func PlaylistFingerprint(entries []Item) string {
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
-// EntriesToRemove names the entries RemoveFromPlaylist takes out: each by its
-// entry id and the item it holds (ItemIDs, in the same order), with the
+// EntriesToRemove names the entries RemoveFromPlaylist takes out: each by its entry id and the item it holds (ItemIDs, in the same order), with the
 // playlist's fingerprint as read, which an item held more than once needs.
 type EntriesToRemove struct {
 	EntryIDs, ItemIDs []string
 	Fingerprint       string
-	// AllCopies lets an entry id that names several entries take them all:
-	// Jellyfin names every copy of an item by the item's id, and removes
-	// them together
+	// AllCopies lets an entry id that names several entries take them all: Jellyfin names every copy of an item by the item's id, and removes them
+	// together
 	AllCopies bool
 }
 
-// RemoveFromPlaylist removes entries by their PlaylistItemID (not item id),
-// each named with the item it holds, and returns the entries it took out. An entry id names a place in
-// the playlist that moves: Emby 4.11 numbers the entries 1 to n again a
-// moment after every add or removal (seen on 4.11.0.4), and 4.10 when it
-// refreshes the playlist (a library scan does), so an id read before a change
-// can name another entry or none. Both servers answer the removal of an
-// entry the playlist does not hold with a 204 and change nothing (4.11
-// removes whatever entry now has the id), so each entry is checked first to
-// be there and to hold the item given, and anything else is an error with
-// nothing sent; so is an item named that the playlist holds more than once
-// without the fingerprint of the playlist as read, which an old id of one of
-// its entries could otherwise pass for another's (see playlistEntries).
-// Jellyfin's entry id is the item's id, so a playlist holding an item twice
-// lists both entries under one id and removing it removes both: that is an
-// error unless AllCopies says to. Emby numbers each entry.
+// RemoveFromPlaylist removes entries by their PlaylistItemID (not item id), each named with the item it holds, and returns the entries it took out.
+// An entry id names a place in the playlist that moves: Emby 4.11 numbers the entries 1 to n again a moment after every add or removal (seen on
+// 4.11.0.4), and 4.10 when it refreshes the playlist (a library scan does), so an id read before a change can name another entry or none. Both
+// servers answer the removal of an entry the playlist does not hold with a 204 and change nothing (4.11 removes whatever entry now has the id), so
+// each entry is checked first to be there and to hold the item given, and anything else is an error with nothing sent; so is an item named that the
+// playlist holds more than once without the fingerprint of the playlist as read, which an old id of one of its entries could otherwise pass for
+// another's (see playlistEntries). Jellyfin's entry id is the item's id, so a playlist holding an item twice lists both entries under one id and
+// removing it removes both: that is an error unless AllCopies says to. Emby numbers each entry.
 //
-// Like an add, a removal that lands while a library scan is saving the
-// playlist as it found it is answered and then lost. What the playlist
-// should hold afterwards is checked, by item rather than by entry id, and
-// when it holds exactly what it held before - the scan put it back - the
-// removal is sent once more, for the entries at the places asked for; an
-// item asked for back in any other way is an error rather than a guess at
-// which of its entries to take. An item that appeared meanwhile and was not
-// asked for is never removed: it is returned, for the answer to say. One that
-// left besides those asked for - an id numbered again between the check and
-// the removal names another entry - is an error naming it.
+// Like an add, a removal that lands while a library scan is saving the playlist as it found it is answered and then lost. What the playlist should
+// hold afterwards is checked, by item rather than by entry id, and when it holds exactly what it held before - the scan put it back - the removal is
+// sent once more, for the entries at the places asked for; an item asked for back in any other way is an error rather than a guess at which of its
+// entries to take. An item that appeared meanwhile and was not asked for is never removed: it is returned, for the answer to say. One that left
+// besides those asked for - an id numbered again between the check and the removal names another entry - is an error naming it.
 func (c *Client) RemoveFromPlaylist(ctx context.Context, playlistID string, asked EntriesToRemove) (PlaylistRemoval, error) {
 	unlock := c.lockItem(playlistID)
 	defer unlock()
@@ -481,8 +439,7 @@ func (c *Client) RemoveFromPlaylist(ctx context.Context, playlistID string, aske
 		if !sameItems(left.now, entries) {
 			return PlaylistRemoval{}, fmt.Errorf("the removal of %s was answered, then the playlist held %s again, and not as it was before the removal, so which of its entries were the ones asked for cannot be told: it was not sent again. The playlist holds now, in order: %s", namedEntries(gone), namedEntries(back), namedEntries(left.now))
 		}
-		// the scan put the playlist back as it was: the entries asked for
-		// are the ones at the same places, by their ids now
+		// the scan put the playlist back as it was: the entries asked for are the ones at the same places, by their ids now
 		send = send[:0]
 		for _, i := range at {
 			if !slices.Contains(send, left.now[i].PlaylistItemID) {
@@ -494,19 +451,15 @@ func (c *Client) RemoveFromPlaylist(ctx context.Context, playlistID string, aske
 	return PlaylistRemoval{}, fmt.Errorf("the server did not keep the removal of %s: the playlist held %s again after it was sent twice (a library scan saves a playlist as it found it)", namedEntries(gone), namedEntries(back))
 }
 
-// playlistLeft is a playlist as a removal left it: what it holds, the
-// entries of items asked for above what it should hold (the ones a refresh
-// put back), the entries of other items above it (someone else's add), and
-// the item ids below it (an id once per copy short).
+// playlistLeft is a playlist as a removal left it: what it holds, the entries of items asked for above what it should hold (the ones a refresh put
+// back), the entries of other items above it (someone else's add), and the item ids below it (an id once per copy short).
 type playlistLeft struct {
 	now, back, appeared []Item
 	short               []string
 }
 
-// playlistOff waits for a playlist to hold no more of each item asked for
-// than want and no less of any, then looks again a moment later to see that
-// it stayed so, and returns it as it is then. Entries of items not asked for
-// beyond want do not hold the wait up: they are someone else's.
+// playlistOff waits for a playlist to hold no more of each item asked for than want and no less of any, then looks again a moment later to see that
+// it stayed so, and returns it as it is then. Entries of items not asked for beyond want do not hold the wait up: they are someone else's.
 func (c *Client) playlistOff(ctx context.Context, playlistID string, want, asked map[string]int) (playlistLeft, error) {
 	var left playlistLeft
 	held := false
@@ -567,24 +520,16 @@ func (c *Client) removeEntries(ctx context.Context, playlistID string, entryIDs 
 	return err
 }
 
-// playlistEntries reads a playlist's entries and checks it holds each of
-// entryIDs, holding the item at the same place in itemIDs. Emby 4.11 numbers
-// the entries 1 to n again a moment after every add or removal, and 4.10
-// whenever it refreshes the playlist (a library scan does), so an entry id
-// read before names another entry or none, and both servers answer a change
-// to an entry they do not hold with a 204, changing nothing.
+// playlistEntries reads a playlist's entries and checks it holds each of entryIDs, holding the item at the same place in itemIDs. Emby 4.11 numbers
+// the entries 1 to n again a moment after every add or removal, and 4.10 whenever it refreshes the playlist (a library scan does), so an entry id
+// read before names another entry or none, and both servers answer a change to an entry they do not hold with a 204, changing nothing.
 //
-// An entry holding the item asked for can still be another entry of that
-// item, when the playlist holds it more than once: the second Dune moved up
-// to the number the first one had. So an item held more than once needs the
-// fingerprint of the playlist as it was read (PlaylistFingerprint), and a
-// fingerprint given that is not the playlist's now is an error: it changed
-// since.
+// An entry holding the item asked for can still be another entry of that item, when the playlist holds it more than once: the second Dune moved up to
+// the number the first one had. So an item held more than once needs the fingerprint of the playlist as it was read (PlaylistFingerprint), and a
+// fingerprint given that is not the playlist's now is an error: it changed since.
 //
-// The playlist is read twice, a moment apart, and two reads that differ are
-// an error: Emby 4.11 numbers the entries again a fraction of a second after
-// a change, and a check made in that moment would pass entries whose ids are
-// about to move under the change it lets through.
+// The playlist is read twice, a moment apart, and two reads that differ are an error: Emby 4.11 numbers the entries again a fraction of a second
+// after a change, and a check made in that moment would pass entries whose ids are about to move under the change it lets through.
 func (c *Client) playlistEntries(ctx context.Context, playlistID string, entryIDs, itemIDs []string, fingerprint string) ([]Item, error) {
 	if len(entryIDs) == 0 {
 		return nil, errors.New("no entry was named")
@@ -618,8 +563,7 @@ func (c *Client) playlistEntries(ctx context.Context, playlistID string, entryID
 	}
 	for i, id := range entryIDs {
 		at := slices.Index(have, id)
-		// the entry ids the item's copies go by: one on Jellyfin, which names
-		// every copy by the item's id and removes them together
+		// the entry ids the item's copies go by: one on Jellyfin, which names every copy by the item's id and removes them together
 		var copies []string
 		if at >= 0 {
 			copies = entryIDsOf(slices.DeleteFunc(slices.Clone(entries), func(e Item) bool { return e.ID != itemIDs[i] }))
@@ -657,8 +601,7 @@ func entriesSaid(entries []Item) string {
 	return strings.Join(names, ", ")
 }
 
-// heldAt says which entries hold an item now, for an error about an entry id
-// that does not name it.
+// heldAt says which entries hold an item now, for an error about an entry id that does not name it.
 func heldAt(entries []Item, itemID string) string {
 	var ids []string
 	name := ""
@@ -678,8 +621,7 @@ func heldAt(entries []Item, itemID string) string {
 	return fmt.Sprintf("; %s (%s) is entries %s now", name, itemID, strings.Join(ids, ", "))
 }
 
-// RenamePlaylist renames a playlist the way any item is edited. Jellyfin's
-// own playlist update checks access against the calling user, which an API
+// RenamePlaylist renames a playlist the way any item is edited. Jellyfin's own playlist update checks access against the calling user, which an API
 // key is not (it answers 400), so both servers take the item update.
 func (c *Client) RenamePlaylist(ctx context.Context, playlistID, userID, name string) error {
 	_, err := c.EditItem(ctx, userID, playlistID, func(full map[string]any) (bool, error) {
@@ -690,19 +632,12 @@ func (c *Client) RenamePlaylist(ctx context.Context, playlistID, userID, name st
 	return err
 }
 
-// MovePlaylistEntry moves an entry (a PlaylistItemID, not an item id), named
-// with the item it holds, to a zero-based position in the playlist; an entry
-// not there or holding another item is an error with nothing sent (see
-// playlistEntries). Emby moves it in place. Jellyfin's
-// move checks access against the calling user, which an API key is not (a
-// 400), so there the entries from the lower of the two positions on (from
-// higher still when an item among them has a copy above, see stretchStart)
-// are taken out and put back in the new order, which the key may do; the put-back
-// is checked and re-sent as an add is, since a scan's re-read of the
-// playlist file can land between the two and put the old entries back. An
-// add made meanwhile from this process waits for the move (see lockItem):
-// Emby would otherwise see the playlist change under the move, and
-// Jellyfin's put-back would race it.
+// MovePlaylistEntry moves an entry (a PlaylistItemID, not an item id), named with the item it holds, to a zero-based position in the playlist; an
+// entry not there or holding another item is an error with nothing sent (see playlistEntries). Emby moves it in place. Jellyfin's move checks access
+// against the calling user, which an API key is not (a 400), so there the entries from the lower of the two positions on (from higher still when an
+// item among them has a copy above, see stretchStart) are taken out and put back in the new order, which the key may do; the put-back is checked and
+// re-sent as an add is, since a scan's re-read of the playlist file can land between the two and put the old entries back. An add made meanwhile from
+// this process waits for the move (see lockItem): Emby would otherwise see the playlist change under the move, and Jellyfin's put-back would race it.
 func (c *Client) MovePlaylistEntry(ctx context.Context, playlistID, userID, entryID, itemID, fingerprint string, newIndex int) error {
 	unlock := c.lockItem(playlistID)
 	defer unlock()
@@ -725,8 +660,7 @@ func (c *Client) MovePlaylistEntry(ctx context.Context, playlistID, userID, entr
 		return c.moveEmbyEntry(ctx, playlistID, entries, order, from, newIndex)
 	}
 
-	// everything before the stretch that moves stays where it is: from the
-	// lower of the two positions, or from the first copy of an item in it
+	// everything before the stretch that moves stays where it is: from the lower of the two positions, or from the first copy of an item in it
 	lo := stretchStart(entries, min(from, newIndex))
 	itemIDs := make([]string, 0, len(order)-lo)
 	for i := lo; i < len(order); i++ {
@@ -747,9 +681,8 @@ func (c *Client) MovePlaylistEntry(ctx context.Context, playlistID, userID, entr
 			// only after a put-back: the first pass reads the entries as checked
 			return fmt.Errorf("the playlist changed while entry %s was being moved, beyond the entries %d to %d it took out and put back, so it was left as it is: it held, in order, %s, and holds now %s; check it with playlist_get", entryID, lo+1, len(entries), namedEntries(entries), namedEntries(now))
 		}
-		// the entry ids are read afresh: a put-back the server undid may
-		// have renumbered them, or a refresh may have restored the old tail
-		// beside the new one, and everything from lo on goes out again
+		// the entry ids are read afresh: a put-back the server undid may have renumbered them, or a refresh may have restored the old tail beside the
+		// new one, and everything from lo on goes out again
 		if err := c.removeEntries(ctx, playlistID, entryIDsOf(now[lo:])); err != nil {
 			return fmt.Errorf("moving entry %s takes entries %d to %d out and puts them back in the new order, and taking them out failed, so some may be gone: %s: %w", entryID, lo+1, len(entries), namedEntries(order[lo:]), err)
 		}
@@ -775,14 +708,10 @@ func (c *Client) MovePlaylistEntry(ctx context.Context, playlistID, userID, entr
 	return fmt.Errorf("the server did not move entry %s", entryID)
 }
 
-// moveEmbyEntry moves entries[from] to newIndex and waits to see order. Emby
-// answers a move of an entry id it no longer holds with a 204, so a refresh
-// that renumbers the playlist between reading the entries and the move leaves
-// it as it was: the entry is then found again at its old position (a
-// renumbering keeps the order) and moved once more. A scan's refresh can
-// also write the playlist back as it found it after a move it accepted, so
-// an order that never changes is sent once more too. Anything else changing
-// the playlist meanwhile is an error rather than a guess.
+// moveEmbyEntry moves entries[from] to newIndex and waits to see order. Emby answers a move of an entry id it no longer holds with a 204, so a
+// refresh that renumbers the playlist between reading the entries and the move leaves it as it was: the entry is then found again at its old position
+// (a renumbering keeps the order) and moved once more. A scan's refresh can also write the playlist back as it found it after a move it accepted, so
+// an order that never changes is sent once more too. Anything else changing the playlist meanwhile is an error rather than a guess.
 func (c *Client) moveEmbyEntry(ctx context.Context, playlistID string, entries, order []Item, from, newIndex int) error {
 	move := func(entryID string) error {
 		id, err := strconv.ParseInt(entryID, 10, 64)
@@ -824,12 +753,9 @@ func (c *Client) moveEmbyEntry(ctx context.Context, playlistID string, entries, 
 	return fmt.Errorf("the server did not move entry %s", entryID)
 }
 
-// stretchStart is where the stretch of a Jellyfin playlist taken out and put
-// back for a move begins, given the lower of the move's two positions.
-// Jellyfin names an entry by its item's id and takes every copy of the item
-// out at once, so a copy above the stretch would go with it and never come
-// back: the stretch starts at the first copy of any item in it instead, and
-// again at the first copy of anything that brings in, until no item in the
+// stretchStart is where the stretch of a Jellyfin playlist taken out and put back for a move begins, given the lower of the move's two positions.
+// Jellyfin names an entry by its item's id and takes every copy of the item out at once, so a copy above the stretch would go with it and never come
+// back: the stretch starts at the first copy of any item in it instead, and again at the first copy of anything that brings in, until no item in the
 // stretch has a copy above it.
 func stretchStart(entries []Item, lo int) int {
 	for {
@@ -842,8 +768,7 @@ func stretchStart(entries []Item, lo int) int {
 	}
 }
 
-// entryIDsOf is the entry ids of entries, each once: on Jellyfin the copies
-// of an item share one.
+// entryIDsOf is the entry ids of entries, each once: on Jellyfin the copies of an item share one.
 func entryIDsOf(entries []Item) []string {
 	ids := make([]string, 0, len(entries))
 	for i := range entries {
@@ -856,10 +781,8 @@ func entryIDsOf(entries []Item) []string {
 	return ids
 }
 
-// tailReshuffled says whether now is entries with only the tail from lo on
-// changed, and changed only among the tail's own items: what a scan's
-// refresh leaves when it writes the playlist back around a move (the old
-// tail restored, beside or instead of the new one). Anything before lo
+// tailReshuffled says whether now is entries with only the tail from lo on changed, and changed only among the tail's own items: what a scan's
+// refresh leaves when it writes the playlist back around a move (the old tail restored, beside or instead of the new one). Anything before lo
 // changed, or an item that was never in the tail, is someone else's edit.
 func tailReshuffled(now, entries []Item, lo int) bool {
 	if len(now) < lo || !sameItems(now[:lo], entries[:lo]) {
@@ -875,8 +798,7 @@ func tailReshuffled(now, entries []Item, lo int) bool {
 	return true
 }
 
-// namedEntries names a stretch of entries in order, each item by its name and
-// id, which is what a caller needs to put them back.
+// namedEntries names a stretch of entries in order, each item by its name and id, which is what a caller needs to put them back.
 func namedEntries(entries []Item) string {
 	names := make([]string, 0, len(entries))
 	for i := range entries {
@@ -886,8 +808,7 @@ func namedEntries(entries []Item) string {
 	return strings.Join(names, ", ")
 }
 
-// namedIDs names item ids by the entries holding them, an id once per time
-// it is given.
+// namedIDs names item ids by the entries holding them, an id once per time it is given.
 func namedIDs(entries []Item, ids []string) string {
 	names := make([]string, 0, len(ids))
 	for _, id := range ids {
@@ -901,8 +822,7 @@ func namedIDs(entries []Item, ids []string) string {
 	return strings.Join(names, ", ")
 }
 
-// sameItems reports whether two entry lists hold the same items in the same
-// order, whatever their entry ids.
+// sameItems reports whether two entry lists hold the same items in the same order, whatever their entry ids.
 func sameItems(a, b []Item) bool {
 	return slices.EqualFunc(a, b, func(x, y Item) bool { return x.ID == y.ID })
 }

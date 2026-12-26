@@ -45,8 +45,8 @@ func register(t *testing.T, opts Options) []string {
 	return names
 }
 
-// Every tool's schemas build. The server builds a tool's only when it is first called, so a fault in one would otherwise reach a caller and not
-// the start.
+// Every tool's schemas build. The server builds a tool's only when it is first called, so a fault in one would otherwise reach a caller and not the
+// start.
 func TestEveryToolsSchemasBuild(t *testing.T) {
 	t.Parallel()
 
@@ -104,10 +104,8 @@ func TestRegisterAllKinds(t *testing.T) {
 	}
 }
 
-// The surface is 100 tools, 65 of them reads and 7 deletes, and the essential
-// preset is enough to find things, read them and keep watch state in sync. A
-// tool added, merged, removed or moved between kinds changes these on
-// purpose, and this is where that is said.
+// The surface is 100 tools, 65 of them reads and 7 deletes, and the essential preset is enough to find things, read them and keep watch state in
+// sync. A tool added, merged, removed or moved between kinds changes these on purpose, and this is where that is said.
 func TestSurfaceSize(t *testing.T) {
 	t.Parallel()
 
@@ -124,7 +122,8 @@ func TestSurfaceSize(t *testing.T) {
 	}
 	for _, gone := range []string{
 		"library_search", "user_favourites", "item_set_watched", "item_set_favourite", "item_set_progress", "item_batch_edit", "library_people", "audit_year_mismatch", "audit_title_mismatch", "audit_media_facts", "audit_unprobed", "audit_movie_ids", "user_in_progress", "show_episodes",
-		// folded 2026-10: members go in and out through one edit tool, a listing's window and facets are its own, and an audit of three problems is one audit
+		// folded 2026-10: members go in and out through one edit tool, a listing's window and facets are its own, and an audit of three problems is
+		// one audit
 		"collection_add", "collection_remove", "playlist_add", "playlist_remove", "library_recent", "library_genres", "server_logs",
 		"audit_missing_metadata_provider", "audit_missing_poster", "audit_missing_overview", "audit_duplicate_series", "item_watch_history",
 	} {
@@ -142,12 +141,9 @@ func TestSurfaceSize(t *testing.T) {
 	}
 }
 
-// Every tool tells a client what it changes, without the client reading the
-// text: a read tool that the server is only read by says it changes nothing
-// (unless it writes a file on this machine, which it does not deny), every
-// write tool says whether it can take away what was there and whether a
-// repeat changes more, from its own entry rather than its kind, and every
-// delete is destructive. The ones a review found marked additive while they
+// Every tool tells a client what it changes, without the client reading the text: a read tool that the server is only read by says it changes nothing
+// (unless it writes a file on this machine, which it does not deny), every write tool says whether it can take away what was there and whether a
+// repeat changes more, from its own entry rather than its kind, and every delete is destructive. The ones a review found marked additive while they
 // can remove or overwrite are named.
 func TestEveryWriteToolIsHinted(t *testing.T) {
 	t.Parallel()
@@ -256,7 +252,8 @@ func TestAToolThatTakesNoArgumentsRefusesOne(t *testing.T) {
 }
 
 // The line written for a write shows the free-form arguments shownArguments names as they were sent, and only for a call the tool answered: one it
-// failed is written with the values blanked and the names kept. Every name on the list is a free-form argument of a write tool, so it cannot go stale.
+// failed is written with the values blanked and the names kept. Every name on the list is a free-form argument of a write tool, so it cannot go
+// stale.
 func TestTheWriteLogShowsTheArgumentsNamed(t *testing.T) {
 	t.Parallel()
 
@@ -358,11 +355,8 @@ func TestRegisterAllFilters(t *testing.T) {
 	}
 }
 
-// Beside toolsets an allow list adds the tools it names to them, these sets
-// and these tools as well, whatever set holds them; on its own it is only
-// the tools it names, with no core put beside it. It gets nothing past the
-// write switch or the delete gate, and a set is narrowed with a deny
-// list.
+// Beside toolsets an allow list adds the tools it names to them, these sets and these tools as well, whatever set holds them; on its own it is only
+// the tools it names, with no core put beside it. It gets nothing past the write switch or the delete gate, and a set is narrowed with a deny list.
 func TestAnAllowListBesideToolsets(t *testing.T) {
 	t.Parallel()
 
@@ -414,8 +408,7 @@ func TestAnAllowListBesideToolsets(t *testing.T) {
 	}
 }
 
-// Every tool belongs to exactly one toolset, every toolset names only real
-// tools, and core comes along with whatever else is asked for.
+// Every tool belongs to exactly one toolset, every toolset names only real tools, and core comes along with whatever else is asked for.
 func TestToolsetsPartition(t *testing.T) {
 	t.Parallel()
 
@@ -473,10 +466,8 @@ func TestToolsetsPartition(t *testing.T) {
 	}
 }
 
-// A session reads the tools it loaded and follows where they point, so a tool
-// names only tools that load with it: its own set's, or core's, which comes
-// with every set. A core tool loads on its own by default, so it names only
-// core tools.
+// A session reads the tools it loaded and follows where they point, so a tool names only tools that load with it: its own set's, or core's, which
+// comes with every set. A core tool loads on its own by default, so it names only core tools.
 func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	t.Parallel()
 
@@ -509,8 +500,7 @@ func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	}
 }
 
-// Describe reports the same selection RegisterAll makes, with its kinds and
-// sets, and needs no server.
+// Describe reports the same selection RegisterAll makes, with its kinds and sets, and needs no server.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
@@ -549,10 +539,8 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
-// A handler that panics answers its call with an error naming the tool and
-// logs the stack, rather than ending the session: the next call is served.
-// A write tool that panicked still drops the series index, since it may have
-// changed the server before it failed.
+// A handler that panics answers its call with an error naming the tool and logs the stack, rather than ending the session: the next call is served. A
+// write tool that panicked still drops the series index, since it may have changed the server before it failed.
 func TestAPanicInAToolIsAnErrorNotACrash(t *testing.T) {
 	t.Parallel()
 
@@ -628,10 +616,8 @@ func TestCutoffs(t *testing.T) {
 	}
 }
 
-// audit_duplicates groups by shared id, and an entry carrying two ids joins
-// the entries sharing either: three copies of one film, one matched on tmdb,
-// one on imdb and one on both, are one group, not two that overlap or,
-// depending on map order, one of the two dropped.
+// audit_duplicates groups by shared id, and an entry carrying two ids joins the entries sharing either: three copies of one film, one matched on
+// tmdb, one on imdb and one on both, are one group, not two that overlap or, depending on map order, one of the two dropped.
 func TestGroupByProviderID(t *testing.T) {
 	t.Parallel()
 
@@ -654,8 +640,7 @@ func TestGroupByProviderID(t *testing.T) {
 		}
 	}
 
-	// an episode's id is shared far more loosely: the same imdb id on two
-	// episodes of different numbers is not a duplicate
+	// an episode's id is shared far more loosely: the same imdb id on two episodes of different numbers is not a duplicate
 	e1 := embyfin.Item{ID: "e1", Type: "Episode", ParentIndexNumber: new(1), IndexNumber: new(1), ProviderIDs: map[string]string{"Imdb": "tt1"}}
 	e2 := embyfin.Item{ID: "e2", Type: "Episode", ParentIndexNumber: new(1), IndexNumber: new(2), ProviderIDs: map[string]string{"Imdb": "tt1"}}
 	e1again := embyfin.Item{ID: "e3", Type: "Episode", ParentIndexNumber: new(1), IndexNumber: new(1), ProviderIDs: map[string]string{"Imdb": "tt1"}}
@@ -781,10 +766,8 @@ func TestProviderIDAndSearchTypes(t *testing.T) {
 	}
 }
 
-// server_info says which build of this server answered, beside which media
-// server it is talking to. An MCP client keeps the binary it started with, so
-// a session can run for hours on a build that predates the fix it believes it
-// has - and this is the only call that can tell it.
+// server_info says which build of this server answered, beside which media server it is talking to. An MCP client keeps the binary it started with,
+// so a session can run for hours on a build that predates the fix it believes it has - and this is the only call that can tell it.
 func TestServerInfoReportsItsOwnBuild(t *testing.T) {
 	t.Parallel()
 
@@ -802,8 +785,7 @@ func TestServerInfoReportsItsOwnBuild(t *testing.T) {
 	if pair, ok := out["sdk_api_versions"].(map[string]any); !ok || pair["emby"] != embyfin.EmbyAPIVersion || pair["jellyfin"] != embyfin.JellyfinAPIVersion {
 		t.Errorf("sdk_api_versions = %v, want emby %s and jellyfin %s", out["sdk_api_versions"], embyfin.EmbyAPIVersion, embyfin.JellyfinAPIVersion)
 	}
-	// the same string the version command prints and the MCP handshake
-	// carries: stamped at build time, or the module version, or "dev"
+	// the same string the version command prints and the MCP handshake carries: stamped at build time, or the module version, or "dev"
 	if got := text(out["embyfin_mcp_version"]); got == "" || got != version.Version {
 		t.Errorf("embyfin_mcp_version = %q, want %q", got, version.Version)
 	}

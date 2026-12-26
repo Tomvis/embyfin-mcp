@@ -8,10 +8,8 @@ import (
 	"time"
 )
 
-// Jellyfin deletes the activity it logged more than its retention ago (30
-// days out of the box), and the history tools read 60 days by default: they
-// reached the end of what was kept and said complete, and a film played 40
-// days ago was never played. Asked for nothing, the period is what the
+// Jellyfin deletes the activity it logged more than its retention ago (30 days out of the box), and the history tools read 60 days by default: they
+// reached the end of what was kept and said complete, and a film played 40 days ago was never played. Asked for nothing, the period is what the
 // server keeps; asked for more, the answer is short of it and says so.
 func TestTheHistoryToolsKnowWhatTheServerKeeps(t *testing.T) {
 	t.Parallel()
@@ -70,8 +68,7 @@ func TestTheHistoryToolsKnowWhatTheServerKeeps(t *testing.T) {
 	}
 }
 
-// A play of an item since removed from the library was counted in total and
-// left off the page with nothing to say why: a page of 25 held 24, and the
+// A play of an item since removed from the library was counted in total and left off the page with nothing to say why: a page of 25 held 24, and the
 // one missing was the one a caller asking what was deleted wanted.
 func TestUserHistorySaysWhatWasRemoved(t *testing.T) {
 	t.Parallel()
@@ -94,10 +91,8 @@ func TestUserHistorySaysWhatWasRemoved(t *testing.T) {
 	}
 }
 
-// Plays are logged against the episode played, so a series' id is in no
-// entry, and the history of a series answered no plays, complete. A series
-// or a season is read as its episodes, and what holds items of another kind
-// is refused rather than answered with nothing.
+// Plays are logged against the episode played, so a series' id is in no entry, and the history of a series answered no plays, complete. A series or a
+// season is read as its episodes, and what holds items of another kind is refused rather than answered with nothing.
 func TestServerActivityReadsWhatAnItemHolds(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +114,7 @@ func TestServerActivityReadsWhatAnItemHolds(t *testing.T) {
 	}
 }
 
-// An id the log names no play by, and that holds nothing whose plays it
-// names, is refused: a collection answered no plays.
+// An id the log names no play by, and that holds nothing whose plays it names, is refused: a collection answered no plays.
 func TestServerActivityRefusesACollection(t *testing.T) {
 	t.Parallel()
 

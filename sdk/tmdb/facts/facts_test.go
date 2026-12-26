@@ -15,8 +15,7 @@ import (
 	tmdbapi "github.com/katbyte/embyfin-mcp/sdk/tmdb/2026.09.22/tmdb"
 )
 
-// rewrite is a transport that sends every request to a local server in place
-// of api.themoviedb.org, keeping the path and query the client built.
+// rewrite is a transport that sends every request to a local server in place of api.themoviedb.org, keeping the path and query the client built.
 type rewrite struct{ target *url.URL }
 
 func (rw rewrite) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -26,8 +25,7 @@ func (rw rewrite) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(clone)
 }
 
-// newTMDB serves a canned TMDB behind the rewrite, so the client's real URL
-// building is exercised against a local server.
+// newTMDB serves a canned TMDB behind the rewrite, so the client's real URL building is exercised against a local server.
 func newTMDB(t *testing.T, handle http.HandlerFunc) (facts *Facts, calls *int32) {
 	t.Helper()
 
@@ -92,8 +90,7 @@ func TestMovieRuntimeSendsTheKeyAndMemoises(t *testing.T) {
 	}
 }
 
-// A v4 read access token is a JWT and goes in the Authorization header
-// rather than the query string.
+// A v4 read access token is a JWT and goes in the Authorization header rather than the query string.
 func TestReadAccessTokenIsABearer(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +134,7 @@ func TestErrorsNameTheKey(t *testing.T) {
 
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
 
-// tvHandler serves a canned TV series: its season list, and the episodes of
-// each season, as TMDB lays them out.
+// tvHandler serves a canned TV series: its season list, and the episodes of each season, as TMDB lays them out.
 func tvHandler(t *testing.T, id string, seasons map[int]int) http.HandlerFunc {
 	t.Helper()
 
@@ -176,8 +172,7 @@ func tvHandler(t *testing.T, id string, seasons map[int]int) http.HandlerFunc {
 	}
 }
 
-// SeriesEpisodes reads the whole run season by season, leaves the specials
-// out, and asks TMDB once per series however often it is called.
+// SeriesEpisodes reads the whole run season by season, leaves the specials out, and asks TMDB once per series however often it is called.
 func TestSeriesEpisodes(t *testing.T) {
 	t.Parallel()
 
@@ -210,8 +205,7 @@ func TestSeriesEpisodes(t *testing.T) {
 	}
 }
 
-// A series TMDB does not know is nothing rather than an error, and is
-// remembered as nothing so a sweep asks once.
+// A series TMDB does not know is nothing rather than an error, and is remembered as nothing so a sweep asks once.
 func TestSeriesEpisodesUnknown(t *testing.T) {
 	t.Parallel()
 
@@ -231,8 +225,7 @@ func TestSeriesEpisodesUnknown(t *testing.T) {
 	}
 }
 
-// SeriesID places a series known by another provider's id, and remembers
-// both an answer and the lack of one.
+// SeriesID places a series known by another provider's id, and remembers both an answer and the lack of one.
 func TestSeriesID(t *testing.T) {
 	t.Parallel()
 
@@ -268,8 +261,7 @@ func TestSeriesID(t *testing.T) {
 	}
 }
 
-// A film's facts come in the one request the runtime already makes, so the
-// two share it.
+// A film's facts come in the one request the runtime already makes, so the two share it.
 func TestMovie(t *testing.T) {
 	t.Parallel()
 
@@ -341,9 +333,8 @@ func TestFind(t *testing.T) {
 	}
 }
 
-// A failure TMDB keeps answering (a 502 through every retry, a bad few
-// seconds) is reported and not remembered: the next ask goes to TMDB again
-// and gets the film, which is then remembered like any other.
+// A failure TMDB keeps answering (a 502 through every retry, a bad few seconds) is reported and not remembered: the next ask goes to TMDB again and
+// gets the film, which is then remembered like any other.
 func TestMovieDoesNotRememberAFailure(t *testing.T) {
 	t.Parallel()
 
@@ -379,8 +370,7 @@ func TestMovieDoesNotRememberAFailure(t *testing.T) {
 	}
 }
 
-// An answer is kept for an hour and no longer: TMDB lists an episode once it
-// is announced, and a session that ran all day was answered from its first
+// An answer is kept for an hour and no longer: TMDB lists an episode once it is announced, and a session that ran all day was answered from its first
 // read of a series all day. A clock moved past the hour asks again.
 func TestAnswersAreKeptForAnHour(t *testing.T) {
 	t.Parallel()
@@ -415,8 +405,7 @@ func TestAnswersAreKeptForAnHour(t *testing.T) {
 	}
 }
 
-// The specials are season 0, read only when asked for and only when TMDB
-// lists a season 0; the run never holds them.
+// The specials are season 0, read only when asked for and only when TMDB lists a season 0; the run never holds them.
 func TestSeriesSpecials(t *testing.T) {
 	t.Parallel()
 
@@ -452,9 +441,8 @@ func TestSeriesSpecials(t *testing.T) {
 	}
 }
 
-// A date TMDB answers any way but as a day is an error naming what carried
-// it: read as no date, or as the year its first digits make, it would date
-// a film or an episode wrongly without a word.
+// A date TMDB answers any way but as a day is an error naming what carried it: read as no date, or as the year its first digits make, it would date a
+// film or an episode wrongly without a word.
 func TestDatesThatCannotBeRead(t *testing.T) {
 	t.Parallel()
 
@@ -499,8 +487,7 @@ func TestDatesThatCannotBeRead(t *testing.T) {
 	}
 }
 
-// The titles TMDB lists and finds are kept an hour, as every other fact is,
-// and Clear forgets them with the rest.
+// The titles TMDB lists and finds are kept an hour, as every other fact is, and Clear forgets them with the rest.
 func TestTitlesAreKeptAnHour(t *testing.T) {
 	t.Parallel()
 

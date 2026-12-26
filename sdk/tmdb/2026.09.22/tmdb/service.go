@@ -13,8 +13,7 @@ const DefaultBaseURL = "https://api.themoviedb.org"
 // service is what is TMDB's own about being talked to. It says what went wrong in status_message, which is read as the error's message.
 var service = client.Service{Name: "TMDB", UserAgent: "embyfin-mcp", Example: DefaultBaseURL, FollowRedirects: true, Messages: client.MessagesIn("status_message"), Note: note}
 
-// credential is an API Read Access Token, which is a JWT and goes in the
-// Authorization header as a bearer, or the older API Key, which goes in the
+// credential is an API Read Access Token, which is a JWT and goes in the Authorization header as a bearer, or the older API Key, which goes in the
 // api_key query parameter.
 type credential string
 

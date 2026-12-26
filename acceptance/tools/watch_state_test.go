@@ -13,12 +13,9 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// Two films part way and two series started, their first episodes marked
-// watched last. Emby's resume list puts the next episode of each series
-// first, at position zero, never started; user_next_up drops those, and used
-// to after asking Emby for the limit, so the films part way through were
-// never reached: in_progress came back empty with two films in progress. The
-// limit is now applied to what is left.
+// Two films part way and two series started, their first episodes marked watched last. Emby's resume list puts the next episode of each series first,
+// at position zero, never started; user_next_up drops those, and used to after asking Emby for the limit, so the films part way through were never
+// reached: in_progress came back empty with two films in progress. The limit is now applied to what is left.
 func TestInProgressPastTheNextEpisodes(t *testing.T) {
 	alien := findItem(t, "Movies", "Movie", "Alien")
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
@@ -41,8 +38,7 @@ func TestInProgressPastTheNextEpisodes(t *testing.T) {
 	}
 
 	if !isJellyfin() {
-		// what Emby answers when asked for two: the next episodes, which a
-		// limit asked of the server fills
+		// what Emby answers when asked for two: the next episodes, which a limit asked of the server fills
 		alice := os.Getenv("EMBYFIN_TEST_USER_ID")
 		status, raw := api(t, http.MethodGet, "/Users/"+alice+"/Items/Resume?Recursive=true&MediaTypes=Video&EnableUserData=true&Limit=2", "", nil)
 		var page struct {
@@ -65,8 +61,7 @@ func TestInProgressPastTheNextEpisodes(t *testing.T) {
 		}
 	}
 
-	// Emby keeps watch state by title, so the messy copies of the two films
-	// are part way through as well: any of them fills a row, and nothing else
+	// Emby keeps watch state by title, so the messy copies of the two films are part way through as well: any of them fills a row, and nothing else
 	films := []string{"Alien", "Arrival"}
 	for _, limit := range []int{1, 2, 10} {
 		got := names(t, suite.Call(t, "user_next_up", map[string]any{"user": "alice", "limit": limit})["in_progress"], "in_progress")
@@ -86,9 +81,8 @@ func TestInProgressPastTheNextEpisodes(t *testing.T) {
 	}
 }
 
-// audit_unwatched promises what no account has watched. alice watched
-// Arrival, then lost access to the film library: her own view no longer
-// holds it on either server, and her watch still counts.
+// audit_unwatched promises what no account has watched. alice watched Arrival, then lost access to the film library: her own view no longer holds it
+// on either server, and her watch still counts.
 func TestUnwatchedAfterLosingAccess(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	t.Cleanup(func() {
@@ -110,8 +104,7 @@ func TestUnwatchedAfterLosingAccess(t *testing.T) {
 	if got := unwatched(); slices.Contains(got, "Arrival") {
 		t.Errorf("audit_unwatched = %v: alice's watch of Arrival stopped counting when she lost the library", got)
 	}
-	// and item_last_watched says the same: her watch, marked as made by an
-	// account that has lost the library since
+	// and item_last_watched says the same: her watch, marked as made by an account that has lost the library since
 	var row map[string]any
 	for _, u := range acctest.Rows(t, suite.Call(t, "item_last_watched", map[string]any{"id": arrival})["users"], "users") {
 		if acctest.Str(u["user"]) == "alice" {
@@ -126,10 +119,8 @@ func TestUnwatchedAfterLosingAccess(t *testing.T) {
 	}
 }
 
-// An id no item has is an error on both servers. Both answer a read in a
-// user's view with a 404 for it, as they do for an item the user may not
-// see, and item_last_watched read it as that: {item:"", users:[]}, nobody
-// has watched this.
+// An id no item has is an error on both servers. Both answer a read in a user's view with a 404 for it, as they do for an item the user may not see,
+// and item_last_watched read it as that: {item:"", users:[]}, nobody has watched this.
 func TestAnIDNoItemHas(t *testing.T) {
 	unknown := "99999999"
 	if isJellyfin() {
@@ -147,8 +138,7 @@ func TestAnIDNoItemHas(t *testing.T) {
 			t.Errorf("%s of an id nothing has = %q", tc.tool, msg)
 		}
 	}
-	// and an item a user may not see is still one nobody is said to have
-	// watched in her name
+	// and an item a user may not see is still one nobody is said to have watched in her name
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	restrictAlice(t, "Shows")
 	out := suite.Call(t, "item_last_watched", map[string]any{"id": arrival})

@@ -2,11 +2,9 @@
 
 package tools_test
 
-// Two servers at once. An instance of embyfin-mcp serves one server, and a
-// second server is served by a second instance given a settings file of its
-// own (--config, or EMBYFIN_CONFIG). .scripts/testenv.sh starts a server of
-// the other kind, with nothing in it, beside this suite's own, and this runs
-// the built binary against the pair.
+// Two servers at once. An instance of embyfin-mcp serves one server, and a second server is served by a second instance given a settings file of its
+// own (--config, or EMBYFIN_CONFIG). .scripts/testenv.sh starts a server of the other kind, with nothing in it, beside this suite's own, and this
+// runs the built binary against the pair.
 
 import (
 	"encoding/json"
@@ -25,14 +23,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// aServer is where a server is and the key to it, as a settings file names
-// them.
+// aServer is where a server is and the key to it, as a settings file names them.
 type aServer struct {
 	backend, address, token string
 }
 
-// publicInfo is what a server says of itself to anyone who asks, with no
-// key: the name and version server_info must give for it.
+// publicInfo is what a server says of itself to anyone who asks, with no key: the name and version server_info must give for it.
 func publicInfo(t *testing.T, address string) (name, version string) {
 	t.Helper()
 
@@ -57,12 +53,9 @@ func publicInfo(t *testing.T, address string) (name, version string) {
 	return info.ServerName, info.Version
 }
 
-// Two instances of embyfin-mcp running at once, each told its server by the
-// settings file it was given and by nothing else, answer from two servers:
-// this suite's own and one of the other kind. The environment names no
-// server here, so an answer from the right one is the file's address and key
-// having reached it; and the second server's address with the first's key is
-// turned away, so the key sent is the file's too.
+// Two instances of embyfin-mcp running at once, each told its server by the settings file it was given and by nothing else, answer from two servers:
+// this suite's own and one of the other kind. The environment names no server here, so an answer from the right one is the file's address and key
+// having reached it; and the second server's address with the first's key is turned away, so the key sent is the file's too.
 func TestTwoInstancesServeTwoServers(t *testing.T) {
 	if !suite.Ready {
 		t.Skip("EMBYFIN_BACKEND, EMBYFIN_SERVER and EMBYFIN_TOKEN are not set")
@@ -92,9 +85,8 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 
 		return file
 	}
-	// start runs an instance whose environment names no server: the suite's
-	// own is taken out of it, so the settings file is the only thing that
-	// says which server to serve
+	// start runs an instance whose environment names no server: the suite's own is taken out of it, so the settings file is the only thing that says
+	// which server to serve
 	start := func(env []string, args ...string) *mcp.ClientSession {
 		cmd, stderr := bin.command(t, env, append([]string{"serve"}, args...)...)
 		cmd.Env = slices.DeleteFunc(cmd.Env, func(kv string) bool {
@@ -130,8 +122,7 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 		return out, nil
 	}
 
-	// one named by the flag and one by the environment, both running from
-	// here on
+	// one named by the flag and one by the environment, both running from here on
 	first := start(nil, "--config", settings("first.env", own))
 	second := start([]string{"EMBYFIN_CONFIG=" + settings("second.env", beside, "TOOLSETS=admin")})
 	instances := []struct {
@@ -162,8 +153,7 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 	}
 	wg.Wait()
 
-	// each has what its own file asked for and nothing of the other's: the
-	// tools, and the libraries of the server it serves, the second's being a
+	// each has what its own file asked for and nothing of the other's: the tools, and the libraries of the server it serves, the second's being a
 	// server with nothing in it
 	if got, want := listed(t, first), toolsFor(t, tools.Options{Toolsets: []string{"core"}}); !slices.Equal(got, want) {
 		t.Errorf("the first instance's tools = %v\nwant %v", got, want)
@@ -178,8 +168,7 @@ func TestTwoInstancesServeTwoServers(t *testing.T) {
 		t.Errorf("the second instance's libraries = %v, want none: its server has nothing in it", libraries)
 	}
 
-	// the key sent is the file's: the second server's address with the
-	// first server's key is turned away
+	// the key sent is the file's: the second server's address with the first server's key is turned away
 	crossed := start(nil, "--config", settings("crossed.env", aServer{beside.backend, beside.address, own.token}))
 	out, err := ask(crossed)
 	if err == nil || !strings.Contains(err.Error(), "401") {

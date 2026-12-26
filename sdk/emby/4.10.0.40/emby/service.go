@@ -9,18 +9,14 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// userAgent is sent with every request, and names the client to the server
-// in its authorization header.
+// userAgent is sent with every request, and names the client to the server in its authorization header.
 const userAgent = "embyfin-mcp"
 
-// service is what is Emby's own about being talked to. A redirect is
-// followed, with the credentials kept to the server's own host: a server
-// behind a reverse proxy is often reached through one.
-// Emby says what went wrong as a line of plain text, which is read as the error's message.
+// service is what is Emby's own about being talked to. A redirect is followed, with the credentials kept to the server's own host: a server behind a
+// reverse proxy is often reached through one. Emby says what went wrong as a line of plain text, which is read as the error's message.
 var service = client.Service{Name: "Emby", UserAgent: userAgent, Example: "nas:8096", SecretHeaders: []string{"X-Emby-Token", "X-Emby-Authorization"}, SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Messages: client.MessagesIn(), Note: mediaserver.Note}
 
-// credential is an API key or a user access token. Emby reads the token from
-// X-Emby-Token and identifies the client from X-Emby-Authorization, which
+// credential is an API key or a user access token. Emby reads the token from X-Emby-Token and identifies the client from X-Emby-Authorization, which
 // carries the token as well.
 type credential string
 

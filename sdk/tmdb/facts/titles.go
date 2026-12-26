@@ -11,8 +11,7 @@ import (
 	tmdbapi "github.com/katbyte/embyfin-mcp/sdk/tmdb/2026.09.22/tmdb"
 )
 
-// What else a film or a series is called, and what TMDB's search finds by a
-// title: the facts the file path audit and the version and duplicate
+// What else a film or a series is called, and what TMDB's search finds by a title: the facts the file path audit and the version and duplicate
 // warnings read a path against, kept with the rest for factsTTL.
 
 // The lists a title is read in: TMDB numbers films and series apart.
@@ -29,8 +28,7 @@ type Hit struct {
 	Year     int
 }
 
-// tmdbNumber is a TMDB id as a number, and whether it is one TMDB could hold:
-// an id that is not a number, or is 0, is none TMDB has, and no error.
+// tmdbNumber is a TMDB id as a number, and whether it is one TMDB could hold: an id that is not a number, or is 0, is none TMDB has, and no error.
 func tmdbNumber(id string) (n int, known bool, err error) {
 	if id == "" || strings.Trim(id, "0123456789") != "" {
 		return 0, false, nil
@@ -43,8 +41,7 @@ func tmdbNumber(id string) (n int, known bool, err error) {
 	return n, n > 0, nil
 }
 
-// AlternativeTitles are the other titles TMDB lists for a film (kind movie)
-// or a series (kind tv): the ones it goes by in other countries and
+// AlternativeTitles are the other titles TMDB lists for a film (kind movie) or a series (kind tv): the ones it goes by in other countries and
 // languages. An id TMDB does not know has none.
 func (f *Facts) AlternativeTitles(ctx context.Context, kind, id string) ([]string, error) {
 	memo := kind + ":" + id
@@ -87,11 +84,9 @@ func (f *Facts) AlternativeTitles(ctx context.Context, kind, id string) ([]strin
 	return titles, nil
 }
 
-// Translations are a film's or a series' titles in the translations TMDB
-// holds for it - its title in each language it is translated into, which
-// AlternativeTitles often leaves out ("La llegada" for Arrival). A
-// translation giving no title of its own (the original's is used) adds none,
-// and an id TMDB does not know has none.
+// Translations are a film's or a series' titles in the translations TMDB holds for it - its title in each language it is translated into, which
+// AlternativeTitles often leaves out ("La llegada" for Arrival). A translation giving no title of its own (the original's is used) adds none, and an
+// id TMDB does not know has none.
 func (f *Facts) Translations(ctx context.Context, kind, id string) ([]string, error) {
 	memo := kind + ":" + id
 	if titles, ok := recall(f, f.translations, memo); ok {
@@ -137,9 +132,8 @@ func (f *Facts) Translations(ctx context.Context, kind, id string) ([]string, er
 	return titles, nil
 }
 
-// CollectionParts are the films of the TMDB collection a film is in -
-// Alien's holds Aliens and Alien³ - the film itself among them; none when
-// TMDB puts it in no collection, or does not know the id.
+// CollectionParts are the films of the TMDB collection a film is in - Alien's holds Aliens and Alien³ - the film itself among them; none when TMDB
+// puts it in no collection, or does not know the id.
 func (f *Facts) CollectionParts(ctx context.Context, id string) ([]Hit, error) {
 	if parts, ok := recall(f, f.collected, id); ok {
 		return parts, nil
@@ -166,8 +160,7 @@ func (f *Facts) CollectionParts(ctx context.Context, id string) ([]Hit, error) {
 	return parts, nil
 }
 
-// collection is the films of a TMDB collection, each with its title and
-// year, asked once for every film of it.
+// collection is the films of a TMDB collection, each with its title and year, asked once for every film of it.
 func (f *Facts) collection(ctx context.Context, id int) ([]Hit, error) {
 	memo := strconv.Itoa(id)
 	if parts, ok := recall(f, f.collections, memo); ok {
@@ -198,16 +191,14 @@ func searchMemo(kind, title string, year int) string {
 	return fmt.Sprintf("%s:%s:%d", kind, strings.ToLower(title), year)
 }
 
-// Asked says whether Search has already answered for a title and year, so
-// asking again costs TMDB nothing.
+// Asked says whether Search has already answered for a title and year, so asking again costs TMDB nothing.
 func (f *Facts) Asked(kind, title string, year int) bool {
 	_, ok := recall(f, f.searched, searchMemo(kind, title, year))
 
 	return ok
 }
 
-// FailedBefore says whether Search failed for a title and year, TMDB not
-// answering (its caller's own giving up aside), and has not answered since.
+// FailedBefore says whether Search failed for a title and year, TMDB not answering (its caller's own giving up aside), and has not answered since.
 func (f *Facts) FailedBefore(kind, title string, year int) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -225,8 +216,7 @@ func (f *Facts) unansweredSearch(ctx context.Context, memo string) {
 	f.mu.Unlock()
 }
 
-// Search is what TMDB's search finds by a title, in the year given when
-// there is one: films for kind movie, series for tv.
+// Search is what TMDB's search finds by a title, in the year given when there is one: films for kind movie, series for tv.
 func (f *Facts) Search(ctx context.Context, kind, title string, year int) ([]Hit, error) {
 	memo := searchMemo(kind, title, year)
 	if hits, ok := recall(f, f.searched, memo); ok {

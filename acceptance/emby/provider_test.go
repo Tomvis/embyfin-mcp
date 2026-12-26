@@ -17,8 +17,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
 )
 
-// The endpoints that make the server ask a provider: remote images, remote
-// search and identify. They run on the movie library, the one with the
+// The endpoints that make the server ask a provider: remote images, remote search and identify. They run on the movie library, the one with the
 // fetchers on, and their traffic is what the cassettes hold.
 
 func TestEmbyRemoteImages(t *testing.T) {
@@ -62,13 +61,11 @@ func TestEmbyRemoteImages(t *testing.T) {
 		t.Fatalf("before the download the Primary image is %+v, want the fixture's 200x300 poster.jpg", before)
 	}
 
-	// download it as the item's poster; the proxy substitutes a placeholder
-	// for the bytes (a 2x2 jpeg), which is still an image the server can size
+	// download it as the item's poster; the proxy substitutes a placeholder for the bytes (a 2x2 jpeg), which is still an image the server can size
 	if _, err := embyc.RemoteImage.PostItemsByIdRemoteImagesDownload(ctx, id, emby.ImagesBaseDownloadRemoteImage{}, emby.PostItemsByIdRemoteImagesDownloadOptions{Type: emby.ImageTypePrimary, ProviderName: img.ProviderName, ImageUrl: img.Url}); err != nil {
 		t.Fatal(err)
 	}
-	// the new poster is saved in the server's own metadata (the library does
-	// not save artwork beside the media), and Emby deletes the poster.jpg it
+	// the new poster is saved in the server's own metadata (the library does not save artwork beside the media), and Emby deletes the poster.jpg it
 	// replaces from the film's folder
 	after := primary()
 	if after.Path == before.Path || !strings.HasPrefix(after.Path, "/config/metadata/") || (after.Width == before.Width && after.Height == before.Height) {
@@ -126,8 +123,7 @@ func TestEmbyRemoteSearch(t *testing.T) {
 	}
 }
 
-// Remote subtitle search: Emby ships an OpenSubtitles fetcher that has no
-// account configured, so the search asks no one and answers with nothing.
+// Remote subtitle search: Emby ships an OpenSubtitles fetcher that has no account configured, so the search asks no one and answers with nothing.
 //
 
 func TestEmbyRemoteSubtitles(t *testing.T) {

@@ -16,8 +16,7 @@ import (
 const (
 	// healthLastMost is the longest stretch of log one health check reads
 	healthLastMost = 24 * time.Hour
-	// the last run of a task that ended on its own in failure, as both
-	// servers word it; Cancelled is someone stopping it
+	// the last run of a task that ended on its own in failure, as both servers word it; Cancelled is someone stopping it
 	taskFailed  = "Failed"
 	taskAborted = "Aborted"
 	// how what is playing reaches a device when the server re-encodes it
@@ -180,9 +179,8 @@ func registerHealthTool(r *registry) {
 			out.Sessions.Playing = append(out.Sessions.Playing, row)
 		}
 
-		// the log is the one part a server can make too big to read in one
-		// go; what it would have said is then missing, and says so, and the
-		// rest stands
+		// the log is the one part a server can make too big to read in one go; what it would have said is then missing, and says so, and the rest
+		// stands
 		search := &logSearch{mode: logModeHealth, last: last, gaps: serverlog.Gaps{Least: seconds(in.GapSeconds, 30), Keep: limit}, slow: serverlog.Slow{Least: seconds(in.SlowSeconds, 1), Keep: limit}}
 		var newest embyfin.LogFile
 		if err := func() error {

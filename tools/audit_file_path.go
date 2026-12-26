@@ -19,17 +19,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// audit_file_path: what a file's path claims against what the server holds
-// for it.
+// audit_file_path: what a file's path claims against what the server holds for it.
 //
-// A path is the one piece of metadata the server did not write: the title,
-// the year, the season and the episode numbers in it were put there by
-// whoever placed the file, and the server read its first guess from them
-// before a provider or a hand edit replaced it. When the two disagree, one of
-// them is wrong, and which one is what the row lays side by side: a folder
-// saying (2021) under a film matched to 1984, a file named after one episode
-// where the server holds another, a file holding two episodes (S01E01E02)
-// where the server lists one, a file from another series written into this
+// A path is the one piece of metadata the server did not write: the title, the year, the season and the episode numbers in it were put there by
+// whoever placed the file, and the server read its first guess from them before a provider or a hand edit replaced it. When the two disagree, one of
+// them is wrong, and which one is what the row lays side by side: a folder saying (2021) under a film matched to 1984, a file named after one episode
+// where the server holds another, a file holding two episodes (S01E01E02) where the server lists one, a file from another series written into this
 // one's folder.
 
 // pathChecks are the checks, in the order a row lists what it found.
@@ -58,17 +53,14 @@ type pathRow struct {
 	Problems []string `json:"problems"           jsonschema:"each begins with the check that failed: series, season, episode, title, untitled, year or lookalike"`
 	Episodes int      `json:"episodes,omitempty" jsonschema:"on a show's own row: how many of its episode files it stands for, which disagree with the server the one way (titles none of the server's, or files named for another series) and have no rows of their own"`
 	Files    []string `json:"files,omitempty"    jsonschema:"on a show's own row: the files it stands for, under its path"`
-	// the two titles when they differ, so a caller reads them without
-	// parsing the problem text; an untitled row has the server's alone
+	// the two titles when they differ, so a caller reads them without parsing the problem text; an untitled row has the server's alone
 	TitleInFile   string  `json:"title_in_file,omitempty"   jsonschema:"the title the file name claims"`
 	TitleOnServer string  `json:"title_on_server,omitempty" jsonschema:"the title the server holds; on an untitled row, the title to name the file by"`
 	Score         float64 `json:"similarity,omitempty"      jsonschema:"0 to 1: how close the two titles are once case, punctuation and accents are folded"`
-	// where the file's title sits in the provider's own list, which tells a
-	// file numbered another way (a download numbered from TVDB in a library
+	// where the file's title sits in the provider's own list, which tells a file numbered another way (a download numbered from TVDB in a library
 	// matched to TMDB) from a file that is simply wrong
 	TMDBEpisode string `json:"tmdb_episode,omitempty" jsonschema:"episodes: the episode TMDB gives the file's title to, as SxxEyy, when the series has a TMDB id and EMBYFIN_TMDB_TOKEN is set; a different number means the file is numbered in another order, not mislabelled"`
-	// films and series: the title the path matched when it is not the
-	// item's name, and what TMDB's search makes of a path that matches none
+	// films and series: the title the path matched when it is not the item's name, and what TMDB's search makes of a path that matches none
 	TitleMatched string `json:"title_matched,omitempty" jsonschema:"films and series: which of the item's other titles the path's title is, when it is not its name: its original title, its sort name, one TMDB lists for it, or one TMDB's search finds it by; or how it is one of them written another way"`
 	PathTMDB     string `json:"path_tmdb,omitempty"     jsonschema:"films and series whose path names none of the item's titles, with EMBYFIN_TMDB_TOKEN set: the film or series TMDB's search finds by the path's title and year, as its TMDB id, title and year; or a film whose file, read whole, TMDB gives to another film"`
 	ItemTMDB     string `json:"item_tmdb,omitempty"     jsonschema:"the TMDB id the item carries, beside path_tmdb"`
@@ -78,19 +70,15 @@ type pathRow struct {
 	fileSeries string       // the series an episode's file is named for, when not the one the server holds it under
 	item       embyfin.Item // what the row was made from: the TMDB lookups read its ids and runtime
 	rank       int          // 0 a number or the series disagrees, 1 the title, 2 the year alone, 3 a file with no title alone
-	// named is set once TMDB has said the path names the item's own title
-	// and its name is what is wrong, which the search by the path's title
-	// then has nothing to add to
+	// named is set once TMDB has said the path names the item's own title and its name is what is wrong, which the search by the path's title then
+	// has nothing to add to
 	named bool
-	// partOneYearOff is set on a film whose folder names it but for its part
-	// 1, dated a year off: TMDB is asked which part the folder's year names
+	// partOneYearOff is set on a film whose folder names it but for its part 1, dated a year off: TMDB is asked which part the folder's year names
 	partOneYearOff bool
-	// tmdbErr is the TMDB read the row's diagnosis says failed, which the
-	// note counts; seriesAskErr the read of the titles TMDB lists for the
-	// row's series, which left its series problem standing
+	// tmdbErr is the TMDB read the row's diagnosis says failed, which the note counts; seriesAskErr the read of the titles TMDB lists for the row's
+	// series, which left its series problem standing
 	tmdbErr, seriesAskErr error
-	// read is the title the path's title check read, which TitleInFile
-	// quotes read whole when words follow the path's year (see naming.Claim)
+	// read is the title the path's title check read, which TitleInFile quotes read whole when words follow the path's year (see naming.Claim)
 	read string
 }
 
@@ -101,16 +89,14 @@ type pathOut struct {
 	Unnamed  int            `json:"unnamed"        jsonschema:"episode files whose name claims no title, so the title check had nothing to compare; not findings unless checks names untitled"`
 	Findings []pathRow      `json:"findings"       jsonschema:"a number or the series disagreeing first, then titles least alike first, then years, then files with no title; capped at limit"`
 	Note     string         `json:"note,omitempty" jsonschema:"set when TMDB could not be asked, and what that leaves unsaid, or when the library was seen to change while it was read: items added or removed meanwhile may be missing, or listed though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. It says nothing of a change when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
-	// changed is what the reads said of the library changing, apart from
-	// the rest of the note: what audit_all reports
+	// changed is what the reads said of the library changing, apart from the rest of the note: what audit_all reports
 	changed string
 }
 
 func registerFilePathAudit(r *registry) {
 	client := r.client
-	// every TMDB read of the audit - titles, searches, runtimes, episode
-	// lists - behind one breaker, so TMDB down is seen once and not paid for
-	// row by row (see tmdb.Breaker)
+	// every TMDB read of the audit - titles, searches, runtimes, episode lists - behind one breaker, so TMDB down is seen once and not paid for row
+	// by row (see tmdb.Breaker)
 	guarded := tmdb.Guarded(r.opts.ProviderTransport)
 	provider := r.tmdbFacts(guarded)
 
@@ -151,9 +137,8 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	if err != nil {
 		return pathOut{}, err
 	}
-	// the ids and runtime are what TMDB is asked by and what backs an
-	// answer; the version count is how Jellyfin says an item holds more
-	// files than its own path (Emby answers each file as an item of its own)
+	// the ids and runtime are what TMDB is asked by and what backs an answer; the version count is how Jellyfin says an item holds more files than
+	// its own path (Emby answers each file as an item of its own)
 	opts, err := sweepOptions(ctx, client, in.Library, in.Types, "Movie,Series,Episode", "Path,ProductionYear,OriginalTitle,SortName,ProviderIds,MediaSourceCount")
 	if err != nil {
 		return pathOut{}, err
@@ -162,8 +147,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		if in.Library != "" {
 			return pathOut{}, errors.New("give library or ids, not both: an item is already in one library")
 		}
-		// read first: an id the server cannot use as a filter is not a
-		// narrower sweep, it is the whole library or nothing (see checkIDs)
+		// read first: an id the server cannot use as a filter is not a narrower sweep, it is the whole library or nothing (see checkIDs)
 		what := "films, series and episodes"
 		if strings.TrimSpace(in.Types) != "" {
 			what = "types " + opts.IncludeItemTypes
@@ -178,9 +162,8 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	var findings []pathRow
 	var versioned []string
 	shows := map[string]*showTally{} // series id -> what its episode files claim
-	// films whose file reads as the film by the words before its year alone,
-	// with more after it: TMDB is asked whether the whole title names
-	// another film (wholeFilm), as the version and duplicate warnings ask
+	// films whose file reads as the film by the words before its year alone, with more after it: TMDB is asked whether the whole title names another
+	// film (wholeFilm), as the version and duplicate warnings ask
 	type whole struct {
 		row   pathRow
 		claim naming.Claim
@@ -233,8 +216,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	}
 	out.changed = swept.Changed()
 
-	// every other version's file, read in batches: a film shown in two files
-	// can have the wrong one in either
+	// every other version's file, read in batches: a film shown in two files can have the wrong one in either
 	for chunk := range slices.Chunk(versioned, idsPerRequest) {
 		versions, readErr := client.ReadAll(ctx, embyfin.SearchOptions{IDs: strings.Join(chunk, ","), Fields: opts.Fields + ",MediaSources"}, embyfin.ToAnswer, func(items []embyfin.Item) bool {
 			for i := range items {
@@ -255,8 +237,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		}
 		out.changed = joinNotes(out.changed, versions.Changed())
 	}
-	// a file named for the series by its original title, its sort name or a
-	// title TMDB lists for it is named for this series
+	// a file named for the series by its original title, its sort name or a title TMDB lists for it is named for this series
 	var seriesRead string
 	findings, seriesRead, err = clearSeriesTitles(ctx, client, provider, findings)
 	if err != nil {
@@ -264,9 +245,8 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	}
 	out.changed = joinNotes(out.changed, seriesRead)
 	out.Note = out.changed
-	// what TMDB says of each episode's title comes before a show's rows are
-	// rolled up: a file TMDB places at another number is its own row, not
-	// part of the show's
+	// what TMDB says of each episode's title comes before a show's rows are rolled up: a file TMDB places at another number is its own row, not part
+	// of the show's
 	if provider != nil {
 		if err := diagnoseByTMDB(ctx, client, provider, rollupCandidates(findings, shows)); err != nil {
 			return pathOut{}, err
@@ -275,9 +255,8 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	// a show whose files most of all disagree the one way is one row
 	findings = rollUpShows(findings, shows)
 
-	// a title TMDB lists for the item is one it goes by. TMDB failing to
-	// answer leaves that row as the server alone makes it, and says so on
-	// it: the rest are still asked (see tmdbNote)
+	// a title TMDB lists for the item is one it goes by. TMDB failing to answer leaves that row as the server alone makes it, and says so on it: the
+	// rest are still asked (see tmdbNote)
 	if provider != nil {
 		kept := findings[:0]
 		for i := range findings {
@@ -293,18 +272,14 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		}
 		findings = kept
 	}
-	// the films whose file names more than the film after its year, asked
-	// of TMDB a few at a time, and no more than wholeLimit of them not asked
-	// before in one call - an answer TMDB gave an earlier call is read again
-	// for nothing - so each call goes on where the last stopped. Films never
-	// asked go before films TMDB failed to answer before, so a few it keeps
-	// failing on do not stand in front of the rest of the library; what was
-	// not asked, and why, is said
+	// the films whose file names more than the film after its year, asked of TMDB a few at a time, and no more than wholeLimit of them not asked
+	// before in one call - an answer TMDB gave an earlier call is read again for nothing - so each call goes on where the last stopped. Films never
+	// asked go before films TMDB failed to answer before, so a few it keeps failing on do not stand in front of the rest of the library; what was not
+	// asked, and why, is said
 	if provider != nil && len(wholes) > 0 {
 		var asked []whole
 		var retry []int
-		// pending counts the films left for a later call, and pendingRetry
-		// those of them TMDB failed on before
+		// pending counts the films left for a later call, and pendingRetry those of them TMDB failed on before
 		fresh, pending, pendingRetry := 0, 0, 0
 		take := func(i int, failedBefore bool) {
 			if fresh < wholeLimit {
@@ -331,8 +306,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		for _, i := range retry {
 			take(i, true)
 		}
-		// failed counts the films TMDB could not be asked about this call, and
-		// failedOn those of them it failed on - the rest the breaker kept from
+		// failed counts the films TMDB could not be asked about this call, and failedOn those of them it failed on - the rest the breaker kept from
 		// asking, which the next call asks as never asked
 		failed, failedOn := 0, 0
 		var firstErr error
@@ -360,8 +334,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		if failed > 0 {
 			notes = append(notes, fmt.Sprintf("TMDB could not be asked about %d of the %d films read this call (%v), so a title there is not told apart from a version's label", failed, len(asked), firstErr))
 		}
-		// what is left: films never asked, which calling again goes on to,
-		// and films TMDB failed on, which calling again only retries
+		// what is left: films never asked, which calling again goes on to, and films TMDB failed on, which calling again only retries
 		retries := failedOn + pendingRetry
 		switch still := pending + failed; {
 		case still > retries && retries > 0:
@@ -374,8 +347,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 		out.Note = strings.Join(notes, "; ")
 	}
 
-	// the plainest disagreements first: a number the file and the server
-	// read differently, then the provider least alike, then years
+	// the plainest disagreements first: a number the file and the server read differently, then the provider least alike, then years
 	slices.SortFunc(findings, func(a, b pathRow) int {
 		if a.rank != b.rank {
 			return a.rank - b.rank
@@ -411,8 +383,7 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 			return pathOut{}, err
 		}
 	}
-	// what the whole-title asking left unasked, beside the rows TMDB could
-	// not be asked about
+	// what the whole-title asking left unasked, beside the rows TMDB could not be asked about
 	var notes []string
 	for _, n := range []string{out.Note, tmdbNote(out.Findings, findings[min(len(findings), limit):])} {
 		if n != "" {
@@ -424,17 +395,15 @@ func auditFilePath(ctx context.Context, client *embyfin.Client, provider *tmdb.F
 	return out, nil
 }
 
-// editionEntry says whether TMDB's entry h, named by a path, is one the title
-// check reads as maybe an edition of the item (entryOf): titled the item's
-// and an edition's words alone.
+// editionEntry says whether TMDB's entry h, named by a path, is one the title check reads as maybe an edition of the item (entryOf): titled the
+// item's and an edition's words alone.
 func editionEntry(it *embyfin.Item, h tmdb.Hit) bool {
 	rest, ok := titleRest(it, h)
 
 	return ok && restNumber(rest) == "" && editionRest(rest)
 }
 
-// wholeLimit is how many films' files audit_file_path asks TMDB about by
-// their title read whole in one call, and wholeAsks how many at once.
+// wholeLimit is how many films' files audit_file_path asks TMDB about by their title read whole in one call, and wholeAsks how many at once.
 const (
 	wholeLimit = 500
 	wholeAsks  = 4
@@ -446,8 +415,7 @@ type wholeAnswer struct {
 	err   error
 }
 
-// askWholes asks TMDB about n files read whole, wholeAsks at a time, each
-// given by at, and answers in their order.
+// askWholes asks TMDB about n files read whole, wholeAsks at a time, each given by at, and answers in their order.
 func askWholes(ctx context.Context, titles *tmdb.Facts, n int, at func(int) (naming.Claim, *embyfin.Item)) []wholeAnswer {
 	answers := make([]wholeAnswer, n)
 	slots := make(chan struct{}, wholeAsks)
@@ -465,10 +433,8 @@ func askWholes(ctx context.Context, titles *tmdb.Facts, n int, at func(int) (nam
 	return answers
 }
 
-// wholeRow makes row the finding of a film whose file TMDB says names
-// another film by its title read whole (wholeFilm): another film matched to
-// this one's ids, or an entry TMDB lists of its own that may be an edition of
-// it.
+// wholeRow makes row the finding of a film whose file TMDB says names another film by its title read whole (wholeFilm): another film matched to this
+// one's ids, or an entry TMDB lists of its own that may be an edition of it.
 func wholeRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim naming.Claim, found *wholeFinding) {
 	v := found.verdict(&row.item, claim)
 	h, own := found.hit, providerID(&row.item, "tmdb")
@@ -486,8 +452,7 @@ func wholeRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim naming
 	row.Diagnosis = fmt.Sprintf("the path names TMDB's film %d, %s (%d); the item carries TMDB %s: it is matched to another film than the one on disk", h.ID, h.Title, h.Year, own) + evidence
 }
 
-// checkPath runs the wanted checks over one item. unnamed reports an episode
-// file whose name claims no title, which the title check cannot judge.
+// checkPath runs the wanted checks over one item. unnamed reports an episode file whose name claims no title, which the title check cannot judge.
 func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) (row pathRow, unnamed bool) {
 	row = pathRow{
 		ID: it.ID, Type: it.Type, Name: episodeOrItemName(it), Path: it.Path,
@@ -497,11 +462,9 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 		row.Problems = append(row.Problems, check+": "+detail)
 	}
 
-	// a letter of another script drawn like a Latin one: the name reads
-	// right and is another name to whatever compares its letters. Emby's
-	// search is one such; Jellyfin's reads the two letters as one from 12.2.
-	// The title checks below compare the plain spelling, so the one fault is
-	// reported once
+	// a letter of another script drawn like a Latin one: the name reads right and is another name to whatever compares its letters. Emby's search is
+	// one such; Jellyfin's reads the two letters as one from 12.2. The title checks below compare the plain spelling, so the one fault is reported
+	// once
 	letters, plain := naming.LookalikeLetters(it.Name)
 	if want["lookalike"] && len(letters) > 0 {
 		missed := fmt.Sprintf("a search for %q does not find it", plain)
@@ -514,13 +477,10 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 
 	if it.Type == typeEpisode {
 		file := naming.ParseSegment(mediapath.Base(it.Path))
-		// the series and the numbers are only what the file itself says: a
-		// bare "S01E01.mkv" under a series folder claims nothing about the
-		// series, and the server took the folder's word too. Nor does a name
-		// with no episode marker to end a title at: "01 - Pilot.mkv",
-		// "Episode 1.mkv" or a fansub's "[Grp] Show - 01 [1080p].mkv" is all
-		// title to the parser, and read as a series name every one of them
-		// was a file from another show.
+		// the series and the numbers are only what the file itself says: a bare "S01E01.mkv" under a series folder claims nothing about the series,
+		// and the server took the folder's word too. Nor does a name with no episode marker to end a title at: "01 - Pilot.mkv", "Episode 1.mkv" or a
+		// fansub's "[Grp] Show - 01 [1080p].mkv" is all title to the parser, and read as a series name every one of them was a file from another
+		// show.
 		if want["series"] && file.Title != "" && file.Episode > 0 && it.SeriesName != "" {
 			if score, _ := naming.Score(file.Title, it.SeriesName); score < seriesConfident {
 				problem("series", fmt.Sprintf("the file is named for %q, the server holds it under %q: a file from another series written to this path", file.Title, it.SeriesName))
@@ -545,10 +505,8 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 			}
 		}
 		if want["title"] && it.Name != "" {
-			// any reading of the file's name that is the server's title will
-			// do: the part of a serial, one of two titles of a run joined by
-			// "&". A serial's story alone only against a title that is the
-			// story and nothing more: part 1 filed as part 2 is a finding
+			// any reading of the file's name that is the server's title will do: the part of a serial, one of two titles of a run joined by "&". A
+			// serial's story alone only against a title that is the story and nothing more: part 1 filed as part 2 is a finding
 			claimed, story := naming.EpisodeTitlesFromFile(it.Path)
 			matches := slices.ContainsFunc(claimed, func(c string) bool { return naming.SameTitle(c, plain) }) || story != "" && naming.SameName(story, plain)
 			switch {
@@ -556,8 +514,7 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 				unnamed = true
 			case !matches:
 				score, _ := naming.Score(claimed[0], plain)
-				// one title with words added is an edition, a subtitle, or
-				// another episode, and the names alone can't say which
+				// one title with words added is an edition, a subtitle, or another episode, and the names alone can't say which
 				detail := ""
 				if w, longer, ok := naming.WordsAdded(naming.FormOf(claimed[0]), naming.FormOf(plain)); ok && naming.Judge(naming.FormOf(claimed[0]), naming.FormOf(plain)) == naming.Different {
 					detail = fmt.Sprintf(": the server's title is the file's with %q added: an edition, a subtitle, or another episode - can't tell from the names", w)
@@ -583,19 +540,15 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 		return row, unnamed
 	}
 
-	// a film or a series: the path's own segment names it, with its year.
-	// The year is the path's bracketed one, or the bare year a scene name
-	// gives, as the title was read cut at it
+	// a film or a series: the path's own segment names it, with its year. The year is the path's bracketed one, or the bare year a scene name gives,
+	// as the title was read cut at it
 	what := "film"
 	if tmdbKind(it.Type) == "tv" {
 		what = "series"
 	}
-	// the bare year, read against every title the item goes by: a name
-	// holding a number in words ("Seven Zzyzx") reads a scene name in the
-	// original title's words ("Shichinin.no.Zzyzx.1956") as numbered apart,
-	// and its year as none. The year is what a title's reading dates the
-	// file by (naming.TitleAndYearFromPath), and never a number of any title the
-	// item goes by: a sort name "Zzyzx" cut "Zzyzx.2012" at the name's 2012
+	// the bare year, read against every title the item goes by: a name holding a number in words ("Seven Zzyzx") reads a scene name in the original
+	// title's words ("Shichinin.no.Zzyzx.1956") as numbered apart, and its year as none. The year is what a title's reading dates the file by
+	// (naming.TitleAndYearFromPath), and never a number of any title the item goes by: a sort name "Zzyzx" cut "Zzyzx.2012" at the name's 2012
 	var titles []string
 	for _, k := range knownTitles(it) {
 		titles = append(titles, k.Title)
@@ -610,9 +563,8 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 		}
 	}
 	if want["title"] && it.Name != "" {
-		// every title the item goes by, and the path's against the nearest:
-		// a folder in the film's own language names its original title,
-		// and one the server holds by its English one is the same film
+		// every title the item goes by, and the path's against the nearest: a folder in the film's own language names its original title, and one the
+		// server holds by its English one is the same film
 		claimed, score, as, variant := "", -1.0, "", ""
 		matched := false
 		apart := map[naming.Verdict]string{} // verdict -> the first title the path is that to
@@ -625,13 +577,11 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 				cutYear = 0 // a number of a title the item goes by dates nothing
 			}
 			year := cmp.Or(naming.PathYear(it.Path), cutYear)
-			// the verdict, not the score: a part or a number on one side
-			// and not the other is another film however alike the rest, and
-			// a closing letter on one side alone is a numeral or a name
+			// the verdict, not the score: a part or a number on one side and not the other is another film however alike the rest, and a closing
+			// letter on one side alone is a numeral or a name
 			v := naming.Judge(fc, fk)
-			// a part 1 on one side alone is the first part only when the
-			// folder is dated the item's year, or not at all: a year on, it
-			// may be the second part filed under the first
+			// a part 1 on one side alone is the first part only when the folder is dated the item's year, or not at all: a year on, it may be the
+			// second part filed under the first
 			if v == naming.Same && naming.PartOneApart(fc, fk) && year != 0 && it.ProductionYear != 0 && year != it.ProductionYear {
 				if partOneOff == "" {
 					partOneOff, folderYear = k.Title, year
@@ -648,19 +598,15 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 				claimed, score, as = c, s, k.As
 			}
 			matched = matched || same
-			// the same title written another way - spaced, an article, a
-			// number in words, one letter spelled otherwise, a part 1 named
-			// on one side alone - says how
+			// the same title written another way - spaced, an article, a number in words, one letter spelled otherwise, a part 1 named on one side
+			// alone - says how
 			if how, ok := naming.VariantOf(fc, fk); ok && same && (s < seriesConfident || fc.Qualifier != fk.Qualifier) && variant == "" {
 				variant = fmt.Sprintf("%s: %s", k.As, how)
 			}
 		}
-		// the words after a (year) are part of the path's title when the
-		// words before it are none the item goes by: "Zzyzx (2016) Unlimited
-		// - Mechs" names "Zzyzx Unlimited - Mechs", where "Zzyzx" alone is a
-		// word a dozen films begin with. Read so, the whole title is judged
-		// against every title the item goes by, as the reading was; the
-		// reading stays what TMDB's search asks by after it (read)
+		// the words after a (year) are part of the path's title when the words before it are none the item goes by: "Zzyzx (2016) Unlimited - Mechs"
+		// names "Zzyzx Unlimited - Mechs", where "Zzyzx" alone is a word a dozen films begin with. Read so, the whole title is judged against every
+		// title the item goes by, as the reading was; the reading stays what TMDB's search asks by after it (read)
 		read := claimed
 		if whole, before := naming.YearParts(mediapath.Base(naming.TitledPath(it.Path))); !matched && partOneOff == "" && claimed != "" && whole != "" && !slices.ContainsFunc(heldTitles(it), func(h string) bool { return naming.Like(before, h) }) {
 			claimed, score = whole, -1
@@ -682,8 +628,7 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 				}
 			}
 		}
-		// the row quotes the title named, and keeps the one the title check
-		// read, which the TMDB search asks by
+		// the row quotes the title named, and keeps the one the title check read, which the TMDB search asks by
 		titleProblem := func(detail string) {
 			problem("title", fmt.Sprintf("the path is named %q, the server holds %q%s", claimed, it.Name, detail))
 			row.TitleInFile, row.TitleOnServer, row.Score, row.read = claimed, it.Name, score, read
@@ -696,9 +641,8 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 		switch {
 		case claimed == "":
 		case partOneOff != "":
-			// before a match by another title: an original, sort or other
-			// title that is the plain title names the film or its series
-			// alike, and settles nothing of which part the folder holds
+			// before a match by another title: an original, sort or other title that is the plain title names the film or its series alike, and
+			// settles nothing of which part the folder holds
 			titleProblem(fmt.Sprintf(": the same title but for a part 1 on one side, and the folder dated %d where the item is %d - part 1, or another part filed under it, and can't tell which", folderYear, it.ProductionYear))
 			row.partOneYearOff = true
 		case matched && variant != "":
@@ -720,11 +664,8 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 	}
 	if want["year"] {
 		if detail, off := checkYearMismatch(it, nameYear); off {
-			// two years side by side, the earlier no number of the item's
-			// titles: either may date the file, and "path says" the first
-			// alone would say what the names can't. When the other reading
-			// is dated the item's year, its title is another: the title or
-			// the year disagrees
+			// two years side by side, the earlier no number of the item's titles: either may date the file, and "path says" the first alone would say
+			// what the names can't. When the other reading is dated the item's year, its title is another: the title or the year disagrees
 			if a, b, ok := naming.TwoReadings(it.Path, titleNumbers); ok && a.Year == nameYear {
 				detail = fmt.Sprintf("the path reads as %q dated %d, or %q dated %d, can't tell which; neither is %d", a.Title, a.Year, b.Title, b.Year, it.ProductionYear)
 				if abs(b.Year-it.ProductionYear) <= 1 {
@@ -738,28 +679,23 @@ func checkPath(it *embyfin.Item, want map[string]bool, backend embyfin.Backend) 
 	return row, false
 }
 
-// showTally is what a show's episode files claim, for rollUpShows: how many
-// are named with a title, and how many name a series beside their marker.
+// showTally is what a show's episode files claim, for rollUpShows: how many are named with a title, and how many name a series beside their marker.
 type showTally struct {
 	name          string
 	named, marked int
 }
 
-// showRollupMin is how many episode rows of one show, disagreeing the one
-// way, make a row for the show instead: fewer are each worth their own.
+// showRollupMin is how many episode rows of one show, disagreeing the one way, make a row for the show instead: fewer are each worth their own.
 const showRollupMin = 5
 
-// titleOnly says whether an episode row's one problem is its title and TMDB
-// has not placed that title at a number: the rows a show's title row can
-// stand for. A title TMDB gives to another number of the show is a file
-// numbered another way, and one it gives to this very number a title the
-// server reworded; each of those says something of its own.
+// titleOnly says whether an episode row's one problem is its title and TMDB has not placed that title at a number: the rows a show's title row can
+// stand for. A title TMDB gives to another number of the show is a file numbered another way, and one it gives to this very number a title the server
+// reworded; each of those says something of its own.
 func titleOnly(r *pathRow) bool {
 	return r.Type == typeEpisode && r.seriesID != "" && r.TMDBEpisode == "" && len(r.Problems) == 1 && strings.HasPrefix(r.Problems[0], "title:")
 }
 
-// rollupCandidates are the rows that would be rolled up into their show's
-// row by title (see rollUpShows), for TMDB to be asked about first.
+// rollupCandidates are the rows that would be rolled up into their show's row by title (see rollUpShows), for TMDB to be asked about first.
 func rollupCandidates(rows []pathRow, shows map[string]*showTally) []*pathRow {
 	bySeries := map[string][]*pathRow{}
 	for i := range rows {
@@ -777,14 +713,11 @@ func rollupCandidates(rows []pathRow, shows map[string]*showTally) []*pathRow {
 	return out
 }
 
-// rollUpShows turns a show's episode rows into one row for the show when
-// most of its files disagree with the server the same way: their titles none
-// of the server's and none TMDB places at a number, or every file named for
-// the same other series than any title the show goes by. Row by row, one
-// long-running show was thousands of rows that said one thing and buried the
-// few that said something of their own. A show where only some files differ
-// keeps its rows, and so does every row TMDB placed at a number or that gets
-// anything else wrong; the show's row lists the files it stands for.
+// rollUpShows turns a show's episode rows into one row for the show when most of its files disagree with the server the same way: their titles none
+// of the server's and none TMDB places at a number, or every file named for the same other series than any title the show goes by. Row by row, one
+// long-running show was thousands of rows that said one thing and buried the few that said something of their own. A show where only some files
+// differ keeps its rows, and so does every row TMDB placed at a number or that gets anything else wrong; the show's row lists the files it stands
+// for.
 func rollUpShows(rows []pathRow, shows map[string]*showTally) []pathRow {
 	titled := map[string][]int{}                // series id -> rows whose one problem is a title TMDB placed nowhere
 	namedOther := map[string]map[string][]int{} // series id -> the other series' folded name -> rows named for it
@@ -837,8 +770,7 @@ func rollUpShows(rows []pathRow, shows map[string]*showTally) []pathRow {
 			list := titled[id]
 			first := rows[list[0]]
 			show := showRow(id, tally, rows, list, 1, fmt.Sprintf("title: %d of the %d episode files named with a title are named otherwise than the server holds them (the first, %q where the server holds %q): compare the files, listed in files", len(list), tally.named, first.TitleInFile, first.TitleOnServer))
-			// what TMDB made of them, when it is one thing: a read that
-			// failed, or every title one TMDB gives to no episode
+			// what TMDB made of them, when it is one thing: a read that failed, or every title one TMDB gives to no episode
 			for _, i := range list {
 				if err := rows[i].tmdbErr; err != nil && show.tmdbErr == nil {
 					couldNotAsk(&show, "for the show's episodes", err)
@@ -863,8 +795,7 @@ func rollUpShows(rows []pathRow, shows map[string]*showTally) []pathRow {
 		if drop[i] {
 			continue
 		}
-		// a series problem left standing because TMDB's titles for the
-		// series could not be read says so
+		// a series problem left standing because TMDB's titles for the series could not be read says so
 		if err := rows[i].seriesAskErr; err != nil && rows[i].Diagnosis == "" {
 			couldNotAsk(&rows[i], "which titles TMDB lists for the series", err)
 		}
@@ -874,8 +805,7 @@ func rollUpShows(rows []pathRow, shows map[string]*showTally) []pathRow {
 	return append(kept, shown...)
 }
 
-// showRow is the one row a show's disagreeing episode rows become, listing
-// their files under the folder they share.
+// showRow is the one row a show's disagreeing episode rows become, listing their files under the folder they share.
 func showRow(id string, tally *showTally, rows []pathRow, of []int, rank int, problem string) pathRow {
 	folder := mediapath.Dir(rows[of[0]].Path)
 	for _, i := range of[1:] {
@@ -892,16 +822,12 @@ func showRow(id string, tally *showTally, rows []pathRow, of []int, rank int, pr
 	return pathRow{ID: id, Type: "Series", Name: tally.name, Series: tally.name, Path: folder, Problems: []string{problem}, Episodes: len(of), Files: files, seriesID: id, rank: rank}
 }
 
-// clearSeriesTitles takes the series problem off an episode row whose file
-// is named for its series by another title the series goes by: its original
-// title, its sort name, or, with TMDB, a title TMDB lists for it. Compared
-// with the series' own name alone, every file of a show filed under its
-// original title read as another show's, and the show as matched to the
-// wrong one - which invites a re-identify, a write. A row with nothing left
+// clearSeriesTitles takes the series problem off an episode row whose file is named for its series by another title the series goes by: its original
+// title, its sort name, or, with TMDB, a title TMDB lists for it. Compared with the series' own name alone, every file of a show filed under its
+// original title read as another show's, and the show as matched to the wrong one - which invites a re-identify, a write. A row with nothing left
 // wrong goes.
 //
-// A series whose TMDB titles could not be read leaves its rows' series
-// problem standing, and each row says so (seriesAskErr, then rollUpShows).
+// A series whose TMDB titles could not be read leaves its rows' series problem standing, and each row says so (seriesAskErr, then rollUpShows).
 // changed is what the read of the series saw of the library changing.
 func clearSeriesTitles(ctx context.Context, client *embyfin.Client, titles *tmdb.Facts, rows []pathRow) (kept []pathRow, changed string, err error) {
 	ids := map[string]bool{}
@@ -925,8 +851,7 @@ func clearSeriesTitles(ctx context.Context, client *embyfin.Client, titles *tmdb
 				if id := providerID(it, "tmdb"); id != "" && titles != nil {
 					alts, aerr := titles.AlternativeTitles(ctx, "tv", id)
 					if aerr != nil {
-						// the series' own titles are still compared; its
-						// rows say what TMDB could not be asked
+						// the series' own titles are still compared; its rows say what TMDB could not be asked
 						failed[it.ID] = aerr
 
 						continue
@@ -962,13 +887,10 @@ func clearSeriesTitles(ctx context.Context, client *embyfin.Client, titles *tmdb
 	return kept, changed, nil
 }
 
-// episodeRunProblem compares the episode number, or the run of them, a file
-// claims with the one the server holds. A file holding two episodes that
-// the server lists as one has the second's content on disk while the server
-// calls it missing - and when the file spells its run in a style the server
-// does not read (naming.RunStyleRead), that is why, and the fix is the name;
-// a server holding a run the file does not claim has metadata that says more
-// than the file.
+// episodeRunProblem compares the episode number, or the run of them, a file claims with the one the server holds. A file holding two episodes that
+// the server lists as one has the second's content on disk while the server calls it missing - and when the file spells its run in a style the server
+// does not read (naming.RunStyleRead), that is why, and the fix is the name; a server holding a run the file does not claim has metadata that says
+// more than the file.
 func episodeRunProblem(file naming.Release, it *embyfin.Item, backend embyfin.Backend) string {
 	name := func(first, last int) string {
 		if last > first {
@@ -1001,12 +923,9 @@ func episodeRunProblem(file naming.Release, it *embyfin.Item, backend embyfin.Ba
 	}
 }
 
-// checkYearMismatch compares the year in an item's path with its metadata
-// year: two or more apart is a wrong edition or a wrong match. The last
-// (year) in the path is the item's own - a collection folder above it can
-// carry the first film's - and with none bracketed, the bare year a scene
-// name gives ("Title.2013.1080p"), as the title was read cut at it: bare is
-// the year the title check cut the name's title at, never a year that is
+// checkYearMismatch compares the year in an item's path with its metadata year: two or more apart is a wrong edition or a wrong match. The last
+// (year) in the path is the item's own - a collection folder above it can carry the first film's - and with none bracketed, the bare year a scene
+// name gives ("Title.2013.1080p"), as the title was read cut at it: bare is the year the title check cut the name's title at, never a year that is
 // the title's own ("Death Race 2000").
 func checkYearMismatch(it *embyfin.Item, bare int) (string, bool) {
 	if it.Path == "" || it.ProductionYear == 0 {
@@ -1023,14 +942,10 @@ func checkYearMismatch(it *embyfin.Item, bare int) (string, bool) {
 	return "", false
 }
 
-// diagnoseByTMDB looks each reported episode's file title up in TMDB's list
-// of the series' episodes, its specials included, one read per series, and
-// says on the row where TMDB puts that title: the same number as the file is
-// a title the server has reworded, another number is a file numbered in a
-// different order, and no number is a title TMDB has never heard of. A row
-// whose series TMDB could not be asked about says why instead, and the note
-// counts it: left without a word, a row with no tmdb_episode read
-// as one TMDB had nothing to say about.
+// diagnoseByTMDB looks each reported episode's file title up in TMDB's list of the series' episodes, its specials included, one read per series, and
+// says on the row where TMDB puts that title: the same number as the file is a title the server has reworded, another number is a file numbered in a
+// different order, and no number is a title TMDB has never heard of. A row whose series TMDB could not be asked about says why instead, and the note
+// counts it: left without a word, a row with no tmdb_episode read as one TMDB had nothing to say about.
 func diagnoseByTMDB(ctx context.Context, client *embyfin.Client, provider *tmdb.Facts, rows []*pathRow) error {
 	type read struct {
 		titles *episodeTitles // TMDB's episodes by their titles
@@ -1052,8 +967,7 @@ func diagnoseByTMDB(ctx context.Context, client *embyfin.Client, provider *tmdb.
 			guides[row.seriesID] = g
 		}
 		if g.why != "" {
-			// every row TMDB could not answer for is counted (tmdbNote),
-			// not every series
+			// every row TMDB could not answer for is counted (tmdbNote), not every series
 			row.Diagnosis, row.tmdbErr = g.why, g.err
 
 			continue
@@ -1061,8 +975,7 @@ func diagnoseByTMDB(ctx context.Context, client *embyfin.Client, provider *tmdb.
 		best, bestScore, parts := g.titles.best(row.TitleInFile)
 		switch {
 		case len(parts) > 0:
-			// a story TMDB gives only with part numbers: one of them, and
-			// which is not for a title to say
+			// a story TMDB gives only with part numbers: one of them, and which is not for a title to say
 			row.Diagnosis = fmt.Sprintf("TMDB gives this title, with a part number, to %s: can't tell which the file is", joinCodes(parts))
 		case bestScore < seriesConfident:
 			row.Diagnosis = "no TMDB episode title of this series matches the file's title as written: the file may be another series', named by hand, or titled otherwise than TMDB titles it"
@@ -1091,24 +1004,18 @@ func joinCodes(eps []tmdb.Episode) string {
 	return strings.Join(codes[:len(codes)-1], ", ") + " and " + codes[len(codes)-1]
 }
 
-// episodeTitles is a series' TMDB episodes by their titles, each read once
-// (naming.FormOf), for a sweep's file titles to be looked up in with the very rule
-// naming.SameTitle judges titles by. Every file title scored against every episode
-// title was minutes of work for one show of thousands of episodes named by
-// date, and scored raw it missed titles TMDB spells otherwise ("Part I" for
-// "(1)", "12" for "Twelve", "Gray" for "Grey"). A title alike to another
-// (see alike) shares its words spelled alike, or its first or second word
-// (a score near enough to act on shares the first; a spelling one word
-// apart shares one of the two), or its words run together: only episodes
-// sharing one are compared.
+// episodeTitles is a series' TMDB episodes by their titles, each read once (naming.FormOf), for a sweep's file titles to be looked up in with the
+// very rule naming.SameTitle judges titles by. Every file title scored against every episode title was minutes of work for one show of thousands of
+// episodes named by date, and scored raw it missed titles TMDB spells otherwise ("Part I" for "(1)", "12" for "Twelve", "Gray" for "Grey"). A title
+// alike to another (see alike) shares its words spelled alike, or its first or second word (a score near enough to act on shares the first; a
+// spelling one word apart shares one of the two), or its words run together: only episodes sharing one are compared.
 type episodeTitles struct {
 	eps    []tmdb.Episode
 	forms  []naming.Form
 	exact  map[string]int   // words spelled alike -> the first episode of them
 	joined map[string][]int // an unnumbered title's words run together -> episodes
 	byWord map[string][]int // first and second word -> episodes, in order
-	// byStory is the episodes whose title is a story and a closing part
-	// number, by the story: "The Search (1)" and "(2)" under "search"
+	// byStory is the episodes whose title is a story and a closing part number, by the story: "The Search (1)" and "(2)" under "search"
 	byStory map[string][]int
 }
 
@@ -1142,12 +1049,9 @@ func leadWords(words []string) []string {
 	return words[:min(len(words), 2)]
 }
 
-// best is the episode whose title is the file's (see alike), and how close
-// (naming.Score over the words spelled alike, and at least seriesConfident for
-// a title written another way): of two alike, the first. A score below
-// seriesConfident says only that none is alike. parts, when set, are the
-// episodes TMDB gives a file's bare story to only with a part number: two
-// or more, or one that is not part 1 - which of them the file is, a title
+// best is the episode whose title is the file's (see alike), and how close (naming.Score over the words spelled alike, and at least seriesConfident
+// for a title written another way): of two alike, the first. A score below seriesConfident says only that none is alike. parts, when set, are the
+// episodes TMDB gives a file's bare story to only with a part number: two or more, or one that is not part 1 - which of them the file is, a title
 // cannot say.
 func (x *episodeTitles) best(title string) (episode tmdb.Episode, score float64, parts []tmdb.Episode) {
 	if x == nil {
@@ -1188,8 +1092,8 @@ func (x *episodeTitles) best(title string) (episode tmdb.Episode, score float64,
 	return episode, score, nil
 }
 
-// rankOf is where a row sorts by the checks it failed: a number or the
-// series first, a title next, a year alone after, a file with no title alone last.
+// rankOf is where a row sorts by the checks it failed: a number or the series first, a title next, a year alone after, a file with no title alone
+// last.
 func rankOf(problems []string) int {
 	rank := 3
 	for _, p := range problems {
@@ -1223,24 +1127,20 @@ func untitledDetail(dash bool, held string) string {
 	return fmt.Sprintf("%s; the server holds %q", name, held)
 }
 
-// dropTitle takes a row's title problem away: the path's title is one the
-// item goes by after all, and matched says which.
+// dropTitle takes a row's title problem away: the path's title is one the item goes by after all, and matched says which.
 func dropTitle(row *pathRow, matched string) {
 	row.Problems = slices.DeleteFunc(row.Problems, func(p string) bool { return strings.HasPrefix(p, "title:") })
 	row.TitleMatched, row.TitleInFile, row.TitleOnServer, row.Score = matched, "", "", 0
 	row.rank = rankOf(row.Problems)
 }
 
-// namesAnotherTitle says whether a row is a film's or a series' path naming a
-// title the item does not go by.
+// namesAnotherTitle says whether a row is a film's or a series' path naming a title the item does not go by.
 func namesAnotherTitle(row *pathRow) bool {
 	return row.TitleInFile != "" && tmdbKind(row.Type) != "" && slices.ContainsFunc(row.Problems, func(p string) bool { return strings.HasPrefix(p, "title:") })
 }
 
-// pathDisputed says whether a row is a film's or a series' path naming
-// another title or another year than the item's - the rows TMDB's search can
-// say more about - and what the path claims, to search by. A show's own row
-// (rollUpShows) is its episode files' finding, and its path a folder they
+// pathDisputed says whether a row is a film's or a series' path naming another title or another year than the item's - the rows TMDB's search can say
+// more about - and what the path claims, to search by. A show's own row (rollUpShows) is its episode files' finding, and its path a folder they
 // share, not a title to search by.
 func pathDisputed(row *pathRow) (naming.Claim, bool) {
 	if row.Episodes > 0 || tmdbKind(row.Type) == "" || !slices.ContainsFunc(row.Problems, func(p string) bool {
@@ -1259,12 +1159,10 @@ func pathDisputed(row *pathRow) (naming.Claim, bool) {
 	return claim, true
 }
 
-// clearAlternativeTitle drops a film's or a series' title problem when the
-// path's title is one TMDB lists for the item's id: the name it went by in
+// clearAlternativeTitle drops a film's or a series' title problem when the path's title is one TMDB lists for the item's id: the name it went by in
 // another country, or in another language.
 func clearAlternativeTitle(ctx context.Context, titles *tmdb.Facts, row *pathRow) error {
-	// a part 1 whose folder is dated a year off: an alternative title that
-	// is the plain title ("Dune" of "Dune: Part One") names the film or its
+	// a part 1 whose folder is dated a year off: an alternative title that is the plain title ("Dune" of "Dune: Part One") names the film or its
 	// series alike, and settles nothing (diagnoseRow asks which part)
 	if !namesAnotherTitle(row) || row.partOneYearOff {
 		return nil
@@ -1277,17 +1175,14 @@ func clearAlternativeTitle(ctx context.Context, titles *tmdb.Facts, row *pathRow
 	if err != nil {
 		return err
 	}
-	// the path's title as TMDB is asked by it: read whole when words follow
-	// the year and the words before it are none the item goes by, and the
-	// words before it too, as a title TMDB lists ("Mononoke-hime (1997)
-	// Remastered") is one the item goes by whatever edition follows
+	// the path's title as TMDB is asked by it: read whole when words follow the year and the words before it are none the item goes by, and the words
+	// before it too, as a title TMDB lists ("Mononoke-hime (1997) Remastered") is one the item goes by whatever edition follows
 	terms := naming.SearchTerms(row.Path, heldTitles(&row.item), row.read)
 	for _, alt := range alts {
 		if !slices.ContainsFunc(terms, func(term string) bool { return termLike(slices.Index(terms, term), term, alt) }) {
 			continue
 		}
-		// the path is right; the name is too, unless it is none TMDB gives
-		// the title (a film renamed by hand to another film's)
+		// the path is right; the name is too, unless it is none TMDB gives the title (a film renamed by hand to another film's)
 		known, err := nameKnown(ctx, titles, row, id, nil)
 		if err != nil {
 			return err
@@ -1305,10 +1200,9 @@ func clearAlternativeTitle(ctx context.Context, titles *tmdb.Facts, row *pathRow
 	return nil
 }
 
-// nameKnown says whether a film's or a series' name - or its original title
-// or sort name - is one TMDB gives the title of its TMDB id: one TMDB lists
-// for it, the title or original title of a search hit for that id when there
-// is one to hand, or found as that id by TMDB's search for the name and year.
+// nameKnown says whether a film's or a series' name - or its original title or sort name - is one TMDB gives the title of its TMDB id: one TMDB lists
+// for it, the title or original title of a search hit for that id when there is one to hand, or found as that id by TMDB's search for the name and
+// year.
 func nameKnown(ctx context.Context, titles *tmdb.Facts, row *pathRow, id string, hit *tmdb.Hit) (bool, error) {
 	kind := tmdbKind(row.Type)
 	known, err := titles.AlternativeTitles(ctx, kind, id)
@@ -1334,10 +1228,8 @@ func nameKnown(ctx context.Context, titles *tmdb.Facts, row *pathRow, id string,
 	return slices.ContainsFunc(hits, func(h tmdb.Hit) bool { return strconv.Itoa(h.ID) == id }), nil
 }
 
-// nameWrong keeps a row whose path names the item's own title by TMDB's
-// reckoning while its name is none TMDB gives it: the name is what to put
-// right, and the row says so, in its title problem as well - which
-// otherwise reads as the wrong match, or another film.
+// nameWrong keeps a row whose path names the item's own title by TMDB's reckoning while its name is none TMDB gives it: the name is what to put
+// right, and the row says so, in its title problem as well - which otherwise reads as the wrong match, or another film.
 func nameWrong(row *pathRow, id, why string) {
 	row.named, row.ItemTMDB = true, id
 	for i, p := range row.Problems {
@@ -1348,15 +1240,11 @@ func nameWrong(row *pathRow, id, why string) {
 	row.Diagnosis = fmt.Sprintf("%s, and the name the server holds, %q, is none TMDB gives it: the path is right and the name is what is wrong - put it right with item_edit", why, row.item.Name)
 }
 
-// tmdbNote counts the rows whose diagnosis says TMDB could not be asked, ""
-// when there are none: shown are the rows listed, past those kept past the
-// limit. A failure is the row's, not the sweep's: one "connection reset by
-// peer" on one film's titles used to switch TMDB off for every row after it,
-// and on a library of twenty thousand films two hundred rows were false
-// findings for it. Each read is tried again first, and TMDB is taken to be
-// down only by the breaker every read of the sweep goes through
-// (tmdb.Breaker), which counts reads TMDB failed and nothing else; the rows
-// after that are counted apart, as not put to it.
+// tmdbNote counts the rows whose diagnosis says TMDB could not be asked, "" when there are none: shown are the rows listed, past those kept past the
+// limit. A failure is the row's, not the sweep's: one "connection reset by peer" on one film's titles used to switch TMDB off for every row after it,
+// and on a library of twenty thousand films two hundred rows were false findings for it. Each read is tried again first, and TMDB is taken to be down
+// only by the breaker every read of the sweep goes through (tmdb.Breaker), which counts reads TMDB failed and nothing else; the rows after that are
+// counted apart, as not put to it.
 func tmdbNote(shown, past []pathRow) string {
 	var failed, skipped, hidden int
 	var last error
@@ -1395,10 +1283,8 @@ func tmdbNote(shown, past []pathRow) string {
 	return note + ": each says so in its diagnosis, and may be no finding at all, since the path's title may be one TMDB lists for the item"
 }
 
-// couldNotAsk marks a row whose TMDB reads failed: what could not be asked,
-// and why, on the row itself. A read not made because TMDB was taken to be
-// down does not take the place of a failure the row already says: that one
-// is the row's own.
+// couldNotAsk marks a row whose TMDB reads failed: what could not be asked, and why, on the row itself. A read not made because TMDB was taken to be
+// down does not take the place of a failure the row already says: that one is the row's own.
 func couldNotAsk(row *pathRow, what string, err error) {
 	if _, down := errors.AsType[*tmdb.DownError](err); down && row.tmdbErr != nil {
 		return
@@ -1407,28 +1293,22 @@ func couldNotAsk(row *pathRow, what string, err error) {
 	row.Diagnosis = fmt.Sprintf("TMDB could not be asked %s (%v), so this is judged by the server's titles alone and may be no finding", what, err)
 }
 
-// diagnoseTitlesByTMDB asks TMDB's search what a film's or a series' path
-// names, for the rows whose title is none the item goes by or whose year is
-// two or more from its own, in the order they are reported until limit rows
-// are kept. The search finding the item's own id means the path names it by
-// a title and a year TMDB knows it by, and the row goes; finding another says
-// which film the path names, beside the id the item carries, with the file's
-// runtime against both; finding nothing says so. A row TMDB could not be
-// asked about stays as it was, saying so.
+// diagnoseTitlesByTMDB asks TMDB's search what a film's or a series' path names, for the rows whose title is none the item goes by or whose year is
+// two or more from its own, in the order they are reported until limit rows are kept. The search finding the item's own id means the path names it by
+// a title and a year TMDB knows it by, and the row goes; finding another says which film the path names, beside the id the item carries, with the
+// file's runtime against both; finding nothing says so. A row TMDB could not be asked about stays as it was, saying so.
 func diagnoseTitlesByTMDB(ctx context.Context, facts *tmdb.Facts, rows []pathRow, limit int) []pathRow {
 	kept := make([]pathRow, 0, len(rows))
 	for i := range rows {
 		row := rows[i]
 		claim, disputed := pathDisputed(&row)
-		// a row TMDB has said what its path names already (a title read
-		// whole, wholeFilm) has nothing to add
+		// a row TMDB has said what its path names already (a title read whole, wholeFilm) has nothing to add
 		if len(kept) >= limit || !disputed || row.named || row.PathTMDB != "" {
 			kept = append(kept, row)
 
 			continue
 		}
-		// judged on a copy, so a read failing part way leaves the row as the
-		// server alone made it
+		// judged on a copy, so a read failing part way leaves the row as the server alone made it
 		trial := row
 		drop, err := diagnoseRow(ctx, facts, &trial, claim)
 		if err != nil {
@@ -1440,10 +1320,8 @@ func diagnoseTitlesByTMDB(ctx context.Context, facts *tmdb.Facts, rows []pathRow
 		if drop {
 			continue
 		}
-		// the search answered where the read of the facts TMDB lists for
-		// the item had failed: a title it settled needs them no more, and
-		// what it says of one it did not stands beside what it cannot rule
-		// out
+		// the search answered where the read of the facts TMDB lists for the item had failed: a title it settled needs them no more, and what it says
+		// of one it did not stands beside what it cannot rule out
 		if row.tmdbErr != nil {
 			switch {
 			case !slices.ContainsFunc(trial.Problems, func(p string) bool { return strings.HasPrefix(p, "title:") }):
@@ -1461,11 +1339,9 @@ func diagnoseTitlesByTMDB(ctx context.Context, facts *tmdb.Facts, rows []pathRow
 	return kept
 }
 
-// diagnoseRow is diagnoseTitlesByTMDB's answer for one row, and whether the
-// row goes: the path names the item after all. TMDB is asked as the version
-// and duplicate warnings ask it (searchPath), so the two never tell one file
-// two ways: by the path's title read whole first when words follow its year
-// and the words before it are none the item goes by, then by the title read.
+// diagnoseRow is diagnoseTitlesByTMDB's answer for one row, and whether the row goes: the path names the item after all. TMDB is asked as the version
+// and duplicate warnings ask it (searchPath), so the two never tell one file two ways: by the path's title read whole first when words follow its
+// year and the words before it are none the item goes by, then by the title read.
 func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim naming.Claim) (drop bool, err error) {
 	kind := tmdbKind(row.Type)
 	own := providerID(&row.item, "tmdb")
@@ -1481,10 +1357,8 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 	hit := found.another
 	switch {
 	case row.partOneYearOff:
-		// a folder naming the film but for its part 1, dated a year off: the
-		// search finding the item is no answer, since the second part is
-		// filed the same way. The other part the folder's year names is, and
-		// the file's runtime says which of the two the file is
+		// a folder naming the film but for its part 1, dated a year off: the search finding the item is no answer, since the second part is filed the
+		// same way. The other part the folder's year names is, and the file's runtime says which of the two the file is
 		sibling, ok := siblingPart(found.hits, claim, own)
 		if !ok {
 			row.Diagnosis = fmt.Sprintf("TMDB's search finds no other part of it dated %d: can't tell whether the file is part 1 or another part filed under it", claim.Year)
@@ -1493,15 +1367,11 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 		}
 		hit = &sibling
 	case found.named:
-		// the search finding the item's own id by the path's title and year,
-		// under a title like the path's - numbered as the path is: a search
-		// by a first part's title finds the second part a year on too - or
-		// one TMDB lists for it or translates it by, is TMDB saying the path
-		// names this film: the title is one it goes by, and a year that
-		// still disagrees is the item's to check, not the path's. Unless the
-		// name the item holds is none TMDB gives that film: then the path is
-		// right and the name is what is wrong (a film renamed by hand to
-		// another film's title read as clean)
+		// the search finding the item's own id by the path's title and year, under a title like the path's - numbered as the path is: a search by a
+		// first part's title finds the second part a year on too - or one TMDB lists for it or translates it by, is TMDB saying the path names this
+		// film: the title is one it goes by, and a year that still disagrees is the item's to check, not the path's. Unless the name the item holds
+		// is none TMDB gives that film: then the path is right and the name is what is wrong (a film renamed by hand to another film's title read as
+		// clean)
 		if namesAnotherTitle(row) {
 			known, err := nameKnown(ctx, facts, row, own, found.own)
 			if err != nil {
@@ -1525,9 +1395,8 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 		return false, nil
 	}
 	if hit == nil {
-		// what the search did find - never "no film" when it found one: the
-		// item's own film under another title, numbered otherwise than the
-		// path or not, or others
+		// what the search did find - never "no film" when it found one: the item's own film under another title, numbered otherwise than the path or
+		// not, or others
 		inYear := func(h tmdb.Hit) bool { return claim.Year == 0 || h.Year == 0 || abs(h.Year-claim.Year) <= 1 }
 		switch {
 		case found.own != nil && !numberedAs(term, *found.own):
@@ -1561,11 +1430,9 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 
 	row.PathTMDB, row.ItemTMDB = fmt.Sprintf("%d %s (%d)", hit.ID, hit.Title, hit.Year), own
 	if kind == "movie" && !row.partOneYearOff && editionEntry(&row.item, *hit) {
-		// an entry of its own titled the film's and an edition's words: an
-		// edition TMDB lists apart, as the title check reads it
+		// an entry of its own titled the film's and an edition's words: an edition TMDB lists apart, as the title check reads it
 		row.Diagnosis = fmt.Sprintf("the path names TMDB's %d, %s (%d), which TMDB lists as an entry of its own titled the film's and an edition's words: an edition of this film TMDB keeps apart, or another film matched to its ids - check the file", hit.ID, hit.Title, hit.Year)
-		// the title problem allows the edition too; one saying words were
-		// added already names an edition
+		// the title problem allows the edition too; one saying words were added already names an edition
 		for i, p := range row.Problems {
 			if rest, ok := strings.CutSuffix(p, ": the wrong match, or another film"); ok && strings.HasPrefix(p, "title:") {
 				row.Problems[i] = rest + ": an edition TMDB lists apart, the wrong match, or another film"
@@ -1584,10 +1451,8 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 		return false, nil
 	}
 	evidence, backs := runtimeEvidence(ctx, facts, &row.item, strconv.Itoa(hit.ID), own)
-	// a file that runs as the item's film sits in a folder naming another,
-	// whatever that other film is called: the folder is likely what to put
-	// right. Likely, not surely: an extended or TV cut of the other film can
-	// run within a tenth of the item's. The row stays, to say so
+	// a file that runs as the item's film sits in a folder naming another, whatever that other film is called: the folder is likely what to put
+	// right. Likely, not surely: an extended or TV cut of the other film can run within a tenth of the item's. The row stays, to say so
 	if own != "" && backs == backsItem {
 		another := ""
 		if homonym(row, *hit) {
@@ -1597,10 +1462,8 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 
 		return false, nil
 	}
-	// a film of the item's own name - a remake, an older or newer film
-	// titled alike - is what a search by the name and another year finds,
-	// and a name alone cannot say which the file is: its runtime can, and
-	// with none to go by the row says it can't tell
+	// a film of the item's own name - a remake, an older or newer film titled alike - is what a search by the name and another year finds, and a name
+	// alone cannot say which the file is: its runtime can, and with none to go by the row says it can't tell
 	if own != "" && backs != backsPath && homonym(row, *hit) {
 		row.Diagnosis = fmt.Sprintf("the path names TMDB's film %d, %s (%d), a film of the same name as the item's TMDB %s: can't tell which the file is", hit.ID, hit.Title, hit.Year, own) + evidence
 
@@ -1611,8 +1474,7 @@ func diagnoseRow(ctx context.Context, facts *tmdb.Facts, row *pathRow, claim nam
 	return false, nil
 }
 
-// siblingPart is the search hit that is another part of what the path names
-// - its title the path's with a part number other than 1 after it - dated
+// siblingPart is the search hit that is another part of what the path names - its title the path's with a part number other than 1 after it - dated
 // the path's own year, which is not the item.
 func siblingPart(hits []tmdb.Hit, claim naming.Claim, own string) (tmdb.Hit, bool) {
 	story := naming.FormOf(claim.Title).Words
@@ -1631,9 +1493,8 @@ func siblingPart(hits []tmdb.Hit, claim naming.Claim, own string) (tmdb.Hit, boo
 	return tmdb.Hit{}, false
 }
 
-// numberedOtherwise says how a title TMDB found is numbered against the
-// path's: "numbered 2, which the path is not", or "numbered 2, where the
-// path says 1".
+// numberedOtherwise says how a title TMDB found is numbered against the path's: "numbered 2, which the path is not", or "numbered 2, where the path
+// says 1".
 func numberedOtherwise(path, found string) string {
 	of := func(numbers []string) string { return strings.Join(numbers, " ") }
 	p, f := naming.Numbering(path), naming.Numbering(found)
@@ -1647,10 +1508,8 @@ func numberedOtherwise(path, found string) string {
 	return fmt.Sprintf("numbered %s, where the path says %s", of(f), of(p))
 }
 
-// homonym says whether the film a path's search found goes by exactly a
-// title the item goes by, once case and punctuation are folded: two films of
-// one name, which only the file can tell apart. Only exactly: a sequel's
-// title is its first film's and a number ("Zzyzx" and "Zzyzx 2"), and scored
+// homonym says whether the film a path's search found goes by exactly a title the item goes by, once case and punctuation are folded: two films of
+// one name, which only the file can tell apart. Only exactly: a sequel's title is its first film's and a number ("Zzyzx" and "Zzyzx 2"), and scored
 // alike it read as the same name.
 func homonym(row *pathRow, hit tmdb.Hit) bool {
 	return homonymOf(&row.item, hit)
@@ -1676,10 +1535,8 @@ const (
 	backsNeither = "neither"
 )
 
-// runtimeEvidence is what the file's runtime says about which of two films it
-// is, as a clause to end a diagnosis with - the runtime TMDB gives each, and
-// which the file runs closer to, or that the server never probed the file -
-// and which it backs: backsPath, backsItem, backsNeither, or "" when it
+// runtimeEvidence is what the file's runtime says about which of two films it is, as a clause to end a diagnosis with - the runtime TMDB gives each,
+// and which the file runs closer to, or that the server never probed the file - and which it backs: backsPath, backsItem, backsNeither, or "" when it
 // cannot say (no runtime to compare, or TMDB could not be asked for one).
 func runtimeEvidence(ctx context.Context, facts *tmdb.Facts, it *embyfin.Item, pathID, itemID string) (clause, backs string) {
 	if it.RunTimeTicks <= 0 {
@@ -1708,8 +1565,7 @@ func runtimeEvidence(ctx context.Context, facts *tmdb.Facts, it *embyfin.Item, p
 		return fmt.Sprintf("%s; TMDB gives no runtime for its %s", out, itemID), ""
 	}
 	out += fmt.Sprintf(" and its %s %d", itemID, item)
-	// a runtime backs a film when it is that film's, as audit_provider
-	// judges one; a truncated file is neither's, and says nothing
+	// a runtime backs a film when it is that film's, as audit_provider judges one; a truncated file is neither's, and says nothing
 	_, offPath := runtimeOff(file, path, runtimeBacksPct)
 	_, offItem := runtimeOff(file, item, runtimeBacksPct)
 	switch {
@@ -1724,17 +1580,14 @@ func runtimeEvidence(ctx context.Context, facts *tmdb.Facts, it *embyfin.Item, p
 	return out, ""
 }
 
-// runtimeBacksPct is how close, in percent, a file's runtime has to be to a
-// film's for it to back that film: closer than a cut of the same film is
+// runtimeBacksPct is how close, in percent, a file's runtime has to be to a film's for it to back that film: closer than a cut of the same film is
 // usually apart.
 const runtimeBacksPct = 10
 
-// tmdbNotAsked begins the reason a row's series was never put to TMDB, as
-// opposed to TMDB failing to answer.
+// tmdbNotAsked begins the reason a row's series was never put to TMDB, as opposed to TMDB failing to answer.
 const tmdbNotAsked = "TMDB was not asked"
 
-// tmdbGuide is TMDB's episodes for a library series, specials included, or
-// why there are none to compare with: the series carries no TMDB id, or TMDB
+// tmdbGuide is TMDB's episodes for a library series, specials included, or why there are none to compare with: the series carries no TMDB id, or TMDB
 // could not be asked. The error is the media server's, reading the series.
 func tmdbGuide(ctx context.Context, client *embyfin.Client, provider *tmdb.Facts, seriesID string) (eps []tmdb.Episode, why string, tmdbErr, err error) {
 	if seriesID == "" {
@@ -1748,14 +1601,12 @@ func tmdbGuide(ctx context.Context, client *embyfin.Client, provider *tmdb.Facts
 	if id == "" {
 		return nil, tmdbNotAsked + ": the series carries no TMDB id", nil, nil
 	}
-	// TMDB failing is said on the row and counted in the note, not a failed
-	// audit: the error returned as err is the media server's
+	// TMDB failing is said on the row and counted in the note, not a failed audit: the error returned as err is the media server's
 	run, tmdbErr := provider.SeriesEpisodes(ctx, id)
 	if tmdbErr != nil {
 		return nil, "TMDB could not be asked for the series' episodes: " + tmdbErr.Error(), tmdbErr, nil
 	}
-	// a file named after a special is TMDB's season 0, which the run leaves
-	// out: without it every such file read as a title TMDB had never heard of
+	// a file named after a special is TMDB's season 0, which the run leaves out: without it every such file read as a title TMDB had never heard of
 	specials, tmdbErr := provider.SeriesSpecials(ctx, id)
 	if tmdbErr != nil {
 		return nil, "TMDB could not be asked for the series' specials: " + tmdbErr.Error(), tmdbErr, nil

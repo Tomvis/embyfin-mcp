@@ -6,25 +6,21 @@ import (
 	"strings"
 )
 
-// Startup is what a server writes about itself at the top of its log when
-// it starts: the facts about the machine that its API does not give.
+// Startup is what a server writes about itself at the top of its log when it starts: the facts about the machine that its API does not give.
 type Startup struct {
 	// At is when the server started, as its log wrote it
 	At string
 	// Processors is how many processors the server counted
 	Processors int
-	// Architecture is the process's, as the server names it (arm64, Arm64,
-	// x64)
+	// Architecture is the process's, as the server names it (arm64, Arm64, x64)
 	Architecture    string
 	OperatingSystem string
 	Framework       string
-	// Paths are where the server keeps things, by what it calls each: data,
-	// logs, cache, metadata
+	// Paths are where the server keeps things, by what it calls each: data, logs, cache, metadata
 	Paths map[string]string
 }
 
-// startupEntries is how far into a log its start is looked for: both
-// servers say all of this within their first few dozen entries.
+// startupEntries is how far into a log its start is looked for: both servers say all of this within their first few dozen entries.
 const startupEntries = 150
 
 // startupPaths names the paths each server lists at its start, as one set.
@@ -35,10 +31,8 @@ var startupPaths = map[string]string{
 	"internal metadata path": "metadata",
 }
 
-// ReadStartup reads the top of a log for what the server said of itself as
-// it started. It answers nil when the log does not begin with a start: a
-// server begins a new file each midnight, and only the one it began at a
-// start has this.
+// ReadStartup reads the top of a log for what the server said of itself as it started. It answers nil when the log does not begin with a start: a
+// server begins a new file each midnight, and only the one it began at a start has this.
 func ReadStartup(r io.Reader, f Format) (*Startup, error) {
 	s := &Startup{Paths: map[string]string{}}
 	found := false

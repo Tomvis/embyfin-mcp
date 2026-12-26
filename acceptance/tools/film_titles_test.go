@@ -14,11 +14,9 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// A copy of the messy Princess Mononoke in a folder named for its original,
-// Japanese title, its nfo giving that as the original title: the path names
-// the film, which audit_file_path used to report as another. A year one off
-// is still the film; two off is not, and TMDB, asked by the path's title and
-// year, finds the film itself, so the item's year is the one to check.
+// A copy of the messy Princess Mononoke in a folder named for its original, Japanese title, its nfo giving that as the original title: the path names
+// the film, which audit_file_path used to report as another. A year one off is still the film; two off is not, and TMDB, asked by the path's title
+// and year, finds the film itself, so the item's year is the one to check.
 func TestAFilmInItsOwnLanguagesFolder(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -94,10 +92,8 @@ func TestAFilmInItsOwnLanguagesFolder(t *testing.T) {
 	}
 }
 
-// The messy Arrival renamed with a Cyrillic A (U+0410) where the Latin A belongs: it
-// reads right, and on Emby a search for Arrival does not find it (Jellyfin
-// reads the two letters as one from 12.2). audit_file_path names the letter
-// and the plain spelling, and nothing else about it.
+// The messy Arrival renamed with a Cyrillic A (U+0410) where the Latin A belongs: it reads right, and on Emby a search for Arrival does not find it
+// (Jellyfin reads the two letters as one from 12.2). audit_file_path names the letter and the plain spelling, and nothing else about it.
 func TestALookalikeLetterInAName(t *testing.T) {
 	arrival := findItem(t, "Messy Movies", "Movie", "Arrival")
 	lookalike := "\u0410rrival"
@@ -118,8 +114,7 @@ func TestALookalikeLetterInAName(t *testing.T) {
 		t.Errorf("problems = %v", problems)
 	}
 
-	// what the row is about: on Emby the plain title finds it no more and
-	// the lookalike does; Jellyfin's search finds it under either
+	// what the row is about: on Emby the plain title finds it no more and the lookalike does; Jellyfin's search finds it under either
 	search := func(query string) bool {
 		for _, row := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Movies", "query": query})["items"], "items") {
 			if acctest.Str(row["id"]) == arrival {

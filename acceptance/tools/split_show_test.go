@@ -11,16 +11,12 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// The Wire, split by a folder rename: "The Wire" with no year and "The Wire
-// (2002)", both tvshow.nfo files carrying the show's ids, the first two
-// episodes in the old folder and the second and third in the new one, the
-// second at 360p in the old and 720p in the new.
+// The Wire, split by a folder rename: "The Wire" with no year and "The Wire (2002)", both tvshow.nfo files carrying the show's ids, the first two
+// episodes in the old folder and the second and third in the new one, the second at 360p in the old and 720p in the new.
 //
-// What a caller asking about the show has to be told: that it is one show
-// held twice, and which files it is held in. Both servers keep two series,
-// and both answer either one with the other's episodes too when asked for a
-// series' seasons or episodes - they merge entries that share their ids - so
-// each half holds all three episodes as far as a question by id goes.
+// What a caller asking about the show has to be told: that it is one show held twice, and which files it is held in. Both servers keep two series,
+// and both answer either one with the other's episodes too when asked for a series' seasons or episodes - they merge entries that share their ids -
+// so each half holds all three episodes as far as a question by id goes.
 func TestAShowSplitByAFolderRename(t *testing.T) {
 	halves := map[string]string{} // folder -> series id
 	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Shows", "query": "The Wire", "limit": 50})["items"], "items") {
@@ -34,9 +30,8 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 	}
 
 	t.Run("the folder audit keeps them apart", func(t *testing.T) {
-		// the folders differ by the year, which a folder's name is compared
-		// with, so this is not the rename that audit catches (a space, a
-		// letter's case): only the Knight pair is grouped
+		// the folders differ by the year, which a folder's name is compared with, so this is not the rename that audit catches (a space, a letter's
+		// case): only the Knight pair is grouped
 		out := suite.Call(t, "audit_duplicates", map[string]any{"library": "Messy Shows"})
 		for _, g := range acctest.Rows(t, out["folder_groups"], "folder_groups") {
 			if strings.Contains(acctest.Str(g["key"]), "wire") {
@@ -62,8 +57,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 				wire = append(wire, acctest.Sorted(paths))
 			}
 		}
-		// the episodes carry no ids of their own, so the second one held
-		// twice is no group here: the series is
+		// the episodes carry no ids of their own, so the second one held twice is no group here: the series is
 		if want := []string{"/media/messy-shows/The Wire", "/media/messy-shows/The Wire (2002)"}; len(wire) != 1 || !slices.Equal(wire[0], want) {
 			t.Errorf("The Wire's groups = %v, want one of the two series", wire)
 		}
@@ -88,8 +82,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 					t.Errorf("%s: S01E%02d = %v, want the one file in %s", half, i+1, got[i], folder)
 				}
 			}
-			// E02 is held twice: the asked half's own copy answers, and the
-			// other half's is named beside it, each at its height
+			// E02 is held twice: the asked half's own copy answers, and the other half's is named beside it, each at its height
 			own, theirs := 360, 720
 			if id == renamed {
 				own, theirs = 720, 360
@@ -115,8 +108,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 
 	t.Run("what the show is missing", func(t *testing.T) {
 		needsTMDBRecording(t, "GET api.themoviedb.org/3/tv/1438")
-		// both servers answer either half with all three episodes, so the
-		// run from TMDB is missing the fourth on
+		// both servers answer either half with all three episodes, so the run from TMDB is missing the fourth on
 		for _, id := range []string{old, renamed} {
 			out := suite.Call(t, "show_missing", map[string]any{"series_id": id})
 			if got := missingKeys(t, out); !acctest.IsBool(out["supported"], true) || len(got) == 0 || got[0] != "S01E04" || out["gaps_on_disk"] != nil {
@@ -127,8 +119,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 				t.Errorf("show_missing %s: order %v, held_not_in_run %v, warning %v", id, out["order"], out["held_not_in_run"], out["warning"])
 			}
 		}
-		// and the sweep reads the two entries as one show: judged apart, each
-		// was missing the episodes the other holds
+		// and the sweep reads the two entries as one show: judged apart, each was missing the episodes the other holds
 		out := suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Messy Shows", "provider": true})
 		var wire []map[string]any
 		for _, f := range acctest.Rows(t, out["findings"], "findings") {
@@ -147,10 +138,8 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 	})
 
 	t.Run("the copy held twice, as each server shows it", func(t *testing.T) {
-		// Emby shows the two copies of the second episode as one episode's
-		// versions, and judges its quality by the 720p one; Jellyfin keeps
-		// them as two episodes of two series, and the 360p one is a rip
-		// worth replacing
+		// Emby shows the two copies of the second episode as one episode's versions, and judges its quality by the 720p one; Jellyfin keeps them as
+		// two episodes of two series, and the 360p one is a rip worth replacing
 		versions := suite.Call(t, "audit_multiple_versions", map[string]any{"library": "Messy Shows"})
 		rows := acctest.Rows(t, versions["findings"], "findings")
 		shownTwice := make([]string, 0, len(rows))
@@ -186,8 +175,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 			if !slices.Equal(numbers, []int{1, 1}) {
 				t.Errorf("show_seasons %s = %v, want season 1 once from each folder", id, numbers)
 			}
-			// which season 1 is whose: without the entry and the folder the
-			// two read as one season listed twice
+			// which season 1 is whose: without the entry and the folder the two read as one season listed twice
 			if want := map[string]string{old: "/media/messy-shows/The Wire/Season 01", renamed: "/media/messy-shows/The Wire (2002)/Season 01"}; !maps.Equal(folders, want) {
 				t.Errorf("show_seasons %s by entry = %v, want %v", id, folders, want)
 			}

@@ -9,11 +9,9 @@ import (
 	"time"
 )
 
-// Emby answers an apply before the refresh it starts has run. A film that
-// already held the candidate's TMDB id reads as applied at once, with the
-// IMDb id the refresh is about to correct still on it (seen live: Blade
-// Runner holding Alien's IMDb id). The item's etag moves when the refresh
-// saves it, so the read-back waits for that before answering.
+// Emby answers an apply before the refresh it starts has run. A film that already held the candidate's TMDB id reads as applied at once, with the
+// IMDb id the refresh is about to correct still on it (seen live: Blade Runner holding Alien's IMDb id). The item's etag moves when the refresh saves
+// it, so the read-back waits for that before answering.
 func TestApplyWaitsForTheRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -22,8 +20,7 @@ func TestApplyWaitsForTheRefresh(t *testing.T) {
 		"POST /Items/RemoteSearch/Apply/83": noContent,
 		"GET /Items": func(*http.Request, string) (int, string) {
 			reads++
-			// the item as it was for the first few reads, then as the
-			// refresh saved it
+			// the item as it was for the first few reads, then as the refresh saved it
 			if reads <= 4 {
 				return http.StatusOK, `{"Items":[{"Id":"83","Name":"Blade Runner","Etag":"e1","ProviderIds":{"Tmdb":"78","Imdb":"tt0078748"}}],"TotalRecordCount":1}`
 			}
@@ -47,11 +44,9 @@ func TestApplyWaitsForTheRefresh(t *testing.T) {
 	}
 }
 
-// A match the server has not been seen to apply when the wait runs out -
-// the item still holding the ids it had, as it does while the refresh that
-// applies it waits behind a scan - is not a refusal: it may still land. The
-// error says it was sent and may still apply, not that it did not apply. One
-// the server answered with other ids that held is a refusal.
+// A match the server has not been seen to apply when the wait runs out - the item still holding the ids it had, as it does while the refresh that
+// applies it waits behind a scan - is not a refusal: it may still land. The error says it was sent and may still apply, not that it did not apply.
+// One the server answered with other ids that held is a refusal.
 func TestApplyNotSeenToLandMayStillApply(t *testing.T) {
 	t.Parallel()
 
@@ -98,12 +93,9 @@ func containsField(fields, want string) bool {
 	return slices.Contains(list[string](fields), want)
 }
 
-// Only a match Emby has not yet reached is pending. The item saved by the
-// refresh the apply started, and still holding the ids it had, is one the
-// server ran and did not take; and Jellyfin runs that refresh before it
-// answers the apply, so there a match not taken never lands later. Both are
-// the refusal that says the server did not apply it, with Emby's advice
-// about the nfo it reads.
+// Only a match Emby has not yet reached is pending. The item saved by the refresh the apply started, and still holding the ids it had, is one the
+// server ran and did not take; and Jellyfin runs that refresh before it answers the apply, so there a match not taken never lands later. Both are the
+// refusal that says the server did not apply it, with Emby's advice about the nfo it reads.
 func TestAMatchSavedOverOrOnJellyfinIsNotPending(t *testing.T) {
 	t.Parallel()
 

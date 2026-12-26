@@ -78,8 +78,8 @@ func runSuite(m *testing.M) int {
 	return code
 }
 
-// removeLibraries deletes the libraries the suite created, after the last test. EMBYFIN_TEST_KEEP=1 leaves them in place, to look at what a run
-// left behind.
+// removeLibraries deletes the libraries the suite created, after the last test. EMBYFIN_TEST_KEEP=1 leaves them in place, to look at what a run left
+// behind.
 func removeLibraries() {
 	if os.Getenv("EMBYFIN_TEST_KEEP") != "" {
 		return
@@ -116,8 +116,8 @@ func server(t *testing.T) context.Context {
 			}
 		}
 
-		// a library is not ready when it lists the right number of items: one server lists a film by its folder's name first and reads what its
-		// nfo says of it after, so the wait is for the titles themselves
+		// a library is not ready when it lists the right number of items: one server lists a film by its folder's name first and reads what its nfo
+		// says of it after, so the wait is for the titles themselves
 		var films, shows []string
 		var episodes int
 		if !settle(ctx, func() bool {
@@ -135,9 +135,9 @@ func server(t *testing.T) context.Context {
 	return t.Context()
 }
 
-// settle waits for check to hold with no scan running, and asks for a scan of every library again whenever the server goes idle short of it: one
-// ask is not always enough. Emby 4.10.1 was seen to cancel the scan of a library as the next one was made and never run the scan queued in its
-// place, so that neither library was read; the tool suite's harness asks again for the same reason.
+// settle waits for check to hold with no scan running, and asks for a scan of every library again whenever the server goes idle short of it: one ask
+// is not always enough. Emby 4.10.1 was seen to cancel the scan of a library as the next one was made and never run the scan queued in its place, so
+// that neither library was read; the tool suite's harness asks again for the same reason.
 func settle(ctx context.Context, check func() bool) bool {
 	deadline := time.Now().Add(sdkacc.ScanPatience)
 	for {

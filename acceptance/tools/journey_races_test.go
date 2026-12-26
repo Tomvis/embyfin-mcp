@@ -18,8 +18,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys against work that is still going on: a bulk edit that stops at a
-// bad id, fixes made while a scan runs, and an edit made while the server's
+// Journeys against work that is still going on: a bulk edit that stops at a bad id, fixes made while a scan runs, and an edit made while the server's
 // own refresh of the item is still to come.
 
 // heldPaths is the path of every film a library holds, for a message.
@@ -44,11 +43,9 @@ func missingID() string {
 	return "999999999"
 }
 
-// A bulk edit that stops part way: the items before the bad id are changed,
-// the ones after it are not, and the error names the ones done - the answer
-// that would have listed them is lost with the error - and says the same call
-// finishes it. Run again without the bad id it finishes the rest and changes
-// the done ones no further: the tag is on each once.
+// A bulk edit that stops part way: the items before the bad id are changed, the ones after it are not, and the error names the ones done - the answer
+// that would have listed them is lost with the error - and says the same call finishes it. Run again without the bad id it finishes the rest and
+// changes the done ones no further: the tag is on each once.
 func TestABulkEditStoppedPartWay(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	dune := findItem(t, "Movies", "Movie", "Dune")
@@ -86,10 +83,8 @@ func TestABulkEditStoppedPartWay(t *testing.T) {
 	}
 }
 
-// Fixes made while a scan runs stand once it has finished: an edit, a match
-// set by hand in a library with its fetchers off, a user's watch state, and
-// a copy deleted - which the scan, having listed the folder before the delete,
-// does not bring back.
+// Fixes made while a scan runs stand once it has finished: an edit, a match set by hand in a library with its fetchers off, a user's watch state, and
+// a copy deleted - which the scan, having listed the folder before the delete, does not bring back.
 func TestFixingWhileAScanRuns(t *testing.T) {
 	arrival := findItem(t, "Messy Movies", "Movie", "Arrival")
 	mononoke := findItem(t, "Messy Movies", "Movie", "Princess Mononoke")
@@ -137,9 +132,8 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 	if out := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": mononoke, "kind": "movie", "candidate": idx})); !strings.Contains(acctest.Str(out["note"]), "metadata fetchers off") {
 		t.Errorf("item_identify_apply = %v", out)
 	}
-	// on Jellyfin the scan can undo the change within the second the tool
-	// reads it back (seen on 12.1: the favourite), and the tool then says so
-	// as an error naming the field and the scan; on Emby it must hold
+	// on Jellyfin the scan can undo the change within the second the tool reads it back (seen on 12.1: the favourite), and the tool then says so as
+	// an error naming the field and the scan; on Emby it must hold
 	markArgs := map[string]any{"id": blade, "user": "alice", "watched": true, "favourite": true}
 	var marked map[string]any
 	var markErr error
@@ -155,8 +149,7 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 	if err := suite.WaitForScan(); err != nil {
 		t.Fatal(err)
 	}
-	// the delete says what the scan it raced may do, and so does the change
-	// of alice's state, which a scan saving the item can undo
+	// the delete says what the scan it raced may do, and so does the change of alice's state, which a scan saving the item can undo
 	if note := acctest.Str(deleted["note"]); !strings.Contains(note, "was running: it can list this item again") || !strings.Contains(note, "until a later scan lets it go") || !strings.Contains(note, "if it stays listed, delete it again") {
 		t.Errorf("item_delete during a scan: note = %q, want it to say a scan was running", note)
 	}
@@ -167,12 +160,9 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 		t.Errorf("item_set_state during a scan: note = %q, want it to say a scan was running", marked["note"])
 	}
 
-	// Jellyfin's scan, having read the copy's folder before the delete,
-	// can list the copy again when it finishes (seen on a CI runner, not on
-	// every run): the files stay gone and the server lets it go later - at
-	// the next scan as a rule, and otherwise within a minute or so of more
-	// scans - which the delete's note says. Everywhere else the copy must
-	// be gone, and on Jellyfin in the end.
+	// Jellyfin's scan, having read the copy's folder before the delete, can list the copy again when it finishes (seen on a CI runner, not on every
+	// run): the files stay gone and the server lets it go later - at the next scan as a rule, and otherwise within a minute or so of more scans -
+	// which the delete's note says. Everywhere else the copy must be gone, and on Jellyfin in the end.
 	racedBack := func() bool {
 		_, err := suite.Invoke("item_get", map[string]any{"id": staged})
 		return err == nil
@@ -185,11 +175,9 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 		if ids := mediaacc.ObjectOf(suite.Call(t, "item_get", map[string]any{"id": mononoke})["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "128" && acctest.Str(ids["imdb"]) != "tt0119698" {
 			t.Errorf("%s the messy Princess Mononoke holds %v, want its own tmdb or imdb id", when, ids)
 		}
-		// a scan saving the item can undo a change made while it ran (seen
-		// on Jellyfin 12.1: the favourite came back unset); that is allowed
-		// there only when the change's answer said so - as an error naming
-		// the favourite, which must then read unset, or read back as kept
-		// with a note that a scan was running
+		// a scan saving the item can undo a change made while it ran (seen on Jellyfin 12.1: the favourite came back unset); that is allowed there
+		// only when the change's answer said so - as an error naming the favourite, which must then read unset, or read back as kept with a note that
+		// a scan was running
 		w, f := stateOf(t, blade, "alice")
 		switch {
 		case markErr != nil:
@@ -218,8 +206,7 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 		}
 	}
 	stand("once the scan finished", false)
-	// and the next two scans, the first to start after the delete, which
-	// the fixes must stand through
+	// and the next two scans, the first to start after the delete, which the fixes must stand through
 	for n := 1; n <= 2; n++ {
 		suite.Call(t, "library_scan", nil)
 		if err := suite.WaitForExpectedScan(isJellyfin()); err != nil {
@@ -227,13 +214,9 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 		}
 		stand(fmt.Sprintf("after scan %d", n), false)
 	}
-	// Jellyfin has kept the copy through the first of them (twice in a few
-	// dozen runs, with the copy a film of 100 minutes), through the second
-	// (once, on 12.2), and through twelve run one after another in forty
-	// seconds (once, on 12.2): it is not the number of scans that lets the
-	// copy go. Each time it went a little later, with scans still being
-	// asked for, which is what the delete's note says and what is waited
-	// for here
+	// Jellyfin has kept the copy through the first of them (twice in a few dozen runs, with the copy a film of 100 minutes), through the second
+	// (once, on 12.2), and through twelve run one after another in forty seconds (once, on 12.2): it is not the number of scans that lets the copy
+	// go. Each time it went a little later, with scans still being asked for, which is what the delete's note says and what is waited for here
 	if racedBack() {
 		began := time.Now()
 		if err := suite.ScanUntilTrue("", func() bool { return !racedBack() }); err != nil {
@@ -244,12 +227,9 @@ func TestFixingWhileAScanRuns(t *testing.T) {
 	stand("after the last scan", true)
 }
 
-// An edit made straight after item_refresh answers stays. It did not:
-// item_refresh answered once the server had queued the refresh, and a
-// replace_all refresh that ran after the edit put the providers' metadata
-// back over it, in about half of tries on Emby 4.10 and Jellyfin 12.1 with
-// nothing between the calls. item_refresh now waits for the refresh to save
-// the item, and says it saw it land.
+// An edit made straight after item_refresh answers stays. It did not: item_refresh answered once the server had queued the refresh, and a replace_all
+// refresh that ran after the edit put the providers' metadata back over it, in about half of tries on Emby 4.10 and Jellyfin 12.1 with nothing
+// between the calls. item_refresh now waits for the refresh to save the item, and says it saw it land.
 func TestAnEditRightAfterARefreshStays(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Princess Mononoke")
 	keepFiles(t, itemFolder(t, id))

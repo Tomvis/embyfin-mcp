@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The class a frame belongs on. Both of these were got wrong in the field, in
-// opposite directions, by taking one side of the frame as the answer.
+// The class a frame belongs on. Both of these were got wrong in the field, in opposite directions, by taking one side of the frame as the answer.
 func TestResolutionClass(t *testing.T) {
 	t.Parallel()
 
@@ -27,8 +26,7 @@ func TestResolutionClass(t *testing.T) {
 		{"DVD", 720, 480, 480},
 		{"PAL DVD", 720, 576, 576},
 
-		// bars sit on one axis and leave the other alone, which is the whole
-		// reason the class is the larger of the two readings
+		// bars sit on one axis and leave the other alone, which is the whole reason the class is the larger of the two readings
 		{"2.35:1 letterboxed in 1080p", 1920, 816, 1080},
 		{"the same film cropped to its picture", 1920, 816, 1080},
 		{"4:3 pillarboxed into a 1080p frame", 1920, 1080, 1080},
@@ -42,10 +40,8 @@ func TestResolutionClass(t *testing.T) {
 	}
 }
 
-// The pairs below are real: two copies of one episode, and which one an
-// operator who looked at both said was better. They are the cases a
-// comparison has to get right, including the one that caught a caller out -
-// a lower bitrate in a better codec.
+// The pairs below are real: two copies of one episode, and which one an operator who looked at both said was better. They are the cases a comparison
+// has to get right, including the one that caught a caller out - a lower bitrate in a better codec.
 func TestQualityCompare(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +107,7 @@ func TestQualityCompare(t *testing.T) {
 	}
 }
 
-// A verdict nobody can check is worth no more than the guess it replaced: the
-// derived numbers, the ratio and every constant used come back with it.
+// A verdict nobody can check is worth no more than the guess it replaced: the derived numbers, the ratio and every constant used come back with it.
 func TestQualityCompareShowsItsWorking(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +132,7 @@ func TestQualityCompareShowsItsWorking(t *testing.T) {
 	if ratio := decimal(t, out["bitrate_ratio"], "bitrate_ratio"); ratio != 1.31 {
 		t.Errorf("bitrate_ratio = %v, want 1.31", ratio)
 	}
-	// the working names the codec normalisation, so a caller can disagree
-	// with that step rather than with the verdict
+	// the working names the codec normalisation, so a caller can disagree with that step rather than with the verdict
 	if !strings.Contains(strings.Join(texts(out["reasons"]), " | "), "hevc") {
 		t.Errorf("the working does not mention the codec: %v", out["reasons"])
 	}
@@ -154,8 +148,7 @@ func TestQualityCompareShowsItsWorking(t *testing.T) {
 		t.Errorf("codec_efficiency not reported: %v", policy["codec_efficiency"])
 	}
 
-	// and the arithmetic is the caller's to change: the same two files, a
-	// margin they chose, the opposite verdict
+	// and the arithmetic is the caller's to change: the same two files, a margin they chose, the opposite verdict
 	strict := mustCall(t, cs, "quality_compare", map[string]any{
 		"a":      map[string]any{"width": 3840, "height": 2160, "video_codec": "hevc", "bitrate": 12200000},
 		"b":      map[string]any{"width": 3840, "height": 2160, "video_codec": "h264", "bitrate": 15800000},
@@ -176,17 +169,14 @@ func TestQualityCompareShowsItsWorking(t *testing.T) {
 	}
 }
 
-// Black bars cost frame and hold no picture, so a bigger frame is not always
-// more picture. The class formula survives bars on either axis by
-// construction; what it cannot see is two copies boxed DIFFERENTLY, and it
-// has to say so rather than quietly compare them.
+// Black bars cost frame and hold no picture, so a bigger frame is not always more picture. The class formula survives bars on either axis by
+// construction; what it cannot see is two copies boxed DIFFERENTLY, and it has to say so rather than quietly compare them.
 func TestQualityCompareFlagsFramesOfDifferentShapes(t *testing.T) {
 	t.Parallel()
 
 	cs := session(t, tvServer(t, severance()), Options{})
 
-	// the same 4:3 episode: one pillarboxed into a 16:9 frame, one cropped to
-	// its picture. Same class, and the boxed one must not win on frame size
+	// the same 4:3 episode: one pillarboxed into a 16:9 frame, one cropped to its picture. Same class, and the boxed one must not win on frame size
 	out := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 6000000},
 		"b": map[string]any{"width": 1436, "height": 1080, "video_codec": "h264", "bitrate": 6000000},
@@ -199,8 +189,7 @@ func TestQualityCompareFlagsFramesOfDifferentShapes(t *testing.T) {
 		t.Errorf("different frame shapes went unremarked: %v", out)
 	}
 
-	// and a big frame starved of bitrate is flagged even though the class
-	// still decides it
+	// and a big frame starved of bitrate is flagged even though the class still decides it
 	starved := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": map[string]any{"width": 3840, "height": 2160, "video_codec": "h264", "bitrate": 3000000},
 		"b": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 12000000},
@@ -213,10 +202,8 @@ func TestQualityCompareFlagsFramesOfDifferentShapes(t *testing.T) {
 	}
 }
 
-// Audio is a dimension of its own. Replacing a dual-audio copy with an
-// English-only one at the same bitrate is an unrecoverable loss, and no
-// number of megabits makes it up - so it is reported beside the verdict and
-// never folded into it.
+// Audio is a dimension of its own. Replacing a dual-audio copy with an English-only one at the same bitrate is an unrecoverable loss, and no number
+// of megabits makes it up - so it is reported beside the verdict and never folded into it.
 func TestQualityCompareKeepsAudioSeparate(t *testing.T) {
 	t.Parallel()
 
@@ -243,9 +230,8 @@ func TestQualityCompareKeepsAudioSeparate(t *testing.T) {
 	}
 }
 
-// A comparison that cannot be made must say so rather than answer
-// "comparable", which reads as "either will do" and is how the wrong copy
-// gets deleted.
+// A comparison that cannot be made must say so rather than answer "comparable", which reads as "either will do" and is how the wrong copy gets
+// deleted.
 func TestQualityCompareRefusesWhatItCannotAnswer(t *testing.T) {
 	t.Parallel()
 
@@ -259,8 +245,7 @@ func TestQualityCompareRefusesWhatItCannotAnswer(t *testing.T) {
 		t.Errorf("same class, one bitrate missing: %v", noBitrate)
 	}
 
-	// but size and runtime are a bitrate - the whole file's, so it is
-	// compared with another whole file's
+	// but size and runtime are a bitrate - the whole file's, so it is compared with another whole file's
 	derived := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "size": 2000000000, "runtime_s": 2400},
 		"b": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "size": 300000000, "runtime_s": 2400},
@@ -280,11 +265,9 @@ func TestQualityCompareRefusesWhatItCannotAnswer(t *testing.T) {
 	}
 }
 
-// A film the server lists and has not read yet - a scan lists a file before
-// it reads its streams - has no frame size to compare. The refusal says so,
-// and does not call the film a thing that holds episodes: seen on a library
-// in its first scan, where the answer was "is a movie, which has no frame of
-// its own - compare the episodes".
+// A film the server lists and has not read yet - a scan lists a file before it reads its streams - has no frame size to compare. The refusal says so,
+// and does not call the film a thing that holds episodes: seen on a library in its first scan, where the answer was "is a movie, which has no frame
+// of its own - compare the episodes".
 func TestQualityCompareRefusesAFilmNotReadYet(t *testing.T) {
 	t.Parallel()
 
@@ -306,8 +289,7 @@ func TestQualityCompareRefusesAFilmNotReadYet(t *testing.T) {
 	}
 }
 
-// One side is usually the library's own copy, and it has to be read the same
-// way the other tools read it or the two sides are not comparable.
+// One side is usually the library's own copy, and it has to be read the same way the other tools read it or the two sides are not comparable.
 func TestQualityCompareReadsALibraryItem(t *testing.T) {
 	t.Parallel()
 
@@ -334,22 +316,17 @@ func TestQualityCompareReadsALibraryItem(t *testing.T) {
 	}
 }
 
-// The one claim a release cannot inflate. Width, codec and an HDR flag can
-// all be asserted by an encoder; 60 frames a second on a 24fps master cannot
-// be anything but interpolation, because no broadcast or disc master of a
-// scripted show ships at 60p.
+// The one claim a release cannot inflate. Width, codec and an HDR flag can all be asserted by an encoder; 60 frames a second on a 24fps master cannot
+// be anything but interpolation, because no broadcast or disc master of a scripted show ships at 60p.
 //
-// AI-upscaled 60fps video named as an ordinary release is a real shape, and
-// it wins on every raw number against the genuine copy it would replace -
-// including "2160p HDR" over a 480i source, which is invention rather than
-// upscaling.
+// AI-upscaled 60fps video named as an ordinary release is a real shape, and it wins on every raw number against the genuine copy it would replace -
+// including "2160p HDR" over a 480i source, which is invention rather than upscaling.
 func TestQualityCompareFlagsInterpolatedFrameRates(t *testing.T) {
 	t.Parallel()
 
 	cs := session(t, tvServer(t, severance()), Options{})
 
-	// the upscale is bigger, better-fed and newer-codec'd on every number,
-	// and the answer has to say what it is
+	// the upscale is bigger, better-fed and newer-codec'd on every number, and the answer has to say what it is
 	out := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": map[string]any{"width": 3832, "height": 2160, "video_codec": "hevc", "bitrate": 14000000, "frame_rate": 60},
 		"b": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 8000000, "frame_rate": 23.976},
@@ -376,8 +353,7 @@ func TestQualityCompareFlagsInterpolatedFrameRates(t *testing.T) {
 		t.Errorf("two 23.976 copies were called interpolated: %v", same["caveats"])
 	}
 
-	// and 50/60 is not suspicious in itself, only against a slower master:
-	// sport and video-shot studio work really are 50p
+	// and 50/60 is not suspicious in itself, only against a slower master: sport and video-shot studio work really are 50p
 	for _, fps := range []float64{23.976, 24, 25, 29.97, 30} {
 		if highFrameRate(fps) {
 			t.Errorf("%v fps read as a high frame rate", fps)
@@ -388,17 +364,14 @@ func TestQualityCompareFlagsInterpolatedFrameRates(t *testing.T) {
 			t.Errorf("%v fps did not read as a high frame rate", fps)
 		}
 	}
-	// and the caveat is a lead, not a verdict: a copy of a match or of 720p60
-	// broadcast TV is at its source's own rate
+	// and the caveat is a lead, not a verdict: a copy of a match or of 720p60 broadcast TV is at its source's own rate
 	if !strings.Contains(caveats, "may be the source's own rate") || strings.Contains(caveats, "Treat it as worse") {
 		t.Errorf("the caveat calls a 60fps copy worse whatever its source: %v", out["caveats"])
 	}
 }
 
-// A codec name is not a quality claim. An "EAC3 over AC3 at equal channels"
-// rule fired on 198 files whose rates ran from 128k to 640k - bimodal, not
-// clustered - so half of them were a real upgrade and half were a downgrade,
-// and nothing on the row could tell them apart because the bitrate was not
+// A codec name is not a quality claim. An "EAC3 over AC3 at equal channels" rule fired on 198 files whose rates ran from 128k to 640k - bimodal, not
+// clustered - so half of them were a real upgrade and half were a downgrade, and nothing on the row could tell them apart because the bitrate was not
 // there.
 func TestQualityCompareWeighsAudioByBitrateNotCodecName(t *testing.T) {
 	t.Parallel()
@@ -409,8 +382,7 @@ func TestQualityCompareWeighsAudioByBitrateNotCodecName(t *testing.T) {
 		return map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 6000000, "audio": audio}
 	}
 
-	// the newer codec at a low rate: 192k of eac3 is worth about 288k of
-	// ac3, which is under the 448k it would replace
+	// the newer codec at a low rate: 192k of eac3 is worth about 288k of ac3, which is under the 448k it would replace
 	out := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": video([]map[string]any{{"language": "eng", "codec": "eac3", "channels": 6, "bitrate": 192000}}),
 		"b": video([]map[string]any{{"language": "eng", "codec": "ac3", "channels": 6, "bitrate": 448000}}),
@@ -433,8 +405,7 @@ func TestQualityCompareWeighsAudioByBitrateNotCodecName(t *testing.T) {
 		t.Errorf("audio moved the video verdict: %v", out["verdict"])
 	}
 
-	// the same codecs at a rate where efficiency does cover the gap: 640k of
-	// eac3 is worth about 960k of ac3, so nothing is flagged
+	// the same codecs at a rate where efficiency does cover the gap: 640k of eac3 is worth about 960k of ac3, so nothing is flagged
 	fine := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": video([]map[string]any{{"language": "eng", "codec": "eac3", "channels": 6, "bitrate": 640000}}),
 		"b": video([]map[string]any{{"language": "eng", "codec": "ac3", "channels": 6, "bitrate": 448000}}),
@@ -443,8 +414,7 @@ func TestQualityCompareWeighsAudioByBitrateNotCodecName(t *testing.T) {
 		t.Errorf("a 640k eac3 was called out against a 448k ac3: %s", note)
 	}
 
-	// no bitrate, no claim: the old string carried none, and a rule that
-	// guessed from the codec name is what this replaces
+	// no bitrate, no claim: the old string carried none, and a rule that guessed from the codec name is what this replaces
 	blind := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": video([]map[string]any{{"language": "eng", "codec": "eac3", "channels": 6}}),
 		"b": video([]map[string]any{{"language": "eng", "codec": "ac3", "channels": 6}}),
@@ -463,8 +433,7 @@ func TestQualityCompareWeighsAudioByBitrateNotCodecName(t *testing.T) {
 	}
 }
 
-// An unknown dynamic range is not a claim, so it cannot disagree with one:
-// only two copies that both say what they are can differ.
+// An unknown dynamic range is not a claim, so it cannot disagree with one: only two copies that both say what they are can differ.
 func TestQualityCompareHDRCaveatNeedsTwoClaims(t *testing.T) {
 	t.Parallel()
 
@@ -489,8 +458,7 @@ func TestQualityCompareHDRCaveatNeedsTwoClaims(t *testing.T) {
 	}
 }
 
-// libraryEpisode is a canned server holding one episode whose video stream
-// runs at 8.5 Mbps beside 0.5 Mbps of audio: a library item's bitrate is its
+// libraryEpisode is a canned server holding one episode whose video stream runs at 8.5 Mbps beside 0.5 Mbps of audio: a library item's bitrate is its
 // video stream's, not the whole file's.
 func libraryEpisode(t *testing.T) *fakeServer {
 	t.Helper()
@@ -513,12 +481,10 @@ func libraryEpisode(t *testing.T) *fakeServer {
 	return f
 }
 
-// A bitrate worked out from size and runtime is the whole file's, audio and
-// all; a library item's is its video stream's. Compared as one number, a
-// 1080p file of 8 Mbps of video and 6 of TrueHD - 14 all told - was called
-// 1.65x better than an item of 8.5 Mbps of video: the same picture, a verdict
-// that was the audio's. Like is compared with like, the answer says which,
-// and where it cannot be made like it says that instead of a verdict.
+// A bitrate worked out from size and runtime is the whole file's, audio and all; a library item's is its video stream's. Compared as one number, a
+// 1080p file of 8 Mbps of video and 6 of TrueHD - 14 all told - was called 1.65x better than an item of 8.5 Mbps of video: the same picture, a
+// verdict that was the audio's. Like is compared with like, the answer says which, and where it cannot be made like it says that instead of a
+// verdict.
 func TestQualityCompareMeasuresLikeWithLike(t *testing.T) {
 	t.Parallel()
 
@@ -544,8 +510,7 @@ func TestQualityCompareMeasuresLikeWithLike(t *testing.T) {
 		t.Errorf("b's video rate = %v from %q", b["bitrate"], b["bitrate_from"])
 	}
 
-	// with nothing to take the audio out with and only a video rate on the
-	// other side, there is no like to compare: a caveat, and no verdict
+	// with nothing to take the audio out with and only a video rate on the other side, there is no like to compare: a caveat, and no verdict
 	blind := mustCall(t, cs, "quality_compare", map[string]any{
 		"a": file(),
 		"b": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 8_500_000},
@@ -557,8 +522,7 @@ func TestQualityCompareMeasuresLikeWithLike(t *testing.T) {
 		t.Errorf("the caveat does not say why: %v", blind["caveats"])
 	}
 
-	// a library item has a whole-file rate too, so against one the two are
-	// compared as whole files - and the audio nobody gave is said to be in it
+	// a library item has a whole-file rate too, so against one the two are compared as whole files - and the audio nobody gave is said to be in it
 	items := mustCall(t, cs, "quality_compare", map[string]any{"a": file(), "b": map[string]any{"item_id": "ep1"}})
 	if text(items["bitrate_basis"]) != "whole_file" {
 		t.Errorf("a whole file against an item = %v on %v", items["verdict"], items["bitrate_basis"])
@@ -577,8 +541,7 @@ func TestQualityCompareMeasuresLikeWithLike(t *testing.T) {
 	}
 }
 
-// An unknown frame rate is not a slower master. Its 0 read as one, and every
-// 50p copy compared against a file whose rate was not given was called
+// An unknown frame rate is not a slower master. Its 0 read as one, and every 50p copy compared against a file whose rate was not given was called
 // interpolated.
 func TestQualityCompareDoesNotReadAnUnknownFrameRate(t *testing.T) {
 	t.Parallel()
@@ -594,8 +557,7 @@ func TestQualityCompareDoesNotReadAnUnknownFrameRate(t *testing.T) {
 	}
 }
 
-// A margin under 1 calls the worse copy better - identical copies measure
-// 1.00x, which clears it - so it is refused. 1 is allowed, and still leaves
+// A margin under 1 calls the worse copy better - identical copies measure 1.00x, which clears it - so it is refused. 1 is allowed, and still leaves
 // two identical copies the same.
 func TestQualityCompareRefusesAMarginBelowOne(t *testing.T) {
 	t.Parallel()
@@ -612,8 +574,7 @@ func TestQualityCompareRefusesAMarginBelowOne(t *testing.T) {
 	}
 }
 
-// The working prints the ratio it decided on. At two significant figures
-// 1.65 printed as 1.6, and "1.6x, over the 1.6x margin" reads as a bug in the
+// The working prints the ratio it decided on. At two significant figures 1.65 printed as 1.6, and "1.6x, over the 1.6x margin" reads as a bug in the
 // verdict rather than in the printing.
 func TestQualityCompareShowsTheRatioItDecidedOn(t *testing.T) {
 	t.Parallel()
@@ -632,11 +593,9 @@ func TestQualityCompareShowsTheRatioItDecidedOn(t *testing.T) {
 	}
 }
 
-// Jellyfin folds a film's second file into the film, and item_get lists that
-// version by an id of its own - which no item query finds, and quality_compare
-// refused as no item. Read in a user's view, the version is its own file, and
-// that file is what speaks for it: the two versions of one film are told
-// apart rather than both read as the better one.
+// Jellyfin folds a film's second file into the film, and item_get lists that version by an id of its own - which no item query finds, and
+// quality_compare refused as no item. Read in a user's view, the version is its own file, and that file is what speaks for it: the two versions of
+// one film are told apart rather than both read as the better one.
 func TestQualityCompareReadsAVersionByItsID(t *testing.T) {
 	t.Parallel()
 
@@ -691,11 +650,8 @@ func TestQualityCompareReadsAVersionByItsID(t *testing.T) {
 	}
 }
 
-// A frame encoded very thinly is still judged thin: bits per pixel were
-// rounded to two places before the comparison, so a 1080p at 5 kbps read as
-// 0 and drew no caveat against a 720p at 12 kbps, and 0 dropped the number
-// from the answer. They are compared unrounded now and given to three
-// figures.
+// A frame encoded very thinly is still judged thin: bits per pixel were rounded to two places before the comparison, so a 1080p at 5 kbps read as 0
+// and drew no caveat against a 720p at 12 kbps, and 0 dropped the number from the answer. They are compared unrounded now and given to three figures.
 func TestQualityCompareJudgesAThinFrame(t *testing.T) {
 	t.Parallel()
 

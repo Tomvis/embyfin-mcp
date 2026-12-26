@@ -67,8 +67,7 @@ func TestEmbyShows(t *testing.T) {
 	if len(bySeason.Items) != 2 {
 		t.Errorf("SeasonId=%s has %d episodes, want 2", seasons.Items[0].Id, len(bySeason.Items))
 	}
-	// with the fetchers off nothing is known to be missing: the four on
-	// disk are all the series holds, none of them virtual (Emby 4.10 has no
+	// with the fetchers off nothing is known to be missing: the four on disk are all the series holds, none of them virtual (Emby 4.10 has no
 	// IsMissing filter on its item queries)
 	all := sdkacc.Must(embyc.Items.GetItems(ctx, emby.GetItemsOptions{ParentId: sev.Id, Recursive: new(true), IncludeItemTypes: "Episode"})).Answer
 	if all.TotalRecordCount != 4 || slices.ContainsFunc(all.Items, func(e emby.BaseItemDto) bool { return e.LocationType == "Virtual" }) {
@@ -85,12 +84,9 @@ func TestEmbyShows(t *testing.T) {
 			return err
 		})
 
-		// Emby 4.10's default next-up mode answers nothing for an episode
-		// marked played through the API; the legacy per-series mode is
-		// what lists it, so the default answer is asserted empty and the
-		// legacy one checked (LegacyNextUp, which the spec does not declare,
-		// is added to the generated options by the emby-next-up-legacy
-		// workaround)
+		// Emby 4.10's default next-up mode answers nothing for an episode marked played through the API; the legacy per-series mode is what lists it,
+		// so the default answer is asserted empty and the legacy one checked (LegacyNextUp, which the spec does not declare, is added to the
+		// generated options by the emby-next-up-legacy workaround)
 		if next := sdkacc.Must(embyc.TvShows.GetShowsNextUp(ctx, emby.GetShowsNextUpOptions{UserId: adminID, ParentId: showsID, Fields: "Overview"})).Answer; len(next.Items) != 0 {
 			t.Errorf("GetShowsNextUp = %+v, want nothing from the default mode", next.Items)
 		}

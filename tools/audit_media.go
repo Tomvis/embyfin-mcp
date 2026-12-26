@@ -17,12 +17,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The audits over what is on disk rather than what the metadata says: the
-// quality of the files, the episodes a season is missing between the ones it
+// The audits over what is on disk rather than what the metadata says: the quality of the files, the episodes a season is missing between the ones it
 // has, and what nobody has watched.
 
-// legacyCodecs are the video codecs worth replacing: what DVD rips and early
-// downloads were made with, by the names ffprobe gives them.
+// legacyCodecs are the video codecs worth replacing: what DVD rips and early downloads were made with, by the names ffprobe gives them.
 var legacyCodecs = []string{"mpeg1video", "mpeg2video", "mpeg4", "msmpeg4v1", "msmpeg4v2", "msmpeg4v3", "wmv1", "wmv2", "wmv3", "vc1", "h263", "flv1", "vp6", "vp6f", "theora", "rv30", "rv40", "cinepak", "indeo5"}
 
 // qualityIn is audit_quality's input.
@@ -35,10 +33,8 @@ type qualityIn struct {
 	Limit      int    `json:"limit,omitempty"         jsonschema:"maximum rows in each list, default 100"`
 }
 
-// checkQuality judges an item by its best file: a 4K copy beside a 480p one is
-// not a worklist entry. It returns the finding and the best picture's class
-// (resolutionClass: a 2.39:1 encode at 1280x536 is 720p, not 536p), which
-// orders the worklist worst first.
+// checkQuality judges an item by its best file: a 4K copy beside a 480p one is not a worklist entry. It returns the finding and the best picture's
+// class (resolutionClass: a 2.39:1 encode at 1280x536 is 720p, not 536p), which orders the worklist worst first.
 func checkQuality(it *embyfin.Item, in qualityIn) (detail string, height int, bad bool) {
 	var best *embyfin.MediaStream
 	bitrate := int64(0)
@@ -76,8 +72,7 @@ func checkQuality(it *embyfin.Item, in qualityIn) (detail string, height int, ba
 	return fmt.Sprintf("%s %dx%d: %s", best.Codec, best.Width, best.Height, strings.Join(problems, "; ")), class, true
 }
 
-// qualityDefaults fills audit_quality's defaults: 720 lines, legacy codecs
-// flagged, no bitrate floor.
+// qualityDefaults fills audit_quality's defaults: 720 lines, legacy codecs flagged, no bitrate floor.
 func qualityDefaults(in qualityIn) qualityIn {
 	if in.MinHeight <= 0 {
 		in.MinHeight = 720
@@ -87,20 +82,14 @@ func qualityDefaults(in qualityIn) qualityIn {
 	return in
 }
 
-// qualityOut is audit_quality's answer: the files worth replacing, and the
-// files whose facts cannot be trusted to judge.
+// qualityOut is audit_quality's answer: the files worth replacing, and the files whose facts cannot be trusted to judge.
 //
-// Every quality question - resolution, codec, bitrate, runtime, audio - is
-// answered from what the server read off the file when it probed it. A file
-// it never probed (an import cut short, a scan that stopped) answers all of
-// them with nothing, which a caller reads as "a 0x0 file", and a file
-// written over in place keeps the facts of the file that was there before
-// until a scan re-reads it, which a caller reads as the old copy. Neither
-// server records when it last probed a file, so the second can only be
-// suspected: Emby gives the file's own modified time, and a file modified
-// after the item was made was replaced; whether the server has re-read it
-// since is for the caller with the file in front of it to settle, which is
-// why each row carries the size the server believes.
+// Every quality question - resolution, codec, bitrate, runtime, audio - is answered from what the server read off the file when it probed it. A file
+// it never probed (an import cut short, a scan that stopped) answers all of them with nothing, which a caller reads as "a 0x0 file", and a file
+// written over in place keeps the facts of the file that was there before until a scan re-reads it, which a caller reads as the old copy. Neither
+// server records when it last probed a file, so the second can only be suspected: Emby gives the file's own modified time, and a file modified after
+// the item was made was replaced; whether the server has re-read it since is for the caller with the file in front of it to settle, which is why each
+// row carries the size the server believes.
 type qualityOut struct {
 	auditOut
 	TotalUnprobed int           `json:"total_unprobed"`
@@ -108,8 +97,7 @@ type qualityOut struct {
 	Unprobed      []unprobedRow `json:"unprobed"       jsonschema:"files the server holds no media facts for: never probed, so nothing about their picture or sound could be judged and they are not among the findings; capped at limit"`
 	Replaced      []unprobedRow `json:"replaced"       jsonschema:"files written after the server first saw them (Emby says when a file was last written; Jellyfin does not): the facts may be the old file's until a scan re-reads it, which the size tells. Judged as they stand; capped at limit"`
 	Note          string        `json:"note,omitempty" jsonschema:"on Jellyfin, that replaced files cannot be told apart; and when the library was seen to change while it was read, that items added or removed meanwhile may be missing, or listed though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. It says nothing of a change when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read. On Emby, an audit of what people are shown also says how the items shown only as versions of others were placed: by the key Emby merges them by, with a sample checked against a read of each, or by a read of each"`
-	// changed is what the read said of the library changing, apart from the
-	// rest of the note: what audit_all reports
+	// changed is what the read said of the library changing, apart from the rest of the note: what audit_all reports
 	changed string
 }
 
@@ -124,17 +112,13 @@ type unprobedRow struct {
 	Detail       string `json:"detail"`
 }
 
-// extraFolders are the folders both servers keep what goes with a film or a
-// show in - its trailers, featurettes and deleted scenes - by the names they
-// read them by.
+// extraFolders are the folders both servers keep what goes with a film or a show in - its trailers, featurettes and deleted scenes - by the names
+// they read them by.
 var extraFolders = []string{"extras", "trailers", "featurettes", "behind the scenes", "deleted scenes", "interviews", "scenes", "samples", "shorts", "clips", "other", "backdrops"}
 
-// extraEpisode says whether an episode is a file from an extras folder that the
-// server took for an episode. Emby 4.10 reads a season's Extras folder so:
-// the featurette in a season's Extras became an episode with no number, and
-// the quality audit reported it as an episode worth replacing. The folder
-// has to be the file's own and not named for the show, or a show called
-// Extras, its episodes held in its own folder, would be passed over.
+// extraEpisode says whether an episode is a file from an extras folder that the server took for an episode. Emby 4.10 reads a season's Extras folder
+// so: the featurette in a season's Extras became an episode with no number, and the quality audit reported it as an episode worth replacing. The
+// folder has to be the file's own and not named for the show, or a show called Extras, its episodes held in its own folder, would be passed over.
 func extraEpisode(it *embyfin.Item) bool {
 	if it.Type != typeEpisode || it.Path == "" {
 		return false
@@ -144,8 +128,7 @@ func extraEpisode(it *embyfin.Item) bool {
 	return slices.Contains(extraFolders, strings.ToLower(folder)) && folderKey(folder) != folderKey(it.SeriesName)
 }
 
-// episodeOrItemName names an item the way a worklist wants it: an episode
-// by its series and number, anything else by its name.
+// episodeOrItemName names an item the way a worklist wants it: an episode by its series and number, anything else by its name.
 func episodeOrItemName(it *embyfin.Item) string {
 	if it.Type == typeEpisode && it.SeriesName != "" {
 		return fmt.Sprintf("%s %s %s", it.SeriesName, episodeCode(it), it.Name)
@@ -168,10 +151,8 @@ func auditQuality(ctx context.Context, client *embyfin.Client, in qualityIn) (qu
 	var findings []scored
 	var unprobed, replaced []unprobedRow
 	out := qualityOut{Findings: []auditFinding{}, Unprobed: []unprobedRow{}, Replaced: []unprobedRow{}}
-	// judged as people are shown it, every version together, so a DVD rip
-	// beside a 4K copy is not a worklist entry on Emby either, where each
-	// version is stored as an item of its own; the facts that cannot be
-	// trusted are the files', so they are listed file by file
+	// judged as people are shown it, every version together, so a DVD rip beside a 4K copy is not a worklist entry on Emby either, where each version
+	// is stored as an item of its own; the facts that cannot be trusted are the files', so they are listed file by file
 	groups, read, placing, err := client.ShownGroups(ctx, opts)
 	if err != nil {
 		return qualityOut{}, err
@@ -194,8 +175,7 @@ func auditQuality(ctx context.Context, client *embyfin.Client, in qualityIn) (qu
 			}
 			switch {
 			case !it.Probed():
-				// no picture to judge, and left out in silence it would
-				// read as fine
+				// no picture to judge, and left out in silence it would read as fine
 				row.Detail = "no media facts: the server has never probed the file, so nothing about its picture or sound is known"
 				unprobed = append(unprobed, row)
 			case it.DateModified != "" && it.DateCreated != "" && it.DateModified > it.DateCreated:
@@ -235,19 +215,15 @@ func auditQuality(ctx context.Context, client *embyfin.Client, in qualityIn) (qu
 	return out, nil
 }
 
-// gap is one thing a series' files leave out: a whole season when Episode is
-// zero, otherwise one episode of a season.
+// gap is one thing a series' files leave out: a whole season when Episode is zero, otherwise one episode of a season.
 type gap struct {
 	Season  int
 	Episode int
 }
 
-// gapsOnDisk lists what a series' files leave out: the episode numbers
-// missing between the lowest and highest a season holds, and the seasons
-// missing between the lowest and highest the series holds. Specials (season
-// 0) have no order to have gaps in. Nothing past the last episode on disk is
-// knowable from the files, which is why the gaps are never the whole answer
-// to what a series is missing: only a metadata provider knows the rest.
+// gapsOnDisk lists what a series' files leave out: the episode numbers missing between the lowest and highest a season holds, and the seasons missing
+// between the lowest and highest the series holds. Specials (season 0) have no order to have gaps in. Nothing past the last episode on disk is
+// knowable from the files, which is why the gaps are never the whole answer to what a series is missing: only a metadata provider knows the rest.
 func gapsOnDisk(episodes map[int][]int) []gap {
 	seasons := make([]int, 0, len(episodes))
 	for s := range episodes {
@@ -277,11 +253,9 @@ func gapsOnDisk(episodes map[int][]int) []gap {
 	return gaps
 }
 
-// joinedTitles is what to say of the gaps a file holding two episodes may
-// fill, "" when nothing: a file titled "A & B" and named by the first of its
-// numbers alone holds the next one too, and read by its number every second
-// episode of a show so named was missing. It is said, not settled: the file's
-// title is what the server holds, which may or may not be the file's.
+// joinedTitles is what to say of the gaps a file holding two episodes may fill, "" when nothing: a file titled "A & B" and named by the first of its
+// numbers alone holds the next one too, and read by its number every second episode of a show so named was missing. It is said, not settled: the
+// file's title is what the server holds, which may or may not be the file's.
 func joinedTitles(gaps []gap, titles map[[2]int]string) string {
 	var hints []string
 	for _, h := range gaps {
@@ -332,25 +306,21 @@ type unknownRun struct {
 	Reason string `json:"reason"`
 }
 
-// missingFinding is a show with episodes missing, and whether what it lists
-// is all the show lacks.
+// missingFinding is a show with episodes missing, and whether what it lists is all the show lacks.
 type missingFinding struct {
 	auditFinding
 	RunKnown bool `json:"run_known" jsonschema:"whether this show's whole run was read, from the server's own records or, with provider, from TMDB. False means the detail is only the numbers skipped between its files: it may lack more after its last one"`
 }
 
-// otherOrder is a show holding episode numbers the run it was compared with
-// has no episode for.
+// otherOrder is a show holding episode numbers the run it was compared with has no episode for.
 type otherOrder struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	NotInRun string `json:"not_in_run" jsonschema:"the episode numbers the show's files hold that TMDB's aired order has no episode for, the first few and a count"`
 }
 
-// missingEpisodesOut is the missing-episode sweep's worklist, with the fields
-// that say how much of it could be known. Without them a library whose
-// server keeps no record of a series' run reads as a library with nothing
-// missing.
+// missingEpisodesOut is the missing-episode sweep's worklist, with the fields that say how much of it could be known. Without them a library whose
+// server keeps no record of a series' run reads as a library with nothing missing.
 type missingEpisodesOut struct {
 	Scanned      int              `json:"items_scanned"                      jsonschema:"episode files read"`
 	Series       int              `json:"series"                             jsonschema:"shows judged: with provider, the shows asked about in this call. A show held under two entries sharing its ids, or in two folders beside each other named alike (a space or a letter's case apart), is one"`
@@ -364,13 +334,11 @@ type missingEpisodesOut struct {
 	OtherOrder   []otherOrder     `json:"numbered_otherwise,omitempty"       jsonschema:"provider: shows whose files hold episode numbers TMDB's aired order has no episode for - a sign the files are numbered in another order, or that TMDB does not list those episodes yet - so what is listed missing for them may be held under other numbers; capped at limit"`
 	Note         string           `json:"note,omitempty"                     jsonschema:"what runs_known false leaves unsaid; and when the library was seen to change while it was read, that episodes added or removed meanwhile may be missing, or counted though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. It says nothing of a change when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
 	NextOffset   int              `json:"next_offset,omitempty"              jsonschema:"provider: pass back as offset to go on; absent when every series was asked about"`
-	// changed is what the reads said of the library changing, apart from
-	// the rest of the note: what audit_all reports
+	// changed is what the reads said of the library changing, apart from the rest of the note: what audit_all reports
 	changed string
 }
 
-// firstFew spells a list of episode codes for a finding: the first dozen and
-// a count of the rest.
+// firstFew spells a list of episode codes for a finding: the first dozen and a count of the rest.
 func firstFew(codes []string) string {
 	const shown = 12
 	if len(codes) > shown {
@@ -380,8 +348,7 @@ func firstFew(codes []string) string {
 	return strings.Join(codes, ", ")
 }
 
-// guideMissing is what the provider's run lists past what a series holds,
-// aired episodes only, spelled for a finding: the first few and a count.
+// guideMissing is what the provider's run lists past what a series holds, aired episodes only, spelled for a finding: the first few and a count.
 func guideMissing(run []tmdb.Episode, held map[[2]int]bool) string {
 	now := time.Now()
 	var missing []string
@@ -395,12 +362,10 @@ func guideMissing(run []tmdb.Episode, held map[[2]int]bool) string {
 	return firstFew(missing)
 }
 
-// notInRun is every episode number a series' files hold that the provider's
-// run has no episode for, in order: a season it does not list, or an episode
-// past the end of one. Held numbers the run does not have are the sign that
-// the files are numbered another way than the run - TVDB's order, which
-// Sonarr names files by, against TMDB's aired order - and then a comparison
-// number by number is not to be trusted. The specials are no part of a run.
+// notInRun is every episode number a series' files hold that the provider's run has no episode for, in order: a season it does not list, or an
+// episode past the end of one. Held numbers the run does not have are the sign that the files are numbered another way than the run - TVDB's order,
+// which Sonarr names files by, against TMDB's aired order - and then a comparison number by number is not to be trusted. The specials are no part of
+// a run.
 func notInRun(run []tmdb.Episode, held map[[2]int]bool) []missingRow {
 	listed := make(map[[2]int]bool, len(run))
 	for _, e := range run {
@@ -426,12 +391,9 @@ func codesOf(rows []missingRow) []string {
 	return out
 }
 
-// recordAired says whether an episode the server keeps a record of, with no
-// file, has aired: by the rule the provider's run is read by (aired), so an
-// episode announced for next month, or announced with no date at all, is
-// not reported missing by one source and left out by the other. A date that
-// is not a day and time is an error: read as either, it would say an
-// episode is missing, or leave one out, on a guess.
+// recordAired says whether an episode the server keeps a record of, with no file, has aired: by the rule the provider's run is read by (aired), so an
+// episode announced for next month, or announced with no date at all, is not reported missing by one source and left out by the other. A date that is
+// not a day and time is an error: read as either, it would say an episode is missing, or leave one out, on a guess.
 func recordAired(it *embyfin.Item, now time.Time) (bool, error) {
 	day, _, _ := strings.Cut(it.PremiereDate, "T")
 	if day != "" {
@@ -470,17 +432,14 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 		guide    string            // what the metadata provider lists without a file
 		known    bool              // the whole run was read, from the records or the provider
 		offRun   []missingRow      // held numbers the provider's run has no episode for
-		// files the server holds no season or episode number for: they can
-		// be any of the episodes that read as missing
+		// files the server holds no season or episode number for: they can be any of the episodes that read as missing
 		unnumbered []string
 	}
 	bySeries := map[string]*series{}
 	answer := missingEpisodesOut{Findings: []missingFinding{}}
 	now := time.Now()
-	// the episodes and the server's records of those it has no file for.
-	// Emby lists its records among the episodes; Jellyfin, which keeps them
-	// only with the TheTVDB plugin, leaves them out of an item query unless
-	// asked for them alone (IsMissing), so there they are a second read, as
+	// the episodes and the server's records of those it has no file for. Emby lists its records among the episodes; Jellyfin, which keeps them only
+	// with the TheTVDB plugin, leaves them out of an item query unless asked for them alone (IsMissing), so there they are a second read, as
 	// show_missing's episode read asks for them apart
 	var reads []embyfin.ReadResult
 	var dateErr error // a record's date that can't be read, which stops the sweep
@@ -498,8 +457,7 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 				bySeries[it.SeriesID] = s
 			}
 			if !it.HasFile() {
-				// a record of an episode still to come is a run the server
-				// knows, not an episode missing from it
+				// a record of an episode still to come is a run the server knows, not an episode missing from it
 				s.records = true
 				on, derr := recordAired(it, now)
 				if derr != nil {
@@ -552,8 +510,7 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 		reads = append(reads, records)
 	}
 
-	// the series themselves, for the ids a provider knows them by and for the
-	// ids that make two entries one show
+	// the series themselves, for the ids a provider knows them by and for the ids that make two entries one show
 	ids := make([]string, 0, len(bySeries))
 	for id := range bySeries {
 		ids = append(ids, id)
@@ -573,13 +530,10 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 		reads = append(reads, shows)
 	}
 
-	// one show split across two entries - a folder renamed and the old one
-	// left behind, both carrying the show's ids, or two folders a space or a
-	// letter's case apart with none - is one show: judged alone, each entry
-	// was missing what the other holds, where both servers answer either
-	// entry with the other's episodes too (show_missing reads it so). Entries
-	// sharing a tmdb, tvdb or imdb id, or twin folders, are judged together,
-	// named by the first, and the finding names the rest
+	// one show split across two entries - a folder renamed and the old one left behind, both carrying the show's ids, or two folders a space or a
+	// letter's case apart with none - is one show: judged alone, each entry was missing what the other holds, where both servers answer either entry
+	// with the other's episodes too (show_missing reads it so). Entries sharing a tmdb, tvdb or imdb id, or twin folders, are judged together, named
+	// by the first, and the finding names the rest
 	shows := sameShows(ids, func(id string) *embyfin.Item { return items[id] })
 	for _, show := range shows {
 		lead := bySeries[show[0]]
@@ -605,10 +559,8 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 		lead.known = lead.records
 	}
 
-	// by name, then by id: two series of one name (one show split across two
-	// entries is the usual reason) otherwise swap places with the map's
-	// order from one call to the next, and paged by offset one of them is
-	// asked about twice and the other never
+	// by name, then by id: two series of one name (one show split across two entries is the usual reason) otherwise swap places with the map's order
+	// from one call to the next, and paged by offset one of them is asked about twice and the other never
 	slices.SortFunc(shows, func(a, b []string) int {
 		return cmp.Or(strings.Compare(bySeries[a[0]].name, bySeries[b[0]].name), strings.Compare(a[0], b[0]))
 	})
@@ -719,8 +671,7 @@ func auditMissingEpisodes(ctx context.Context, client *embyfin.Client, guide ser
 	return answer, nil
 }
 
-// joinedBy says what joined the entries of one show: sharing its ids,
-// folders named alike beside each other, or both.
+// joinedBy says what joined the entries of one show: sharing its ids, folders named alike beside each other, or both.
 func joinedBy(show []string, items map[string]*embyfin.Item) string {
 	ids, folders := joinedHow(show, items)
 	switch {
@@ -746,8 +697,7 @@ func joinedListedBy(show []string, items map[string]*embyfin.Item) string {
 	return "audit_duplicates lists every show in this state"
 }
 
-// joinedHow says whether any two of a show's entries share a provider id,
-// and whether any two are twin folders.
+// joinedHow says whether any two of a show's entries share a provider id, and whether any two are twin folders.
 func joinedHow(show []string, items map[string]*embyfin.Item) (ids, folders bool) {
 	for i, a := range show {
 		for _, b := range show[i+1:] {
@@ -769,16 +719,11 @@ func joinedHow(show []string, items map[string]*embyfin.Item) (ids, folders bool
 	return ids, folders
 }
 
-// sameShows groups series ids into shows: entries sharing a tmdb, tvdb or
-// imdb id are one show, held under more than one entry, and so are entries
-// in folders beside each other whose names differ only by spacing, case, an
-// accent or punctuation (twinFolderKey, audit_duplicates' folder rule), which
-// a rename leaves with no ids to share - unless their AniDB ids differ (see
-// sameAnime): a group holds at most one AniDB id, so an
-// anime entry kept apart is not joined to its parent by the parent's id it
-// carries. Each group is in the order its entries sort by (name, then id),
-// so the first names it, and an entry that cannot be read (itemOf answers
-// nil) is a show of its own.
+// sameShows groups series ids into shows: entries sharing a tmdb, tvdb or imdb id are one show, held under more than one entry, and so are entries in
+// folders beside each other whose names differ only by spacing, case, an accent or punctuation (twinFolderKey, audit_duplicates' folder rule), which
+// a rename leaves with no ids to share - unless their AniDB ids differ (see sameAnime): a group holds at most one AniDB id, so an anime entry kept
+// apart is not joined to its parent by the parent's id it carries. Each group is in the order its entries sort by (name, then id), so the first names
+// it, and an entry that cannot be read (itemOf answers nil) is a show of its own.
 func sameShows(ids []string, itemOf func(string) *embyfin.Item) [][]string {
 	sorted := slices.Clone(ids)
 	slices.SortFunc(sorted, func(a, b string) int {
@@ -823,8 +768,7 @@ func sameShows(ids []string, itemOf func(string) *embyfin.Item) [][]string {
 		}
 		for _, key := range keys {
 			for _, other := range holders[key] {
-				// the earlier entry stays the root, so a show is named by
-				// the first of its entries
+				// the earlier entry stays the root, so a show is named by the first of its entries
 				a, b := find(other), find(id)
 				if a == b || anidb[a] != "" && anidb[b] != "" && anidb[a] != anidb[b] {
 					continue
@@ -928,17 +872,13 @@ func auditUnwatched(ctx context.Context, client *embyfin.Client, in unwatchedIn)
 		return unwatchedOut{}, err
 	}
 
-	// what anyone has watched, by title (a copy watched in another library
-	// counts for this one's) and across the server: films played, and the
-	// series of any episode played. An account's own view leaves out a
-	// library it has lost access to, on both servers, and what it watched
-	// there is still watched: both list it when a folder of the library is
-	// named as the parent (see hiddenParents)
+	// what anyone has watched, by title (a copy watched in another library counts for this one's) and across the server: films played, and the series
+	// of any episode played. An account's own view leaves out a library it has lost access to, on both servers, and what it watched there is still
+	// watched: both list it when a folder of the library is named as the parent (see hiddenParents)
 	watched := titles{}
 	series := map[string]bool{}
-	// and what anyone has started and nobody finished: a film stopped at
-	// four fifths was listed "never watched" beside the ones nobody opened,
-	// on the list of what to archive or delete
+	// and what anyone has started and nobody finished: a film stopped at four fifths was listed "never watched" beside the ones nobody opened, on the
+	// list of what to archive or delete
 	started := starts{}
 	startedSeries := map[string][]string{} // series id -> who started an episode of it
 	out := unwatchedOut{
@@ -1047,9 +987,8 @@ func auditUnwatched(ctx context.Context, client *embyfin.Client, in unwatchedIn)
 	}
 	var findings, begun []dated
 	var dateErr error // an added date that can't be read, which stops the sweep
-	// every copy as the server stores it, each with its own file: watching
-	// is counted by title, so the copies of a film are all watched or all
-	// not, and what to archive is each file
+	// every copy as the server stores it, each with its own file: watching is counted by title, so the copies of a film are all watched or all not,
+	// and what to archive is each file
 	swept, err := client.ReadAll(ctx, embyfin.SearchOptions{IncludeItemTypes: strings.Join(kinds, ","), ParentID: parent, Fields: embyfin.FieldsLean}, embyfin.ToAnswer, func(items []embyfin.Item) bool {
 		for i := range items {
 			it := &items[i]
@@ -1068,9 +1007,8 @@ func auditUnwatched(ctx context.Context, client *embyfin.Client, in unwatchedIn)
 					continue
 				}
 			}
-			// by the day added, then by name, so films added together keep
-			// one order and a limit the same ones; an item with no date
-			// ("on an unknown date") sorts after every dated one
+			// by the day added, then by name, so films added together keep one order and a limit the same ones; an item with no date ("on an unknown
+			// date") sorts after every dated one
 			row := dated{row: auditFinding{ID: it.ID, Name: it.Name, Year: it.ProductionYear, Path: it.Path}, added: dateOf(it.DateCreated)}
 			if who := started.of(it); len(who) > 0 {
 				row.row.Detail = "started and never finished, by " + strings.Join(who, ", ") + "; added " + dateOf(it.DateCreated)
@@ -1108,9 +1046,8 @@ func auditUnwatched(ctx context.Context, client *embyfin.Client, in unwatchedIn)
 	return out, nil
 }
 
-// starts is who has started a title, by each key it is known by (see
-// titleKeys): a copy started anywhere is started for every copy, as a copy
-// watched anywhere is watched.
+// starts is who has started a title, by each key it is known by (see titleKeys): a copy started anywhere is started for every copy, as a copy watched
+// anywhere is watched.
 type starts map[string][]string
 
 func (s starts) add(it *embyfin.Item, who string) {
@@ -1136,21 +1073,15 @@ func (s starts) of(it *embyfin.Item) []string {
 	return out
 }
 
-// begunPage is how many rows one read of an account's begun-but-unplayed
-// items asks for.
+// begunPage is how many rows one read of an account's begun-but-unplayed items asks for.
 const begunPage = 1000
 
-// startedIn reads what an account has started and not finished, in its own
-// view or under parent, and hands each to cb: everything part way through
-// (a resume point), and everything it began and stopped where no resume
-// point is kept - both servers count a play and date it from its start, and
-// drop the resume point of one stopped in its first minutes, so a film begun
-// and abandoned has a play count and a last played date and no position.
+// startedIn reads what an account has started and not finished, in its own view or under parent, and hands each to cb: everything part way through (a
+// resume point), and everything it began and stopped where no resume point is kept - both servers count a play and date it from its start, and drop
+// the resume point of one stopped in its first minutes, so a film begun and abandoned has a play count and a last played date and no position.
 //
-// Neither server filters on a play count, so the unplayed are read by when
-// they were last played, most recent first, and the read stops at the first
-// never begun: past it, none were. A page that shows the order was not kept
-// (one begun after one never begun) reads on to the end instead.
+// Neither server filters on a play count, so the unplayed are read by when they were last played, most recent first, and the read stops at the first
+// never begun: past it, none were. A page that shows the order was not kept (one begun after one never begun) reads on to the end instead.
 //
 // resumed is what the read of the part-watched saw of the library changing.
 func startedIn(ctx context.Context, client *embyfin.Client, userID, types, parent string, cb func(*embyfin.Item)) (resumed embyfin.ReadResult, err error) {
@@ -1196,16 +1127,14 @@ func startedIn(ctx context.Context, client *embyfin.Client, userID, types, paren
 	}
 }
 
-// wasBegun says whether an account has ever started an item: a play counted,
-// a date it was last played, or a resume point.
+// wasBegun says whether an account has ever started an item: a play counted, a date it was last played, or a resume point.
 func wasBegun(it *embyfin.Item) bool {
 	ud := it.UserData
 
 	return ud != nil && (ud.PlayCount > 0 || ud.LastPlayedDate != "" || ud.PlaybackPositionTicks > 0)
 }
 
-// viewLimits says what an account's own view hides beyond whole libraries,
-// "" when nothing: what it played of those is not read by a sweep of its
+// viewLimits says what an account's own view hides beyond whole libraries, "" when nothing: what it played of those is not read by a sweep of its
 // view, and neither server lists it any other way.
 func viewLimits(u *embyfin.User) string {
 	p := u.Policy
@@ -1229,10 +1158,8 @@ func viewLimits(u *embyfin.User) string {
 	return strings.Join(why, "; ")
 }
 
-// hiddenParents are the parents to name to read what an account played in a
-// library it cannot see, which its own view leaves out on both servers:
-// Jellyfin lists it under the library itself; Emby leaves the library out
-// even named, and lists it under the folders the library is built from.
+// hiddenParents are the parents to name to read what an account played in a library it cannot see, which its own view leaves out on both servers:
+// Jellyfin lists it under the library itself; Emby leaves the library out even named, and lists it under the folders the library is built from.
 func hiddenParents(ctx context.Context, client *embyfin.Client, folder *embyfin.VirtualFolder) ([]string, error) {
 	if client.Backend() != embyfin.Emby {
 		if folder.ItemID == "" {
@@ -1247,8 +1174,7 @@ func hiddenParents(ctx context.Context, client *embyfin.Client, folder *embyfin.
 		if err != nil {
 			return nil, err
 		}
-		// a path Emby could not match drops the filter, so the answer has to
-		// be the folder asked for
+		// a path Emby could not match drops the filter, so the answer has to be the folder asked for
 		if len(items) == 1 && mediapath.Trim(items[0].Path) == mediapath.Trim(loc) {
 			out = append(out, items[0].ID)
 		}
@@ -1257,12 +1183,9 @@ func hiddenParents(ctx context.Context, client *embyfin.Client, folder *embyfin.
 	return out, nil
 }
 
-// watchedOutOfView reads an item in the view of an account that cannot see
-// its library, for what the account watched of it before it lost access.
-// Emby's single read answers for an item the account may not see, with the
-// play count and last played date its lists leave out; Jellyfin's is a 404,
-// and it lists the item with the library named as the parent, as
-// audit_unwatched reads it (hiddenParents). nil when neither has it.
+// watchedOutOfView reads an item in the view of an account that cannot see its library, for what the account watched of it before it lost access.
+// Emby's single read answers for an item the account may not see, with the play count and last played date its lists leave out; Jellyfin's is a 404,
+// and it lists the item with the library named as the parent, as audit_unwatched reads it (hiddenParents). nil when neither has it.
 func watchedOutOfView(ctx context.Context, client *embyfin.Client, user *embyfin.User, folder *embyfin.VirtualFolder, itemID string) (*embyfin.Item, error) {
 	if client.Backend() == embyfin.Emby {
 		return client.UserItem(ctx, user.ID, itemID)

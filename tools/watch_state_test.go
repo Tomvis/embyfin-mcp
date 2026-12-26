@@ -11,10 +11,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// Both servers answer a single read in a user's view with 404 for an item the
-// user may not see and for an id no item has. Read as the first, a mistyped
-// id was {item:"", users:[]}: nobody has watched this. The library read with
-// no user tells the two apart, and an id nothing has is an error.
+// Both servers answer a single read in a user's view with 404 for an item the user may not see and for an id no item has. Read as the first, a
+// mistyped id was {item:"", users:[]}: nobody has watched this. The library read with no user tells the two apart, and an id nothing has is an error.
 func TestItemLastWatchedRefusesAnUnknownID(t *testing.T) {
 	t.Parallel()
 
@@ -37,8 +35,7 @@ func TestItemLastWatchedRefusesAnUnknownID(t *testing.T) {
 			writeJSON(t, w, page())
 		})
 		seen := func(user, id string) bool { return id == "32" && user == "u1" }
-		// Emby's single read answers what the user may not see, and its list
-		// in the user's view leaves it out; Jellyfin's single read is a 404
+		// Emby's single read answers what the user may not see, and its list in the user's view leaves it out; Jellyfin's single read is a 404
 		f.mux.HandleFunc("GET /Users/{user}/Items/{id}", func(w http.ResponseWriter, r *http.Request) {
 			if r.PathValue("id") != "32" {
 				http.NotFound(w, r)
@@ -72,11 +69,9 @@ func TestItemLastWatchedRefusesAnUnknownID(t *testing.T) {
 	}
 }
 
-// audit_unwatched promises what no account has watched, and an account that
-// lost access to a library had watched there all the same. Its own view
-// leaves that library out on both servers; Jellyfin lists it with the library
-// named as the parent, and Emby, which leaves the library out even then, with
-// a folder the library is built from named instead.
+// audit_unwatched promises what no account has watched, and an account that lost access to a library had watched there all the same. Its own view
+// leaves that library out on both servers; Jellyfin lists it with the library named as the parent, and Emby, which leaves the library out even then,
+// with a folder the library is built from named instead.
 func TestUnwatchedCountsPlaysInALibraryLostAccessTo(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +100,7 @@ func TestUnwatchedCountsPlaysInALibraryLostAccessTo(t *testing.T) {
 		expanse := map[string]any{"Id": "ex", "Name": "The Expanse", "Type": "Series", "ProviderIds": map[string]any{"Tmdb": "63639"}, "Path": "/media/shows/The Expanse"}
 		pilot := map[string]any{"Id": "e1", "Name": "Pilot", "Type": "Episode", "SeriesId": "bb", "SeriesName": "Breaking Bad"}
 		folder := map[string]any{"Id": "f-shows", "Name": "shows", "Type": "Folder", "Path": "/media/shows"}
-		// alice watched the pilot; her view has no Shows in it, and only a
-		// read naming the library (Jellyfin) or its folder (Emby) finds it
+		// alice watched the pilot; her view has no Shows in it, and only a read naming the library (Jellyfin) or its folder (Emby) finds it
 		hidden := "f-shows"
 		if jellyfin {
 			hidden = "lib-shows"
@@ -153,12 +147,9 @@ func TestUnwatchedCountsPlaysInALibraryLostAccessTo(t *testing.T) {
 	}
 }
 
-// item_last_watched agrees with audit_unwatched about an account that lost
-// access to a library: it watched there all the same. Its row says so; an
-// account that cannot see the item and never watched it has none. Emby's
-// single read answers for the item the account may not see, with the play
-// count its lists leave out; Jellyfin's is a 404, and it lists the item with
-// the library named as the parent.
+// item_last_watched agrees with audit_unwatched about an account that lost access to a library: it watched there all the same. Its row says so; an
+// account that cannot see the item and never watched it has none. Emby's single read answers for the item the account may not see, with the play
+// count its lists leave out; Jellyfin's is a 404, and it lists the item with the library named as the parent.
 func TestItemLastWatchedCountsAnAccountThatLostAccess(t *testing.T) {
 	t.Parallel()
 
@@ -226,12 +217,9 @@ func TestItemLastWatchedCountsAnAccountThatLostAccess(t *testing.T) {
 	}
 }
 
-// audit_unwatched read only what was played to the end, so a film stopped at
-// four fifths - or begun and abandoned in its first minutes, which both
-// servers count as a play with no resume point - was "never watched" beside
-// the films nobody opened, on the list of what to archive or delete. Those
-// are listed apart as started, with who and how far. And an account whose
-// view hides part of a library is named, since what it played there is not
+// audit_unwatched read only what was played to the end, so a film stopped at four fifths - or begun and abandoned in its first minutes, which both
+// servers count as a play with no resume point - was "never watched" beside the films nobody opened, on the list of what to archive or delete. Those
+// are listed apart as started, with who and how far. And an account whose view hides part of a library is named, since what it played there is not
 // read.
 func TestUnwatchedListsWhatIsStartedApart(t *testing.T) {
 	t.Parallel()
@@ -257,8 +245,7 @@ func TestUnwatchedListsWhatIsStartedApart(t *testing.T) {
 
 			return out
 		}
-		// alice is four fifths through Arrival, and began Dune and stopped
-		// in its first minutes: a play counted, no resume point
+		// alice is four fifths through Arrival, and began Dune and stopped in its first minutes: a play counted, no resume point
 		resumable := withData(arrival, map[string]any{"PlaybackPositionTicks": 90 * 60 * ticksPerSecond, "PlayedPercentage": 80, "PlayCount": 1, "LastPlayedDate": "2026-09-01T20:00:00Z"})
 		begun := withData(dune, map[string]any{"PlayCount": 1, "LastPlayedDate": "2026-09-02T20:00:00Z"})
 		never := withData(alien, map[string]any{})
@@ -304,8 +291,7 @@ func TestUnwatchedListsWhatIsStartedApart(t *testing.T) {
 	}
 }
 
-// What an account's view hides is said whatever hides it: a parental rating
-// limit of 0 (Jellyfin's strictest) is a limit, and no limit is none; an
+// What an account's view hides is said whatever hides it: a parental rating limit of 0 (Jellyfin's strictest) is a limit, and no limit is none; an
 // allowed-tags list shows only those tags.
 func TestViewLimitsNameWhatHides(t *testing.T) {
 	t.Parallel()

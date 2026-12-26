@@ -36,8 +36,8 @@ func (c *Client) userByID(ctx context.Context, id string) (*User, error) {
 }
 
 // CreateUser makes an ordinary account with a password and answers with it as the server holds it. On Emby the password is a second call, and an
-// account it fails for is removed again, since it would have none. On Jellyfin the account is then cleared of another's watch state
-// (clearLeftover): the Leftover says how that went, and is not an error, the account being made either way.
+// account it fails for is removed again, since it would have none. On Jellyfin the account is then cleared of another's watch state (clearLeftover):
+// the Leftover says how that went, and is not an error, the account being made either way.
 func (c *Client) CreateUser(ctx context.Context, name, password string) (*User, Leftover, error) {
 	if password == "" {
 		return nil, Leftover{}, ErrNoPassword
@@ -90,10 +90,10 @@ type Leftover struct {
 	Unchecked string
 }
 
-// clearLeftover takes from a new Jellyfin account the watch state of an account deleted before it. Jellyfin 12.2 lists a new account with the
-// other's watched marks, favourites, ratings and resume points until it is restarted, when no account made since still exists; a read of the one
-// item and a filter both say the truth, which is how it hides. Un-marking each item sets the lists right, so its view is read, cleared, and read
-// again to see it gone.
+// clearLeftover takes from a new Jellyfin account the watch state of an account deleted before it. Jellyfin 12.2 lists a new account with the other's
+// watched marks, favourites, ratings and resume points until it is restarted, when no account made since still exists; a read of the one item and a
+// filter both say the truth, which is how it hides. Un-marking each item sets the lists right, so its view is read, cleared, and read again to see it
+// gone.
 func (c *Client) clearLeftover(ctx context.Context, userID string) Leftover {
 	listed, err := c.listedWithState(ctx, userID)
 	if err != nil {
@@ -123,8 +123,8 @@ func (c *Client) clearLeftover(ctx context.Context, userID string) Leftover {
 	return left
 }
 
-// listedWithState is every item in an account's view that a list shows with state of the account's own. A read the library changed under fails,
-// since it cannot say there are no others.
+// listedWithState is every item in an account's view that a list shows with state of the account's own. A read the library changed under fails, since
+// it cannot say there are no others.
 func (c *Client) listedWithState(ctx context.Context, userID string) ([]Item, error) {
 	var listed []Item
 	read, err := c.ReadAll(ctx, SearchOptions{UserID: userID, EnableUserData: true, Fields: readAgainFields}, ToAct, func(items []Item) bool {
@@ -242,9 +242,9 @@ func (c *Client) jellyfinMayDelete(ctx context.Context, userID string) error {
 	}
 }
 
-// SetUserLibraries says which libraries an account sees, every one or only those given, and answers with the account before and after. The policy
-// is read whole and sent back whole with the two settings changed, since neither server takes one setting alone. Neither checks the ids it is
-// given, so the libraries are the caller's to have read; changes to one account from this process take turns, or the later would undo the earlier.
+// SetUserLibraries says which libraries an account sees, every one or only those given, and answers with the account before and after. The policy is
+// read whole and sent back whole with the two settings changed, since neither server takes one setting alone. Neither checks the ids it is given, so
+// the libraries are the caller's to have read; changes to one account from this process take turns, or the later would undo the earlier.
 func (c *Client) SetUserLibraries(ctx context.Context, userID string, all bool, libraries []VirtualFolder) (before, after *User, err error) {
 	unlock := lock.ByString(c.baseURL + " account " + strings.ToLower(userID))
 	defer unlock()

@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// A folder name in another script keeps its letters. Folding them away made
-// every Japanese folder under one parent the same name, and the audit
+// A folder name in another script keeps its letters. Folding them away made every Japanese folder under one parent the same name, and the audit
 // reported unrelated shows as one show held twice.
 func TestFolderKeyKeepsEveryScript(t *testing.T) {
 	t.Parallel()
@@ -23,8 +22,7 @@ func TestFolderKeyKeepsEveryScript(t *testing.T) {
 		}
 	}
 
-	// and folds them the way it folds a Latin name: case, spacing and
-	// punctuation, and an accent written as a separate mark
+	// and folds them the way it folds a Latin name: case, spacing and punctuation, and an accent written as a separate mark
 	for _, same := range [][]string{
 		{"Тихий дом", "ТИХИЙ ДОМ", "Тихий  дом"},
 		{"Zzyzx Studio α", "ZZYZX STUDIO Α"},
@@ -39,18 +37,15 @@ func TestFolderKeyKeepsEveryScript(t *testing.T) {
 		}
 	}
 
-	// a mark belongs to the letter it sits on in a script that writes vowels
-	// that way, so a word is not split at one
+	// a mark belongs to the letter it sits on in a script that writes vowels that way, so a word is not split at one
 	if got := folderKey("नमस्ते दुनिया"); got != "नमस्ते दुनिया" {
 		t.Errorf("folderKey split a word at its vowel signs: %q", got)
 	}
 }
 
-// audit_duplicates' folder rule against folders named in other scripts, and
-// ones a server on Windows reports with backslashes: unrelated shows are not
-// one show held twice, a real pair is still found, and a folder name that
-// folds to nothing is left out rather than colliding with every other such
-// name.
+// audit_duplicates' folder rule against folders named in other scripts, and ones a server on Windows reports with backslashes: unrelated shows are
+// not one show held twice, a real pair is still found, and a folder name that folds to nothing is left out rather than colliding with every other
+// such name.
 func TestAuditDuplicateSeriesAcrossScriptsAndSeparators(t *testing.T) {
 	t.Parallel()
 

@@ -38,8 +38,7 @@ func TestJFSystem(t *testing.T) {
 	if ep := sdkacc.Must(jfc.System.GetEndpointInfo(ctx)).Answer; !ep.IsInNetwork {
 		t.Errorf("GetEndpointInfo = %+v, want IsInNetwork from the docker bridge", ep)
 	}
-	// the storage report: the server's own folders with the space on their
-	// drives, and each library's folders
+	// the storage report: the server's own folders with the space on their drives, and each library's folders
 	moviesID := jfLibrary(t, sdkacc.SDKMovies)
 	storage := sdkacc.Must(jfc.System.GetSystemStorage(ctx)).Answer
 	if storage.ProgramDataFolder == nil || storage.ProgramDataFolder.Path != "/config" || storage.ProgramDataFolder.FreeSpace == 0 || storage.ProgramDataFolder.UsedSpace == 0 || storage.WebFolder == nil || storage.WebFolder.Path == "" || storage.LogFolder == nil || storage.LogFolder.Path == "" {
@@ -83,8 +82,7 @@ func TestJFLogsAndActivity(t *testing.T) {
 	if devices.TotalRecordCount == 0 || len(devices.Items) == 0 {
 		t.Fatalf("GetDevices = %+v", devices)
 	}
-	// a device is listed once a user has authenticated from it, which an
-	// API key never does; the testenv script's login is always there
+	// a device is listed once a user has authenticated from it, which an API key never does; the testenv script's login is always there
 	if !slices.ContainsFunc(devices.Items, func(d jf.DeviceInfoDto) bool {
 		return d.Id == "testenv" && d.AppName != "" && d.LastUserId == adminID && !d.DateLastActivity.IsZero()
 	}) {
@@ -98,9 +96,8 @@ func TestJFLogsAndActivity(t *testing.T) {
 func TestJFConfiguration(t *testing.T) {
 	ctx := skipUnlessJellyfin(t)
 
-	// (ServerName and MetadataPath are empty in the configuration when the
-	// defaults are in force; the wizard flag and the plugin repository list
-	// are what a fresh server fills in)
+	// (ServerName and MetadataPath are empty in the configuration when the defaults are in force; the wizard flag and the plugin repository list are
+	// what a fresh server fills in)
 	cfg := sdkacc.Must(jfc.System.GetConfiguration(ctx)).Answer
 	if !pointer.From(cfg.IsStartupWizardCompleted) || len(cfg.PluginRepositories) == 0 || cfg.LogFileRetentionDays == 0 {
 		t.Errorf("GetConfiguration = %+v", cfg)
@@ -179,14 +176,12 @@ func TestJFConfiguration(t *testing.T) {
 		t.Errorf("GetDisplayPreferences = %+v", prefs)
 	}
 
-	// the wizard is done: its endpoints refuse an ordinary caller. The
-	// admin key is elevated, so the read still answers; assert the shape.
+	// the wizard is done: its endpoints refuse an ordinary caller. The admin key is elevated, so the read still answers; assert the shape.
 	if cfg := sdkacc.Must(jfc.Startup.GetStartupConfiguration(ctx)).Answer; cfg.UICulture == "" || cfg.MetadataCountryCode == "" { //nolint:staticcheck // deprecated in the document and still an operation the SDK serves, which is what this holds it to
 		t.Errorf("GetStartupConfiguration = %+v", cfg)
 	}
 
-	// the Jellyfin-only families a bare server can answer. Quick connect is
-	// on by default now, so initiating hands back a code; off, it is a 401.
+	// the Jellyfin-only families a bare server can answer. Quick connect is on by default now, so initiating hands back a code; off, it is a 401.
 	if pointer.From(sdkacc.Must(jfc.Authentication.GetQuickConnectEnabled(ctx)).Answer) {
 		if qc := sdkacc.Must(jfc.Authentication.InitiateQuickConnect(ctx)).Answer; qc.Secret == "" || qc.Code == "" || qc.Authenticated {
 			t.Errorf("InitiateQuickConnect = %+v", qc)

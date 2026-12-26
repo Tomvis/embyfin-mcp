@@ -9,18 +9,15 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// userAgent is sent with every request, and names the client to the server
-// in its authorization header.
+// userAgent is sent with every request, and names the client to the server in its authorization header.
 const userAgent = "embyfin-mcp"
 
-// service is what is Jellyfin's own about being talked to. A redirect is
-// followed, with the credentials kept to the server's own host: a server
-// behind a reverse proxy is often reached through one.
-// Jellyfin says what went wrong as a line of plain text, or as a record with a title and each field's fault, which are read as the error's messages.
+// service is what is Jellyfin's own about being talked to. A redirect is followed, with the credentials kept to the server's own host: a server
+// behind a reverse proxy is often reached through one. Jellyfin says what went wrong as a line of plain text, or as a record with a title and each
+// field's fault, which are read as the error's messages.
 var service = client.Service{Name: "Jellyfin", UserAgent: userAgent, Example: "nas:8096", SecretNames: []string{"Pw", "NewPw", "CurrentPw"}, FollowRedirects: true, Messages: client.MessagesIn("title", "detail", "errors"), Note: mediaserver.Note}
 
-// credential is an API key or a user access token. Jellyfin takes the token
-// and the client's identity from one MediaBrowser Authorization header
+// credential is an API key or a user access token. Jellyfin takes the token and the client's identity from one MediaBrowser Authorization header
 // (Jellyfin 12 answers 401 to a key sent only as X-Emby-Token).
 type credential string
 

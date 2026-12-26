@@ -53,12 +53,9 @@ func wsFind(found []map[string]any, want wsRow) map[string]any {
 	return nil
 }
 
-// The fixtures carry one space out of place of their own: the Knight pair's
-// renamed folder has two in a row, and the show built from it is named with
-// them. Everything else the libraries hold is clean - including the sort
-// names Jellyfin makes from names with an ampersand or a dash, which hold
-// two spaces where it drops one ("asterix  obelix: big fight"), and which
-// are the server's reading of the name rather than a sort name anyone typed.
+// The fixtures carry one space out of place of their own: the Knight pair's renamed folder has two in a row, and the show built from it is named with
+// them. Everything else the libraries hold is clean - including the sort names Jellyfin makes from names with an ampersand or a dash, which hold two
+// spaces where it drops one ("asterix obelix: big fight"), and which are the server's reading of the name rather than a sort name anyone typed.
 func TestAuditWhitespaceLeavesTheFixturesAlone(t *testing.T) {
 	for _, library := range []string{"Movies", "Shows", "Music", "Messy Movies"} {
 		if found, out := wsRows(t, map[string]any{"library": library}); len(found) != 0 || acctest.Num(t, out["items_scanned"], "items_scanned") == 0 {
@@ -80,13 +77,10 @@ func TestAuditWhitespaceLeavesTheFixturesAlone(t *testing.T) {
 	}
 }
 
-// Folders and files laid out with spaces out of place, and names, sort
-// names and genres edited to carry them: each is reported where it is, once
-// for what many items share, beside the item's own title, and put right by
-// the fix the row names. The staged files are copies of the fixtures under
-// new names: two spaces where a renamer dropped a colon and a dash, a space
-// before the extension, a non-breaking space, a trailing space on a folder,
-// and an nfo naming a director and a studio with two spaces in them.
+// Folders and files laid out with spaces out of place, and names, sort names and genres edited to carry them: each is reported where it is, once for
+// what many items share, beside the item's own title, and put right by the fix the row names. The staged files are copies of the fixtures under new
+// names: two spaces where a renamer dropped a colon and a dash, a space before the extension, a non-breaking space, a trailing space on a folder, and
+// an nfo naming a director and a studio with two spaces in them.
 func TestAuditWhitespaceFindsWhatIsLaidOut(t *testing.T) {
 	video := fixtureVideo(t, "messy-movies", messyArrival, messyArrival+".mp4")
 	starWars := "messy-movies/Star Wars Episode IV  A New Hope (1977)"
@@ -116,8 +110,7 @@ func TestAuditWhitespaceFindsWhatIsLaidOut(t *testing.T) {
 		return r
 	}
 
-	// a name read from its folder keeps the folder's spaces; Jellyfin keeps
-	// an unmatched film's year in its name, and the trailing space after it,
+	// a name read from its folder keeps the folder's spaces; Jellyfin keeps an unmatched film's year in its name, and the trailing space after it,
 	// where Emby trims both
 	year := func(s string) string {
 		if isJellyfin() {
@@ -195,8 +188,7 @@ func TestAuditWhitespaceFindsWhatIsLaidOut(t *testing.T) {
 		}
 	}
 
-	// the show: an episode named for its file, its file, and a season folder
-	// with a trailing space, which holds the season and its episode
+	// the show: an episode named for its file, its file, and a season folder with a trailing space, which holds the season and its episode
 	shows, _ := wsRows(t, map[string]any{"library": "Messy Shows"})
 	for _, want := range []wsRow{
 		{"name", "edge_space", "Severance S01E07␣"},
@@ -210,8 +202,7 @@ func TestAuditWhitespaceFindsWhatIsLaidOut(t *testing.T) {
 		t.Errorf("the season folder = %v, want its season and episode in it, titled for the season", season)
 	}
 
-	// a name and a sort name edited to carry two spaces, then put right by
-	// the fix each row names
+	// a name and a sort name edited to carry two spaces, then put right by the fix each row names
 	sw2 := findItem(t, "Messy Movies", "Movie", "Star Wars: Episode IV - A New Hope")
 	suite.Call(t, "item_edit", map[string]any{"ids": []any{sw2}, "name": "Star Wars  Episode IV - A New Hope", "sort_name": "Star Wars 4  A New Hope", "add_genres": []any{"Science  Fiction"}})
 	found, _ = wsRows(t, movies)
@@ -238,13 +229,10 @@ func TestAuditWhitespaceFindsWhatIsLaidOut(t *testing.T) {
 	}
 }
 
-// A person's name is put right differently on each server, and the row's
-// fix says how. Emby renames a person in place and every item keeps them.
-// Jellyfin credits a person by name: renamed, they drop off every item
-// crediting them until the old name is back. There the fix says to put the
-// name right in the nfo and refresh the item, then check the credit: with
-// TMDB answering about the person (recorded here) the refresh takes the new
-// name, and without it the old credit was seen to stay.
+// A person's name is put right differently on each server, and the row's fix says how. Emby renames a person in place and every item keeps them.
+// Jellyfin credits a person by name: renamed, they drop off every item crediting them until the old name is back. There the fix says to put the name
+// right in the nfo and refresh the item, then check the credit: with TMDB answering about the person (recorded here) the refresh takes the new name,
+// and without it the old credit was seen to stay.
 func TestAuditWhitespacePersonFix(t *testing.T) {
 	folder := "messy-movies/Aliens (1986)"
 	nfo := func(director string) []byte {
@@ -286,8 +274,7 @@ func TestAuditWhitespacePersonFix(t *testing.T) {
 	if !acctest.Eventually(func() bool { return slices.Equal(credited(t, aliens), []string{"James  Cameron"}) }) {
 		t.Errorf("with the name put back the film credits %v", credited(t, aliens))
 	}
-	// and what it says to do: the name put right in the nfo, the film
-	// refreshed, the credit checked
+	// and what it says to do: the name put right in the nfo, the film refreshed, the credit checked
 	env.WriteFile(t, hostPath("/media/"+folder+"/Aliens (1986).nfo"), nfo("James Cameron"))
 	if out := suite.Call(t, "item_refresh", map[string]any{"id": aliens}); !acctest.BoolOf(out["landed"]) {
 		t.Fatalf("the refresh never landed: %v", out)

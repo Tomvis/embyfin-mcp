@@ -39,10 +39,8 @@ func jsonLines(t *testing.T, path string) []map[string]any {
 	return out
 }
 
-// library_export writes what library_episodes and library_items answer, one
-// row a line and field for field, into a file of the caller's choosing and
-// nothing to the server. It will not write over a file, and saved_since
-// narrows it to what the server saved since.
+// library_export writes what library_episodes and library_items answer, one row a line and field for field, into a file of the caller's choosing and
+// nothing to the server. It will not write over a file, and saved_since narrows it to what the server saved since.
 func TestLibraryExport(t *testing.T) {
 	dir := t.TempDir()
 
@@ -67,8 +65,7 @@ func TestLibraryExport(t *testing.T) {
 		}
 	}
 
-	// with_file decides whether an item with no file behind it is written.
-	// Emby gives a music album no path, so only with_file false writes its
+	// with_file decides whether an item with no file behind it is written. Emby gives a music album no path, so only with_file false writes its
 	// albums; Jellyfin's albums are their folders, written either way
 	exportAlbums := func(name string, withFile any) int {
 		args := map[string]any{"path": filepath.Join(dir, name), "library": "Music", "types": "MusicAlbum"}

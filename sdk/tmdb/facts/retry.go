@@ -11,10 +11,8 @@ import (
 	"time"
 )
 
-// retryPauses are the waits before each retry of a TMDB read that failed in
-// a way that passes: a connection reset or timed out, a 429, a 5xx. One
-// "connection reset by peer" on one film's alternative titles used to be the
-// end of TMDB for a whole sweep, and every row after it was judged without
+// retryPauses are the waits before each retry of a TMDB read that failed in a way that passes: a connection reset or timed out, a 429, a 5xx. One
+// "connection reset by peer" on one film's alternative titles used to be the end of TMDB for a whole sweep, and every row after it was judged without
 // TMDB: two hundred false findings over a library of twenty thousand films.
 var retryPauses = []time.Duration{250 * time.Millisecond, time.Second, 3 * time.Second}
 
@@ -30,11 +28,9 @@ const (
 	retryAfterMax = 10 * time.Second
 )
 
-// Retrying is a transport that tries a GET again when TMDB did not answer it
-// (a reset, a try that timed out) or answered that it could not (a 429 or a
-// 5xx), a few times with a growing wait, and hands back the last failure when
-// none took. Every read the tools make of TMDB is a GET, which asking again
-// cannot change; other methods are sent once. nil is the default transport.
+// Retrying is a transport that tries a GET again when TMDB did not answer it (a reset, a try that timed out) or answered that it could not (a 429 or
+// a 5xx), a few times with a growing wait, and hands back the last failure when none took. Every read the tools make of TMDB is a GET, which asking
+// again cannot change; other methods are sent once. nil is the default transport.
 func Retrying(rt http.RoundTripper) http.RoundTripper {
 	if rt == nil {
 		rt = http.DefaultTransport
@@ -43,8 +39,7 @@ func Retrying(rt http.RoundTripper) http.RoundTripper {
 	return retrying{next: rt, pauses: retryPauses, attempt: attemptTimeout}
 }
 
-// HTTPClient is the client TMDB is read with: rt, tried again as Retrying
-// does, each try given attemptTimeout and the whole read clientTimeout. A
+// HTTPClient is the client TMDB is read with: rt, tried again as Retrying does, each try given attemptTimeout and the whole read clientTimeout. A
 // transport Guarded already made is used as it is.
 func HTTPClient(rt http.RoundTripper) *http.Client {
 	if _, guarded := rt.(*Breaker); !guarded {
@@ -54,26 +49,20 @@ func HTTPClient(rt http.RoundTripper) *http.Client {
 	return &http.Client{Timeout: clientTimeout, Transport: rt}
 }
 
-// breakerAfter is how many reads in a row, each already tried again, fail
-// before TMDB is taken to be down; breakerRest is how long it is then left
+// breakerAfter is how many reads in a row, each already tried again, fail before TMDB is taken to be down; breakerRest is how long it is then left
 // alone before one read is let through to see whether it is back.
 const (
 	breakerAfter = 3
 	breakerRest  = time.Minute
 )
 
-// Breaker is Retrying with a count around it: once breakerAfter reads in a
-// row have failed through every retry, TMDB is taken to be down and each read
-// after fails at once with a DownError, until breakerRest has passed and one
-// read answers. Only a read TMDB answered resets the count - a 404 is an
-// answer - so reads that never reach TMDB (a sweep's rows with nothing to
-// ask, answers kept from before, a read the caller cancelled) neither reset
-// nor trip it; a read that ran out of time is TMDB not answering, and trips
-// it. A read that failed while TMDB answered another is that read's failure,
-// not TMDB down, and counts neither way: with reads sent a few at a time, one
-// failing through its retries finished after the answers sent beside it, and
-// three such in a row took a TMDB that was answering to be down. Without it a
-// TMDB that hangs cost a minute a read, over every row of a sweep: hours.
+// Breaker is Retrying with a count around it: once breakerAfter reads in a row have failed through every retry, TMDB is taken to be down and each
+// read after fails at once with a DownError, until breakerRest has passed and one read answers. Only a read TMDB answered resets the count - a 404 is
+// an answer - so reads that never reach TMDB (a sweep's rows with nothing to ask, answers kept from before, a read the caller cancelled) neither
+// reset nor trip it; a read that ran out of time is TMDB not answering, and trips it. A read that failed while TMDB answered another is that read's
+// failure, not TMDB down, and counts neither way: with reads sent a few at a time, one failing through its retries finished after the answers sent
+// beside it, and three such in a row took a TMDB that was answering to be down. Without it a TMDB that hangs cost a minute a read, over every row of
+// a sweep: hours.
 type Breaker struct {
 	next http.RoundTripper
 	now  func() time.Time // the clock, for a test to move; nil is the wall clock
@@ -85,8 +74,7 @@ type Breaker struct {
 	answers  int // reads TMDB has answered, to tell a failure beside an answer
 }
 
-// Guarded is rt tried again as Retrying does, behind a Breaker: one to share
-// between every client of one sweep, so the reads of one kind and another
+// Guarded is rt tried again as Retrying does, behind a Breaker: one to share between every client of one sweep, so the reads of one kind and another
 // count together.
 func Guarded(rt http.RoundTripper) *Breaker {
 	return &Breaker{next: Retrying(rt)}
@@ -122,8 +110,7 @@ func (b *Breaker) RoundTrip(req *http.Request) (*http.Response, error) {
 	b.mu.Unlock()
 
 	resp, err := b.next.RoundTrip(req)
-	// a read the caller cancelled is none of TMDB's doing; one that ran out
-	// of time - the client's own timeout, a slow 5xx waited out past it - is
+	// a read the caller cancelled is none of TMDB's doing; one that ran out of time - the client's own timeout, a slow 5xx waited out past it - is
 	// TMDB not answering, and counts
 	failed := err != nil && !errors.Is(req.Context().Err(), context.Canceled) || err == nil && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError)
 
@@ -193,8 +180,7 @@ func (r retrying) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 }
 
-// passing says whether a failure is one that asking again may get past: no
-// answer at all (a reset, a dropped connection, a try that ran out of time),
+// passing says whether a failure is one that asking again may get past: no answer at all (a reset, a dropped connection, a try that ran out of time),
 // a 429, or a 5xx. A call the caller has given up on is not.
 func passing(caller context.Context, resp *http.Response, err error) bool {
 	if err != nil {

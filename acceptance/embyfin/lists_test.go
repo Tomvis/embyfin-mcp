@@ -88,8 +88,8 @@ func TestACollectionMadeChangedAndDeleted(t *testing.T) {
 	}
 }
 
-// A playlist is made of two films in order, given a third, renamed, and loses the middle one, and reads back in the order it was put in. The
-// servers take a new playlist differently and one will not let a key read or rename one; the caller sees neither.
+// A playlist is made of two films in order, given a third, renamed, and loses the middle one, and reads back in the order it was put in. The servers
+// take a new playlist differently and one will not let a key read or rename one; the caller sees neither.
 func TestAPlaylistMadeChangedAndDeleted(t *testing.T) {
 	ctx := server(t)
 	alien, aliens, blade := film(t, sdkacc.Alien), film(t, sdkacc.Aliens), film(t, sdkacc.BladeRunner)

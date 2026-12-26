@@ -9,10 +9,8 @@ import (
 	"testing"
 )
 
-// adminView answers what an Emby tool reads in the first administrator's
-// view from the fake's own library: the account, u1, an administrator who
-// sees every library; the list in its view, which is the library's own list
-// with no version merged away; and the single read of an item, which is that
+// adminView answers what an Emby tool reads in the first administrator's view from the fake's own library: the account, u1, an administrator who sees
+// every library; the list in its view, which is the library's own list with no version merged away; and the single read of an item, which is that
 // list's answer for its id.
 func adminView(t *testing.T, f *fakeServer) {
 	t.Helper()
@@ -43,14 +41,10 @@ func adminView(t *testing.T, f *fakeServer) {
 	})
 }
 
-// Emby merges two files of one film into one item with two versions, but
-// only in a user's view: a sweep of /Items holds each file as an item of its
-// own, and a list in a user's view hides one of them without listing the
-// other's versions. Only the single item read in a user's view names both
-// (seen live on Emby 4.10), and the one left out is placed with the one
-// listed by the key Emby merges them by, that read checking it. So on Emby the versions audit reads what Emby shows people, and
-// the duplicates audit leaves two entries Emby shows as one item's versions
-// out of its groups.
+// Emby merges two files of one film into one item with two versions, but only in a user's view: a sweep of /Items holds each file as an item of its
+// own, and a list in a user's view hides one of them without listing the other's versions. Only the single item read in a user's view names both
+// (seen live on Emby 4.10), and the one left out is placed with the one listed by the key Emby merges them by, that read checking it. So on Emby the
+// versions audit reads what Emby shows people, and the duplicates audit leaves two entries Emby shows as one item's versions out of its groups.
 func TestEmbyVersionsAsEmbyShowsThem(t *testing.T) {
 	t.Parallel()
 
@@ -73,13 +67,11 @@ func TestEmbyVersionsAsEmbyShowsThem(t *testing.T) {
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, page(entry("29", "1080p"), entry("30", "2160p"), other))
 	})
-	// the administrator's view: the 2160p file is one of the 1080p item's
-	// versions, and not listed
+	// the administrator's view: the 2160p file is one of the 1080p item's versions, and not listed
 	f.mux.HandleFunc("GET /Users/u1/Items", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, page(entry("29", "1080p"), other))
 	})
-	// the hidden one read on its own names every version: the key places
-	// it, and this read checks the placing
+	// the hidden one read on its own names every version: the key places it, and this read checks the placing
 	var singles atomic.Int32
 	f.mux.HandleFunc("GET /Users/u1/Items/30", func(w http.ResponseWriter, _ *http.Request) {
 		singles.Add(1)

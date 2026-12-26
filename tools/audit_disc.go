@@ -16,42 +16,32 @@ import (
 
 // A disc copied into the library as its own files rather than as a film.
 //
-// A Blu-ray is a folder of numbered streams (00000.m2ts, 00001.m2ts) and a
-// DVD a folder of VOBs, and a server holds either as one item when the disc
-// keeps its BDMV or VIDEO_TS structure. Flattened - the structure dropped and
-// the streams left in the film's folder - the server sees a folder of videos
-// and makes an item of each: the menu, the trailers, the studio logo and the
-// feature, all as separate films, each matched on its own.
+// A Blu-ray is a folder of numbered streams (00000.m2ts, 00001.m2ts) and a DVD a folder of VOBs, and a server holds either as one item when the disc
+// keeps its BDMV or VIDEO_TS structure. Flattened - the structure dropped and the streams left in the film's folder - the server sees a folder of
+// videos and makes an item of each: the menu, the trailers, the studio logo and the feature, all as separate films, each matched on its own.
 //
-// The matches are the damage. A one-minute stream named 00003 is matched by
-// whatever the server can make of it, so a disc can put a four-minute clip in
-// the library under the name of a film the disc has nothing to do with, and
-// the real film is left pointing at a menu.
+// The matches are the damage. A one-minute stream named 00003 is matched by whatever the server can make of it, so a disc can put a four-minute clip
+// in the library under the name of a film the disc has nothing to do with, and the real film is left pointing at a menu.
 
 // discPatterns are the file shapes a disc leaves behind, by what they are.
 var discPatterns = []struct {
 	kind string
 	re   *regexp.Regexp
 }{
-	// a Blu-ray's streams, five digits and an extension, nothing else. Not
-	// .mts: that is a camcorder's clip (AVCHD), numbered the same way, and
-	// a folder of those is home video rather than a disc's menu and extras
+	// a Blu-ray's streams, five digits and an extension, nothing else. Not .mts: that is a camcorder's clip (AVCHD), numbered the same way, and a
+	// folder of those is home video rather than a disc's menu and extras
 	{"flattened blu-ray", regexp.MustCompile(`(?i)/\d{5}\.(m2ts|ssif)$`)},
 	// a DVD's VOBs, titleset and part
 	{"flattened dvd", regexp.MustCompile(`(?i)/vts_\d+_\d+\.vob$`)},
 }
 
-// camcorderFolder is where a camcorder writes its footage, in a BDMV folder
-// of its own: PRIVATE/AVCHD/BDMV/STREAM/00000.MTS. That is the shape of a
-// disc, and it is a card of home videos; advice to remux the feature and
-// remove the rest would remove them.
+// camcorderFolder is where a camcorder writes its footage, in a BDMV folder of its own: PRIVATE/AVCHD/BDMV/STREAM/00000.MTS. That is the shape of a
+// disc, and it is a card of home videos; advice to remux the feature and remove the rest would remove them.
 const camcorderFolder = "AVCHD"
 
-// discRoot is the folder to report an item under: the disc's own folder,
-// which is the one holding the streams, or the one holding BDMV or VIDEO_TS.
+// discRoot is the folder to report an item under: the disc's own folder, which is the one holding the streams, or the one holding BDMV or VIDEO_TS.
 func discRoot(path string) (root, kind string, isDisc bool) {
-	// a server on Windows answers with backslashes; the shapes below are
-	// written with one separator, so the path is read with one
+	// a server on Windows answers with backslashes; the shapes below are written with one separator, so the path is read with one
 	slashed := strings.ReplaceAll(path, `\`, "/")
 	parts := strings.Split(slashed, "/")
 	folders := parts[:max(len(parts)-1, 0)]
@@ -72,8 +62,7 @@ func discRoot(path string) (root, kind string, isDisc bool) {
 	return "", "", false
 }
 
-// discTypes are the kinds of item a disc's parts are read as: a stream is a
-// film or a video, and on a shows library an episode.
+// discTypes are the kinds of item a disc's parts are read as: a stream is a film or a video, and on a shows library an episode.
 const discTypes = "Movie,Episode,Video"
 
 type discIn struct {
@@ -128,8 +117,7 @@ func auditDiscFolders(ctx context.Context, client *embyfin.Client, in discIn) (d
 	type group struct {
 		kind    string
 		entries []discRow
-		// what each piece was matched to, one list of ids per piece: two
-		// pieces of one disc matched to different titles is the defect
+		// what each piece was matched to, one list of ids per piece: two pieces of one disc matched to different titles is the defect
 		matches [][]string
 	}
 	byFolder := map[string]*group{}
@@ -153,14 +141,12 @@ func auditDiscFolders(ctx context.Context, client *embyfin.Client, in discIn) (d
 					continue
 				}
 				ids = append(ids, provider+":"+id)
-				// a title is named by its TMDB, IMDb or TVDB id alone: two
-				// films of one TMDB collection share its collection id, and
-				// a placeholder (0) names nothing
+				// a title is named by its TMDB, IMDb or TVDB id alone: two films of one TMDB collection share its collection id, and a placeholder
+				// (0) names nothing
 				if (provider != "tmdb" && provider != "imdb" && provider != "tvdb") || realID(id) == "" {
 					continue
 				}
-				// a TMDB or TVDB number is a film's in one list and an
-				// episode's in another (see idSpace)
+				// a TMDB or TVDB number is a film's in one list and an episode's in another (see idSpace)
 				key := provider + ":" + id
 				if provider == "tmdb" || provider == "tvdb" {
 					key = idSpace(it.Type) + ":" + key
@@ -188,8 +174,7 @@ func auditDiscFolders(ctx context.Context, client *embyfin.Client, in discIn) (d
 	for folder, g := range byFolder {
 		slices.SortFunc(g.entries, func(a, b discRow) int { return strings.Compare(a.File, b.File) })
 		row := discGroup{Folder: folder, Kind: g.kind, Items: len(g.entries), Entries: g.entries}
-		// the tell that the pieces were matched on their own: one disc
-		// cannot be several films
+		// the tell that the pieces were matched on their own: one disc cannot be several films
 		if titles := titlesMatched(g.matches); titles > 1 {
 			row.Note = fmt.Sprintf("matched to %d different titles, so at least %d of these are the wrong film", titles, titles-1)
 		}
@@ -209,10 +194,8 @@ func auditDiscFolders(ctx context.Context, client *embyfin.Client, in discIn) (d
 	return out, nil
 }
 
-// titlesMatched is how many titles a disc's pieces were matched to, each
-// piece given as the ids it carries. Pieces sharing any id are one title: the
-// feature matched by its TMDB and IMDb ids and a trailer by the TMDB id alone
-// are two matches to the same film, not two films, and counted apart they
+// titlesMatched is how many titles a disc's pieces were matched to, each piece given as the ids it carries. Pieces sharing any id are one title: the
+// feature matched by its TMDB and IMDb ids and a trailer by the TMDB id alone are two matches to the same film, not two films, and counted apart they
 // said a disc read right was matched to the wrong one.
 func titlesMatched(pieces [][]string) int {
 	j := newJoins(len(pieces))

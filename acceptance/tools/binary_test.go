@@ -2,12 +2,9 @@
 
 package tools_test
 
-// The binary itself. Everything else in this suite drives the tools through
-// an in-memory session, which runs the same server code but not the command
-// around it: these start embyfin-mcp as a client does, over stdio and over
-// HTTP, and check what only the process can get wrong. Its flags and
-// environment reaching the server, a stray line on stdout breaking the stdio
-// stream, the bearer check on the endpoint, shutting down cleanly, and
+// The binary itself. Everything else in this suite drives the tools through an in-memory session, which runs the same server code but not the command
+// around it: these start embyfin-mcp as a client does, over stdio and over HTTP, and check what only the process can get wrong. Its flags and
+// environment reaching the server, a stray line on stdout breaking the stdio stream, the bearer check on the endpoint, shutting down cleanly, and
 // refusing to start with a message that says why.
 
 import (
@@ -34,9 +31,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// buildBinary builds embyfin-mcp from this checkout. Under a coverage run it
-// is built with coverage on and writes its counters beside the suite's own,
-// so make cover counts what the process ran.
+// buildBinary builds embyfin-mcp from this checkout. Under a coverage run it is built with coverage on and writes its counters beside the suite's
+// own, so make cover counts what the process ran.
 func buildBinary(t *testing.T) (bin, coverDir string) {
 	t.Helper()
 
@@ -44,8 +40,7 @@ func buildBinary(t *testing.T) (bin, coverDir string) {
 	args := []string{"build", "-o", bin}
 	if f := flag.Lookup("test.gocoverdir"); f != nil && f.Value.String() != "" {
 		coverDir = f.Value.String()
-		// the main package too: without it the binary registers no exit hook
-		// and writes no counters at all
+		// the main package too: without it the binary registers no exit hook and writes no counters at all
 		args = append(args, "-cover", "-coverpkg=.,./tools/...,./lib/...,./cli/...,./internal/...")
 	}
 	cmd := exec.CommandContext(t.Context(), "go", append(args, ".")...) //nolint:gosec // go build of this checkout
@@ -58,8 +53,7 @@ func buildBinary(t *testing.T) (bin, coverDir string) {
 	return bin, coverDir
 }
 
-// lockedBuffer collects a process's stderr, which it writes while the test
-// reads it.
+// lockedBuffer collects a process's stderr, which it writes while the test reads it.
 type lockedBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -84,10 +78,8 @@ type binary struct {
 	path, coverDir string
 }
 
-// command runs the binary in a directory and $HOME of its own, so a
-// .embyfin-mcp config on the machine running the tests is not read, with the
-// connection from the suite's environment and no other EMBYFIN_ setting
-// unless given.
+// command runs the binary in a directory and $HOME of its own, so a .embyfin-mcp config on the machine running the tests is not read, with the
+// connection from the suite's environment and no other EMBYFIN_ setting unless given.
 func (b binary) command(t *testing.T, env []string, args ...string) (*exec.Cmd, *lockedBuffer) {
 	t.Helper()
 
@@ -136,8 +128,7 @@ func listed(t *testing.T, cs *mcp.ClientSession) []string {
 	return names
 }
 
-// listedTools is the tools a session's server lists, with what each says of
-// itself.
+// listedTools is the tools a session's server lists, with what each says of itself.
 func listedTools(t *testing.T, cs *mcp.ClientSession) []*mcp.Tool {
 	t.Helper()
 
@@ -149,12 +140,9 @@ func listedTools(t *testing.T, cs *mcp.ClientSession) []*mcp.Tool {
 	return res.Tools
 }
 
-// kindOf is a listed tool's kind - read, write or delete - as the tools
-// package registers it: what --read-only and --enable-delete choose between.
-// The hints a client sees say more than the kind, and so cannot give it back:
-// a write that can take away what was there is marked destructive as a
-// delete is, and library_export, a read of the server that writes a file on
-// this machine, is not marked read-only.
+// kindOf is a listed tool's kind - read, write or delete - as the tools package registers it: what --read-only and --enable-delete choose between.
+// The hints a client sees say more than the kind, and so cannot give it back: a write that can take away what was there is marked destructive as a
+// delete is, and library_export, a read of the server that writes a file on this machine, is not marked read-only.
 func kindOf(t *testing.T, tool *mcp.Tool) string {
 	t.Helper()
 
@@ -189,8 +177,7 @@ func connect(t *testing.T, transport mcp.Transport, stderr *lockedBuffer) *mcp.C
 	return cs
 }
 
-// serveStdio starts the binary serving over stdio and connects to it,
-// closing it when the test ends.
+// serveStdio starts the binary serving over stdio and connects to it, closing it when the test ends.
 func (b binary) serveStdio(t *testing.T, env []string, args ...string) *mcp.ClientSession {
 	t.Helper()
 
@@ -201,8 +188,7 @@ func (b binary) serveStdio(t *testing.T, env []string, args ...string) *mcp.Clie
 	return cs
 }
 
-// refusesToStart runs the binary expecting it to exit with an error that
-// says want, and fails the test if it runs on or says something else.
+// refusesToStart runs the binary expecting it to exit with an error that says want, and fails the test if it runs on or says something else.
 func (b binary) refusesToStart(t *testing.T, env []string, want string, args ...string) {
 	t.Helper()
 
@@ -249,9 +235,8 @@ type httpServer struct {
 	exited chan error
 }
 
-// serveHTTP starts the binary on a port of its own and waits for it to
-// answer its health check; it is killed when the test ends if it has not
-// stopped by then.
+// serveHTTP starts the binary on a port of its own and waits for it to answer its health check; it is killed when the test ends if it has not stopped
+// by then.
 func (b binary) serveHTTP(t *testing.T, env []string, args ...string) *httpServer {
 	t.Helper()
 
@@ -277,8 +262,7 @@ func (b binary) serveHTTP(t *testing.T, env []string, args ...string) *httpServe
 	return s
 }
 
-// initialize posts an MCP initialize to the endpoint with an Authorization
-// header (none when empty) and returns the status it answers with.
+// initialize posts an MCP initialize to the endpoint with an Authorization header (none when empty) and returns the status it answers with.
 func (s *httpServer) initialize(t *testing.T, authorization string) int {
 	t.Helper()
 
@@ -300,8 +284,7 @@ func (s *httpServer) initialize(t *testing.T, authorization string) int {
 	return resp.StatusCode
 }
 
-// sessionWith connects to the endpoint sending a bearer token (none when
-// empty).
+// sessionWith connects to the endpoint sending a bearer token (none when empty).
 func (s *httpServer) sessionWith(t *testing.T, token string) *mcp.ClientSession {
 	t.Helper()
 
@@ -376,20 +359,16 @@ func TestTheBinary(t *testing.T) {
 			})
 		}
 
-		// every tool says what it may do, and the kinds are what the
-		// operator's flags choose between: playlist_delete and
-		// collection_delete remove a list the server keeps, so they are
-		// delete tools, and library_export writes only this machine's disk,
-		// so it is a read tool
+		// every tool says what it may do, and the kinds are what the operator's flags choose between: playlist_delete and collection_delete remove a
+		// list the server keeps, so they are delete tools, and library_export writes only this machine's disk, so it is a read tool
 		t.Run("the kinds a client is told", func(t *testing.T) {
 			cs := bin.serveStdio(t, nil, "--toolsets", "all", "--enable-write", "--enable-delete")
 			kinds := map[string][]string{}
 			for _, tool := range listedTools(t, cs) {
 				kind := kindOf(t, tool)
 				kinds[kind] = append(kinds[kind], tool.Name)
-				// and the hints agree with the kind: a delete is destructive,
-				// a read is read-only unless it writes a file here, which is
-				// additive, and nothing that changes anything claims not to
+				// and the hints agree with the kind: a delete is destructive, a read is read-only unless it writes a file here, which is additive,
+				// and nothing that changes anything claims not to
 				a := tool.Annotations
 				if a == nil || a.DestructiveHint == nil {
 					t.Errorf("%s has no hints", tool.Name)
@@ -425,9 +404,8 @@ func TestTheBinary(t *testing.T) {
 			}); !slices.Equal(got, want) {
 				t.Errorf("tools = %v\nwant %v", got, want)
 			}
-			// and the writes that can delete are held back from it: task_run
-			// starts nothing but the library scan, and library_edit takes no
-			// folder out, each refusing before it asks the server anything
+			// and the writes that can delete are held back from it: task_run starts nothing but the library scan, and library_edit takes no folder
+			// out, each refusing before it asks the server anything
 			type scheduledTask struct {
 				ID  string `json:"Id"`
 				Key string
@@ -455,8 +433,8 @@ func TestTheBinary(t *testing.T) {
 			}
 		})
 
-		// with no flag that says otherwise a session only reads: nothing that changes the server is listed, and a write asked for anyway is
-		// refused as a tool the server does not have, and changes nothing
+		// with no flag that says otherwise a session only reads: nothing that changes the server is listed, and a write asked for anyway is refused
+		// as a tool the server does not have, and changes nothing
 		t.Run("the default refuses writes", func(t *testing.T) {
 			cs := bin.serveStdio(t, nil, "--toolsets", "all")
 			served := listedTools(t, cs)
@@ -477,8 +455,7 @@ func TestTheBinary(t *testing.T) {
 				return len(acctest.Rows(t, callOn(t, cs, "library_items", map[string]any{"watched": "favourite"})["items"], "items"))
 			}
 			before := favourites()
-			// a delete of nothing and a favourite: neither could do harm had
-			// the default failed, and neither is there to call
+			// a delete of nothing and a favourite: neither could do harm had the default failed, and neither is there to call
 			for name, args := range map[string]map[string]any{
 				"item_set_state": {"id": arrival, "favourite": true},
 				"item_delete":    {"id": unknownID(), "confirm": true},
@@ -523,9 +500,8 @@ func TestTheBinary(t *testing.T) {
 		})
 	})
 
-	// the sets and families --toolsets takes, the names and patterns
-	// --allow-tools adds to them or, with no set asked for, loads alone, and
-	// the ones --deny-tools takes away; core comes with every set
+	// the sets and families --toolsets takes, the names and patterns --allow-tools adds to them or, with no set asked for, loads alone, and the ones
+	// --deny-tools takes away; core comes with every set
 	t.Run("choosing tools", func(t *testing.T) {
 		withCore := func(keep func(string) bool) []string {
 			return matching(every, func(n string) bool { return keep(n) || slices.Contains(core, n) })
@@ -582,8 +558,7 @@ func TestTheBinary(t *testing.T) {
 		})
 	})
 
-	// a .embyfin-mcp in $HOME is read, spelling each setting as the
-	// environment does less its prefix, and a flag beats it
+	// a .embyfin-mcp in $HOME is read, spelling each setting as the environment does less its prefix, and a flag beats it
 	t.Run("the config file", func(t *testing.T) {
 		config := []string{"TOOLSETS=user", "ENABLE_WRITE=true"}
 		serve := func(args ...string) []string {
@@ -601,10 +576,8 @@ func TestTheBinary(t *testing.T) {
 		if got, want := serve("--toolsets", "session"), toolsFor(t, tools.Options{Toolsets: []string{"session"}, EnableWrite: true}); !slices.Equal(got, want) || slices.ContainsFunc(got, func(n string) bool { return strings.HasPrefix(n, "user_") && !slices.Contains(core, n) }) {
 			t.Errorf("with --toolsets session over the file's user, tools = %v\nwant %v", got, want)
 		}
-		// a file named with --config, or by the environment, is read in
-		// place of the one in $HOME: nothing of that one reaches the run, so
-		// it cannot write, which is how a second instance serves a
-		// second server
+		// a file named with --config, or by the environment, is read in place of the one in $HOME: nothing of that one reaches the run, so it cannot
+		// write, which is how a second instance serves a second server
 		second := filepath.Join(t.TempDir(), "second.env")
 		if err := os.WriteFile(second, []byte("TOOLSETS=user\n"), 0o600); err != nil {
 			t.Fatal(err)
@@ -624,8 +597,7 @@ func TestTheBinary(t *testing.T) {
 		}
 	})
 
-	// the binary is given no TMDB token here, so show_missing cannot read a
-	// run the server keeps no record of, and says what would fix that
+	// the binary is given no TMDB token here, so show_missing cannot read a run the server keeps no record of, and says what would fix that
 	t.Run("show_missing without a TMDB token", func(t *testing.T) {
 		cs := bin.serveStdio(t, nil, "--toolsets", "show")
 		out := callOn(t, cs, "show_missing", map[string]any{"series_id": findItem(t, "Shows", "Series", "Severance")})
@@ -709,8 +681,7 @@ func TestTheBinary(t *testing.T) {
 			{"with a toolset that is none", nil, []string{"serve", "--toolsets", "core,zzyzx"}, `unknown toolset "zzyzx" (sets: all, `},
 			{"with an allow pattern that matches no tool", nil, []string{"serve", "--allow-tools", "zzyzx_*"}, `allow-tools pattern "zzyzx_*" matches no tool`},
 			{"with a deny pattern that matches no tool", []string{"EMBYFIN_DENY_TOOLS=item_zzyzx"}, []string{"serve"}, `deny-tools pattern "item_zzyzx" matches no tool`},
-			// an instance told to read a settings file that is not there must
-			// not come up on whatever the environment happens to hold
+			// an instance told to read a settings file that is not there must not come up on whatever the environment happens to hold
 			{"with a settings file that is not there", nil, []string{"serve", "--config", "/no/such/embyfin-settings"}, "reading the settings file /no/such/embyfin-settings"},
 			{"with a settings file the environment names that is not there", []string{"EMBYFIN_CONFIG=/no/such/embyfin-settings"}, []string{"serve"}, "reading the settings file /no/such/embyfin-settings"},
 		} {

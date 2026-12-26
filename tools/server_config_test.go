@@ -11,10 +11,8 @@ import (
 	"testing"
 )
 
-// jellyfinSettings is a Jellyfin settings document cut down to what the
-// tests read, with two things a real one can hold that this client's
-// version has never heard of: a setting a newer server added, and a number
-// too long for a float to keep.
+// jellyfinSettings is a Jellyfin settings document cut down to what the tests read, with two things a real one can hold that this client's version
+// has never heard of: a setting a newer server added, and a number too long for a float to keep.
 const jellyfinSettings = `{
   "ServerName": "Zzyzx",
   "CachePath": "/cache",
@@ -32,8 +30,7 @@ const jellyfinSettings = `{
   }
 }`
 
-// settingsServer is a Jellyfin that keeps the settings it is sent, and
-// every document it was sent.
+// settingsServer is a Jellyfin that keeps the settings it is sent, and every document it was sent.
 type settingsServer struct {
 	*fakeServer
 
@@ -94,10 +91,8 @@ func settingsOf(t *testing.T, doc string) map[string]any {
 	return out
 }
 
-// The server's settings are given in groups, by the server's own names: a
-// group of settings inside the document one setting a name, a list of
-// groups as how many it holds unless asked for whole, and a credential
-// never.
+// The server's settings are given in groups, by the server's own names: a group of settings inside the document one setting a name, a list of groups
+// as how many it holds unless asked for whole, and a credential never.
 func TestServerConfigReadsInGroups(t *testing.T) {
 	t.Parallel()
 
@@ -132,10 +127,8 @@ func TestServerConfigReadsInGroups(t *testing.T) {
 	}
 }
 
-// A change sends the server's own document back with the settings asked for
-// changed and every other exactly as it came - the ones this client has
-// never heard of, and a number's every digit - and answers with each
-// setting before and after, read back.
+// A change sends the server's own document back with the settings asked for changed and every other exactly as it came - the ones this client has
+// never heard of, and a number's every digit - and answers with each setting before and after, read back.
 func TestServerConfigEditChangesOnlyWhatIsAsked(t *testing.T) {
 	t.Parallel()
 
@@ -176,10 +169,8 @@ func TestServerConfigEditChangesOnlyWhatIsAsked(t *testing.T) {
 	}
 }
 
-// What is refused, each before anything is sent: a setting that is not on
-// the list, a value outside what Jellyfin's own dashboard allows, a value of
-// the wrong kind, a setting this server's version does not have, and any
-// change on Emby.
+// What is refused, each before anything is sent: a setting that is not on the list, a value outside what Jellyfin's own dashboard allows, a value of
+// the wrong kind, a setting this server's version does not have, and any change on Emby.
 func TestServerConfigEditRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -245,8 +236,7 @@ func TestServerConfigEditRefusals(t *testing.T) {
 	}
 }
 
-// Every setting on the list has a rule that takes a value of its kind, and
-// the list is the one the tool's description gives.
+// Every setting on the list has a rule that takes a value of its kind, and the list is the one the tool's description gives.
 func TestEditableSettingsAreTheTuningOnes(t *testing.T) {
 	t.Parallel()
 

@@ -17,13 +17,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// What the read tools could not know, said rather than answered as if known:
-// a file on the disk that no scan has reached, a film started and not
-// finished, the plays of a series, the activity a server no longer keeps,
-// and ids an audit cannot use.
+// What the read tools could not know, said rather than answered as if known: a file on the disk that no scan has reached, a film started and not
+// finished, the plays of a series, the activity a server no longer keeps, and ids an audit cannot use.
 
-// A file a previous batch wrote, or any the server has not scanned yet, is
-// on the disk and in no item. plan_check asked the library alone and read
+// A file a previous batch wrote, or any the server has not scanned yet, is on the disk and in no item. plan_check asked the library alone and read
 // its path as free, and the next write replaced it: the disk is read too.
 func TestPlanCheckSeesWhatNoScanHasReached(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -48,8 +45,7 @@ func TestPlanCheckSeesWhatNoScanHasReached(t *testing.T) {
 	if e := entries[0]; !acctest.IsBool(e["exists"], true) || !acctest.IsBool(e["in_library"], false) || !acctest.IsBool(e["on_disk"], true) || e["current"] != nil || !strings.Contains(acctest.Str(e["note"]), "no item holds") {
 		t.Errorf("an episode no scan has reached = %v", e)
 	}
-	// a second file beside a film: Emby asks its library by the path and
-	// holds nothing there; Jellyfin cannot ask, and the disk alone answers
+	// a second file beside a film: Emby asks its library by the path and holds nothing there; Jellyfin cannot ask, and the disk alone answers
 	e := entries[1]
 	if !acctest.IsBool(e["exists"], true) || !acctest.IsBool(e["on_disk"], true) {
 		t.Errorf("a film's file no scan has reached = %v", e)
@@ -71,9 +67,8 @@ func TestPlanCheckSeesWhatNoScanHasReached(t *testing.T) {
 		t.Errorf("existing %v, not_scanned %v, want 3 and %d", out["existing"], out["not_scanned"], notScanned)
 	}
 
-	// a name differing only in case: the same file on a disk that ignores
-	// case, which the host's own disk says (the server reads it through the
-	// same mount), and another on one that does not
+	// a name differing only in case: the same file on a disk that ignores case, which the host's own disk says (the server reads it through the same
+	// mount), and another on one that does not
 	cased := "shows/Severance/Season 01/severance s01e01.mp4"
 	_, err := os.Stat(filepath.Join(testenv.DataDir(), cased))
 	ignores := err == nil
@@ -86,10 +81,8 @@ func TestPlanCheckSeesWhatNoScanHasReached(t *testing.T) {
 	}
 }
 
-// audit_unwatched read only what was played to the end, so a film stopped
-// part way was "never watched" beside those nobody opened, on the list of
-// what to archive or delete. Limitless runs its 106 minutes, long enough for
-// both servers to keep a resume point.
+// audit_unwatched read only what was played to the end, so a film stopped part way was "never watched" beside those nobody opened, on the list of
+// what to archive or delete. Limitless runs its 106 minutes, long enough for both servers to keep a resume point.
 func TestUnwatchedListsWhatIsStarted(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Limitless")
 	suite.PutBack(t, "item_set_state", map[string]any{"id": film, "user": "alice", "watched": false})
@@ -128,8 +121,7 @@ func TestUnwatchedListsWhatIsStarted(t *testing.T) {
 		t.Fatalf("marked unwatched, Limitless = %v, started %v", f, s)
 	}
 
-	// begun and stopped a minute in, below where either server keeps a
-	// resume point: a play counted and dated, and no position
+	// begun and stopped a minute in, below where either server keeps a resume point: a play counted and dated, and no position
 	playTo(t, token, film, 60*10_000_000)
 	if !acctest.Eventually(func() bool { f, s = where(); return s != nil }) {
 		t.Fatalf("stopped a minute in, Limitless = %v: want it started", f)
@@ -138,8 +130,7 @@ func TestUnwatchedListsWhatIsStarted(t *testing.T) {
 		t.Errorf("stopped a minute in, Limitless = %v, started %v", f, s)
 	}
 
-	// the order that read stops early by: an account's unplayed films by when
-	// it last played them, newest first, every one begun ahead of every one
+	// the order that read stops early by: an account's unplayed films by when it last played them, newest first, every one begun ahead of every one
 	// never begun
 	alice := os.Getenv("EMBYFIN_TEST_USER_ID")
 	status, raw := api(t, http.MethodGet, "/Items?Recursive=true&IncludeItemTypes=Movie&Filters=IsUnplayed&SortBy=DatePlayed,SortName&SortOrder=Descending&EnableUserData=true&Fields=UserDataPlayCount,UserDataLastPlayedDate&Limit=100&UserId="+alice, "", nil)
@@ -172,16 +163,13 @@ func TestUnwatchedListsWhatIsStarted(t *testing.T) {
 	}
 }
 
-// An account whose view hides part of a library it can see - here, items
-// with a tag blocked - is read as it sees the library, and neither server
-// lists what the block hides: what it played there is not counted, and the
-// answer names the account and the block rather than reading as complete.
+// An account whose view hides part of a library it can see - here, items with a tag blocked - is read as it sees the library, and neither server
+// lists what the block hides: what it played there is not counted, and the answer names the account and the block rather than reading as complete.
 func TestUnwatchedNamesAViewWithABlock(t *testing.T) {
 	const tag = "zzyzx-blocked"
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
-	// every copy of the film, the messy library's too: Emby keeps watch
-	// state by provider id, so a watch marks each copy, and a copy the block
-	// does not hide would be read as her watch (seen on 4.10)
+	// every copy of the film, the messy library's too: Emby keeps watch state by provider id, so a watch marks each copy, and a copy the block does
+	// not hide would be read as her watch (seen on 4.10)
 	var copies []any
 	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"query": "Arrival", "types": "Movie", "limit": 50})["items"], "items") {
 		if acctest.Str(it["name"]) == "Arrival" {
@@ -205,8 +193,7 @@ func TestUnwatchedNamesAViewWithABlock(t *testing.T) {
 		t.Fatalf("before the block: unwatched %v, views_limited %v: want Arrival watched and no view limited", got, limited)
 	}
 
-	// block the tag for alice, straight through the API: no tool changes an
-	// account's access
+	// block the tag for alice, straight through the API: no tool changes an account's access
 	alice := os.Getenv("EMBYFIN_TEST_USER_ID")
 	status, raw := api(t, http.MethodGet, "/Users/"+alice, "", nil)
 	var user struct{ Policy map[string]any }
@@ -242,8 +229,7 @@ func TestUnwatchedNamesAViewWithABlock(t *testing.T) {
 		t.Errorf("unwatched = %v: alice's watch of Arrival was read through her block, which the description says it is not", got)
 	}
 
-	// Emby's one tag list turns about with IsTagBlockingModeInclusive: the
-	// tagged items are then the only ones she sees (4.10 shows her the two
+	// Emby's one tag list turns about with IsTagBlockingModeInclusive: the tagged items are then the only ones she sees (4.10 shows her the two
 	// copies of Arrival alone), and the limit is named for what it is
 	if isJellyfin() {
 		return
@@ -257,10 +243,8 @@ func TestUnwatchedNamesAViewWithABlock(t *testing.T) {
 	}
 }
 
-// A season mostly of files a second long beside a few whole episodes: the
-// median of them all was the short files', and the whole episodes were the
-// ones reported. Nothing is judged against its season now: each file a
-// second long is named for what it is, and the whole episodes are not.
+// A season mostly of files a second long beside a few whole episodes: the median of them all was the short files', and the whole episodes were the
+// ones reported. Nothing is judged against its season now: each file a second long is named for what it is, and the whole episodes are not.
 func TestAuditRuntimeSeasonMostlyShort(t *testing.T) {
 	src := "messy-shows/hack Liminality (2002)/Season 01/"
 	long, short := fixture(t, src+"hack Liminality S01E01.mp4"), fixture(t, src+"hack Liminality S01E03.mp4")
@@ -288,10 +272,8 @@ func TestAuditRuntimeSeasonMostlyShort(t *testing.T) {
 	}
 }
 
-// A parental rating limit of 0 is a limit - on Jellyfin the strictest there
-// is - and the generated models read it as none: user_get showed no limit
-// and views_limited left the account out. What the tools say is what the
-// server stored, however it stores it.
+// A parental rating limit of 0 is a limit - on Jellyfin the strictest there is - and the generated models read it as none: user_get showed no limit
+// and views_limited left the account out. What the tools say is what the server stored, however it stores it.
 func TestARatingLimitOfZeroIsALimit(t *testing.T) {
 	alice := os.Getenv("EMBYFIN_TEST_USER_ID")
 	status, raw := api(t, http.MethodGet, "/Users/"+alice, "", nil)
@@ -348,10 +330,8 @@ func TestARatingLimitOfZeroIsALimit(t *testing.T) {
 	}
 }
 
-// Plays are logged against the episode played, so the history of a series
-// answered no plays, complete; and Jellyfin deletes the activity it logged
-// more than its retention ago (30 days out of the box), which a read of 60
-// days reached the end of and called complete.
+// Plays are logged against the episode played, so the history of a series answered no plays, complete; and Jellyfin deletes the activity it logged
+// more than its retention ago (30 days out of the box), which a read of 60 days reached the end of and called complete.
 func TestHistoryOfASeriesAndWhatTheServerKeeps(t *testing.T) {
 	sev := findItem(t, "Shows", "Series", "Severance")
 	var first string
@@ -419,10 +399,8 @@ func TestHistoryOfASeriesAndWhatTheServerKeeps(t *testing.T) {
 	}
 }
 
-// The ids an audit is narrowed to are read before it runs: Emby drops an Ids
-// filter it cannot parse and answers with the whole library, and an id no
-// item has, or a series' id where films are checked, came back as nothing
-// scanned and no findings.
+// The ids an audit is narrowed to are read before it runs: Emby drops an Ids filter it cannot parse and answers with the whole library, and an id no
+// item has, or a series' id where films are checked, came back as nothing scanned and no findings.
 func TestAuditsReadTheirIDsFirst(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	sev := findItem(t, "Shows", "Series", "Severance")
@@ -430,8 +408,7 @@ func TestAuditsReadTheirIDsFirst(t *testing.T) {
 		if msg := suite.CallErr(t, tool, map[string]any{"ids": []any{unknownID()}}); !strings.Contains(msg, "no item has the id "+unknownID()) {
 			t.Errorf("%s on an id no item has = %s", tool, msg)
 		}
-		// an id that is no id at all: Jellyfin drops the filter and answers
-		// with the whole library, and Emby refuses it
+		// an id that is no id at all: Jellyfin drops the filter and answers with the whole library, and Emby refuses it
 		want := "reading the items the ids x" + arrival + " name"
 		if isJellyfin() {
 			want = "no item has the id x" + arrival + ": the server answered with other items instead"

@@ -12,8 +12,7 @@ type ImageInfo struct {
 	Width     int    `json:"Width,omitempty"`
 	Height    int    `json:"Height,omitempty"`
 	Size      int64  `json:"Size,omitempty"`
-	// Path is the image's file: beside the media (poster.jpg in a film's
-	// folder) or in the server's own metadata folder
+	// Path is the image's file: beside the media (poster.jpg in a film's folder) or in the server's own metadata folder
 	Path string `json:"Path,omitempty"`
 }
 
@@ -58,8 +57,7 @@ type RemoteImage struct {
 	VoteCount       int     `json:"VoteCount,omitempty"`
 }
 
-// RemoteImages lists provider image candidates for an item. imageType is e.g.
-// Primary (poster), Backdrop, Logo, Thumb.
+// RemoteImages lists provider image candidates for an item. imageType is e.g. Primary (poster), Backdrop, Logo, Thumb.
 func (c *Client) RemoteImages(ctx context.Context, itemID, imageType string, limit int) ([]RemoteImage, int, error) {
 	if c.isEmby() {
 		res, err := c.emby.RemoteImage.GetItemsByIdRemoteImages(ctx, emby.ItemID(itemID), emby.GetItemsByIdRemoteImagesOptions{Type: emby.ImageType(imageType), Limit: nz(limit)})
@@ -87,8 +85,7 @@ func (c *Client) RemoteImages(ctx context.Context, itemID, imageType string, lim
 	return images, res.Answer.TotalRecordCount, nil
 }
 
-// DownloadRemoteImage applies a provider image (by its URL from RemoteImages)
-// as the item's image of the given type.
+// DownloadRemoteImage applies a provider image (by its URL from RemoteImages) as the item's image of the given type.
 func (c *Client) DownloadRemoteImage(ctx context.Context, itemID, imageType, imageURL string) error {
 	if c.isEmby() {
 		_, err := c.emby.RemoteImage.PostItemsByIdRemoteImagesDownload(ctx, emby.ItemID(itemID), emby.ImagesBaseDownloadRemoteImage{}, emby.PostItemsByIdRemoteImagesDownloadOptions{Type: emby.ImageType(imageType), ImageUrl: imageURL})

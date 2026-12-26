@@ -17,9 +17,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// What the acceptance journeys found, pinned against the canned server:
-// names that several share, adds of what is already held, a user's view of
-// a library, and the activity log's playback entries on both servers.
+// What the acceptance journeys found, pinned against the canned server: names that several share, adds of what is already held, a user's view of a
+// library, and the activity log's playback entries on both servers.
 
 func TestPlaybackEvent(t *testing.T) {
 	t.Parallel()
@@ -129,8 +128,8 @@ func TestUserLibraryAccessOnEmby(t *testing.T) {
 	}
 }
 
-// Edits of one item made at once each read the item and post it back; held
-// for the round, none posts back a read that another's change has made stale.
+// Edits of one item made at once each read the item and post it back; held for the round, none posts back a read that another's change has made
+// stale.
 func TestParallelEditsKeepEveryChange(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +177,7 @@ func TestParallelEditsKeepEveryChange(t *testing.T) {
 	}
 }
 
-// library_filters reads the genres off the items, so an edit shows at once
-// and a genre no item carries any more is gone, where the servers' own genre
+// library_filters reads the genres off the items, so an edit shows at once and a genre no item carries any more is gone, where the servers' own genre
 // lists lag.
 func TestLibraryGenresReadOffTheItems(t *testing.T) {
 	t.Parallel()
@@ -208,8 +206,7 @@ func TestLibraryGenresReadOffTheItems(t *testing.T) {
 	}
 }
 
-// Emby lists the next episode of a series among a user's resume items once
-// the one before is marked watched, at position zero: that is next up, not
+// Emby lists the next episode of a series among a user's resume items once the one before is marked watched, at position zero: that is next up, not
 // in progress, and user_next_up's in_progress leaves it out.
 func TestInProgressLeavesOutNextUp(t *testing.T) {
 	t.Parallel()
@@ -237,14 +234,13 @@ func TestInProgressLeavesOutNextUp(t *testing.T) {
 	}
 }
 
-// replace_all has nothing to fetch in a library with its metadata fetchers
-// off (and Jellyfin clears the item), so it is refused there, and only there.
+// replace_all has nothing to fetch in a library with its metadata fetchers off (and Jellyfin clears the item), so it is refused there, and only
+// there.
 func TestReplaceAllNeedsFetchers(t *testing.T) {
 	t.Parallel()
 
 	f := newFakeServer(t)
-	// each refresh saves the item a moment after it is asked for, which
-	// moves its etag
+	// each refresh saves the item a moment after it is asked for, which moves its etag
 	var mu sync.Mutex
 	saves := map[string]int{}
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
@@ -284,8 +280,7 @@ func TestReplaceAllNeedsFetchers(t *testing.T) {
 	}
 }
 
-// Copies of a film share its provider ids, and Emby marks them all when one
-// is watched or favourited: a user's counts are by film. The counts are
+// Copies of a film share its provider ids, and Emby marks them all when one is watched or favourited: a user's counts are by film. The counts are
 // user_stats' alone; user_get reads the account and never sweeps the library.
 func TestCountsByTitle(t *testing.T) {
 	t.Parallel()
@@ -333,8 +328,7 @@ func TestCountsByTitle(t *testing.T) {
 	}
 }
 
-// A change made in a user's name to an item they cannot see is refused, the
-// same on both servers: Emby would store it, Jellyfin answer a bare 404.
+// A change made in a user's name to an item they cannot see is refused, the same on both servers: Emby would store it, Jellyfin answer a bare 404.
 func TestNoChangesForAUserWhoCannotSee(t *testing.T) {
 	t.Parallel()
 
@@ -379,8 +373,7 @@ func TestNoChangesForAUserWhoCannotSee(t *testing.T) {
 	if n := len(f.requests("/Users/u2/PlayedItems/e2")) + len(f.requests("/Users/u2/FavoriteItems/e2")) + len(f.requests("/Users/u2/Items/e2/UserData")); n != 0 {
 		t.Errorf("the refused change was sent %d times", n)
 	}
-	// root, who can see it, may (the canned server keeps it unwatched, which
-	// a mark of unwatched reads back as asked)
+	// root, who can see it, may (the canned server keeps it unwatched, which a mark of unwatched reads back as asked)
 	if _, msg := callTool(t, cs, "item_set_state", map[string]any{"id": "e2", "watched": false}); msg != "" {
 		t.Errorf("item_set_state for root: %s", msg)
 	}
@@ -392,8 +385,7 @@ func TestNoChangesForAUserWhoCannotSee(t *testing.T) {
 	}
 }
 
-// audit_unwatched counts a film watched when any copy of it is, wherever the
-// copy is.
+// audit_unwatched counts a film watched when any copy of it is, wherever the copy is.
 func TestUnwatchedByTitle(t *testing.T) {
 	t.Parallel()
 
@@ -429,12 +421,9 @@ func TestUnwatchedByTitle(t *testing.T) {
 	}
 }
 
-// In a library with its metadata fetchers off there is nothing to fetch, and
-// the server's apply refreshes the item as if there were: Jellyfin's replaced
-// every episode number of a series with nothing (seen live). So there the
-// candidate's ids are set with a plain edit of the item, which changes the
-// ids and nothing else, and read back. With the fetchers on the server's own
-// apply runs, re-fetching as it should.
+// In a library with its metadata fetchers off there is nothing to fetch, and the server's apply refreshes the item as if there were: Jellyfin's
+// replaced every episode number of a series with nothing (seen live). So there the candidate's ids are set with a plain edit of the item, which
+// changes the ids and nothing else, and read back. With the fetchers on the server's own apply runs, re-fetching as it should.
 func TestIdentifyApplyWithTheFetchersOff(t *testing.T) {
 	t.Parallel()
 
@@ -471,8 +460,7 @@ func TestIdentifyApplyWithTheFetchersOff(t *testing.T) {
 				writeJSON(t, w, item())
 			})
 			f.mux.HandleFunc("POST /Items/RemoteSearch/Series", func(w http.ResponseWriter, r *http.Request) {
-				// asked by the candidate's id, the provider's record of the
-				// show carries its other ids too
+				// asked by the candidate's id, the provider's record of the show carries its other ids too
 				info := object(t, readBody(t, r)["SearchInfo"], "SearchInfo")
 				if known, ok := info["ProviderIds"].(map[string]any); ok && known["Tmdb"] == "655" {
 					_, _ = io.WriteString(w, `[{"Name":"Zzyzx Show","ProductionYear":1987,"ProviderIds":{"Tmdb":"655","Imdb":"tt0000655","Tvdb":"70655"}}]`)
@@ -527,15 +515,12 @@ func TestIdentifyApplyWithTheFetchersOff(t *testing.T) {
 			if c.fetchersOff != strings.Contains(note, "metadata fetchers off") {
 				t.Errorf("note = %q", note)
 			}
-			// the item was no title before, and is one now: what the next
-			// refresh may undo is said - the nfo it reads again, and on Emby
-			// the watch state that follows the ids
+			// the item was no title before, and is one now: what the next refresh may undo is said - the nfo it reads again, and on Emby the watch
+			// state that follows the ids
 			if !strings.Contains(note, "the nfo beside the file (tvshow.nfo)") || !strings.Contains(note, "watched mark and favourite for the title it was matched to") {
 				t.Errorf("note = %q, want the nfo and the watch state warned of", note)
 			}
-			// with the fetchers off every id the provider knows the show by
-			// is set, the candidate's TMDB id and the IMDb and TVDB ids its
-			// record adds
+			// with the fetchers off every id the provider knows the show by is set, the candidate's TMDB id and the IMDb and TVDB ids its record adds
 			if c.fetchersOff {
 				if got := object(t, out["metadata_provider_ids"], "metadata_provider_ids"); got["imdb"] != "tt0000655" || got["tvdb"] != "70655" {
 					t.Errorf("with the fetchers off the ids set = %v, want the show's IMDb and TVDB ids beside TMDB's", got)
@@ -545,10 +530,8 @@ func TestIdentifyApplyWithTheFetchersOff(t *testing.T) {
 	}
 }
 
-// A refresh reads the nfo beside the file again, and on Emby that puts back
-// the ids it names over a match made since: the answer gives the item's
-// name, year and ids before and after, and says when an id it held is gone
-// or another - not when the refresh only fills in one it lacked.
+// A refresh reads the nfo beside the file again, and on Emby that puts back the ids it names over a match made since: the answer gives the item's
+// name, year and ids before and after, and says when an id it held is gone or another - not when the refresh only fills in one it lacked.
 func TestARefreshSaysWhenTheTitleChanged(t *testing.T) {
 	t.Parallel()
 
@@ -597,10 +580,8 @@ func TestARefreshSaysWhenTheTitleChanged(t *testing.T) {
 	}
 }
 
-// A provider can list its candidates in another order from one search to
-// the next, and item_identify_apply asks again: the index alone applied
-// whichever title was at it now. The candidate carrying the ids given is
-// applied wherever it is listed, none carrying them is refused with nothing
+// A provider can list its candidates in another order from one search to the next, and item_identify_apply asks again: the index alone applied
+// whichever title was at it now. The candidate carrying the ids given is applied wherever it is listed, none carrying them is refused with nothing
 // sent, and so is a kind that is not the item's.
 func TestIdentifyApplyTakesTheCandidateByItsIDs(t *testing.T) {
 	t.Parallel()
@@ -689,10 +670,8 @@ func TestIdentifyApplyTakesTheCandidateByItsIDs(t *testing.T) {
 	}
 }
 
-// On Emby a refresh with replace_all, and a match, delete the poster.jpg
-// beside the media in favour of the provider's image, and only the
-// descriptions said so. The folder is read before and after, and the answer
-// names what went from it and what came; one that cannot be read first
+// On Emby a refresh with replace_all, and a match, delete the poster.jpg beside the media in favour of the provider's image, and only the
+// descriptions said so. The folder is read before and after, and the answer names what went from it and what came; one that cannot be read first
 // stops the refresh before it is asked for.
 func TestARefreshNamesWhatItTookFromBesideTheMedia(t *testing.T) {
 	t.Parallel()
@@ -762,10 +741,8 @@ func TestARefreshNamesWhatItTookFromBesideTheMedia(t *testing.T) {
 	}
 }
 
-// A candidate the providers give no ids for cannot be applied: the server
-// applies a match by its ids, and nothing could say it landed. The refusal
-// told the caller to pass ids the candidate does not have; it says why
-// instead, and for a candidate with ids, which ones it carries now.
+// A candidate the providers give no ids for cannot be applied: the server applies a match by its ids, and nothing could say it landed. The refusal
+// told the caller to pass ids the candidate does not have; it says why instead, and for a candidate with ids, which ones it carries now.
 func TestACandidateWithoutIDs(t *testing.T) {
 	t.Parallel()
 

@@ -50,8 +50,8 @@ func TestAccountsAreListedAndFound(t *testing.T) {
 	}
 }
 
-// Every account's settings are read as the server keeps them, by its own names: what each may do and what each has chosen, agreeing with the
-// accounts as they are listed.
+// Every account's settings are read as the server keeps them, by its own names: what each may do and what each has chosen, agreeing with the accounts
+// as they are listed.
 func TestEveryAccountsSettingsAreRead(t *testing.T) {
 	ctx := server(t)
 
@@ -124,8 +124,8 @@ func TestAnAccountMadeAndDeleted(t *testing.T) {
 	}
 }
 
-// An account told it may see one library sees what is in it and not what is in another, and sees both again when told it may see every one.
-// The servers name a library differently in an account's settings, and neither keeps what is hidden out of every read by itself.
+// An account told it may see one library sees what is in it and not what is in another, and sees both again when told it may see every one. The
+// servers name a library differently in an account's settings, and neither keeps what is hidden out of every read by itself.
 func TestWhatAnAccountMaySee(t *testing.T) {
 	ctx := server(t)
 	alien := film(t, sdkacc.Alien)

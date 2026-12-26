@@ -18,19 +18,15 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The tools end to end against a canned media server: the request a handler
-// builds and the answer it projects, without a container. The live suite
-// proves the canned shapes match a real server; these pin the behaviour the
-// fixtures there cannot reach - here, the paged movie runtime audit against
+// The tools end to end against a canned media server: the request a handler builds and the answer it projects, without a container. The live suite
+// proves the canned shapes match a real server; these pin the behaviour the fixtures there cannot reach - here, the paged movie runtime audit against
 // a TMDB that answers, which the live suite skips without a key.
 
-// fakeServer is a canned MediaBrowser API: routes on a ServeMux plus a
-// record of every request the tools made to it.
+// fakeServer is a canned MediaBrowser API: routes on a ServeMux plus a record of every request the tools made to it.
 type fakeServer struct {
 	mux *http.ServeMux
 	srv *httptest.Server
-	// jellyfin makes session build a Jellyfin client for it: the two servers
-	// answer some questions differently, and a canned one that is always Emby
+	// jellyfin makes session build a Jellyfin client for it: the two servers answer some questions differently, and a canned one that is always Emby
 	// hides that.
 	jellyfin bool
 
@@ -57,8 +53,7 @@ func newFakeServer(t *testing.T) *fakeServer {
 	return f
 }
 
-// reset forgets the calls seen so far, for a test that cares about what one
-// call asked the server for rather than what every call did.
+// reset forgets the calls seen so far, for a test that cares about what one call asked the server for rather than what every call did.
 func (f *fakeServer) reset() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -81,8 +76,7 @@ func (f *fakeServer) requests(path string) []request {
 	return out
 }
 
-// session connects an in-memory MCP client to a server registering every
-// tool against the fake, with the given options.
+// session connects an in-memory MCP client to a server registering every tool against the fake, with the given options.
 func session(t *testing.T, f *fakeServer, opts Options) *mcp.ClientSession {
 	t.Helper()
 
@@ -111,8 +105,7 @@ func (f *fakeServer) client(t *testing.T) *embyfin.Client {
 	return client
 }
 
-// hostRegistry registers the tools queued on a registry the test built by
-// hand, for what RegisterAll does not reach: a tool of the test's own, or a
+// hostRegistry registers the tools queued on a registry the test built by hand, for what RegisterAll does not reach: a tool of the test's own, or a
 // shorter wait than a real server needs.
 func hostRegistry(t *testing.T, r *registry) *mcp.ClientSession {
 	t.Helper()
@@ -155,8 +148,7 @@ func number(t *testing.T, v any, field string) int {
 	return int(f)
 }
 
-// rewrite is a transport that sends every request to a local server in place
-// of the host the client asked for.
+// rewrite is a transport that sends every request to a local server in place of the host the client asked for.
 type rewrite struct{ target *url.URL }
 
 func (rw rewrite) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -166,8 +158,7 @@ func (rw rewrite) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(clone)
 }
 
-// tmdbTransport routes the tools' own TMDB calls to a canned server keyed by
-// movie id.
+// tmdbTransport routes the tools' own TMDB calls to a canned server keyed by movie id.
 func tmdbTransport(t *testing.T, runtimes map[string]int) http.RoundTripper {
 	t.Helper()
 
@@ -189,8 +180,7 @@ func tmdbTransport(t *testing.T, runtimes map[string]int) http.RoundTripper {
 	return rewrite{target}
 }
 
-// movieRows builds an /Items page of films, each n minutes long with a tmdb
-// id when it has one.
+// movieRows builds an /Items page of films, each n minutes long with a tmdb id when it has one.
 func movieRows(films []struct {
 	name, tmdb string
 	minutes    int
@@ -220,8 +210,7 @@ func movieRows(films []struct {
 	return string(b)
 }
 
-// audit_provider's runtime check pages through the library, asks TMDB once
-// per matched film, skips the unmatched, reports the ones that are off, and
+// audit_provider's runtime check pages through the library, asks TMDB once per matched film, skips the unmatched, reports the ones that are off, and
 // hands back where to continue when the lookup budget runs out.
 func TestAuditProviderRuntimePages(t *testing.T) {
 	t.Parallel()
@@ -272,8 +261,7 @@ func TestAuditProviderRuntimePages(t *testing.T) {
 		t.Errorf("the sweep did not scope to the library: %s", q)
 	}
 
-	// two lookups per call: the films in name order, so Alien and Arrival,
-	// then continue from the third, Blade Runner
+	// two lookups per call: the films in name order, so Alien and Arrival, then continue from the third, Blade Runner
 	out = mustCall(t, cs, "audit_provider", map[string]any{"library": "Movies", "checks": "runtime", "max_lookups": 2})
 	if got := number(t, out["total_findings"], "total_findings"); got != 1 {
 		t.Errorf("first page total_findings = %v, want 1 (Arrival)", got)
@@ -303,8 +291,7 @@ func TestAuditProviderRuntimePages(t *testing.T) {
 	}
 }
 
-// Without a key the audit is refused with the fix in the message, and the
-// tool says so in its description.
+// Without a key the audit is refused with the fix in the message, and the tool says so in its description.
 func TestAuditProviderNeedsAKey(t *testing.T) {
 	t.Parallel()
 

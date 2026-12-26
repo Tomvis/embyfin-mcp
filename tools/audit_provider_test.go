@@ -13,8 +13,7 @@ import (
 	"testing"
 )
 
-// cannedTMDB answers the two questions audit_provider asks: a film by
-// TMDB id, and what an IMDb id is.
+// cannedTMDB answers the two questions audit_provider asks: a film by TMDB id, and what an IMDb id is.
 func cannedTMDB(t *testing.T, films, found map[string]string) http.RoundTripper {
 	t.Helper()
 
@@ -55,8 +54,7 @@ func TestAuditProviderIDs(t *testing.T) {
 		{"Id": "f3", "Name": "Gone", "Type": "Movie", "ProviderIds": map[string]string{"Tmdb": "9003"}},
 		{"Id": "f4", "Name": "Matched To A Series", "Type": "Movie", "ProviderIds": map[string]string{"Imdb": "tt9000004"}},
 		{"Id": "f5", "Name": "Matched To An Episode", "Type": "Movie", "ProviderIds": map[string]string{"Imdb": "tt9000005"}},
-		// an IMDb id TMDB cannot place is TMDB lacking the film as often as
-		// the id being wrong
+		// an IMDb id TMDB cannot place is TMDB lacking the film as often as the id being wrong
 		{"Id": "f6", "Name": "Unplaceable", "Type": "Movie", "ProviderIds": map[string]string{"Imdb": "tt9000006"}},
 		{"Id": "f7", "Name": "Only On IMDb", "Type": "Movie", "ProviderIds": map[string]string{"Imdb": "tt9000007"}},
 		{"Id": "f8", "Name": "No Ids", "Type": "Movie"},
@@ -98,8 +96,7 @@ func TestAuditProviderIDs(t *testing.T) {
 		t.Errorf("findings = %v", got)
 	}
 
-	// a capped call stops at the film it could not look up, and the next
-	// call goes on from there; a film with no ids costs no lookup
+	// a capped call stops at the film it could not look up, and the next call goes on from there; a film with no ids costs no lookup
 	first := mustCall(t, cs, "audit_provider", map[string]any{"max_lookups": 3})
 	next := number(t, first["next_offset"], "next_offset")
 	if next != 3 || number(t, first["total_findings"], "total_findings") != 2 {
@@ -117,12 +114,9 @@ func TestAuditProviderIDs(t *testing.T) {
 	}
 }
 
-// Two films of one sort name (the messy library's two Aliens; a remake) come
-// back from a server's sort by name in either order, and paged by the
-// server, the order could change between one call and the next: one film
-// asked about twice and the other never. The films are put in an order of
-// the tool's own, by sort name and then id, so a walk at one lookup a call
-// asks about every film exactly once whatever order the server answers in.
+// Two films of one sort name (the messy library's two Aliens; a remake) come back from a server's sort by name in either order, and paged by the
+// server, the order could change between one call and the next: one film asked about twice and the other never. The films are put in an order of the
+// tool's own, by sort name and then id, so a walk at one lookup a call asks about every film exactly once whatever order the server answers in.
 func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +130,7 @@ func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 	f, _ := zzyzxServer(t)
 	var calls atomic.Int32
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
-		// the two Aliens swap places on every read, as a server's sort by
-		// name is free to leave them
+		// the two Aliens swap places on every read, as a server's sort by name is free to leave them
 		rows := slices.Clone(films)
 		if calls.Add(1)%2 == 0 {
 			rows[0], rows[1] = rows[1], rows[0]
@@ -147,8 +140,7 @@ func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 		}
 		writeJSON(t, w, page(rows...))
 	})
-	// every film with an id runs a minute against TMDB's two hours: each one
-	// asked about is a finding naming it
+	// every film with an id runs a minute against TMDB's two hours: each one asked about is a finding naming it
 	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdbTransport(t, map[string]int{"348": 117, "329865": 116, "78": 117})})
 
 	seen := map[string]int{}
@@ -186,10 +178,8 @@ func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 	}
 }
 
-// The ids an audit is narrowed to are read before it runs. Emby drops an Ids
-// filter it cannot parse and answers with the whole library, so an audit
-// pointed at a mistyped id ran over every film as if for that one, a TMDB
-// lookup each; an id no item has, or a series' id, came back as nothing
+// The ids an audit is narrowed to are read before it runs. Emby drops an Ids filter it cannot parse and answers with the whole library, so an audit
+// pointed at a mistyped id ran over every film as if for that one, a TMDB lookup each; an id no item has, or a series' id, came back as nothing
 // scanned and no findings, which reads as checked and clean.
 func TestAuditsRefuseIDsTheyCannotRead(t *testing.T) {
 	t.Parallel()
@@ -202,9 +192,7 @@ func TestAuditsRefuseIDsTheyCannotRead(t *testing.T) {
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
 		ids := param(r.URL.Query(), "Ids")
-		// as Emby 4.10 answers: a filter of no id it can use (0) is dropped
-		// and the whole library answered, and one that is no number at all
-		// refused
+		// as Emby 4.10 answers: a filter of no id it can use (0) is dropped and the whole library answered, and one that is no number at all refused
 		for id := range strings.SplitSeq(ids, ",") {
 			if _, err := strconv.Atoi(id); err != nil {
 				http.Error(w, "Unrecognized Guid format.", http.StatusInternalServerError)

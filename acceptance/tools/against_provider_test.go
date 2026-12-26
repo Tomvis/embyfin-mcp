@@ -16,15 +16,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Films' ids asked about at TMDB. Most of the messy films' sidecars carry a
-// TMDB and an IMDb id that agree, so nothing is reported for them; two carry
-// ids that do not hold up - Memento an IMDb id that is Breaking Bad, a
-// series, and the Despecialized Edition of Star Wars a TMDB id TMDB has no
-// film for - and a staged film whose sidecar pairs The Machinist's TMDB id
-// with Blade Runner's IMDb id is a third.
+// Films' ids asked about at TMDB. Most of the messy films' sidecars carry a TMDB and an IMDb id that agree, so nothing is reported for them; two
+// carry ids that do not hold up - Memento an IMDb id that is Breaking Bad, a series, and the Despecialized Edition of Star Wars a TMDB id TMDB has no
+// film for - and a staged film whose sidecar pairs The Machinist's TMDB id with Blade Runner's IMDb id is a third.
 //
-// The film is staged and taken away again, like the disc audit's streams:
-// the messy library's count is read by tests that have nothing to do with it.
+// The film is staged and taken away again, like the disc audit's streams: the messy library's count is read by tests that have nothing to do with it.
 func TestAuditProviderIDs(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -59,8 +55,7 @@ func TestAuditProviderIDs(t *testing.T) {
 		t.Errorf("types=Series: %s", msg)
 	}
 
-	// its file is a copy cut to five seconds, the messy Severance's third
-	// episode, so its runtime is off TMDB's for it as well as its ids
+	// its file is a copy cut to five seconds, the messy Severance's third episode, so its runtime is off TMDB's for it as well as its ids
 	raw, err := os.ReadFile(filepath.Join(testenv.DataDir(), "messy-shows", "Severance", "Season 01", "Severance S01E03.mp4"))
 	if err != nil {
 		t.Fatal(err)
@@ -69,8 +64,7 @@ func TestAuditProviderIDs(t *testing.T) {
 	dir := filepath.Join(testenv.DataDir(), "messy-movies", "The Machinist (2004)")
 	t.Cleanup(func() {
 		_ = os.RemoveAll(dir)
-		// the messy films' count is read by every test after this one, so a
-		// staged film left behind fails here rather than somewhere else
+		// the messy films' count is read by every test after this one, so a staged film left behind fails here rather than somewhere else
 		if err := scanUntil("Messy Movies", have); err != nil {
 			t.Error(err)
 		}
@@ -101,12 +95,9 @@ func TestAuditProviderIDs(t *testing.T) {
 		t.Errorf("with the crossed film staged = %v, want %v", got, want)
 	}
 
-	// both checks, which is what a sweep runs unless told otherwise: the
-	// staged film fails both, on one row counted under each, and the films
-	// TestAuditProviderRuntime finds off TMDB's runtimes fail the runtime
-	// check: Arrival, cut short, Stargate held as Stargate: Continuum, and on
-	// Jellyfin the DVD kept whole, read as the second its title runs. Emby
-	// never reads the disc, so it has no runtime to hold to TMDB's
+	// both checks, which is what a sweep runs unless told otherwise: the staged film fails both, on one row counted under each, and the films
+	// TestAuditProviderRuntime finds off TMDB's runtimes fail the runtime check: Arrival, cut short, Stargate held as Stargate: Continuum, and on
+	// Jellyfin the DVD kept whole, read as the second its title runs. Emby never reads the disc, so it has no runtime to hold to TMDB's
 	runtimeOff := 2
 	if isJellyfin() {
 		runtimeOff = 3
@@ -134,8 +125,7 @@ func TestAuditProviderIDs(t *testing.T) {
 	if len(acctest.Rows(t, capped["findings"], "findings")) != 1 || acctest.Num(t, capped["total_findings"], "total_findings") != total || !reflect.DeepEqual(capped["by_check"], out["by_check"]) {
 		t.Errorf("limit 1 = %v", capped)
 	}
-	// every library's films: the clean films' ids hold, and so do their
-	// runtimes, each file running TMDB's length for its film
+	// every library's films: the clean films' ids hold, and so do their runtimes, each file running TMDB's length for its film
 	whole := suite.Call(t, "audit_provider", map[string]any{"types": "Movie"})
 	if byCheck := acctest.Object(t, whole["by_check"], "by_check"); acctest.Num(t, byCheck["ids"], "ids") != 3 || acctest.Num(t, byCheck["runtime"], "runtime") != runtimeOff+1 || acctest.Num(t, whole["items_scanned"], "items_scanned") != len(movies)+messyMovies()+1 {
 		t.Errorf("every library: by_check %v of %v scanned, want ids 3 and runtime %d of %d", byCheck, whole["items_scanned"], runtimeOff+1, len(movies)+messyMovies()+1)
@@ -154,8 +144,7 @@ func TestAuditProviderIDs(t *testing.T) {
 			t.Errorf("a film holding an episode's IMDb id = %q", got)
 		}
 	})
-	// the film's own ids, one at a time, hold up: an IMDb id TMDB places as
-	// a film, and a TMDB id with no IMDb id to set against it
+	// the film's own ids, one at a time, hold up: an IMDb id TMDB places as a film, and a TMDB id with no IMDb id to set against it
 	t.Run("an IMDb id alone", func(t *testing.T) {
 		needsTMDBRecording(t, "GET api.themoviedb.org/3/find/tt0361862?external_source=imdb_id")
 		setIDs(t, machinistID, map[string]any{"Imdb": "tt0361862"})
@@ -171,13 +160,10 @@ func TestAuditProviderIDs(t *testing.T) {
 	})
 }
 
-// An episode is judged against TMDB's own length for it, read once for its
-// series from TMDB's seasons. Breaking Bad's three episodes in Shows run
-// TMDB's 59, 49 and 49 minutes and hold, the third under the second's title
-// all the same. The messy Severance's third is cut to five seconds of TMDB's
-// 60 minutes, and a fourth is staged beside it, cut the same way and held
-// under the second's title: its finding names TMDB's fourth, so an episode
-// numbered another way than TMDB's reads as that.
+// An episode is judged against TMDB's own length for it, read once for its series from TMDB's seasons. Breaking Bad's three episodes in Shows run
+// TMDB's 59, 49 and 49 minutes and hold, the third under the second's title all the same. The messy Severance's third is cut to five seconds of
+// TMDB's 60 minutes, and a fourth is staged beside it, cut the same way and held under the second's title: its finding names TMDB's fourth, so an
+// episode numbered another way than TMDB's reads as that.
 func TestAuditProviderEpisodes(t *testing.T) {
 	episodeIDs := func(series string) []any {
 		episodeRows := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": series, "season": 1})["episodes"], "episodes")

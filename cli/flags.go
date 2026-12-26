@@ -62,8 +62,7 @@ var envNames = map[string]string{ //nolint:gosec // G101: these are env var name
 	"anime-list":              "EMBYFIN_ANIME_LIST",
 }
 
-// persistent is the flag set configureFlags bound, for the settings that
-// have to be read source by source rather than through viper.
+// persistent is the flag set configureFlags bound, for the settings that have to be read source by source rather than through viper.
 var persistent *pflag.FlagSet
 
 func configureFlags(root *cobra.Command) error {
@@ -107,12 +106,10 @@ func configureFlags(root *cobra.Command) error {
 	return nil
 }
 
-// configEnv names the settings file from the environment, as --config does
-// on the command line.
+// configEnv names the settings file from the environment, as --config does on the command line.
 const configEnv = "EMBYFIN_CONFIG"
 
-// configPath is the settings file a run was told to read, "" for none: the
-// flag's, then the environment's. A leading ~/ is the home directory, for a
+// configPath is the settings file a run was told to read, "" for none: the flag's, then the environment's. A leading ~/ is the home directory, for a
 // client that hands its arguments over without a shell to expand it.
 func configPath() string {
 	path := os.Getenv(configEnv)
@@ -130,12 +127,10 @@ func configPath() string {
 	return path
 }
 
-// loadConfig reads the settings file, once the flags are parsed: the one
-// --config or EMBYFIN_CONFIG names and no other, or else the first
+// loadConfig reads the settings file, once the flags are parsed: the one --config or EMBYFIN_CONFIG names and no other, or else the first
 // .embyfin-mcp found in the working directory and then in $HOME.
 //
-// A file that was named and cannot be read is an error: an instance meant
-// for one server must not come up with another's settings, or with none. One
+// A file that was named and cannot be read is an error: an instance meant for one server must not come up with another's settings, or with none. One
 // merely absent from the usual places is not.
 func loadConfig() error {
 	viper.SetConfigType("env")
@@ -146,8 +141,7 @@ func loadConfig() error {
 		}
 	} else {
 		viper.SetConfigName(".embyfin-mcp")
-		// viper reads the first file it finds, so the working directory comes
-		// first: a per-project .embyfin-mcp overrides the one in $HOME
+		// viper reads the first file it finds, so the working directory comes first: a per-project .embyfin-mcp overrides the one in $HOME
 		viper.AddConfigPath(".")
 		if home, err := os.UserHomeDir(); err == nil {
 			viper.AddConfigPath(home)
@@ -159,10 +153,8 @@ func loadConfig() error {
 		}
 	}
 
-	// a config file spells a setting the way the environment does, less
-	// the prefix - TMDB_TOKEN for --tmdb-token - and viper only matches a key
-	// spelled as the flag is, so every two-word setting was ignored. Carried
-	// across as defaults, they still lose to a flag or the environment.
+	// a config file spells a setting the way the environment does, less the prefix - TMDB_TOKEN for --tmdb-token - and viper only matches a key
+	// spelled as the flag is, so every two-word setting was ignored. Carried across as defaults, they still lose to a flag or the environment.
 	for name := range envNames {
 		if alt := strings.ReplaceAll(name, "-", "_"); alt != name && viper.InConfig(alt) {
 			viper.SetDefault(name, viper.Get(alt))
@@ -172,10 +164,8 @@ func loadConfig() error {
 	return nil
 }
 
-// GetFlags returns the fully populated FlagData.
-// We must unmarshal from Viper instead of using globally bound pflags variables
-// because pflags only parses command-line arguments. Viper merges environment
-// variables (and config files) on top of the CLI flags.
+// GetFlags returns the fully populated FlagData. We must unmarshal from Viper instead of using globally bound pflags variables because pflags only
+// parses command-line arguments. Viper merges environment variables (and config files) on top of the CLI flags.
 func GetFlags() *FlagData {
 	var f FlagData
 	if err := viper.Unmarshal(&f); err != nil {
@@ -186,10 +176,8 @@ func GetFlags() *FlagData {
 	return &f
 }
 
-// tmdbCredential is the TMDB token by either of its names, from the highest
-// source that sets one: a flag, then the environment, then the config file.
-// viper settles each name on its own, so left to it a TMDB_TOKEN in the file
-// would beat a --tmdb-key on the command line.
+// tmdbCredential is the TMDB token by either of its names, from the highest source that sets one: a flag, then the environment, then the config file.
+// viper settles each name on its own, so left to it a TMDB_TOKEN in the file would beat a --tmdb-key on the command line.
 func tmdbCredential() string {
 	names := []string{"tmdb-token", "tmdb-key"}
 	sources := []func(name string) string{
@@ -238,12 +226,9 @@ func (f *FlagData) NewClient() (*embyfin.Client, error) {
 	return c, err
 }
 
-// DefaultToolsets is what the binary registers when neither --toolsets nor
-// --allow-tools is given: enough to find things and read them, and nothing
-// that writes. The whole surface is thousands of tokens of tool definitions
-// before a question is asked, which is a poor thing to spend a client's
-// context on by default. Ask for more with --toolsets, or --toolsets all for
-// everything.
+// DefaultToolsets is what the binary registers when neither --toolsets nor --allow-tools is given: enough to find things and read them, and nothing
+// that writes. The whole surface is thousands of tokens of tool definitions before a question is asked, which is a poor thing to spend a client's
+// context on by default. Ask for more with --toolsets, or --toolsets all for everything.
 var DefaultToolsets = []string{"core"}
 
 // ToolOptions maps the flags onto the tool registration options. An allow list with no --toolsets is the whole of what loads: it already says which
@@ -280,8 +265,8 @@ func (f *FlagData) ToolOptions() (tools.Options, error) {
 // aLine is how the settings reader quotes a line it cannot read.
 var aLine = regexp.MustCompile("line `[^`]*`")
 
-// unquoted is why a settings file could not be read, without the line that could not be read: the reader's error repeats that line whole, and
-// the line may hold a key.
+// unquoted is why a settings file could not be read, without the line that could not be read: the reader's error repeats that line whole, and the
+// line may hold a key.
 func unquoted(err error) error {
 	said := err.Error()
 	if !aLine.MatchString(said) {

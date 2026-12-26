@@ -11,10 +11,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// TMDB and TVDB number films and TV apart, so a film and a series holding
-// the same number are two unrelated titles, not one held twice. An IMDb id
-// names one title whatever it is, so the same one on a film and a series
-// still groups them.
+// TMDB and TVDB number films and TV apart, so a film and a series holding the same number are two unrelated titles, not one held twice. An IMDb id
+// names one title whatever it is, so the same one on a film and a series still groups them.
 func TestDuplicatesKeepFilmsAndTVApart(t *testing.T) {
 	t.Parallel()
 
@@ -42,10 +40,8 @@ func TestDuplicatesKeepFilmsAndTVApart(t *testing.T) {
 	}
 }
 
-// An episode's id is shared loosely, so the first episode of two unrelated
-// shows carrying one imdb id is not a copy. The same show held under two
-// series entries - a folder renamed, the server building a second entry
-// with the same name - is the case the audit exists for, and still groups.
+// An episode's id is shared loosely, so the first episode of two unrelated shows carrying one imdb id is not a copy. The same show held under two
+// series entries - a folder renamed, the server building a second entry with the same name - is the case the audit exists for, and still groups.
 func TestDuplicateEpisodesMustBeOfTheSameShow(t *testing.T) {
 	t.Parallel()
 
@@ -59,18 +55,15 @@ func TestDuplicateEpisodesMustBeOfTheSameShow(t *testing.T) {
 		t.Errorf("two shows' first episodes sharing a loose imdb id were grouped: %v", groups)
 	}
 
-	// one show split across two entries: two series ids, one name, spelled
-	// the way a rename that changed only case or spacing leaves it
+	// one show split across two entries: two series ids, one name, spelled the way a rename that changed only case or spacing leaves it
 	if groups := groupByProviderID([]embyfin.Item{episode("a", "s1", "Zzyzx Show"), episode("b", "s2", "Zzyzx  show")}); len(groups) != 1 || len(groups[0]) != 2 {
 		t.Errorf("one show under two entries = %v, want its episode grouped", groups)
 	}
 }
 
-// The runtime audit reports only a length no film or episode can have: under
-// two minutes, or twelve hours or more. Nothing is judged against its season:
-// a 5-minute file among 22-minute ones is no finding here (TMDB's length for
-// that episode is audit_provider's), a season where every file is broken is
-// reported file by file, and eleven hours is long, not broken.
+// The runtime audit reports only a length no film or episode can have: under two minutes, or twelve hours or more. Nothing is judged against its
+// season: a 5-minute file among 22-minute ones is no finding here (TMDB's length for that episode is audit_provider's), a season where every file is
+// broken is reported file by file, and eleven hours is long, not broken.
 func TestRuntimeAuditReportsOnlyLengthsNoFileCanHave(t *testing.T) {
 	t.Parallel()
 
@@ -92,13 +85,11 @@ func TestRuntimeAuditReportsOnlyLengthsNoFileCanHave(t *testing.T) {
 		{season: 3, number: 6, name: "Twelve Hours", path: "/m/s3e6.mkv", minutes: 12 * 60},
 	}}
 	film := &fakeSeries{id: "f", name: "Zzyzx Film", film: true, path: "/m/Zzyzx Film (2001)/Zzyzx Film (2001).mkv", year: 2001, filmSeconds: 90}
-	// a whole DVD in one file, which the server times at a minute and a
-	// half: a title of the disc, or its menu, and no length of the film's
+	// a whole DVD in one file, which the server times at a minute and a half: a title of the disc, or its menu, and no length of the film's
 	disc := &fakeSeries{id: "d", name: "Zzyzx Disc", film: true, path: "/m/Zzyzx Disc (1942)/Zzyzx Disc (1942) - DVD.ISO", year: 1942, filmSeconds: 88}
 	f := tvServer(t, s, film, disc)
-	// audit_all reads the library as an administrator is shown it (for
-	// versions) and every account's watch state: one account, whose view is
-	// the library's
+	// audit_all reads the library as an administrator is shown it (for versions) and every account's watch state: one account, whose view is the
+	// library's
 	f.mux.HandleFunc("GET /Users/Query", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, map[string]any{"Items": []any{map[string]any{"Id": "u1", "Name": "Quux", "Policy": map[string]any{"IsAdministrator": true, "EnableAllFolders": true}}}, "TotalRecordCount": 1})
 	})
@@ -133,8 +124,7 @@ func TestRuntimeAuditReportsOnlyLengthsNoFileCanHave(t *testing.T) {
 	if n := number(t, out["total_findings"], "total_findings"); n != len(want) {
 		t.Errorf("total_findings = %d, want %d", n, len(want))
 	}
-	// the film and the disc image are scanned beside the twelve episodes,
-	// and the disc image is counted and not judged
+	// the film and the disc image are scanned beside the twelve episodes, and the disc image is counted and not judged
 	if n := number(t, out["items_scanned"], "items_scanned"); n != 14 {
 		t.Errorf("items_scanned = %d, want the twelve episodes, the film and the disc image", n)
 	}
@@ -158,8 +148,7 @@ func TestRuntimeAuditReportsOnlyLengthsNoFileCanHave(t *testing.T) {
 	}
 }
 
-// Every audit's schema states the defaults its sweep really has: a caller
-// reading "Movie,Series" asks for episodes by hand that it already gets, or
+// Every audit's schema states the defaults its sweep really has: a caller reading "Movie,Series" asks for episodes by hand that it already gets, or
 // never learns that a series is left out.
 func TestAuditSchemasStateTheirRealDefaults(t *testing.T) {
 	t.Parallel()
@@ -208,12 +197,9 @@ func TestAuditSchemasStateTheirRealDefaults(t *testing.T) {
 	}
 }
 
-// A music library read as empty in audit_all: every audit swept films and
-// series unless told otherwise, and audit_all told none of them, so an album
-// with no cover and a genre spelled two ways counted 0 in the call that says
-// where to start. In a music library the two audits that apply to music now
-// count its albums, the rest say they have nothing there to read, and over
-// every library the two count albums beside films and series, naming the
+// A music library read as empty in audit_all: every audit swept films and series unless told otherwise, and audit_all told none of them, so an album
+// with no cover and a genre spelled two ways counted 0 in the call that says where to start. In a music library the two audits that apply to music
+// now count its albums, the rest say they have nothing there to read, and over every library the two count albums beside films and series, naming the
 // types they read.
 func TestAuditAllReadsAMusicLibrary(t *testing.T) {
 	t.Parallel()
@@ -284,11 +270,9 @@ func TestAuditAllReadsAMusicLibrary(t *testing.T) {
 	}
 }
 
-// audit_all said less than it knew. Its missing-episodes row asks no
-// provider, so it can see only gaps between files, and "series with episodes
-// missing: 0" read as nothing missing; its runtime row counted files with no
-// runtime as scanned; and over a library of home videos every row counted 0,
-// which read as a clean library. Each now says what it left out.
+// audit_all said less than it knew. Its missing-episodes row asks no provider, so it can see only gaps between files, and "series with episodes
+// missing: 0" read as nothing missing; its runtime row counted files with no runtime as scanned; and over a library of home videos every row counted
+// 0, which read as a clean library. Each now says what it left out.
 func TestAuditAllSaysWhatItDidNotCheck(t *testing.T) {
 	t.Parallel()
 
@@ -319,8 +303,7 @@ func TestAuditAllSaysWhatItDidNotCheck(t *testing.T) {
 	adminView(t, f)
 	cs := session(t, f, Options{})
 
-	// over a library of home videos, every audit has a row, and every row
-	// says it was not checked
+	// over a library of home videos, every audit has a row, and every row says it was not checked
 	clipRows := objects(t, mustCall(t, cs, "audit_all", map[string]any{"library": "Clips"})["audits"], "audits")
 	clipNames := make([]auditAllKey, 0, len(clipRows))
 	for _, row := range clipRows {
@@ -337,8 +320,7 @@ func TestAuditAllSaysWhatItDidNotCheck(t *testing.T) {
 		t.Errorf("over home videos the rows are %v, want one for every audit: %v", clipNames, auditAllRows())
 	}
 
-	// and the list those rows are made from is every row a real run makes,
-	// in its order
+	// and the list those rows are made from is every row a real run makes, in its order
 	out := mustCall(t, cs, "audit_all", map[string]any{})
 	if got := texts(out["libraries_not_checked"]); !slices.Equal(got, []string{"Clips (homevideos)"}) {
 		t.Errorf("libraries_not_checked = %v", got)
@@ -371,12 +353,9 @@ func TestAuditAllSaysWhatItDidNotCheck(t *testing.T) {
 	}
 }
 
-// A show's extras are not its episodes. Emby 4.10 reads a featurette in a
-// season's Extras folder as an episode with no number, and the audits that
-// judge episodes judged it: a 360p featurette was an episode worth replacing,
-// a three-minute one a truncated episode, and two seasons' featurettes one
-// episode filed twice. A show called Extras, its episodes in its own folder,
-// is still judged.
+// A show's extras are not its episodes. Emby 4.10 reads a featurette in a season's Extras folder as an episode with no number, and the audits that
+// judge episodes judged it: a 360p featurette was an episode worth replacing, a three-minute one a truncated episode, and two seasons' featurettes
+// one episode filed twice. A show called Extras, its episodes in its own folder, is still judged.
 func TestAuditsLeaveAShowsExtrasAlone(t *testing.T) {
 	t.Parallel()
 

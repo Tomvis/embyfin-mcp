@@ -2,16 +2,12 @@
 
 package tmdb_test
 
-// TMDB's read surface, swept the way the servers' are: every GET in its
-// definitions called against the real API through the recording proxy, and
-// its answer decoded into the generated model. That is what shows that the
-// definitions, drawn from the examples in TMDB's own documentation, are right
+// TMDB's read surface, swept the way the servers' are: every GET in its definitions called against the real API through the recording proxy, and its
+// answer decoded into the generated model. That is what shows that the definitions, drawn from the examples in TMDB's own documentation, are right
 // about what TMDB answers.
 //
-// TMDB is not a server the suite runs, so this needs no container and keeps
-// its own cassettes: the answers are recorded once with a token
-// (EMBYFIN_TEST_RECORD=1 and EMBYFIN_TMDB_TOKEN) into testdata/cassettes/tmdb,
-// and replayed after with no token and no network.
+// TMDB is not a server the suite runs, so this needs no container and keeps its own cassettes: the answers are recorded once with a token
+// (EMBYFIN_TEST_RECORD=1 and EMBYFIN_TMDB_TOKEN) into testdata/cassettes/tmdb, and replayed after with no token and no network.
 
 import (
 	"cmp"
@@ -33,8 +29,7 @@ import (
 	"github.com/katbyte/pandorest/sweep"
 )
 
-// The ids the sweep starts from, which TMDB's own documentation uses: Fight
-// Club, Game of Thrones, Brad Pitt and the Star Wars collection.
+// The ids the sweep starts from, which TMDB's own documentation uses: Fight Club, Game of Thrones, Brad Pitt and the Star Wars collection.
 const (
 	tmdbFilm       = 550
 	tmdbSeries     = 1399
@@ -53,13 +48,11 @@ var tmdbCases = func() map[string]sweep.Case {
 	} {
 		cases[name] = session
 	}
-	// the suite rates nothing on TMDB, where a guest's rating counts toward
-	// the film's, and a guest session that has rated nothing is not found
+	// the suite rates nothing on TMDB, where a guest's rating counts toward the film's, and a guest session that has rated nothing is not found
 	for _, name := range []string{"GuestSessionRatedMovies", "GuestSessionRatedTv", "GuestSessionRatedTvEpisodes"} {
 		cases[name] = sweep.Case{Status: http.StatusNotFound, Why: "a guest session that has rated nothing answers 404"}
 	}
-	// a changes route lists the last day's, and the day these were recorded
-	// the person and the episode had none
+	// a changes route lists the last day's, and the day these were recorded the person and the episode had none
 	cases["PersonChanges"] = sweep.Case{Empty: "Brad Pitt had no change the day it was recorded"}
 	cases["TvEpisodeChangesById"] = sweep.Case{Empty: "the episode had no change the day it was recorded"}
 
@@ -85,8 +78,7 @@ func TestTMDBSweep(t *testing.T) {
 		CassetteDir: filepath.Join("testdata", "cassettes", "tmdb"),
 		Addr:        "127.0.0.1:0",
 		RedactQuery: []string{"api_key"},
-		// a new request token is a credential for a moment, and the cassette
-		// should not hold even that
+		// a new request token is a credential for a moment, and the cassette should not hold even that
 		RedactBodyFields: []string{"request_token"},
 		Logger:           log.New(io.Discard, "", 0),
 	})
@@ -113,8 +105,7 @@ func TestTMDBSweep(t *testing.T) {
 	sdkacc.RunSweep(t, "tmdb", c, tmdbFixtures(t, c), tmdbCases, nil)
 }
 
-// tmdbFixtures resolves the ids no example in the document gives: the fixed
-// ones above, and the rest read off TMDB's own answers about them.
+// tmdbFixtures resolves the ids no example in the document gives: the fixed ones above, and the rest read off TMDB's own answers about them.
 func tmdbFixtures(t *testing.T, c *tmdbclient.Client) sweep.Fixtures {
 	t.Helper()
 

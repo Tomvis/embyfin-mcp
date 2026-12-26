@@ -10,13 +10,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// Answers the read tools used to give with confidence and get wrong, against
-// the canned servers: an episode the server holds no numbers for read as a
-// special, a file folded into another read as not in the library, and a row
-// whose facts were another file's than the one its path named.
+// Answers the read tools used to give with confidence and get wrong, against the canned servers: an episode the server holds no numbers for read as a
+// special, a file folded into another read as not in the library, and a row whose facts were another file's than the one its path named.
 
-// unnumberedSeverance is Severance with a file named without SxxEyy, which
-// Jellyfin holds with no season or episode number even in a season folder,
+// unnumberedSeverance is Severance with a file named without SxxEyy, which Jellyfin holds with no season or episode number even in a season folder,
 // and an extra Emby took for an episode: season 0, no number of its own.
 func unnumberedSeverance() *fakeSeries {
 	s := severance()
@@ -44,8 +41,7 @@ func TestAnEpisodeWithNoNumbersIsNotASpecial(t *testing.T) {
 			t.Errorf("jellyfin %v: the featurette = %v, want season 0 and no episode", jellyfin, row)
 		}
 
-		// one season holds none of them, and says the show holds files no
-		// season's list includes
+		// one season holds none of them, and says the show holds files no season's list includes
 		season := mustCall(t, cs, "library_episodes", map[string]any{"series_id": "sev", "season": 1})
 		for _, row := range objects(t, season["episodes"], "episodes") {
 			if row["season"] == nil || number(t, row["season"], "season") != 1 {
@@ -56,8 +52,7 @@ func TestAnEpisodeWithNoNumbersIsNotASpecial(t *testing.T) {
 			t.Errorf("jellyfin %v: season 1's warning = %q, want it naming the unnumbered file", jellyfin, w)
 		}
 
-		// an absence beside files with no numbers is not proof: any of them
-		// may be the episode
+		// an absence beside files with no numbers is not proof: any of them may be the episode
 		exists := mustCall(t, cs, "show_episodes_exist", map[string]any{"series_id": "sev", "episodes": []map[string]any{{"season": 1, "episode": 5}}})
 		if row := objects(t, exists["episodes"], "episodes")[0]; boolean(t, row["exists"], "exists") {
 			t.Errorf("jellyfin %v: S01E05 = %v, want absent", jellyfin, row)
@@ -79,10 +74,8 @@ func TestAnEpisodeWithNoNumbersIsNotASpecial(t *testing.T) {
 	}
 }
 
-// Jellyfin folds a second file of one episode in one folder into the
-// episode. Its path is in the episode's media sources and nowhere else, so a
-// row naming the first file alone read the second as not in the library -
-// and its facts were the taller file's, beside the other's path.
+// Jellyfin folds a second file of one episode in one folder into the episode. Its path is in the episode's media sources and nowhere else, so a row
+// naming the first file alone read the second as not in the library - and its facts were the taller file's, beside the other's path.
 func TestAFileFoldedIntoAnEpisodeIsListed(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +113,7 @@ func TestAFileFoldedIntoAnEpisodeIsListed(t *testing.T) {
 		}
 	}
 
-	// asked whether the episode is held, the folded file is named beside it
-	// as a version of it, with or without its facts
+	// asked whether the episode is held, the folded file is named beside it as a version of it, with or without its facts
 	for _, quality := range []bool{false, true} {
 		row := objects(t, mustCall(t, cs, "show_episodes_exist", map[string]any{"series_id": "sev", "episodes": []map[string]any{{"season": 1, "episode": 1}}, "quality": quality})["episodes"], "episodes")[0]
 		copies := objects(t, row["other_copies"], "other_copies")
@@ -134,8 +126,7 @@ func TestAFileFoldedIntoAnEpisodeIsListed(t *testing.T) {
 	}
 }
 
-// item_get lists every director, writer and creator however long the cast:
-// Jellyfin lists the cast first, so the first fifteen people were all cast.
+// item_get lists every director, writer and creator however long the cast: Jellyfin lists the cast first, so the first fifteen people were all cast.
 func TestCreditedPeopleKeepTheCrew(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +170,7 @@ func TestCreditedPeopleKeepTheCrew(t *testing.T) {
 	}
 }
 
-// server_log with no name reads the server's own log, not whichever file
-// changed last: that is as often a playback's transcode log.
+// server_log with no name reads the server's own log, not whichever file changed last: that is as often a playback's transcode log.
 func TestServerLogReadsTheServersOwn(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +201,7 @@ func TestServerLogReadsTheServersOwn(t *testing.T) {
 	}
 }
 
-// An episode playing is named with its show and number: its own title alone
-// is one of a dozen Pilots.
+// An episode playing is named with its show and number: its own title alone is one of a dozen Pilots.
 func TestSessionListNamesTheShow(t *testing.T) {
 	t.Parallel()
 
@@ -231,8 +220,7 @@ func TestSessionListNamesTheShow(t *testing.T) {
 	}
 }
 
-// Audio languages are compared by one spelling: Emby writes English "en",
-// Jellyfin and most files "eng", and compared as written two English copies
+// Audio languages are compared by one spelling: Emby writes English "en", Jellyfin and most files "eng", and compared as written two English copies
 // each read as carrying a language the other lacks.
 func TestQualityCompareReadsOneLanguageOneWay(t *testing.T) {
 	t.Parallel()
@@ -251,11 +239,9 @@ func TestQualityCompareReadsOneLanguageOneWay(t *testing.T) {
 	}
 }
 
-// Jellyfin lists a version folded into a film by an id of its own, in
-// versions and other_copies, which no item query finds and its single read,
-// image list, subtitle search and similar items all answer for. The tools
-// that read one item take that id as the item it is, and still refuse an id
-// nothing has.
+// Jellyfin lists a version folded into a film by an id of its own, in versions and other_copies, which no item query finds and its single read, image
+// list, subtitle search and similar items all answer for. The tools that read one item take that id as the item it is, and still refuse an id nothing
+// has.
 func TestAVersionsOwnIDIsAnItem(t *testing.T) {
 	t.Parallel()
 
@@ -302,8 +288,7 @@ func TestAVersionsOwnIDIsAnItem(t *testing.T) {
 	}
 }
 
-// The files an item is read back for are held to the count the server gave:
-// three counted and two read back is said, not listed as the two.
+// The files an item is read back for are held to the count the server gave: three counted and two read back is said, not listed as the two.
 func TestVersionFilesAreHeldToTheirCount(t *testing.T) {
 	t.Parallel()
 
@@ -325,8 +310,7 @@ func TestVersionFilesAreHeldToTheirCount(t *testing.T) {
 	}
 }
 
-// A show held without numbers - a daily show's thousands of files - is
-// counted in full and named in part: the first ten, and how many more.
+// A show held without numbers - a daily show's thousands of files - is counted in full and named in part: the first ten, and how many more.
 func TestUnnumberedFilesAreCountedAndNamedInPart(t *testing.T) {
 	t.Parallel()
 

@@ -1,5 +1,4 @@
-// Package zservices lists the APIs embyfin generates SDKs for, the equivalent
-// of Pandora's resource-manager.hcl. Paths are relative to the repository
+// Package zservices lists the APIs embyfin generates SDKs for, the equivalent of Pandora's resource-manager.hcl. Paths are relative to the repository
 // root, which is where the make targets run pandorest from.
 package zservices
 
@@ -75,9 +74,9 @@ var All = []config.Service{
 	},
 }
 
-// An answer a document leaves untyped is typed from what the live suites heard the server answer (TMDB's from the recorded answers), kept
-// in api-defs/<service>-answers-<version>.json. What a plugin keeps, a setting by its key and the API's own document hold something
-// different for each one asked, so one type would be wrong for the rest: they stay untyped.
+// An answer a document leaves untyped is typed from what the live suites heard the server answer (TMDB's from the recorded answers), kept in
+// api-defs/<service>-answers-<version>.json. What a plugin keeps, a setting by its key and the API's own document hold something different for each
+// one asked, so one type would be wrong for the rest: they stay untyped.
 var (
 	embyAnswers = shapes.Rules{
 		AnythingEnds: map[string][]string{"GET /Plugins/{Id}/Configuration": {""}, "GET /System/Configuration/{Key}": {""}, "GET /Users/{UserId}/TypedSettings/{Key}": {""}, "GET /openapi": {""}, "GET /swagger": {""}},
@@ -89,12 +88,9 @@ var (
 	}
 )
 
-// mediaServerKeepNull are the fields both servers leave out for "none" where
-// 0 means something: an episode filed with no season or no number of its own
-// (Jellyfin reads a file named without SxxEyy that way even in a "Season 01"
-// folder, and Emby one at the show's root) is not a special, nor episode 0,
-// and an account with no parental limit is not one held to the ratings
-// scored 0 (Jellyfin scores G and TV-G 0).
+// mediaServerKeepNull are the fields both servers leave out for "none" where 0 means something: an episode filed with no season or no number of its
+// own (Jellyfin reads a file named without SxxEyy that way even in a "Season 01" folder, and Emby one at the show's root) is not a special, nor
+// episode 0, and an account with no parental limit is not one held to the ratings scored 0 (Jellyfin scores G and TV-G 0).
 var mediaServerKeepNull = []string{"BaseItemDto.ParentIndexNumber", "BaseItemDto.IndexNumber", "UserPolicy.MaxParentalRating"}
 
 // embyKeepNull are the answers Emby leaves out where false means something: whether a stream's decoder and encoder are hardware is said only for a
@@ -104,15 +100,14 @@ var embyKeepNull = []string{"TranscodingInfo.VideoDecoderIsHardware", "Transcodi
 // jellyfinKeepNull is the same for Jellyfin: a plugin is called bundled only when the server says it cannot be uninstalled, not when it says nothing.
 var jellyfinKeepNull = []string{"PluginInfo.CanUninstall"}
 
-// mediaServerPaging is how both servers' lists page: from StartIndex, Limit at
-// a time, answering Items and the TotalRecordCount.
+// mediaServerPaging is how both servers' lists page: from StartIndex, Limit at a time, answering Items and the TotalRecordCount.
 var mediaServerPaging = &config.Paging{Start: "StartIndex", Limit: "Limit", Items: "Items", Total: "TotalRecordCount"}
 
 // tmdbPaging is how TMDB's lists page: by page number from 1, at a size TMDB fixes, answering results and total_results.
 var tmdbPaging = &config.Paging{Start: "page", Items: "results", Total: "total_results", ByPage: true}
 
-// mediaServerDateLayouts is how both servers write a date and time: seven fractional digits and a zone, which is also how one is sent, then any
-// other RFC 3339 form, then one with no zone at all.
+// mediaServerDateLayouts is how both servers write a date and time: seven fractional digits and a zone, which is also how one is sent, then any other
+// RFC 3339 form, then one with no zone at all.
 var mediaServerDateLayouts = config.Dates{Send: "2006-01-02T15:04:05.0000000Z07:00", Read: []string{time.RFC3339, "2006-01-02T15:04:05"}, KeepUnread: true}
 
 // tmdbDateLayouts is how TMDB writes a date with a time: three fractional digits and a zone for most, and "2006-01-02 15:04:05 UTC" for when a

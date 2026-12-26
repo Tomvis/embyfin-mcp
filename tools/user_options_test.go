@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// optionAccounts is three made-up accounts as Emby lists them: an administrator who may change its own password and two who may not, one of
-// them held to a rating the others have none of. The first holds what a real one can and no answer may: its PIN.
+// optionAccounts is three made-up accounts as Emby lists them: an administrator who may change its own password and two who may not, one of them held
+// to a rating the others have none of. The first holds what a real one can and no answer may: its PIN.
 func optionAccounts() []map[string]any {
 	account := func(name, id string, admin bool, streams int, mode string) map[string]any {
 		return map[string]any{"Id": id, "Name": name, "Policy": map[string]any{
@@ -51,8 +51,8 @@ func valueUsers(t *testing.T, row map[string]any) []string {
 	return out
 }
 
-// Every setting the server sends for an account is a row: one value where the accounts agree, and where they differ each value with the
-// accounts that have it, the value most have first. An account with no value for a setting another has differs from it. A PIN is never given.
+// Every setting the server sends for an account is a row: one value where the accounts agree, and where they differ each value with the accounts that
+// have it, the value most have first. An account with no value for a setting another has differs from it. A PIN is never given.
 func TestUserOptionsSideBySide(t *testing.T) {
 	t.Parallel()
 

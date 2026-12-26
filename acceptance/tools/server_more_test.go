@@ -15,8 +15,7 @@ import (
 	mediaacc "github.com/katbyte/embyfin-mcp/lib/acceptance"
 )
 
-// logStamp is how an entry begins on each server: Emby's own clock with no
-// zone, Jellyfin's with one.
+// logStamp is how an entry begins on each server: Emby's own clock with no zone, Jellyfin's with one.
 func logStamp() *regexp.Regexp {
 	if isJellyfin() {
 		return regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2} [A-Z]{3} `)
@@ -25,9 +24,8 @@ func logStamp() *regexp.Regexp {
 	return regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [A-Z][a-z]+ `)
 }
 
-// The server's log is searched, not tailed: its own newest file is read
-// whole, and answered as entries, as counts that add up, as a histogram
-// that adds up, as gaps, and as the answers it timed.
+// The server's log is searched, not tailed: its own newest file is read whole, and answered as entries, as counts that add up, as a histogram that
+// adds up, as gaps, and as the answers it timed.
 func TestLogSearch(t *testing.T) {
 	out := suite.Call(t, "server_log_search", map[string]any{"limit": 20})
 	files := acctest.Rows(t, out["files"], "files")
@@ -45,9 +43,8 @@ func TestLogSearch(t *testing.T) {
 			t.Errorf("an entry does not begin with its time and level, or is not on one line: %q", line)
 		}
 	}
-	// the container's clock is UTC, which an Emby file's last line shows
-	// against when the server says it was last written; Jellyfin's lines
-	// carry the zone, so nothing is judged
+	// the container's clock is UTC, which an Emby file's last line shows against when the server says it was last written; Jellyfin's lines carry the
+	// zone, so nothing is judged
 	if isJellyfin() {
 		if files[0]["utc_offset"] != nil || !strings.Contains(lines[0], " +00:00 ") {
 			t.Errorf("Jellyfin's file = %v, its first entry %q", files[0], lines[0])
@@ -78,8 +75,7 @@ func TestLogSearch(t *testing.T) {
 		t.Errorf("histogram: buckets add to %d of %v matched, bucket %v", sum, hist["matched"], hist["bucket"])
 	}
 
-	// a server that has been set up and scanned was never silent for a
-	// year, and was for a hundredth of a second
+	// a server that has been set up and scanned was never silent for a year, and was for a hundredth of a second
 	if gaps := suite.Call(t, "server_log_search", map[string]any{"mode": "gaps", "seconds": 31_536_000}); acctest.Num(t, gaps["gaps_found"], "gaps_found") != 0 {
 		t.Errorf("gaps of a year = %v", gaps)
 	}
@@ -89,10 +85,8 @@ func TestLogSearch(t *testing.T) {
 		t.Errorf("gaps of a hundredth of a second = %v", gaps)
 	}
 
-	// Emby times each answer it logs - at its default logging the ones to
-	// requests that change something, of which this suite has made a great
-	// many - and says what it leaves out; Jellyfin logs none unless debug
-	// logging is on, and says so
+	// Emby times each answer it logs - at its default logging the ones to requests that change something, of which this suite has made a great many -
+	// and says what it leaves out; Jellyfin logs none unless debug logging is on, and says so
 	slow := suite.Call(t, "server_log_search", map[string]any{"mode": "slow", "seconds": 0.001, "limit": 5})
 	if isJellyfin() {
 		if acctest.Num(t, slow["answers_timed"], "answers_timed") != 0 || !strings.Contains(acctest.Str(slow["note"]), "only when it was slow and debug logging is on") {
@@ -103,8 +97,8 @@ func TestLogSearch(t *testing.T) {
 		if acctest.Num(t, slow["answers_timed"], "answers_timed") == 0 || len(slowest) != 5 || acctest.Num(t, slowest[0]["ms"], "ms") < acctest.Num(t, slowest[4]["ms"], "ms") || !strings.HasPrefix(acctest.Str(slowest[0]["path"]), "/") || strings.ContainsAny(acctest.Str(slowest[0]["path"]), "? ") || acctest.Num(t, slowest[0]["status"], "status") < 100 {
 			t.Errorf("slow on Emby = %v", slow)
 		}
-		// what it leaves out, it says, and it is so: server_info has been asked for all through this suite, a request that
-		// only reads, and at its default logging Emby has logged none of them
+		// what it leaves out, it says, and it is so: server_info has been asked for all through this suite, a request that only reads, and at its
+		// default logging Emby has logged none of them
 		reads := suite.Call(t, "server_log_search", map[string]any{"include": []any{`http/1\.1 GET \S*/System/Info\b`}, "mode": "count"})
 		if !strings.Contains(acctest.Str(slow["note"]), "Emby logs a request that only reads (a GET) with debug logging on alone") || acctest.Num(t, reads["matched"], "matched") != 0 {
 			t.Errorf("slow on Emby says %q, and its log holds %v requests for /System/Info", slow["note"], reads["matched"])
@@ -112,8 +106,7 @@ func TestLogSearch(t *testing.T) {
 	}
 }
 
-// A search is narrowed by time, text and level, and finds what the server
-// logged about a thing just done: here, a library scan it was asked for.
+// A search is narrowed by time, text and level, and finds what the server logged about a thing just done: here, a library scan it was asked for.
 func TestLogSearchFindsWhatJustHappened(t *testing.T) {
 	suite.Call(t, "library_scan", nil)
 	if err := suite.WaitForExpectedScan(isJellyfin()); err != nil {
@@ -134,8 +127,7 @@ func TestLogSearchFindsWhatJustHappened(t *testing.T) {
 	if acctest.Num(t, none["matched"], "matched") != 0 || none["lines"] != nil {
 		t.Errorf("included and excluded at once = %v", none)
 	}
-	// a window is given by the log's own clock, as its entries are stamped:
-	// from the last entry's own time on, there is at least that entry
+	// a window is given by the log's own clock, as its entries are stamped: from the last entry's own time on, there is at least that entry
 	last := acctest.Str(acctest.Rows(t, suite.Call(t, "server_log_search", map[string]any{"limit": 1, "newest": true})["files"], "files")[0]["last"])
 	clock := last[:len("2026-01-05 08:00:00")]
 	from := suite.Call(t, "server_log_search", map[string]any{"since": clock, "mode": "count"})
@@ -146,8 +138,7 @@ func TestLogSearchFindsWhatJustHappened(t *testing.T) {
 		t.Errorf("a test server logged something fatal: %v", errs)
 	}
 
-	// Emby's lines carry no zone, so a time with one is refused there;
-	// Jellyfin's do, and it is held against them as an instant
+	// Emby's lines carry no zone, so a time with one is refused there; Jellyfin's do, and it is held against them as an instant
 	zoned := map[string]any{"since": strings.Replace(clock, " ", "T", 1) + "Z", "mode": "count"}
 	if isJellyfin() {
 		if out := suite.Call(t, "server_log_search", zoned); acctest.Num(t, out["matched"], "matched") != acctest.Num(t, from["matched"], "matched") {
@@ -163,8 +154,7 @@ func TestLogSearchFindsWhatJustHappened(t *testing.T) {
 		t.Errorf("an unknown file = %q", msg)
 	}
 
-	// Emby hands its log out with each client replaced by a placeholder,
-	// and as it is on disk when asked: the suite's own address is then named
+	// Emby hands its log out with each client replaced by a placeholder, and as it is on disk when asked: the suite's own address is then named
 	if !isJellyfin() {
 		answered := []any{`Response \d+ to `}
 		blank := acctest.Texts(suite.Call(t, "server_log_search", map[string]any{"include": answered, "limit": 3})["lines"])
@@ -176,8 +166,7 @@ func TestLogSearchFindsWhatJustHappened(t *testing.T) {
 	}
 }
 
-// A task is read whole, and what starts it is changed and read back from
-// the server, in words both ways.
+// A task is read whole, and what starts it is changed and read back from the server, in words both ways.
 func TestTaskGetAndEdit(t *testing.T) {
 	var scan map[string]any
 	for _, task := range acctest.Rows(t, suite.Call(t, "task_list", nil)["tasks"], "tasks") {
@@ -257,8 +246,7 @@ func TestTaskStop(t *testing.T) {
 	}) {
 		t.Fatalf("the scan was never seen running to be stopped: %v", stopped)
 	}
-	// it stops, at once or once the step it is in ends, and its run is
-	// then recorded as cut short
+	// it stops, at once or once the step it is in ends, and its run is then recorded as cut short
 	if !acctest.Eventually(func() bool {
 		return acctest.Str(suite.Call(t, "task_get", map[string]any{"task": "Scan Media Library"})["state"]) == "Idle"
 	}) {
@@ -279,8 +267,7 @@ func TestTaskStop(t *testing.T) {
 	}
 }
 
-// While something plays, the session says how it reaches the device, and
-// with details what the file is.
+// While something plays, the session says how it reaches the device, and with details what the file is.
 func TestSessionDetails(t *testing.T) {
 	device, token := signInPlayer(t)
 	dune := findItem(t, "Movies", "Movie", "Dune: Part Two")
@@ -302,8 +289,7 @@ func TestSessionDetails(t *testing.T) {
 	}
 	details := mediaacc.ObjectOf(row["details"])
 	source := mediaacc.ObjectOf(details["source"])
-	// the client said it plays the file as it is, half way through its 167
-	// minutes; the server made no stream for it
+	// the client said it plays the file as it is, half way through its 167 minutes; the server made no stream for it
 	if acctest.Str(row["play_method"]) != "DirectPlay" || acctest.Decimal(t, row["progress"], "progress") != 50 || row["transcoding"] != nil || details["transcode"] != nil || acctest.Str(row["last_activity"]) == "" {
 		t.Errorf("the session = %v", row)
 	}
@@ -321,9 +307,8 @@ func TestSessionDetails(t *testing.T) {
 	p.stop(half)
 }
 
-// The server's own settings are read in groups on both servers, and on
-// Jellyfin the ones that tune its work are changed and read back, with
-// every other setting left as it was.
+// The server's own settings are read in groups on both servers, and on Jellyfin the ones that tune its work are changed and read back, with every
+// other setting left as it was.
 func TestServerConfig(t *testing.T) {
 	out := suite.Call(t, "server_config", nil)
 	groups := acctest.Object(t, out["groups"], "groups")
@@ -336,10 +321,8 @@ func TestServerConfig(t *testing.T) {
 		return all
 	}
 	before := flat(groups)
-	// both servers say how long they keep logs. Jellyfin has a name for
-	// itself among its settings, empty until one is given; Emby has none
-	// there until one is given, and says where its cache is or what port it
-	// listens on
+	// both servers say how long they keep logs. Jellyfin has a name for itself among its settings, empty until one is given; Emby has none there
+	// until one is given, and says where its cache is or what port it listens on
 	known := before["ServerName"] != nil
 	if !isJellyfin() {
 		known = before["CachePath"] != nil || before["HttpServerPortNumber"] != nil
@@ -413,9 +396,8 @@ func TestServerConfig(t *testing.T) {
 	}
 }
 
-// What is installed into the server is listed by name. Both servers come
-// with plugins of their own; Jellyfin says of each whether it is running
-// and that it came with the server, and Emby says neither.
+// What is installed into the server is listed by name. Both servers come with plugins of their own; Jellyfin says of each whether it is running and
+// that it came with the server, and Emby says neither.
 func TestServerPlugins(t *testing.T) {
 	out := suite.Call(t, "server_plugins", nil)
 	rows := acctest.Rows(t, out["plugins"], "plugins")
@@ -450,9 +432,8 @@ func TestServerPlugins(t *testing.T) {
 	}
 }
 
-// A library's settings are read side by side. The suite's own libraries
-// differ where it made them differ: Movies fetches metadata and Messy
-// Movies was made to fetch none.
+// A library's settings are read side by side. The suite's own libraries differ where it made them differ: Movies fetches metadata and Messy Movies
+// was made to fetch none.
 func TestLibraryOptions(t *testing.T) {
 	out := suite.Call(t, "library_options", nil)
 	libraryRows := acctest.Rows(t, out["libraries"], "libraries")
@@ -496,8 +477,8 @@ func TestLibraryOptions(t *testing.T) {
 		}
 	}
 
-	// held against Movies, Messy Movies differs in what fetches a film's metadata: it was made with none, which Emby
-	// lists as an empty list beside Movies' own and Jellyfin as an empty list where Movies has no list at all
+	// held against Movies, Messy Movies differs in what fetches a film's metadata: it was made with none, which Emby lists as an empty list beside
+	// Movies' own and Jellyfin as an empty list where Movies has no list at all
 	pair := suite.Call(t, "library_options", map[string]any{"libraries": []any{"messy movies", "Movies"}, "differ_from": "Movies", "differing": true})
 	differ := acctest.Object(t, pair["differ_from"], "differ_from")
 	others := acctest.Rows(t, differ["others"], "others")
@@ -543,9 +524,8 @@ func TestLibraryOptions(t *testing.T) {
 	}
 }
 
-// One call says how the server is doing: who it is, what its tasks and
-// devices are at, and what the end of its log shows. While something plays
-// it is among the playing. (TestTaskStop sees a running task in it.)
+// One call says how the server is doing: who it is, what its tasks and devices are at, and what the end of its log shows. While something plays it is
+// among the playing. (TestTaskStop sees a running task in it.)
 func TestServerHealth(t *testing.T) {
 	device, token := signInPlayer(t)
 	dune := findItem(t, "Movies", "Movie", "Dune: Part Two")

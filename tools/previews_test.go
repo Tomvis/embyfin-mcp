@@ -16,9 +16,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// previewFile builds a preview thumbnail file of frames thumbnails ten
-// seconds apart: the header, the index with the entry that closes it, and a
-// few bytes for each frame.
+// previewFile builds a preview thumbnail file of frames thumbnails ten seconds apart: the header, the index with the entry that closes it, and a few
+// bytes for each frame.
 func previewFile(frames uint32) []byte {
 	const each = 5
 	b := make([]byte, 64, 64+8*(frames+1)+each*frames)
@@ -36,10 +35,8 @@ func previewFile(frames uint32) []byte {
 	return append(b, slices.Repeat([]byte{0xff}, int(each*frames))...)
 }
 
-// previewFake is an Emby holding three libraries - Films, which makes
-// preview thumbnails, and Clips and Tapes, which each have one of the two
-// options that takes off - and the films in them, with each film's preview
-// file as its disk has it. A film with no file is answered the empty set.
+// previewFake is an Emby holding three libraries - Films, which makes preview thumbnails, and Clips and Tapes, which each have one of the two options
+// that takes off - and the films in them, with each film's preview file as its disk has it. A film with no file is answered the empty set.
 type previewFake struct {
 	*fakeServer
 
@@ -173,10 +170,8 @@ func (p *previewFake) readFor(id string) int {
 	return n
 }
 
-// The audit asks about every film in a library that makes preview
-// thumbnails, in the order of their paths, and names what is wrong with each:
-// no file, a file a player cannot read, or one that does not fit the film.
-// The films of a library with either option off are counted and not asked
+// The audit asks about every film in a library that makes preview thumbnails, in the order of their paths, and names what is wrong with each: no
+// file, a file a player cannot read, or one that does not fit the film. The films of a library with either option off are counted and not asked
 // about, and so is one in no library's folders.
 func TestAuditPreviewsNamesWhatIsWrong(t *testing.T) {
 	t.Parallel()
@@ -218,8 +213,7 @@ func TestAuditPreviewsNamesWhatIsWrong(t *testing.T) {
 			t.Errorf("libraries_off[%d] = %v", i, off[i])
 		}
 	}
-	// a film with no file is one request, one with a file two, a file cut
-	// off in its index one - and a film whose library makes none, none
+	// a film with no file is one request, one with a file two, a file cut off in its index one - and a film whose library makes none, none
 	for id, n := range map[string]int{"a": 2, "b": 1, "c": 1, "d": 1, "e": 2, "f": 2, "j": 1, "g": 0, "h": 0, "i": 0} {
 		if got := p.readFor(id); got != n {
 			t.Errorf("the preview file of %s was asked for %d times, want %d", id, got, n)
@@ -287,8 +281,7 @@ func TestAuditPreviewsNamesWhatIsWrong(t *testing.T) {
 	}
 }
 
-// A file that fits its film to within a twentieth of its length, and two
-// minutes, is sound: Emby's own count runs a frame or a few short of the
+// A file that fits its film to within a twentieth of its length, and two minutes, is sound: Emby's own count runs a frame or a few short of the
 // runtime. Past that it is the length of another file.
 func TestPreviewLengthAllowsForEmbysCount(t *testing.T) {
 	t.Parallel()
@@ -314,8 +307,7 @@ func TestPreviewLengthAllowsForEmbysCount(t *testing.T) {
 			t.Errorf("%d thumbnails on %d s: %q judged %v, want %q judged %v", c.thumbnails, c.seconds, problem, judged, c.problem, c.judged)
 		}
 	}
-	// which way it is off says what it may be: a runtime read wrong makes
-	// sound thumbnails look too long
+	// which way it is off says what it may be: a runtime read wrong makes sound thumbnails look too long
 	if _, detail, _ := previewProblem(&embyfin.Preview{Thumbnails: 423, Interval: 10 * time.Second}, &embyfin.Item{RunTimeTicks: 8 * 10_000_000}); detail != "423 thumbnails 10 s apart reach 1 h 10 min, and the server times the video at 8 s: they run past its end: made from another file than the one there now, or the runtime the server holds is wrong" {
 		t.Errorf("thumbnails longer than the video: %s", detail)
 	}
@@ -350,10 +342,8 @@ func TestPreviewToolsAreEmbysAlone(t *testing.T) {
 	}
 }
 
-// regenerating runs a regeneration against the fake with a refresh that
-// answers at once: remake says what each film's refresh leaves on disk, a
-// film it does not name being left as it was, and the film's refresh is
-// seen to run unless it is in queued.
+// regenerating runs a regeneration against the fake with a refresh that answers at once: remake says what each film's refresh leaves on disk, a film
+// it does not name being left as it was, and the film's refresh is seen to run unless it is in queued.
 func (p *previewFake) regenerating(t *testing.T, in regenerateIn, remake map[string][]byte, queued []string, clock func() time.Time) (out regenerateOut, asked []string) {
 	t.Helper()
 
@@ -387,12 +377,9 @@ func (p *previewFake) regenerating(t *testing.T, in regenerateIn, remake map[str
 	return out, asked
 }
 
-// Thumbnails are made again for the films that need them and no others,
-// one row a film saying what happened: made; not made, where Emby ran the
-// refresh and left what was there; skipped, for a sound file, a library that
-// makes none, and a film with no id in a library that fetches metadata. What
-// else the refresh changed is named, and the picture each chapter takes
-// from the thumbnails is not counted as something else.
+// Thumbnails are made again for the films that need them and no others, one row a film saying what happened: made; not made, where Emby ran the
+// refresh and left what was there; skipped, for a sound file, a library that makes none, and a film with no id in a library that fetches metadata.
+// What else the refresh changed is named, and the picture each chapter takes from the thumbnails is not counted as something else.
 func TestRegeneratePreviewsMakesWhatIsMissingAndSaysWhatElseChanged(t *testing.T) {
 	t.Parallel()
 
@@ -435,8 +422,7 @@ func TestRegeneratePreviewsMakesWhatIsMissingAndSaysWhatElseChanged(t *testing.T
 		t.Errorf("note = %q, want it to say the nfo files were written again", out.Note)
 	}
 
-	// a film named is taken whatever is wrong with its thumbnails; made from
-	// a file that still does not fit the runtime the server holds, it is made
+	// a film named is taken whatever is wrong with its thumbnails; made from a file that still does not fit the runtime the server holds, it is made
 	// all the same, and the row says so
 	out, asked = p.regenerating(t, regenerateIn{IDs: []string{"e"}}, map[string][]byte{"e": previewFile(400)}, nil, time.Now)
 	if r := out.Videos[0]; !slices.Equal(asked, []string{"e"}) || out.Made != 1 || r.Result != "made" || r.Thumbnails != 400 || !strings.HasPrefix(r.Detail, "made from the file there now, and still not the length the server holds for the video: 400 thumbnails 10 s apart reach 1 h 6 min") {
@@ -450,23 +436,20 @@ func TestRegeneratePreviewsMakesWhatIsMissingAndSaysWhatElseChanged(t *testing.T
 	}
 }
 
-// A library's next films are taken in the order of their paths until the
-// limit, the sound ones passed over without a row, and the answer says
-// where to go on from; a film Emby makes none for is not met again there.
+// A library's next films are taken in the order of their paths until the limit, the sound ones passed over without a row, and the answer says where
+// to go on from; a film Emby makes none for is not met again there.
 func TestRegeneratePreviewsWorksThroughALibrary(t *testing.T) {
 	t.Parallel()
 
 	p := newPreviewFake(t)
 	remake := map[string][]byte{"b": previewFile(600), "d": previewFile(703), "e": previewFile(900), "j": previewFile(600)}
 
-	// Films in the order of their paths: a sound, b missing, c damaged, d
-	// cut off, e the wrong length, f sound, j with no id
+	// Films in the order of their paths: a sound, b missing, c damaged, d cut off, e the wrong length, f sound, j with no id
 	out, asked := p.regenerating(t, regenerateIn{Library: "Films", Limit: 2}, remake, nil, time.Now)
 	if !slices.Equal(asked, []string{"b", "c"}) || out.Made != 1 || out.NotMade != 1 || out.NextOffset != 3 || out.Stopped != "the limit of 2 videos was reached" || len(out.Videos) != 2 || out.Checked != 3 {
 		t.Fatalf("the first two: asked %v, %+v", asked, out)
 	}
-	// the film whose sound thumbnails are another film's length is passed
-	// over, with a row saying how to take it
+	// the film whose sound thumbnails are another film's length is passed over, with a row saying how to take it
 	out, asked = p.regenerating(t, regenerateIn{Library: "Films", Limit: 5, Offset: out.NextOffset}, remake, nil, time.Now)
 	if !slices.Equal(asked, []string{"d"}) || out.Made != 1 || out.Skipped != 2 || out.NextOffset != 0 || out.Stopped != "" || out.Checked != 4 {
 		t.Fatalf("the rest: asked %v, %+v", asked, out)
@@ -482,8 +465,7 @@ func TestRegeneratePreviewsWorksThroughALibrary(t *testing.T) {
 	if !slices.Equal(asked, []string{"e"}) || out.Made != 1 || out.Videos[0].Thumbnails != 900 || out.Videos[0].Detail != "" {
 		t.Fatalf("with length: asked %v, %+v", asked, out)
 	}
-	// nothing is left but the film Emby could make none for and the one
-	// passed over, and a sound film is not asked for twice
+	// nothing is left but the film Emby could make none for and the one passed over, and a sound film is not asked for twice
 	if found := mustCall(t, session(t, p.fakeServer, Options{}), "audit_previews", map[string]any{"library": "Films"}); number(t, found["total_findings"], "total_findings") != 2 {
 		t.Errorf("after, the audit finds %v", found["findings"])
 	}
@@ -498,8 +480,7 @@ func TestRegeneratePreviewsWorksThroughALibrary(t *testing.T) {
 	}
 }
 
-// The call stops rather than queue behind what it cannot see the end of: a
-// refresh that had not run when the wait for it ended, a request that
+// The call stops rather than queue behind what it cannot see the end of: a refresh that had not run when the wait for it ended, a request that
 // failed, and its minutes running out. What it did not reach is said.
 func TestRegeneratePreviewsStopsAndSaysWhere(t *testing.T) {
 	t.Parallel()
@@ -528,8 +509,7 @@ func TestRegeneratePreviewsStopsAndSaysWhere(t *testing.T) {
 		t.Errorf("a request that failed: asked %v, %+v", asked, out)
 	}
 
-	// the minutes: a clock that is a minute on at every look, and one minute
-	// to work in, lets the first film start and no other
+	// the minutes: a clock that is a minute on at every look, and one minute to work in, lets the first film start and no other
 	p = newPreviewFake(t)
 	at := time.Unix(0, 0)
 	clock := func() time.Time {
@@ -552,9 +532,8 @@ func TestRegeneratePreviewsStopsAndSaysWhere(t *testing.T) {
 	}
 }
 
-// What a refresh changed is every field that reads differently, by the
-// server's names, less what moves on every save and the picture a chapter
-// takes from the thumbnails themselves.
+// What a refresh changed is every field that reads differently, by the server's names, less what moves on every save and the picture a chapter takes
+// from the thumbnails themselves.
 func TestAlsoChangedNamesWhatTheRefreshDidBesides(t *testing.T) {
 	t.Parallel()
 

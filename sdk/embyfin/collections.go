@@ -15,14 +15,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-// CreateCollection makes a new collection (boxset) containing the given items
-// and returns its id. A name is a collection's folder on both servers, so
-// creating one under a name that exists answers with that collection (and
-// Jellyfin replaces what it holds). Emby cannot create one empty (a 500), so
-// there it needs an item. Emby also answers a 500 (a FOREIGN KEY constraint)
-// to a collection named like one deleted while a metadata refresh of it was
-// still queued (behind a library scan, say): the refresh runs after the
-// delete and leaves the name unusable until Emby restarts. The error says so.
+// CreateCollection makes a new collection (boxset) containing the given items and returns its id. A name is a collection's folder on both servers, so
+// creating one under a name that exists answers with that collection (and Jellyfin replaces what it holds). Emby cannot create one empty (a 500), so
+// there it needs an item. Emby also answers a 500 (a FOREIGN KEY constraint) to a collection named like one deleted while a metadata refresh of it
+// was still queued (behind a library scan, say): the refresh runs after the delete and leaves the name unusable until Emby restarts. The error says
+// so.
 func (c *Client) CreateCollection(ctx context.Context, name string, itemIDs []string) (string, error) {
 	if c.isEmby() {
 		if len(itemIDs) == 0 {
@@ -50,12 +47,9 @@ func (c *Client) CreateCollection(ctx context.Context, name string, itemIDs []st
 	return res.Answer.Id, nil
 }
 
-// AddToCollection adds items to a collection and waits until it holds them.
-// Jellyfin saves a collection's members as a list it reads and writes back,
-// so two adds at once lose one (a journey saw five parallel adds keep four);
-// changes to one collection from this process are made one at a time (see
-// lockItem), and an add that a scan's refresh of the collection wrote over
-// is sent once more before it is an error, as a removal is.
+// AddToCollection adds items to a collection and waits until it holds them. Jellyfin saves a collection's members as a list it reads and writes back,
+// so two adds at once lose one (a journey saw five parallel adds keep four); changes to one collection from this process are made one at a time (see
+// lockItem), and an add that a scan's refresh of the collection wrote over is sent once more before it is an error, as a removal is.
 func (c *Client) AddToCollection(ctx context.Context, collectionID string, itemIDs []string) error {
 	unlock := c.lockItem(collectionID)
 	defer unlock()
@@ -74,10 +68,8 @@ func (c *Client) AddToCollection(ctx context.Context, collectionID string, itemI
 	return fmt.Errorf("the server did not keep %s in the collection", strings.Join(missing, ", "))
 }
 
-// KeepMembers checks a collection just made holds the items it was made
-// with, and still does a moment later: the refresh a new collection gets, or
-// a scan's, can save it without them, as it can an add. Items it lost are
-// sent once more before it is an error.
+// KeepMembers checks a collection just made holds the items it was made with, and still does a moment later: the refresh a new collection gets, or a
+// scan's, can save it without them, as it can an add. Items it lost are sent once more before it is an error.
 func (c *Client) KeepMembers(ctx context.Context, collectionID string, itemIDs []string) error {
 	unlock := c.lockItem(collectionID)
 	defer unlock()
@@ -96,9 +88,8 @@ func (c *Client) KeepMembers(ctx context.Context, collectionID string, itemIDs [
 	return fmt.Errorf("the server did not keep %s in the collection", strings.Join(missing, ", "))
 }
 
-// collectionMissing waits for a collection to hold every one of itemIDs,
-// then looks again a moment later to see they stayed, and returns the ones
-// it does not hold.
+// collectionMissing waits for a collection to hold every one of itemIDs, then looks again a moment later to see they stayed, and returns the ones it
+// does not hold.
 func (c *Client) collectionMissing(ctx context.Context, collectionID string, itemIDs []string) ([]string, error) {
 	var missing []string
 	held := false
@@ -143,15 +134,11 @@ func (c *Client) addMembers(ctx context.Context, collectionID string, itemIDs []
 	return err
 }
 
-// RemoveFromCollection removes items from a collection, waits until they
-// have left it, and looks again a moment later to see they stayed out. Both
-// servers apply a removal a moment after answering, and Jellyfin answers one
-// it cannot match to a member with a 204 and removes nothing, so an item the
-// collection does not hold is an error. A scan's refresh of the collection
-// can save the list it read before the removal and put an item back (seen on
-// Jellyfin 12.1: an item removed, answered as gone, held again after the
-// scan), as it can drop an add: an item asked for that has not left, or came
-// back, is sent once more, alone, before it is an error.
+// RemoveFromCollection removes items from a collection, waits until they have left it, and looks again a moment later to see they stayed out. Both
+// servers apply a removal a moment after answering, and Jellyfin answers one it cannot match to a member with a 204 and removes nothing, so an item
+// the collection does not hold is an error. A scan's refresh of the collection can save the list it read before the removal and put an item back
+// (seen on Jellyfin 12.1: an item removed, answered as gone, held again after the scan), as it can drop an add: an item asked for that has not left,
+// or came back, is sent once more, alone, before it is an error.
 func (c *Client) RemoveFromCollection(ctx context.Context, collectionID string, itemIDs []string) error {
 	unlock := c.lockItem(collectionID)
 	defer unlock()
@@ -179,9 +166,8 @@ func (c *Client) RemoveFromCollection(ctx context.Context, collectionID string, 
 	return fmt.Errorf("the server did not keep %s out of the collection", strings.Join(left, ", "))
 }
 
-// collectionStillHolds waits for a collection to hold none of itemIDs, then
-// looks again a moment later to see they stayed out, and returns the ones it
-// holds: never let go, or put back.
+// collectionStillHolds waits for a collection to hold none of itemIDs, then looks again a moment later to see they stayed out, and returns the ones
+// it holds: never let go, or put back.
 func (c *Client) collectionStillHolds(ctx context.Context, collectionID string, itemIDs []string) ([]string, error) {
 	var left []string
 	gone := false
@@ -215,8 +201,7 @@ func (c *Client) collectionStillHolds(ctx context.Context, collectionID string, 
 	return left, nil
 }
 
-// CollectionMembers lists the ids of the items a collection holds itself
-// (see CollectionItems).
+// CollectionMembers lists the ids of the items a collection holds itself (see CollectionItems).
 func (c *Client) CollectionMembers(ctx context.Context, collectionID string) ([]string, error) {
 	items, err := c.CollectionItems(ctx, collectionID, FieldsLean, nil)
 	if err != nil {
@@ -230,29 +215,21 @@ func (c *Client) CollectionMembers(ctx context.Context, collectionID string) ([]
 	return ids, nil
 }
 
-// CollectionItems lists what a collection holds itself, with the fields
-// given: a series it holds as the series, not its seasons and episodes. With
-// only, just those of the items it holds (nil is every one). Emby lists a
-// collection's own members to a read with no user, whatever any account
-// sees (seen on 4.10). Jellyfin reads a collection's children recursively
-// unless asked otherwise, which lists a series with every season and
-// episode under it, and answers a read one level deep with nothing unless it
-// is in a user's view, which leaves out what that user cannot see (seen on
-// 12.1: a show the administrator was not given, gone from the collection).
-// So there it is read one level deep in the view of an account that sees
-// everything (FullViewerID). With none, the recursive read is taken where it
-// cannot mislead - when it lists no folder, nothing in it can be something
-// under another member - and otherwise the read is ErrNoFullView.
+// CollectionItems lists what a collection holds itself, with the fields given: a series it holds as the series, not its seasons and episodes. With
+// only, just those of the items it holds (nil is every one). Emby lists a collection's own members to a read with no user, whatever any account sees
+// (seen on 4.10). Jellyfin reads a collection's children recursively unless asked otherwise, which lists a series with every season and episode under
+// it, and answers a read one level deep with nothing unless it is in a user's view, which leaves out what that user cannot see (seen on 12.1: a show
+// the administrator was not given, gone from the collection). So there it is read one level deep in the view of an account that sees everything
+// (FullViewerID). With none, the recursive read is taken where it cannot mislead - when it lists no folder, nothing in it can be something under
+// another member - and otherwise the read is ErrNoFullView.
 func (c *Client) CollectionItems(ctx context.Context, collectionID, fields string, only []string) ([]Item, error) {
 	opts := SearchOptions{ParentID: collectionID, Direct: true, Fields: fields, IDs: strings.Join(only, ",")}
 	read := func() ([]Item, error) {
 		var out []Item
-		// what a collection holds decides what is added, removed or deleted
-		// with it: a read that cannot be sure of it fails
+		// what a collection holds decides what is added, removed or deleted with it: a read that cannot be sure of it fails
 		result, err := c.ReadAll(ctx, opts, ToAct, func(items []Item) bool {
 			for i := range items {
-				// only what was asked for: Emby answers an Ids filter it
-				// cannot parse with everything
+				// only what was asked for: Emby answers an Ids filter it cannot parse with everything
 				if len(only) == 0 || slices.Contains(only, items[i].ID) {
 					out = append(out, items[i])
 				}
@@ -290,10 +267,8 @@ func (c *Client) CollectionItems(ctx context.Context, collectionID, fields strin
 	return nil, errors.New("unreachable")
 }
 
-// collectionItemsFlat reads a Jellyfin collection recursively with no user,
-// which lists everything under its members too, and takes that as what it
-// holds only when it lists no folder: a season or an episode listed beside
-// its series could be a member or only something under one, and nothing
+// collectionItemsFlat reads a Jellyfin collection recursively with no user, which lists everything under its members too, and takes that as what it
+// holds only when it lists no folder: a season or an episode listed beside its series could be a member or only something under one, and nothing
 // tells which. noView is why the one-level read could not be made.
 func (c *Client) collectionItemsFlat(ctx context.Context, collectionID, fields string, only []string, noView error) ([]Item, error) {
 	var all []Item
@@ -331,66 +306,48 @@ func (c *Client) removeMembers(ctx context.Context, collectionID string, itemIDs
 	return err
 }
 
-// collectionDeleteTries is how many deletes DeleteCollection sends before it
-// gives up on a collection that keeps coming back, and collectionGoneChecks
-// how many settle intervals it must then stay gone for: Jellyfin put one back
-// half a second after the delete answered, under test.
+// collectionDeleteTries is how many deletes DeleteCollection sends before it gives up on a collection that keeps coming back, and
+// collectionGoneChecks how many settle intervals it must then stay gone for: Jellyfin put one back half a second after the delete answered, under
+// test.
 const (
 	collectionDeleteTries = 3
 	collectionGoneChecks  = 12
 )
 
-// collectionRefreshPolls is how many settle intervals after a collection was
-// last saved a refresh of it may still be running on Jellyfin, to save it
-// back when it ends: 75 seconds at the default interval. Jellyfin refreshes a
-// collection it has made or whose members changed; the refresh takes about a
-// second when the provider answers, and a collection made under a name TMDB
-// could not be asked about was saved back sixty seconds after it was made,
-// when the refresh gave up (seen on Jellyfin 12.1).
+// collectionRefreshPolls is how many settle intervals after a collection was last saved a refresh of it may still be running on Jellyfin, to save it
+// back when it ends: 75 seconds at the default interval. Jellyfin refreshes a collection it has made or whose members changed; the refresh takes
+// about a second when the provider answers, and a collection made under a name TMDB could not be asked about was saved back sixty seconds after it
+// was made, when the refresh gave up (seen on Jellyfin 12.1).
 const collectionRefreshPolls = 300
 
-// providerSlowPolls is how many settle intervals the provider a collection's
-// refresh asks may take to answer before it is taken to be failing: ten
-// seconds at the default interval. It answers a search for a collection in
-// a moment when it is well (seen on Jellyfin 12.1: the same request the
+// providerSlowPolls is how many settle intervals the provider a collection's refresh asks may take to answer before it is taken to be failing: ten
+// seconds at the default interval. It answers a search for a collection in a moment when it is well (seen on Jellyfin 12.1: the same request the
 // refresh makes, answered in milliseconds), and in a minute when it fails.
 const providerSlowPolls = 40
 
-// CollectionDelete is what DeleteCollection saw: how long it watched for the
-// collection to stay gone, why, and how often it came back.
+// CollectionDelete is what DeleteCollection saw: how long it watched for the collection to stay gone, why, and how often it came back.
 type CollectionDelete struct {
 	// Watched is how long the collection was watched after the delete
 	Watched time.Duration
-	// Recent is whether the collection was saved recently enough for a
-	// refresh of it to be running, and SavedAgo how long before the delete
-	// that was, to the second
+	// Recent is whether the collection was saved recently enough for a refresh of it to be running, and SavedAgo how long before the delete that was,
+	// to the second
 	Recent   bool
 	SavedAgo time.Duration
-	// ProviderSlow is whether the provider the refresh asks was failing or
-	// slow, asked the same question just before the delete, for a recent
+	// ProviderSlow is whether the provider the refresh asks was failing or slow, asked the same question just before the delete, for a recent
 	// collection: then the watch runs to the end of the window
 	ProviderSlow bool
 	// Back is how many times it came back and was deleted again
 	Back int
 }
 
-// DeleteCollection deletes a collection and reads back that it is gone and
-// stays gone. Jellyfin refreshes a collection it has just made (and one whose
-// members changed), and a delete that lands while that refresh runs is undone
-// when the refresh saves the collection again: the delete answers 204 and the
-// collection is back when the refresh ends - half a second later, or a
-// minute. A refresh only queued when the collection goes is dropped, and one
-// can only be running for a while after the change that started it, which
-// saved the collection. So on Jellyfin, for a collection saved within the
-// last collectionRefreshPolls intervals (the server says when it last saved
-// an item only to the second, found by halving: lastSavedWithin), the
-// provider its refresh asks is asked the same question first: answering in a
-// moment, a refresh running now ends in a moment too, and the watch is a
-// few times that; slow or failing, the collection is watched until the
-// window has passed since the save. Any other gets a few seconds. It is
-// deleted again whenever it comes back, and an error says so when it keeps
-// coming back. Emby has not been seen to bring one back, and gets the short
-// watch.
+// DeleteCollection deletes a collection and reads back that it is gone and stays gone. Jellyfin refreshes a collection it has just made (and one
+// whose members changed), and a delete that lands while that refresh runs is undone when the refresh saves the collection again: the delete answers
+// 204 and the collection is back when the refresh ends - half a second later, or a minute. A refresh only queued when the collection goes is dropped,
+// and one can only be running for a while after the change that started it, which saved the collection. So on Jellyfin, for a collection saved within
+// the last collectionRefreshPolls intervals (the server says when it last saved an item only to the second, found by halving: lastSavedWithin), the
+// provider its refresh asks is asked the same question first: answering in a moment, a refresh running now ends in a moment too, and the watch is a
+// few times that; slow or failing, the collection is watched until the window has passed since the save. Any other gets a few seconds. It is deleted
+// again whenever it comes back, and an error says so when it keeps coming back. Emby has not been seen to bring one back, and gets the short watch.
 func (c *Client) DeleteCollection(ctx context.Context, id string) (CollectionDelete, error) {
 	var out CollectionDelete
 	watch := collectionGoneChecks * c.settle
@@ -431,10 +388,8 @@ func (c *Client) DeleteCollection(ctx context.Context, id string) (CollectionDel
 			out.Back++
 		}
 		back := false
-		// the first delete is watched for the whole window, a delete again
-		// for the rest of it or a few seconds, whichever is longer - and
-		// never for fewer than collectionGoneChecks reads, which a slow
-		// server's answers would otherwise eat the few seconds with
+		// the first delete is watched for the whole window, a delete again for the rest of it or a few seconds, whichever is longer - and never for
+		// fewer than collectionGoneChecks reads, which a slow server's answers would otherwise eat the few seconds with
 		until := time.Now().Add(max(time.Until(start.Add(watch)), collectionGoneChecks*c.settle))
 		for checks := 0; checks < collectionGoneChecks || time.Now().Before(until); checks++ {
 			if err := c.pause(ctx); err != nil {
@@ -460,10 +415,8 @@ func (c *Client) DeleteCollection(ctx context.Context, id string) (CollectionDel
 	return out, fmt.Errorf("collection %s came back after each of %d deletes: the server saves it again from a refresh still running on it; try again in a minute", id, collectionDeleteTries)
 }
 
-// collectionProviderAnswers asks the provider a Jellyfin collection's
-// refresh asks - a search for a collection of its name - and says how long it
-// took, and whether it answered within providerSlowPolls intervals. The
-// search failing is the answer, not an error: a provider that fails makes the
+// collectionProviderAnswers asks the provider a Jellyfin collection's refresh asks - a search for a collection of its name - and says how long it
+// took, and whether it answered within providerSlowPolls intervals. The search failing is the answer, not an error: a provider that fails makes the
 // refresh run its minute. Reading the collection's name failing is one.
 func (c *Client) collectionProviderAnswers(ctx context.Context, id string) (time.Duration, bool, error) {
 	col, err := c.ItemByID(ctx, id)
@@ -479,9 +432,8 @@ func (c *Client) collectionProviderAnswers(ctx context.Context, id string) (time
 	return took, searchErr == nil && took < providerSlowPolls*c.settle, nil
 }
 
-// holds says whether the server has an item of this id. Emby answers an Ids
-// filter it cannot parse with the whole library, so the answer has to be the
-// item asked for.
+// holds says whether the server has an item of this id. Emby answers an Ids filter it cannot parse with the whole library, so the answer has to be
+// the item asked for.
 func (c *Client) holds(ctx context.Context, id string) (bool, error) {
 	items, _, err := c.Search(ctx, SearchOptions{IDs: id, Fields: FieldsLean, Limit: 2})
 	if err != nil {

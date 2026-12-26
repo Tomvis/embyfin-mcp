@@ -84,8 +84,7 @@ func newServer() *mcp.Server {
 	}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...), Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 }
 
-// serveOptions is how this tool serves: stdio, or HTTP at --listen behind
-// --auth-token, with the health probe a container asks outside the check.
+// serveOptions is how this tool serves: stdio, or HTTP at --listen behind --auth-token, with the health probe a container asks outside the check.
 func (f *FlagData) serveOptions() server.Options {
 	return server.Options{
 		Listen:      f.Listen,

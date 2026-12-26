@@ -22,10 +22,8 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// The request each neutral method builds per backend and the answer it
-// decodes, against a canned server. The acceptance suite proves these
-// against real servers; these keep every quirk the neutral layer hides from
-// quietly regressing without one.
+// The request each neutral method builds per backend and the answer it decodes, against a canned server. The acceptance suite proves these against
+// real servers; these keep every quirk the neutral layer hides from quietly regressing without one.
 
 // recorded is one request the canned server saw.
 type recorded struct {
@@ -37,8 +35,7 @@ type recorded struct {
 // route answers one "METHOD /path".
 type route func(r *http.Request, body string) (int, string)
 
-// fake is a canned server that answers by method and path and records every
-// request. mu guards requests: a request the client gave up on can still be
+// fake is a canned server that answers by method and path and records every request. mu guards requests: a request the client gave up on can still be
 // answered while the next one is.
 type fake struct {
 	t        *testing.T
@@ -71,8 +68,7 @@ func newFake(t *testing.T, backend Backend, routes map[string]route) (*Client, *
 	}))
 	t.Cleanup(srv.Close)
 
-	// through the server's own transport, so closing another test's server
-	// cannot close this one's connections, and with this layer's rule for
+	// through the server's own transport, so closing another test's server cannot close this one's connections, and with this layer's rule for
 	// sending a read again, waiting hardly at all
 	c, err := New(backend, srv.URL, "tok", client.WithTransport(srv.Client().Transport), client.WithRetry(httpc.Retry{Tries: readRetry.Tries, Wait: func(int) time.Duration { return time.Millisecond }}))
 	if err != nil {
@@ -88,8 +84,7 @@ func answer(status int, body string) route {
 
 func ok(body string) route { return answer(http.StatusOK, body) }
 
-// fullView gives a canned Jellyfin the accounts choosing one that sees
-// everything reads (see FullViewerID), where a test does not name them: an
+// fullView gives a canned Jellyfin the accounts choosing one that sees everything reads (see FullViewerID), where a test does not name them: an
 // administrator given every library.
 func fullView(t *testing.T, routes map[string]route) {
 	t.Helper()
@@ -138,8 +133,7 @@ func (f *fake) all(key string) []recorded {
 	return got
 }
 
-// queryList reads a list parameter whichever server's spelling it takes:
-// Emby's capitalised and comma-joined, Jellyfin's camel-cased and repeated.
+// queryList reads a list parameter whichever server's spelling it takes: Emby's capitalised and comma-joined, Jellyfin's camel-cased and repeated.
 func queryList(q url.Values, name string) []string {
 	if v := q.Get(name); v != "" {
 		return strings.Split(v, ",")
@@ -202,10 +196,9 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// Emby answers a lookup that finds nothing with a 204 and no body, which the
-// typed client hands back as a nil model and no error. Every Emby read takes
-// that as nothing found: a list comes back empty, a single item is an error
-// IsNotFound recognises, and nothing reaches through the missing model.
+// Emby answers a lookup that finds nothing with a 204 and no body, which the typed client hands back as a nil model and no error. Every Emby read
+// takes that as nothing found: a list comes back empty, a single item is an error IsNotFound recognises, and nothing reaches through the missing
+// model.
 func TestEmbyNullResults(t *testing.T) {
 	t.Parallel()
 
@@ -299,8 +292,7 @@ func TestEmbyNullResults(t *testing.T) {
 	if edited {
 		t.Error("EditItem handed its edit an item the server does not have")
 	}
-	// nor does the library have it: an id nothing has is an error, not an
-	// item the user cannot see
+	// nor does the library have it: an id nothing has is an error, not an item the user cannot see
 	if it, seen, err := c.VisibleUserItem(ctx, "u1", "42"); err == nil || !strings.Contains(err.Error(), "no item with id 42") || seen || it != nil {
 		t.Errorf("VisibleUserItem = %v, %v, %v, want no item with id 42", it, seen, err)
 	}
@@ -333,8 +325,7 @@ func TestSearchEmby(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := f.only("GET /Items").query
-	// the item queries' SearchTerm comes from the emby-search-term workaround;
-	// with the user's state asked for, its play count and date are asked for
+	// the item queries' SearchTerm comes from the emby-search-term workaround; with the user's state asked for, its play count and date are asked for
 	// too, which Emby's lists otherwise leave out
 	for k, want := range map[string]string{"Recursive": "true", "Fields": FieldsDefault + "," + embyPlayFields, "SearchTerm": "ali", "IncludeItemTypes": "Movie", "Limit": "1", "EnableUserData": "true"} {
 		if q.Get(k) != want {
@@ -358,10 +349,8 @@ func TestSearchEmby(t *testing.T) {
 	}
 }
 
-// A user's view goes through Emby's per-user route, whose options are a
-// hand copy of the plain route's: every filter a query sets must reach the
-// server whichever route it takes, or a user's view silently drops one
-// (saved_since did, once).
+// A user's view goes through Emby's per-user route, whose options are a hand copy of the plain route's: every filter a query sets must reach the
+// server whichever route it takes, or a user's view silently drops one (saved_since did, once).
 func TestEmbyPerUserRouteKeepsEveryFilter(t *testing.T) {
 	t.Parallel()
 
@@ -391,8 +380,7 @@ func TestEmbyPerUserRouteKeepsEveryFilter(t *testing.T) {
 			t.Fatalf("SearchOptions.%s is a %s: teach this test to set one", v.Type().Field(i).Name, f.Kind())
 		}
 	}
-	// Emby's item query has no filter for missing episodes, and a search
-	// asking for one is refused rather than answered with every episode
+	// Emby's item query has no filter for missing episodes, and a search asking for one is refused rather than answered with every episode
 	full.SavedSince = "2026-01-02"
 	if _, _, err := c.Search(t.Context(), full); err == nil || !strings.Contains(err.Error(), "no filter for missing episodes") {
 		t.Errorf("a search for missing episodes on Emby = %v, want it refused", err)
@@ -438,8 +426,7 @@ func TestSearchJellyfin(t *testing.T) {
 		t.Errorf("a bad year = %v", err)
 	}
 
-	// the records of episodes with no file, which Jellyfin lists only when
-	// asked for them
+	// the records of episodes with no file, which Jellyfin lists only when asked for them
 	if _, _, err := c.Search(t.Context(), SearchOptions{IncludeItemTypes: "Episode", IsMissing: new(true)}); err != nil {
 		t.Fatal(err)
 	}
@@ -451,8 +438,7 @@ func TestSearchJellyfin(t *testing.T) {
 func TestLookupsByProviderIDAndID(t *testing.T) {
 	t.Parallel()
 
-	// 1500 films, the first and the last carrying tmdb 348, one spelling
-	// the provider Tmdb and the other tmdb
+	// 1500 films, the first and the last carrying tmdb 348, one spelling the provider Tmdb and the other tmdb
 	var pages, checks int
 	c, f := newFake(t, Jellyfin, map[string]route{
 		"GET /Items": func(r *http.Request, _ string) (int, string) {
@@ -504,8 +490,7 @@ func TestLookupsByProviderIDAndID(t *testing.T) {
 	if err != nil || it.Name != "Alien" || f.requests[len(f.requests)-1].query.Get("Fields") != FieldsDetail {
 		t.Errorf("ItemByID = %+v, %v", it, err)
 	}
-	// and the query is capped, so the whole library Emby answers for an id it
-	// ignored is never actually pulled
+	// and the query is capped, so the whole library Emby answers for an id it ignored is never actually pulled
 	if q := f.requests[len(f.requests)-1].query; q.Get("Limit") != "2" {
 		t.Errorf("ItemByID query = %v, want Limit=2", q)
 	}
@@ -514,11 +499,9 @@ func TestLookupsByProviderIDAndID(t *testing.T) {
 // typeMovieForTest is the film type a lookup is narrowed to.
 const typeMovieForTest = "Movie"
 
-// A provider id names a film or a series. TMDB numbers its collections apart
-// from its films, so collection 10 and film 10 are different things, and a
-// box set, season or episode carrying the number is not the film: both
-// servers are asked for films and series only - or for the one of the two
-// the caller names, since TMDB numbers those apart as well.
+// A provider id names a film or a series. TMDB numbers its collections apart from its films, so collection 10 and film 10 are different things, and a
+// box set, season or episode carrying the number is not the film: both servers are asked for films and series only - or for the one of the two the
+// caller names, since TMDB numbers those apart as well.
 func TestItemsByProviderIDFindsFilmsAndSeries(t *testing.T) {
 	t.Parallel()
 
@@ -625,8 +608,7 @@ func TestCreateLibraryJellyfin(t *testing.T) {
 	}
 }
 
-// A library's nfo saving is read off its saver list, and switched by posting
-// its options back whole with only that list changed.
+// A library's nfo saving is read off its saver list, and switched by posting its options back whole with only that list changed.
 func TestLibraryNfoSaving(t *testing.T) {
 	t.Parallel()
 
@@ -710,8 +692,7 @@ func TestLibraries(t *testing.T) {
 		t.Errorf("delete = %s", body)
 	}
 
-	// Jellyfin keeps a removed library's items until its library scan finds
-	// the folder gone, so the removal asks for that scan the way that is not
+	// Jellyfin keeps a removed library's items until its library scan finds the folder gone, so the removal asks for that scan the way that is not
 	// dropped when one is already running: on its own, not with the removal
 	c, f = newFake(t, Jellyfin, map[string]route{"DELETE /Library/VirtualFolders": noContent, "POST /Library/Refresh": noContent})
 	if err := c.DeleteLibrary(t.Context(), &VirtualFolder{Name: "Films", ItemID: "9"}); err != nil {
@@ -722,8 +703,7 @@ func TestLibraries(t *testing.T) {
 	}
 	f.only("POST /Library/Refresh")
 
-	// the removal landed and the scan it asks for failed: the error says the
-	// library is gone, not only the scan's status
+	// the removal landed and the scan it asks for failed: the error says the library is gone, not only the scan's status
 	c, _ = newFake(t, Jellyfin, map[string]route{"DELETE /Library/VirtualFolders": noContent, "POST /Library/Refresh": answer(http.StatusInternalServerError, "busy")})
 	if err := c.DeleteLibrary(t.Context(), &VirtualFolder{Name: "Films", ItemID: "9"}); err == nil || !strings.Contains(err.Error(), "the library Films was removed, and asking for the scan that drops its items failed") {
 		t.Errorf("a removal whose scan failed = %v", err)
@@ -859,9 +839,8 @@ func TestPlaylists(t *testing.T) {
 func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
-	// the library the playlist is filled from: a series whose season holds
-	// two episodes and the record of a missing one, a season with nothing in
-	// it, an album holding two songs and a music video, and the songs' artist
+	// the library the playlist is filled from: a series whose season holds two episodes and the record of a missing one, a season with nothing in it,
+	// an album holding two songs and a music video, and the songs' artist
 	type libraryItem struct {
 		typ, parent, media, artist string
 		folder, virtual            bool
@@ -907,10 +886,8 @@ func TestAddToPlaylist(t *testing.T) {
 		return http.StatusOK, `{"Items":[` + strings.Join(out, ",") + `],"TotalRecordCount":` + strconv.Itoa(len(out)) + `}`
 	}
 
-	// a playlist whose entries follow the adds the server keeps, expanding
-	// what it is handed the way both servers do: an artist is its songs, any
-	// other folder the items anywhere beneath it of the playlist's media type
-	// (the missing episode's record included), anything else itself. lose
+	// a playlist whose entries follow the adds the server keeps, expanding what it is handed the way both servers do: an artist is its songs, any
+	// other folder the items anywhere beneath it of the playlist's media type (the missing episode's record included), anything else itself. lose
 	// says how many adds are answered, applied and then put back by a refresh
 	playlist := func(t *testing.T, backend Backend, mediaType string, lose int) (*Client, *fake) {
 		t.Helper()
@@ -1010,8 +987,7 @@ func TestAddToPlaylist(t *testing.T) {
 		t.Errorf("adds = %v, want two", got)
 	}
 
-	// a series goes in as its episodes, which is what is checked: the series
-	// itself never shows in the playlist, and is sent once
+	// a series goes in as its episodes, which is what is checked: the series itself never shows in the playlist, and is sent once
 	for _, backend := range []Backend{Emby, Jellyfin} {
 		c, f = playlist(t, backend, "Video", 0)
 		if err := c.AddToPlaylist(t.Context(), "p1", []string{"s"}, "u1"); err != nil {
@@ -1024,8 +1000,7 @@ func TestAddToPlaylist(t *testing.T) {
 			t.Errorf("%s: the playlist holds %v", backend, got)
 		}
 
-		// lost once: the episodes missing go again, never the series, which
-		// would put every episode in twice
+		// lost once: the episodes missing go again, never the series, which would put every episode in twice
 		c, f = playlist(t, backend, "Video", 1)
 		if err := c.AddToPlaylist(t.Context(), "p1", []string{"s"}, "u1"); err != nil {
 			t.Fatalf("%s: adding a series the server lost once = %v", backend, err)
@@ -1038,8 +1013,7 @@ func TestAddToPlaylist(t *testing.T) {
 		}
 	}
 
-	// an album is its songs of the playlist's media type, an artist their
-	// songs, both beside a plain item in one add
+	// an album is its songs of the playlist's media type, an artist their songs, both beside a plain item in one add
 	c, f = playlist(t, Jellyfin, "Audio", 0)
 	if err := c.AddToPlaylist(t.Context(), "p1", []string{"al", "ar", "b"}, "u1"); err != nil {
 		t.Fatal(err)
@@ -1048,8 +1022,7 @@ func TestAddToPlaylist(t *testing.T) {
 		t.Errorf("the playlist holds %v after %v", got, adds(f))
 	}
 
-	// a folder holding nothing the playlist can take is an error, and
-	// nothing is sent
+	// a folder holding nothing the playlist can take is an error, and nothing is sent
 	c, f = playlist(t, Emby, "Video", 0)
 	if err := c.AddToPlaylist(t.Context(), "p1", []string{"b", "s2"}, "u1"); err == nil || !strings.Contains(err.Error(), "holds nothing") {
 		t.Errorf("adding an empty season = %v", err)
@@ -1062,8 +1035,7 @@ func TestAddToPlaylist(t *testing.T) {
 func TestRemoveFromCollection(t *testing.T) {
 	t.Parallel()
 
-	// a collection whose members change as the removals the server applies
-	// land: ignore says how many removals it answers 204 to without applying
+	// a collection whose members change as the removals the server applies land: ignore says how many removals it answers 204 to without applying
 	collection := func(t *testing.T, backend Backend, ignore int) (*Client, *fake) {
 		t.Helper()
 
@@ -1117,8 +1089,7 @@ func TestRemoveFromCollection(t *testing.T) {
 	if q := f.only("DELETE /Collections/c1/Items").query; !slices.Equal(q["ids"], []string{"a", "c"}) {
 		t.Errorf("Jellyfin remove = %v", q)
 	}
-	// what a Jellyfin collection holds is read one level deep, in the first
-	// administrator's view: read recursively it lists a series' seasons and
+	// what a Jellyfin collection holds is read one level deep, in the first administrator's view: read recursively it lists a series' seasons and
 	// episodes as its own, and without a view one level deep lists nothing
 	for _, r := range f.all("GET /Items") {
 		// the counts that choose the account are not reads of it
@@ -1162,17 +1133,13 @@ func TestRemoveFromCollection(t *testing.T) {
 	}
 }
 
-// A scan's refresh of a collection can save the members it read before a
-// removal and put an item back after the removal was answered and seen to
-// land (seen on Jellyfin 12.1: Dune held again after collection_edit remove_items said
-// it was gone). The collection is read again a moment after the removal
-// lands, and an item asked for that came back is sent again, alone; one
-// that keeps coming back is an error saying so.
+// A scan's refresh of a collection can save the members it read before a removal and put an item back after the removal was answered and seen to land
+// (seen on Jellyfin 12.1: Dune held again after collection_edit remove_items said it was gone). The collection is read again a moment after the
+// removal lands, and an item asked for that came back is sent again, alone; one that keeps coming back is an error saying so.
 func TestARemovalAScanPutsBack(t *testing.T) {
 	t.Parallel()
 
-	// backs is how many times the refresh puts b back, two reads after a
-	// removal of it lands
+	// backs is how many times the refresh puts b back, two reads after a removal of it lands
 	collection := func(t *testing.T, backs int) (*Client, *fake, *[]string) {
 		t.Helper()
 
@@ -1240,11 +1207,9 @@ func TestARemovalAScanPutsBack(t *testing.T) {
 	}
 }
 
-// Emby's resume list pads what is part way through with the next episode of
-// every series whose last one was marked watched, at position zero, and
-// those are dropped - after the read, so a limit asked of the server was
-// filled with them and the items really in progress never reached. The
-// limit is applied to what is left, a page at a time.
+// Emby's resume list pads what is part way through with the next episode of every series whose last one was marked watched, at position zero, and
+// those are dropped - after the read, so a limit asked of the server was filled with them and the items really in progress never reached. The limit
+// is applied to what is left, a page at a time.
 func TestEmbyResumeLimit(t *testing.T) {
 	t.Parallel()
 
@@ -1419,9 +1384,8 @@ func TestSessions(t *testing.T) {
 	}
 }
 
-// A seek to the start is a position of 0, which Emby's body model leaves out
-// as unset: the position goes in the query too, where Emby's own web client
-// sends it and where 0 is sent. Other commands send no position at all.
+// A seek to the start is a position of 0, which Emby's body model leaves out as unset: the position goes in the query too, where Emby's own web
+// client sends it and where 0 is sent. Other commands send no position at all.
 func TestSeekToTheStart(t *testing.T) {
 	t.Parallel()
 
@@ -1482,9 +1446,8 @@ func TestServer(t *testing.T) {
 	}
 }
 
-// A log runs to tens of megabytes on a busy server, and its tail is the part
-// worth reading: the whole of it is read through, keeping only the last lines,
-// so a log past any read cap still answers its true last lines, whole.
+// A log runs to tens of megabytes on a busy server, and its tail is the part worth reading: the whole of it is read through, keeping only the last
+// lines, so a log past any read cap still answers its true last lines, whole.
 func TestLogTailReadsABigLogToItsEnd(t *testing.T) {
 	t.Parallel()
 
@@ -1528,8 +1491,7 @@ func TestLogTailReadsABigLogToItsEnd(t *testing.T) {
 	}
 }
 
-// The tail is the last lines as the file ends them: a Windows server's
-// carriage returns go, blank lines at the very end do not count, one in the
+// The tail is the last lines as the file ends them: a Windows server's carriage returns go, blank lines at the very end do not count, one in the
 // middle does, and a line too long to keep whole keeps its start.
 func TestTailLines(t *testing.T) {
 	t.Parallel()
@@ -1610,8 +1572,7 @@ func TestRemoteSearch(t *testing.T) {
 	if err != nil || len(results) != 1 || results[0].ProviderIDs["Tmdb"] != "128" {
 		t.Fatalf("RemoteSearch = %+v, %v", results, err)
 	}
-	// Emby does not fall back to the item for an empty search, so the name
-	// and year come from it; its document types ItemId as a number
+	// Emby does not fall back to the item for an empty search, so the name and year come from it; its document types ItemId as a number
 	if body := f.only("POST /Items/RemoteSearch/Movie").body; body != `{"ItemId":17,"SearchInfo":{"Name":"Princess Mononoke","Year":1997}}` {
 		t.Errorf("search body = %s", body)
 	}
@@ -1623,8 +1584,7 @@ func TestRemoteSearch(t *testing.T) {
 		t.Errorf("apply = %v %s", r.query, r.body)
 	}
 
-	// an nfo that names the item wins on Emby: its ids stay, the candidate's
-	// others are added, and the apply is answered all the same
+	// an nfo that names the item wins on Emby: its ids stay, the candidate's others are added, and the apply is answered all the same
 	ids = `{"Tmdb":"841"}`
 	c, _ = newFake(t, Emby, map[string]route{
 		"GET /Items": func(*http.Request, string) (int, string) {
@@ -1745,8 +1705,7 @@ func TestLibraryEdits(t *testing.T) {
 		t.Errorf("scan = %v", q)
 	}
 
-	// the renamed library is listed without its id until the scan the rename
-	// asks for has run, and the rename waits for it
+	// the renamed library is listed without its id until the scan the rename asks for has run, and the rename waits for it
 	lists := 0
 	c, f = newFake(t, Jellyfin, map[string]route{
 		"POST /Library/VirtualFolders/Name":    noContent,
@@ -1782,8 +1741,7 @@ func TestLibraryEdits(t *testing.T) {
 	if q := f.only("POST /Library/VirtualFolders/Name").query; q.Get("name") != "Films" || q.Get("newName") != "Movies" || q.Get("refreshLibrary") != "false" {
 		t.Errorf("rename = %v", q)
 	}
-	// a folder change asks for Jellyfin's library scan, which a scan of the
-	// one library does not do; asked for with the change it is dropped when a
+	// a folder change asks for Jellyfin's library scan, which a scan of the one library does not do; asked for with the change it is dropped when a
 	// scan is already running, so it is asked for on its own, once per change
 	if r := f.only("POST /Library/VirtualFolders/Paths"); r.body != `{"Name":"Films","PathInfo":{"Path":"/media/more"}}` || r.query.Get("refreshLibrary") != "false" {
 		t.Errorf("add path = %v %s", r.query, r.body)
@@ -1803,10 +1761,8 @@ func TestLibraryEdits(t *testing.T) {
 	}
 }
 
-// An artist whose songs change while they are read for what an add should
-// put in the playlist is refused before anything is sent: the add is checked
-// against those songs, and read while they changed that could send a song
-// again that is gone, or pass an add short of what the server put in. One
+// An artist whose songs change while they are read for what an add should put in the playlist is refused before anything is sent: the add is checked
+// against those songs, and read while they changed that could send a song again that is gone, or pass an add short of what the server put in. One
 // that holds still goes in.
 func TestAddToPlaylistRefusesAFolderThatChangedWhileRead(t *testing.T) {
 	t.Parallel()
@@ -1817,8 +1773,7 @@ func TestAddToPlaylistRefusesAFolderThatChangedWhileRead(t *testing.T) {
 			var mu sync.Mutex
 			asked, added := 0, 0
 			var held []string
-			// the artist's songs, more than one request reads, one more at
-			// the front before every request after the first when growing
+			// the artist's songs, more than one request reads, one more at the front before every request after the first when growing
 			songs := func() []string {
 				out := numbered("n", added)
 				slices.Reverse(out)
@@ -1872,8 +1827,7 @@ func TestAddToPlaylistRefusesAFolderThatChangedWhileRead(t *testing.T) {
 			switch {
 			case grow && (err == nil || !strings.Contains(err.Error(), "changed while what it holds was read") || !strings.Contains(err.Error(), "nothing was sent") || sent != 0):
 				t.Errorf("%s: an artist changing under the read = %v, %d adds sent; want it refused, nothing sent", backend, err, sent)
-			// said as a read that could not be checked, not as one that
-			// saw a change
+			// said as a read that could not be checked, not as one that saw a change
 			case unchecked && (err == nil || !strings.Contains(err.Error(), "reading every match again") || strings.Contains(err.Error(), "changed while") || sent != 0):
 				t.Errorf("%s: an artist whose songs could not be checked = %v, %d adds sent; want it refused, nothing sent", backend, err, sent)
 			case change == "none" && (err != nil || sent != 1):
@@ -1889,8 +1843,7 @@ func TestAddToPlaylistRefusesAFolderThatChangedWhileRead(t *testing.T) {
 func TestPlaylistEdits(t *testing.T) {
 	t.Parallel()
 
-	// the entries each Emby playlist lists, as "item:entry" pairs, changed by
-	// the moves the routes below answer
+	// the entries each Emby playlist lists, as "item:entry" pairs, changed by the moves the routes below answer
 	playlists := map[string][]string{
 		"p1": {"a:5", "b:7"},
 		"p3": {"a:1", "b:3"}, // renumbered before the move lands, so it moves nothing
@@ -1952,8 +1905,7 @@ func TestPlaylistEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.only("POST /Playlists/p1/Items/7/Move/0")
-	// Emby answers a move or removal of an entry it does not hold with a 204
-	// and changes nothing, so an unknown entry is caught first
+	// Emby answers a move or removal of an entry it does not hold with a 204 and changes nothing, so an unknown entry is caught first
 	for _, entry := range []string{"3", "abc"} {
 		if err := c.MovePlaylistEntry(t.Context(), "p1", "u1", entry, "a", "", 0); err == nil || !strings.Contains(err.Error(), "no entry "+entry+" (its entry ids are 7, 5)") {
 			t.Errorf("moving unknown entry %s = %v", entry, err)
@@ -1971,20 +1923,17 @@ func TestPlaylistEdits(t *testing.T) {
 	if q := f.only("DELETE /Playlists/p1/Items").query; q.Get("EntryIds") != "5" {
 		t.Errorf("remove = %v", q)
 	}
-	// a refresh renumbered the entries between the read and the move: the
-	// entry is found again by its position and moved once more
+	// a refresh renumbered the entries between the read and the move: the entry is found again by its position and moved once more
 	if err := c.MovePlaylistEntry(t.Context(), "p3", "u1", "3", "b", "", 0); err != nil {
 		t.Fatal(err)
 	}
 	f.only("POST /Playlists/p3/Items/3/Move/0")
 	f.only("POST /Playlists/p3/Items/2/Move/0")
-	// anything else changing the playlist is an error, not a guess
-	// (the listing here carries no names)
+	// anything else changing the playlist is an error, not a guess (the listing here carries no names)
 	if err := c.MovePlaylistEntry(t.Context(), "p4", "u1", "2", "b", "", 0); err == nil || !strings.Contains(err.Error(), "changed while entry 2 was being moved, so the move was not sent again: it held, in order,  (a),  (b), and holds now  (c).") {
 		t.Errorf("a playlist changed during the move = %v", err)
 	}
-	// a move the server accepted and a scan's refresh then wrote back is
-	// sent once more
+	// a move the server accepted and a scan's refresh then wrote back is sent once more
 	if err := c.MovePlaylistEntry(t.Context(), "p6", "u1", "2", "b", "", 0); err != nil {
 		t.Fatal(err)
 	}
@@ -1998,10 +1947,8 @@ func TestPlaylistEdits(t *testing.T) {
 		t.Errorf("rename = %v", body)
 	}
 
-	// a Jellyfin playlist the routes below change, holding item ids: an
-	// entry's id is its item's, so a removal takes every copy of an item and
-	// an add appends items; one listing never changes however it is edited,
-	// like a scan re-reading the playlist file
+	// a Jellyfin playlist the routes below change, holding item ids: an entry's id is its item's, so a removal takes every copy of an item and an add
+	// appends items; one listing never changes however it is edited, like a scan re-reading the playlist file
 	jf := map[string][]string{
 		"p2": {"a", "b", "c"}, "p5": {"a", "b"}, "p6": {"a", "b", "c"},
 		"p7": {"a", "b", "a", "c"}, "p8": {"x", "a", "y", "a", "z"},
@@ -2039,8 +1986,7 @@ func TestPlaylistEdits(t *testing.T) {
 		"POST /Playlists/p5/Items":   noContent,
 		"GET /Playlists/p6/Items":    jfListing("p6"),
 		"DELETE /Playlists/p6/Items": jfRemove("p6"),
-		// the first put-back lands beside the old tail a refresh restored,
-		// the way a scan re-reading the playlist file leaves it
+		// the first put-back lands beside the old tail a refresh restored, the way a scan re-reading the playlist file leaves it
 		"POST /Playlists/p6/Items": func() route {
 			add := jfAdd("p6")
 			calls := 0
@@ -2060,9 +2006,8 @@ func TestPlaylistEdits(t *testing.T) {
 		"POST /Playlists/p8/Items":   jfAdd("p8"),
 	})
 	c.settle, c.saveGrain = time.Millisecond, time.Millisecond
-	// Jellyfin's move wants a user behind the request, so the entries from
-	// the lower of the two positions on come out and go back in the new
-	// order; the ones before stay where they are
+	// Jellyfin's move wants a user behind the request, so the entries from the lower of the two positions on come out and go back in the new order;
+	// the ones before stay where they are
 	if err := c.MovePlaylistEntry(t.Context(), "p2", "u1", "c", "c", "", 1); err != nil {
 		t.Fatal(err)
 	}
@@ -2075,17 +2020,15 @@ func TestPlaylistEdits(t *testing.T) {
 	if got := jf["p2"]; !slices.Equal(got, []string{"a", "c", "b"}) {
 		t.Errorf("after the move the playlist holds %v, want a, c, b", got)
 	}
-	// a put-back the server undoes (a scan re-reading the playlist file
-	// between the removal and the add) is sent once more, then an error,
-	// rather than the old order being reported as moved
+	// a put-back the server undoes (a scan re-reading the playlist file between the removal and the add) is sent once more, then an error, rather
+	// than the old order being reported as moved
 	if err := c.MovePlaylistEntry(t.Context(), "p5", "u1", "b", "b", "", 0); err == nil || !strings.Contains(err.Error(), "did not move entry b") {
 		t.Errorf("a move whose put-back is lost = %v", err)
 	}
 	if n := len(f.all("POST /Playlists/p5/Items")); n != 2 {
 		t.Errorf("the put-back was sent %d times, want 2", n)
 	}
-	// a refresh that restores the old tail beside the new one is not
-	// someone else's edit: the tail goes out and back once more
+	// a refresh that restores the old tail beside the new one is not someone else's edit: the tail goes out and back once more
 	if err := c.MovePlaylistEntry(t.Context(), "p6", "u1", "c", "c", "", 1); err != nil {
 		t.Fatal(err)
 	}
@@ -2095,17 +2038,15 @@ func TestPlaylistEdits(t *testing.T) {
 	if n := len(f.all("POST /Playlists/p6/Items")); n != 2 {
 		t.Errorf("the put-back was sent %d times, want 2", n)
 	}
-	// an item the playlist holds twice: removing it from the moved stretch
-	// takes its copy above the stretch too, so the stretch starts at that
-	// copy and the playlist ends as asked, both copies kept
+	// an item the playlist holds twice: removing it from the moved stretch takes its copy above the stretch too, so the stretch starts at that copy
+	// and the playlist ends as asked, both copies kept
 	if err := c.MovePlaylistEntry(t.Context(), "p7", "u1", "c", "c", "", 2); err != nil {
 		t.Fatal(err)
 	}
 	if got := jf["p7"]; !slices.Equal(got, []string{"a", "b", "c", "a"}) {
 		t.Errorf("after moving c above the second a the playlist holds %v, want a, b, c, a", got)
 	}
-	// and it starts no higher than a copy needs: x, above every copy of what
-	// moves, is never taken out
+	// and it starts no higher than a copy needs: x, above every copy of what moves, is never taken out
 	if err := c.MovePlaylistEntry(t.Context(), "p8", "u1", "z", "z", "", 3); err != nil {
 		t.Fatal(err)
 	}
@@ -2150,8 +2091,7 @@ func TestPersonAndUsers(t *testing.T) {
 	}
 	f.only("GET /Users/Query")
 
-	// Emby's tag list is a block, or with IsTagBlockingModeInclusive the
-	// only tags shown; IncludeTags hid nothing on 4.10 in either mode
+	// Emby's tag list is a block, or with IsTagBlockingModeInclusive the only tags shown; IncludeTags hid nothing on 4.10 in either mode
 	for _, tc := range []struct {
 		policy           string
 		blocked, allowed []string
@@ -2188,8 +2128,7 @@ func TestPersonAndUsers(t *testing.T) {
 	if users[0].HasPassword != nil {
 		t.Errorf("a Jellyfin account's HasPassword = %v, want it left unsaid", *users[0].HasPassword)
 	}
-	// no limit is none, and a limit of 0 is Jellyfin's strictest (G, TV-G):
-	// read as the same, a child's account read as unrestricted
+	// no limit is none, and a limit of 0 is Jellyfin's strictest (G, TV-G): read as the same, a child's account read as unrestricted
 	if users[0].Policy.MaxParentalRating != nil {
 		t.Errorf("alice has no limit, read as %d", *users[0].Policy.MaxParentalRating)
 	}
@@ -2197,8 +2136,7 @@ func TestPersonAndUsers(t *testing.T) {
 		t.Errorf("a limit of 0 read as %v, want 0", limit)
 	}
 
-	// Jellyfin's rating limit is nullable: null or absent is none, and 0
-	// is a limit, the strictest there is
+	// Jellyfin's rating limit is nullable: null or absent is none, and 0 is a limit, the strictest there is
 	c, _ = newFake(t, Jellyfin, map[string]route{
 		"GET /Users": ok(`[{"Id":"zero","Name":"a","Policy":{"MaxParentalRating":0}},{"Id":"absent","Name":"b","Policy":{}},{"Id":"null","Name":"c","Policy":{"MaxParentalRating":null}},{"Id":"twelve","Name":"d","Policy":{"MaxParentalRating":12}}]`),
 	})
@@ -2243,8 +2181,7 @@ func TestCanSee(t *testing.T) {
 func TestJourneyFindings(t *testing.T) {
 	t.Parallel()
 
-	// a search with the item asks only its library's fetchers, which a
-	// library built from files alone has off: the search runs again without it
+	// a search with the item asks only its library's fetchers, which a library built from files alone has off: the search runs again without it
 	searches := 0
 	c, f := newFake(t, Emby, map[string]route{
 		"POST /Items/RemoteSearch/Movie": func(*http.Request, string) (int, string) {
@@ -2281,10 +2218,8 @@ func TestJourneyFindings(t *testing.T) {
 		t.Errorf("an empty collection on Emby = %v", err)
 	}
 
-	// Jellyfin lists an item's entries under its own id, so one removal takes
-	// every copy, and says so
-	// (the first removal is answered and lost, as a scan saving the playlist
-	// as it found it does; the second lands, and only then is it done)
+	// Jellyfin lists an item's entries under its own id, so one removal takes every copy, and says so (the first removal is answered and lost, as a
+	// scan saving the playlist as it found it does; the second lands, and only then is it done)
 	removals := 0
 	c, f = newFake(t, Jellyfin, map[string]route{
 		"GET /Playlists/p1/Items": func(*http.Request, string) (int, string) {
@@ -2331,8 +2266,8 @@ func TestItemByIDOfAnIDEmbyCannotRead(t *testing.T) {
 	}
 }
 
-// What a server says went wrong is the error's words, not the start of its body: Jellyfin answers a record with a title and each field's fault, Emby a
-// line of plain text.
+// What a server says went wrong is the error's words, not the start of its body: Jellyfin answers a record with a title and each field's fault, Emby
+// a line of plain text.
 func TestAServersWordsForWhatWentWrong(t *testing.T) {
 	t.Parallel()
 

@@ -27,8 +27,8 @@ func TestADateIsCarriedAsTheServerWroteIt(t *testing.T) {
 	}
 }
 
-// Year 1 is how both servers write a date they do not have, and it is carried as no date, the same as one left out. A date in no form the SDK
-// reads is carried as the server sent it, so that a tool can still say what it was.
+// Year 1 is how both servers write a date they do not have, and it is carried as no date, the same as one left out. A date in no form the SDK reads
+// is carried as the server sent it, so that a tool can still say what it was.
 func TestADateTheServerDoesNotHaveIsNoDate(t *testing.T) {
 	t.Parallel()
 

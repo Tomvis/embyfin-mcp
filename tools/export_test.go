@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// library_export is a read tool that writes a file, and that is only safe
-// while the file it writes is always a new one. A path anything is already at
+// library_export is a read tool that writes a file, and that is only safe while the file it writes is always a new one. A path anything is already at
 // is refused and left exactly as it was - a file, or a link to one.
 func TestLibraryExportNeverWritesOverAnything(t *testing.T) {
 	t.Parallel()
@@ -31,8 +30,7 @@ func TestLibraryExportNeverWritesOverAnything(t *testing.T) {
 		t.Errorf("an existing file was touched: %q", raw)
 	}
 
-	// a link whose target does not exist yet: looking before writing saw
-	// nothing there, and the create then followed the link and wrote a file
+	// a link whose target does not exist yet: looking before writing saw nothing there, and the create then followed the link and wrote a file
 	// wherever it pointed
 	target := filepath.Join(dir, "elsewhere", "target.jsonl")
 	if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
@@ -52,8 +50,7 @@ func TestLibraryExportNeverWritesOverAnything(t *testing.T) {
 		t.Errorf("the link itself was replaced: %v %v", st, err)
 	}
 
-	// a relative path is refused: it lands wherever the process started,
-	// which can be inside a checkout
+	// a relative path is refused: it lands wherever the process started, which can be inside a checkout
 	if msg := mustRefuse(t, cs, "library_export", map[string]any{"path": "shows.jsonl", "library": "Shows"}); !strings.Contains(msg, "is relative") {
 		t.Errorf("a relative path said: %s", msg)
 	}
@@ -61,8 +58,7 @@ func TestLibraryExportNeverWritesOverAnything(t *testing.T) {
 		t.Errorf("a relative export was written where the tests run: %v", err)
 	}
 
-	// and a new file is made readable by its owner and group, not the world,
-	// and answered by its full path and size
+	// and a new file is made readable by its owner and group, not the world, and answered by its full path and size
 	fresh := filepath.Join(dir, "new", "shows.jsonl")
 	out := mustCall(t, cs, "library_export", map[string]any{"path": fresh, "library": "Shows"})
 	st, err := os.Stat(fresh)
@@ -80,8 +76,7 @@ func TestLibraryExportNeverWritesOverAnything(t *testing.T) {
 	}
 }
 
-// A sweep that fails part way leaves no file behind: half a library read as
-// the whole of one is worse than none.
+// A sweep that fails part way leaves no file behind: half a library read as the whole of one is worse than none.
 func TestLibraryExportLeavesNothingWhenTheSweepFails(t *testing.T) {
 	t.Parallel()
 
@@ -101,14 +96,12 @@ func TestLibraryExportLeavesNothingWhenTheSweepFails(t *testing.T) {
 	}
 }
 
-// Two exports aimed at one path cannot both write it. Looking for a file and
-// then creating one left a gap between the two, and every export that looked
-// inside it found nothing and went on to truncate the others' file.
+// Two exports aimed at one path cannot both write it. Looking for a file and then creating one left a gap between the two, and every export that
+// looked inside it found nothing and went on to truncate the others' file.
 func TestTwoExportsToOnePathCannotBothWrite(t *testing.T) {
 	t.Parallel()
 
-	// a race either shows itself or does not on one try, so it is run often
-	// enough that a gap would
+	// a race either shows itself or does not on one try, so it is run often enough that a gap would
 	const rounds, racers = 20, 32
 	dir := t.TempDir()
 	for round := range rounds {

@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// TestJFItemsQuery drives /Items through every parameter the neutral layer
-// uses, against the facts in the fixture table.
+// TestJFItemsQuery drives /Items through every parameter the neutral layer uses, against the facts in the fixture table.
 //
 
 func TestJFItemsQuery(t *testing.T) {
@@ -63,8 +62,7 @@ func TestJFItemsQuery(t *testing.T) {
 		t.Errorf("sorted by name: first %q, last %q", all.Items[0].Name, all.Items[len(all.Items)-1].Name)
 	}
 
-	// the providers filled what the nfo does not carry: a rating and the
-	// studios (the cast is not merged, since the nfo already named a person)
+	// the providers filled what the nfo does not carry: a rating and the studios (the cast is not merged, since the nfo already named a person)
 	if a := byTitle[sdkacc.Alien]; a.CommunityRating == 0 || len(a.Studios) == 0 || a.Studios[0].Name == "" {
 		t.Errorf("%s has no rating or studios after a scan with providers on: rating %v, studios %+v", sdkacc.Alien, a.CommunityRating, a.Studios)
 	}
@@ -142,9 +140,8 @@ func TestJFItemsQuery(t *testing.T) {
 		}
 	})
 	t.Run("Counts", func(t *testing.T) {
-		// the counts are the whole server's, which may hold more libraries
-		// than these (the messy ones, a run's that crashed): each is what the
-		// user's own item query counts, and at least the fixtures'
+		// the counts are the whole server's, which may hold more libraries than these (the messy ones, a run's that crashed): each is what the user's
+		// own item query counts, and at least the fixtures'
 		counts := sdkacc.Must(jfc.Library.GetItemCounts(ctx, jf.GetItemCountsOptions{UserId: adminID})).Answer
 		count := func(kind jf.BaseItemKind) int {
 			return sdkacc.Must(jfc.Library.GetItems(ctx, jf.GetItemsOptions{UserId: adminID, Recursive: new(true), IncludeItemTypes: []jf.BaseItemKind{kind}, Limit: new(1)})).Answer.TotalRecordCount
@@ -172,8 +169,7 @@ func TestJFItemsQuery(t *testing.T) {
 	})
 }
 
-// TestJFItem covers the single-item shape, the update round trip, and the
-// reads that hang off one item.
+// TestJFItem covers the single-item shape, the update round trip, and the reads that hang off one item.
 //
 
 func TestJFItem(t *testing.T) {
@@ -218,8 +214,7 @@ func TestJFItem(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// (GetItem needs a UserId: without one the server answers 500, "Guid
-	// can't be empty", rather than serving the item without user data)
+	// (GetItem needs a UserId: without one the server answers 500, "Guid can't be empty", rather than serving the item without user data)
 	if !sdkacc.Poll(2*time.Minute, func() bool {
 		it, err := jfc.Library.GetItem(ctx, id, adminID)
 		return err == nil && it.Answer.Overview != "SDK overview" && it.Answer.Overview != ""
@@ -243,8 +238,7 @@ func TestJFItem(t *testing.T) {
 		if res := sdkacc.Must(jfc.InstantMix.GetInstantMixFromItem(ctx, id, jf.GetInstantMixFromItemOptions{UserId: adminID, Limit: new(5)})).Answer; len(res.Items) != 0 {
 			t.Errorf("an instant mix from a film = %+v, want nothing", res.Items)
 		}
-		// from an album it is the songs of the album's genre, the other
-		// album by the same artist's included
+		// from an album it is the songs of the album's genre, the other album by the same artist's included
 		mix := sdkacc.Must(jfc.InstantMix.GetInstantMixFromItem(ctx, album.Id, jf.GetInstantMixFromItemOptions{UserId: adminID, Limit: new(50)})).Answer
 		genre := sdkacc.Must(jfc.Library.GetItems(ctx, jf.GetItemsOptions{ParentId: musicID, Recursive: new(true), IncludeItemTypes: []jf.BaseItemKind{jf.BaseItemKindAudio}, Genres: []string{sdkacc.ProgressiveRock}})).Answer
 		if len(genre.Items) == 0 {
@@ -374,8 +368,7 @@ func TestJFCatalogue(t *testing.T) {
 		t.Errorf("GetUserViews = %+v, want %s", views.Items, sdkacc.SDKMovies.Name)
 	}
 
-	// /Trailers reads the calling user's claims, which an API key has none
-	// of: a NullReferenceException behind a 500, userId or not
+	// /Trailers reads the calling user's claims, which an API key has none of: a NullReferenceException behind a 500, userId or not
 	if _, err := jfc.Trailer.GetTrailers(ctx, jf.GetTrailersOptions{UserId: adminID}); client.StatusCode(err) != 500 { //nolint:staticcheck // deprecated in the document and still an operation the SDK serves, which is what this holds it to
 		t.Errorf("GetTrailers with an API key = %v, want a 500", err)
 	}
@@ -384,16 +377,13 @@ func TestJFCatalogue(t *testing.T) {
 		t.Errorf("GetChannels = %+v", res)
 	}
 
-	// the music families, read by library: none in the film library, and the
-	// fixtures' in the music one (whatever else the server holds, so the
-	// counts do not depend on what ran before). Jellyfin documents no music
-	// genre listing: /Genres of a music library lists its music genres.
+	// the music families, read by library: none in the film library, and the fixtures' in the music one (whatever else the server holds, so the
+	// counts do not depend on what ran before). Jellyfin documents no music genre listing: /Genres of a music library lists its music genres.
 	for _, lib := range []jf.ItemID{moviesID, jfLibrary(t, sdkacc.SDKMusic)} {
 		wantArtists, wantAlbumArtists, wantGenres := []string{}, []string{}, []string{}
 		if lib != moviesID {
-			// the tracks' artists, The Pink Floyd among them (one track's
-			// tag spells it so), and the albums': Various Artists over Battle
-			// Tapes' Polygon, which Jellyfin lists as an album artist alone
+			// the tracks' artists, The Pink Floyd among them (one track's tag spells it so), and the albums': Various Artists over Battle Tapes'
+			// Polygon, which Jellyfin lists as an album artist alone
 			wantArtists = []string{"Battle Tapes", "Coyote Kisses", "Pink Floyd", "SirensCeol", "The Pink Floyd"}
 			wantAlbumArtists = []string{"Coyote Kisses", "Pink Floyd", "SirensCeol", "Various Artists"}
 			wantGenres = []string{"Electronic", "Electronica", sdkacc.ProgressiveRock}

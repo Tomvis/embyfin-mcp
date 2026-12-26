@@ -18,33 +18,24 @@ import (
 
 // Items the server holds under a folder no library covers.
 //
-// A library whose folder is renamed or removed can leave its items behind.
-// The server keeps them - a sweep and an id still reach them - but no library
-// lists them, no scan revisits them, and nothing the server runs on its own
-// removes them, because a scan only walks library folders. Added again, the
-// folder leaves another copy of everything each time, with no poster and no
-// metadata, and every audit that sweeps the server counts them.
+// A library whose folder is renamed or removed can leave its items behind. The server keeps them - a sweep and an id still reach them - but no
+// library lists them, no scan revisits them, and nothing the server runs on its own removes them, because a scan only walks library folders. Added
+// again, the folder leaves another copy of everything each time, with no poster and no metadata, and every audit that sweeps the server counts them.
 //
-// audit_orphans finds them. item_orphans_delete removes them, and only under a
-// folder the server cannot see: deleting an item deletes its file, so the one
-// safe case is a folder that is gone.
+// audit_orphans finds them. item_orphans_delete removes them, and only under a folder the server cannot see: deleting an item deletes its file, so
+// the one safe case is a folder that is gone.
 
-// orphanTypes are the kinds of item that stand for a file or folder on disk,
-// which is what a removed library leaves behind. People, genres, studios,
-// collections and playlists live in the server's own data folders, outside
-// every library by design, and Emby keeps music artists there too, so those
-// are not swept. Nor are audiobooks: Emby does not know the type, and asked
-// for it alone answers with every item it holds.
+// orphanTypes are the kinds of item that stand for a file or folder on disk, which is what a removed library leaves behind. People, genres, studios,
+// collections and playlists live in the server's own data folders, outside every library by design, and Emby keeps music artists there too, so those
+// are not swept. Nor are audiobooks: Emby does not know the type, and asked for it alone answers with every item it holds.
 const orphanTypes = "Movie,Series,Season,Episode,Video,MusicVideo,Trailer,Audio,Book,Photo,PhotoAlbum,MusicAlbum,Folder"
 
-// orphanBatch is how many items one delete request names: few enough for
-// the ids to fit a URL on either server, and a request that fails is settled
+// orphanBatch is how many items one delete request names: few enough for the ids to fit a URL on either server, and a request that fails is settled
 // one id at a time, which is cheaper for a small batch.
 const orphanBatch = 50
 
-// orphanDeleteDefault and orphanDeleteMax bound one item_orphans_delete call:
-// every call sweeps the server first, so a call should do real work, but one
-// that runs for many minutes outlasts the client waiting on it.
+// orphanDeleteDefault and orphanDeleteMax bound one item_orphans_delete call: every call sweeps the server first, so a call should do real work, but
+// one that runs for many minutes outlasts the client waiting on it.
 const (
 	orphanDeleteDefault = 2000
 	orphanDeleteMax     = 10000
@@ -57,10 +48,8 @@ const (
 	folderUnknown = "unknown"
 )
 
-// findOrphans is the sweep audit_orphans counts: every item outside every
-// library folder, the library folders it was read against, and what the
-// sweep saw. audit_all reports its count without placing the items in
-// folders, which asks the server about each folder.
+// findOrphans is the sweep audit_orphans counts: every item outside every library folder, the library folders it was read against, and what the sweep
+// saw. audit_all reports its count without placing the items in folders, which asks the server about each folder.
 func findOrphans(ctx context.Context, client *embyfin.Client) ([]embyfin.LibraryPath, []embyfin.Item, embyfin.ReadResult, error) {
 	libs, err := client.LibraryPaths(ctx)
 	if err != nil {
@@ -75,14 +64,10 @@ func findOrphans(ctx context.Context, client *embyfin.Client) ([]embyfin.Library
 	return libs, orphans, swept, err
 }
 
-// dropCaseTwins takes out of the orphans the items under a library's folder
-// spelled with other case, when the server's disk ignores case (Windows, and
-// macOS by default): there the two spellings are one folder, and a library
-// added as D:\Movies whose items the server stores under D:\movies read as
-// every film in it orphaned. The paths are compared as written everywhere
-// else, so this asks the disk: whether it finds the library's folder spelled
-// with every letter's case turned over. On a disk that tells case apart the
-// two are different folders, and the items stay orphans.
+// dropCaseTwins takes out of the orphans the items under a library's folder spelled with other case, when the server's disk ignores case (Windows,
+// and macOS by default): there the two spellings are one folder, and a library added as D:\Movies whose items the server stores under D:\movies read
+// as every film in it orphaned. The paths are compared as written everywhere else, so this asks the disk: whether it finds the library's folder
+// spelled with every letter's case turned over. On a disk that tells case apart the two are different folders, and the items stay orphans.
 func dropCaseTwins(ctx context.Context, client *embyfin.Client, orphans []embyfin.Item, libs []embyfin.LibraryPath) ([]embyfin.Item, error) {
 	folds := map[string]bool{} // library folder -> whether the disk ignores case there
 	kept := make([]embyfin.Item, 0, len(orphans))
@@ -152,32 +137,22 @@ func auditOrphans(ctx context.Context, client *embyfin.Client, in orphansIn) (or
 	return out, nil
 }
 
-// orphanPlace is a folder orphans are reported under: the items, and
-// whether the server can see the folder.
+// orphanPlace is a folder orphans are reported under: the items, and whether the server can see the folder.
 type orphanPlace struct {
 	items       []embyfin.Item
 	state, note string
 }
 
-// placeOrphans decides the folder each orphan is reported under: for
-// leftovers, the deepest folder holding them that the server can no longer
-// see, which is the folder item_orphans_delete takes; for files still on
-// disk, the deepest folder holding them.
+// placeOrphans decides the folder each orphan is reported under: for leftovers, the deepest folder holding them that the server can no longer see,
+// which is the folder item_orphans_delete takes; for files still on disk, the deepest folder holding them.
 //
-// It starts from the orphans under each highest folder that holds no
-// library (orphanFolder) and asks the server about the deepest folder
-// holding them all. Gone, that folder is the answer: everything under it
-// went with it. Still there, the orphans are split by the entry beneath it
-// they sit under and each part is asked about the same way. That is what
-// keeps two unrelated removed trees apart, and reports a disk that was
-// mounted at /mnt/old at the folder that was on it rather than at /mnt,
-// which the server can see: climbing to just below the top named /mnt,
-// called it present, and item_orphans_delete refused the folder the audit
-// had named. An orphan sitting directly in a folder the server can see is
-// on disk, and those are reported together under the deepest folder holding
-// them. A folder the server could not be asked about is reported as it
-// stands, unknown, and nothing below it is guessed at. Each folder is asked
-// about once.
+// It starts from the orphans under each highest folder that holds no library (orphanFolder) and asks the server about the deepest folder holding them
+// all. Gone, that folder is the answer: everything under it went with it. Still there, the orphans are split by the entry beneath it they sit under
+// and each part is asked about the same way. That is what keeps two unrelated removed trees apart, and reports a disk that was mounted at /mnt/old at
+// the folder that was on it rather than at /mnt, which the server can see: climbing to just below the top named /mnt, called it present, and
+// item_orphans_delete refused the folder the audit had named. An orphan sitting directly in a folder the server can see is on disk, and those are
+// reported together under the deepest folder holding them. A folder the server could not be asked about is reported as it stands, unknown, and
+// nothing below it is guessed at. Each folder is asked about once.
 func placeOrphans(ctx context.Context, client *embyfin.Client, orphans []embyfin.Item, libs []embyfin.LibraryPath) map[string]*orphanPlace {
 	type answer struct{ state, note string }
 	asked := map[string]answer{}
@@ -213,8 +188,7 @@ func placeOrphans(ctx context.Context, client *embyfin.Client, orphans []embyfin
 			it := &items[i]
 			child := mediapath.ChildOf(folder, it.Path)
 			if child == "" {
-				// the folder's own item: a Folder or a Series whose folder
-				// the server can see
+				// the folder's own item: a Folder or a Series whose folder the server can see
 				*onDisk = append(*onDisk, *it)
 
 				continue
@@ -223,8 +197,7 @@ func placeOrphans(ctx context.Context, client *embyfin.Client, orphans []embyfin
 		}
 		for _, child := range slices.Sorted(maps.Keys(below)) {
 			part := below[child]
-			// a file sitting in this folder, or copies of one: the folder
-			// holding it is this one, which the server can see
+			// a file sitting in this folder, or copies of one: the folder holding it is this one, which the server can see
 			if !slices.ContainsFunc(part, func(it embyfin.Item) bool { return mediapath.Trim(it.Path) != child }) {
 				*onDisk = append(*onDisk, part...)
 
@@ -252,10 +225,8 @@ func placeOrphans(ctx context.Context, client *embyfin.Client, orphans []embyfin
 	return places
 }
 
-// holdingFolder is the deepest folder every item is at or under: the path
-// their paths share, or, when they are all one path (a single file, or
-// copies of one), the folder holding it. It never climbs above bound, which
-// holds them all and no library.
+// holdingFolder is the deepest folder every item is at or under: the path their paths share, or, when they are all one path (a single file, or copies
+// of one), the folder holding it. It never climbs above bound, which holds them all and no library.
 func holdingFolder(items []embyfin.Item, bound string) string {
 	first := mediapath.Trim(items[0].Path)
 	common, same := first, true
@@ -297,10 +268,8 @@ func holdsLibrary(folder string, libs []embyfin.LibraryPath) (embyfin.LibraryPat
 	return embyfin.LibraryPath{}, false
 }
 
-// orphanFolder is the highest folder above an orphan that holds no library
-// folder, which is as high as the removed library's folder can have been:
-// the one above holds libraries still in use, and naming it would be naming
-// them. audit_orphans reports each orphan at or below it (placeOrphans).
+// orphanFolder is the highest folder above an orphan that holds no library folder, which is as high as the removed library's folder can have been:
+// the one above holds libraries still in use, and naming it would be naming them. audit_orphans reports each orphan at or below it (placeOrphans).
 func orphanFolder(path string, libs []embyfin.LibraryPath) string {
 	folder := mediapath.Trim(path)
 	for {
@@ -315,11 +284,9 @@ func orphanFolder(path string, libs []embyfin.LibraryPath) string {
 	}
 }
 
-// sweepOrphans reads every item standing for a file or folder and keeps the
-// ones outside every library folder - with root set, only those at or below
-// it - and says what the sweep saw, read for purpose. It names no library and
-// no user, because an orphan belongs to neither: only a sweep of everything
-// the server holds reaches it.
+// sweepOrphans reads every item standing for a file or folder and keeps the ones outside every library folder - with root set, only those at or below
+// it - and says what the sweep saw, read for purpose. It names no library and no user, because an orphan belongs to neither: only a sweep of
+// everything the server holds reaches it.
 func sweepOrphans(ctx context.Context, client *embyfin.Client, libs []embyfin.LibraryPath, root string, purpose embyfin.ReadPurpose) ([]embyfin.Item, embyfin.ReadResult, error) {
 	var found []embyfin.Item
 	swept, err := sweepAll(ctx, client, embyfin.SearchOptions{IncludeItemTypes: orphanTypes, Fields: "Path,ParentId"}, purpose, func(items []embyfin.Item) {
@@ -354,8 +321,7 @@ func folderState(ctx context.Context, client *embyfin.Client, folder string) (st
 	return folderMissing, ""
 }
 
-// refuseVisible is the check every delete waits on: the server must not be
-// able to see the folder, because what it can see it would delete.
+// refuseVisible is the check every delete waits on: the server must not be able to see the folder, because what it can see it would delete.
 func refuseVisible(ctx context.Context, client *embyfin.Client, folder string) error {
 	exists, err := client.PathExists(ctx, folder)
 	switch {
@@ -402,8 +368,7 @@ func stillHeld(ctx context.Context, client *embyfin.Client, ids []string) (map[s
 		return nil, err
 	}
 
-	// only the ids asked after: Emby answers an Ids filter it cannot parse
-	// with the whole library
+	// only the ids asked after: Emby answers an Ids filter it cannot parse with the whole library
 	want := map[string]bool{}
 	for _, id := range ids {
 		want[id] = true
@@ -419,10 +384,8 @@ func stillHeld(ctx context.Context, client *embyfin.Client, ids []string) (map[s
 	return held, nil
 }
 
-// deleteOrphanBatch deletes one batch and says how many of it are gone. A
-// request that fails part-way - Jellyfin stops at the first id it cannot
-// find - is settled one id at a time: what is already gone counts, what is
-// left is deleted on its own, and what will not go is reported.
+// deleteOrphanBatch deletes one batch and says how many of it are gone. A request that fails part-way - Jellyfin stops at the first id it cannot
+// find - is settled one id at a time: what is already gone counts, what is left is deleted on its own, and what will not go is reported.
 func deleteOrphanBatch(ctx context.Context, client *embyfin.Client, batch []embyfin.Item) (int, []orphanFailure, error) {
 	ids := make([]string, len(batch))
 	for i := range batch {
@@ -474,10 +437,8 @@ func deleteOrphanBatch(ctx context.Context, client *embyfin.Client, batch []emby
 	return gone, failed, batchErr
 }
 
-// settled reads back the items a delete would not take, and says how many
-// are gone anyway and which are still there. A server that deletes a folder's
-// items with it takes some of them after the failure. A batch whose read
-// fails is left as it was reported, saying so.
+// settled reads back the items a delete would not take, and says how many are gone anyway and which are still there. A server that deletes a folder's
+// items with it takes some of them after the failure. A batch whose read fails is left as it was reported, saying so.
 func settled(ctx context.Context, client *embyfin.Client, failures []orphanFailure) (int, []orphanFailure) {
 	gone := 0
 	var left []orphanFailure
@@ -592,8 +553,7 @@ func registerOrphanTools(r *registry) {
 			return nil, deleteOut{}, err
 		}
 
-		// what to delete: a sweep that cannot be sure of it fails, and
-		// nothing is deleted
+		// what to delete: a sweep that cannot be sure of it fails, and nothing is deleted
 		orphans, swept, err := sweepOrphans(ctx, client, libs, folder, embyfin.ToAct)
 		if err != nil {
 			return nil, deleteOut{}, err
@@ -614,8 +574,7 @@ func registerOrphanTools(r *registry) {
 			return nil, out, nil
 		}
 
-		// deepest first: an item goes before the folder holding it, so no
-		// delete depends on a server taking a folder's items with it
+		// deepest first: an item goes before the folder holding it, so no delete depends on a server taking a folder's items with it
 		var failures []orphanFailure
 		targets := slices.SortedFunc(slices.Values(orphans), func(a, b embyfin.Item) int {
 			return cmp.Or(cmp.Compare(mediapath.Depth(b.Path), mediapath.Depth(a.Path)), strings.Compare(a.Path, b.Path), strings.Compare(a.ID, b.ID))
@@ -627,8 +586,7 @@ func registerOrphanTools(r *registry) {
 
 				break
 			}
-			// checked again before every batch: a folder that comes back, a
-			// share remounted, holds real files again
+			// checked again before every batch: a folder that comes back, a share remounted, holds real files again
 			if err := refuseVisible(ctx, client, folder); err != nil {
 				out.Stopped = err.Error()
 
@@ -641,9 +599,8 @@ func registerOrphanTools(r *registry) {
 				out.BatchErrors = append(out.BatchErrors, batchErr.Error())
 			}
 		}
-		// a failure can be undone later in the same run: an item the server
-		// would not delete on its own goes when the folder holding it does,
-		// so what failed is read back before any of it is reported
+		// a failure can be undone later in the same run: an item the server would not delete on its own goes when the folder holding it does, so what
+		// failed is read back before any of it is reported
 		gone, failures := settled(ctx, client, failures)
 		out.Deleted += gone
 		out.Failed = append(out.Failed, failures[:min(len(failures), 20)]...)

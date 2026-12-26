@@ -6,10 +6,8 @@ import (
 	"time"
 )
 
-// Jellyfin reads an item's id with or without its dashes and in either case,
-// so two edits of one item that spell its id differently are still one
-// item's edits: the second waits for the first, from another client of the
-// same server too. Another item never waits, and nor does the item with the
+// Jellyfin reads an item's id with or without its dashes and in either case, so two edits of one item that spell its id differently are still one
+// item's edits: the second waits for the first, from another client of the same server too. Another item never waits, and nor does the item with the
 // same id on another server.
 func TestLocksKeyAnItemHoweverItsIDIsSpelled(t *testing.T) {
 	t.Parallel()

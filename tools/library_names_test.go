@@ -6,10 +6,8 @@ import (
 	"testing"
 )
 
-// library_edit renames a library only to a name no other library has, apart
-// from case too, as library_create makes one: two libraries a letter's case
-// apart are one name to whoever picks a library by it. The library's own
-// name in another case is still its own to take.
+// library_edit renames a library only to a name no other library has, apart from case too, as library_create makes one: two libraries a letter's case
+// apart are one name to whoever picks a library by it. The library's own name in another case is still its own to take.
 func TestLibraryEditRefusesAnotherLibrarysName(t *testing.T) {
 	t.Parallel()
 

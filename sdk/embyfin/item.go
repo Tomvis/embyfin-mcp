@@ -28,50 +28,35 @@ type MediaStream struct {
 	Channels     int    `json:"Channels,omitempty"`
 	DisplayTitle string `json:"DisplayTitle,omitempty"`
 	IsExternal   bool   `json:"IsExternal,omitempty"`
-	// IsForced marks a subtitle track that shows only the lines in another
-	// language than the audio's (signs, a foreign-language scene): it is not
-	// subtitles a viewer can follow the whole film by. Both servers read it
-	// off the file's flag and off ".forced" in an external file's name.
+	// IsForced marks a subtitle track that shows only the lines in another language than the audio's (signs, a foreign-language scene): it is not
+	// subtitles a viewer can follow the whole film by. Both servers read it off the file's flag and off ".forced" in an external file's name.
 	IsForced bool `json:"IsForced,omitempty"`
 
-	// FrameRate is the video's frames per second. A film or a scripted drama
-	// at 59.94 or 60 was most likely interpolated from a 23.976 master; sport,
-	// much broadcast TV and some documentaries are shot at 50 or 60, so it is
-	// a lead, not proof.
+	// FrameRate is the video's frames per second. A film or a scripted drama at 59.94 or 60 was most likely interpolated from a 23.976 master; sport,
+	// much broadcast TV and some documentaries are shot at 50 or 60, so it is a lead, not proof.
 	FrameRate float32 `json:"AverageFrameRate,omitempty"`
-	// ColourTransfer and ColourPrimaries say whether the file claims HDR
-	// (smpte2084, arib-std-b67 / bt2020). Claimed on a source that cannot
-	// have been HDR, they are a claim about the encode rather than the
-	// picture.
+	// ColourTransfer and ColourPrimaries say whether the file claims HDR (smpte2084, arib-std-b67 / bt2020). Claimed on a source that cannot have
+	// been HDR, they are a claim about the encode rather than the picture.
 	ColourTransfer  string `json:"ColorTransfer,omitempty"`
 	ColourPrimaries string `json:"ColorPrimaries,omitempty"`
-	// VideoRange and VideoRangeType are the servers' own reading: "SDR",
-	// "HDR" (Emby 4.10 writes "HDR 10" for a file tagged with HDR10's
-	// colours), and on Jellyfin the narrower "HDR10", "HDR10Plus", "HLG",
-	// "DOVI", "DOVIWithHDR10" and the rest of its Dolby Vision kinds. Emby
-	// answers only the first. Both are empty when the server has not probed
-	// the file, which is not the same as SDR.
+	// VideoRange and VideoRangeType are the servers' own reading: "SDR", "HDR" (Emby 4.10 writes "HDR 10" for a file tagged with HDR10's colours),
+	// and on Jellyfin the narrower "HDR10", "HDR10Plus", "HLG", "DOVI", "DOVIWithHDR10" and the rest of its Dolby Vision kinds. Emby answers only the
+	// first. Both are empty when the server has not probed the file, which is not the same as SDR.
 	VideoRange     string `json:"VideoRange,omitempty"`
 	VideoRangeType string `json:"VideoRangeType,omitempty"`
-	// ExtendedVideoType and ExtendedVideoSubType are Emby's narrower reading
-	// (Jellyfin has neither): "None", "Hdr10", "Hdr10Plus", "HyperLogGamma"
-	// or "DolbyVision", and for Dolby Vision its profile and the base layer a
-	// player without it falls back to ("DoviProfile81" is profile 8.1, an
-	// HDR10 base).
+	// ExtendedVideoType and ExtendedVideoSubType are Emby's narrower reading (Jellyfin has neither): "None", "Hdr10", "Hdr10Plus", "HyperLogGamma" or
+	// "DolbyVision", and for Dolby Vision its profile and the base layer a player without it falls back to ("DoviProfile81" is profile 8.1, an HDR10
+	// base).
 	ExtendedVideoType    string `json:"ExtendedVideoType,omitempty"`
 	ExtendedVideoSubType string `json:"ExtendedVideoSubType,omitempty"`
-	// AspectRatio is the shape the picture is meant to be shown at, as the
-	// server read it from the file ("16:9", "4:3"), which the stored frame
-	// does not always say: a DVD rip is 720x480 or 720x576 whether it is
-	// 4:3 or an anamorphic 16:9. Empty when the file does not say.
+	// AspectRatio is the shape the picture is meant to be shown at, as the server read it from the file ("16:9", "4:3"), which the stored frame does
+	// not always say: a DVD rip is 720x480 or 720x576 whether it is 4:3 or an anamorphic 16:9. Empty when the file does not say.
 	AspectRatio string `json:"AspectRatio,omitempty"`
 }
 
-// DisplayWidth is the width the picture is shown at, worked out from the
-// height and the aspect ratio the file states, when that differs from the
-// stored frame by more than rounding: an anamorphic 720x480 16:9 DVD is
-// shown at 853x480. It is 0 when the file states no ratio, or the frame
-// already has that shape.
+// DisplayWidth is the width the picture is shown at, worked out from the height and the aspect ratio the file states, when that differs from the
+// stored frame by more than rounding: an anamorphic 720x480 16:9 DVD is shown at 853x480. It is 0 when the file states no ratio, or the frame already
+// has that shape.
 func (s *MediaStream) DisplayWidth() int {
 	w, h, ok := ParseAspect(s.AspectRatio)
 	if !ok || s.Height <= 0 {
@@ -90,8 +75,7 @@ func (s *MediaStream) DisplayWidth() int {
 	return display
 }
 
-// ParseAspect reads a stated ratio, "16:9" as 16 and 9, and one written as
-// a decimal against 1, "1.5:1" or "2.35:1" - as both servers state a DVD's
+// ParseAspect reads a stated ratio, "16:9" as 16 and 9, and one written as a decimal against 1, "1.5:1" or "2.35:1" - as both servers state a DVD's
 // VOB they read the ratio of from its stream - as 1.5 and 1.
 func ParseAspect(ratio string) (w, h float64, ok bool) {
 	a, b, found := strings.Cut(ratio, ":")
@@ -109,12 +93,10 @@ func ParseAspect(ratio string) (w, h float64, ok bool) {
 
 // MediaSource is one file an item is played from: one of its versions.
 type MediaSource struct {
-	// ItemID is the item the version is held as. Emby stores every version
-	// as an item of its own and names it here; Jellyfin gives the version's
-	// own id, which is the item's for its first version.
+	// ItemID is the item the version is held as. Emby stores every version as an item of its own and names it here; Jellyfin gives the version's own
+	// id, which is the item's for its first version.
 	ItemID string `json:"ItemId,omitempty"`
-	// Name is the server's label for the version: "1080p" for a file named
-	// as a version of the one beside it, else the file's or folder's name.
+	// Name is the server's label for the version: "1080p" for a file named as a version of the one beside it, else the file's or folder's name.
 	Name         string        `json:"Name,omitempty"`
 	Container    string        `json:"Container"`
 	Size         int64         `json:"Size"`
@@ -124,8 +106,7 @@ type MediaSource struct {
 	MediaStreams []MediaStream `json:"MediaStreams"`
 }
 
-// NameRef is a named record the server also knows by id (a tag, a genre, a
-// studio).
+// NameRef is a named record the server also knows by id (a tag, a genre, a studio).
 type NameRef struct {
 	Name string `json:"Name"`
 	ID   any    `json:"Id,omitempty"` // a number on Emby, a string on Jellyfin
@@ -159,20 +140,15 @@ type Item struct {
 	Name          string `json:"Name"`
 	OriginalTitle string `json:"OriginalTitle,omitempty"`
 	SortName      string `json:"SortName,omitempty"` // only answered when asked for (Fields=SortName)
-	// PresentationKey is the key Emby shows items by: items it stores apart
-	// that share it are one item's versions in a user's view. Emby answers
-	// it only when asked (Fields=PresentationUniqueKey); "" otherwise, and
-	// on Jellyfin, which stores its versions as one item instead.
+	// PresentationKey is the key Emby shows items by: items it stores apart that share it are one item's versions in a user's view. Emby answers it
+	// only when asked (Fields=PresentationUniqueKey); "" otherwise, and on Jellyfin, which stores its versions as one item instead.
 	PresentationKey string `json:"PresentationUniqueKey,omitempty"`
 	Type            string `json:"Type"` // Movie, Series, Episode...
 	ProductionYear  int    `json:"ProductionYear,omitempty"`
 	PremiereDate    string `json:"PremiereDate,omitempty"`
 	DateCreated     string `json:"DateCreated,omitempty"`
-	// DateModified is when the FILE last changed, which is the only thing
-	// that moves when a download overwrites a path in place: the item keeps
-	// its id and its DateCreated, so every "what was added" view is blind to
-	// it. Emby answers it; Jellyfin's item has no such field and leaves it
-	// empty.
+	// DateModified is when the FILE last changed, which is the only thing that moves when a download overwrites a path in place: the item keeps its
+	// id and its DateCreated, so every "what was added" view is blind to it. Emby answers it; Jellyfin's item has no such field and leaves it empty.
 	DateModified string    `json:"DateModified,omitempty"`
 	Path         string    `json:"Path,omitempty"`
 	Overview     string    `json:"Overview,omitempty"`
@@ -180,8 +156,7 @@ type Item struct {
 	Tags         []string  `json:"Tags,omitempty"`     // Jellyfin
 	TagItems     []NameRef `json:"TagItems,omitempty"` // Emby
 	Studios      []NameRef `json:"Studios,omitempty"`
-	// ParentID is the folder holding the item. An item a removed library
-	// left behind can point at a parent the server no longer has.
+	// ParentID is the folder holding the item. An item a removed library left behind can point at a parent the server no longer has.
 	ParentID string `json:"ParentId,omitempty"`
 
 	OfficialRating  string  `json:"OfficialRating,omitempty"` // the parental rating, e.g. PG-13
@@ -191,49 +166,38 @@ type Item struct {
 	ProviderIDs  map[string]string `json:"ProviderIds,omitempty"`
 	ImageTags    map[string]string `json:"ImageTags,omitempty"`
 	MediaSources []MediaSource     `json:"MediaSources,omitempty"`
-	// MediaSourceCount is how many versions Jellyfin holds the item in,
-	// when that is more than one and asked for (Fields=MediaSourceCount):
-	// the cheap way to know an item has files beyond its own path. Emby
-	// has no such field, and holds each version as an item of its own.
+	// MediaSourceCount is how many versions Jellyfin holds the item in, when that is more than one and asked for (Fields=MediaSourceCount): the cheap
+	// way to know an item has files beyond its own path. Emby has no such field, and holds each version as an item of its own.
 	MediaSourceCount int       `json:"MediaSourceCount,omitempty"`
 	People           []Person  `json:"People,omitempty"`
 	UserData         *UserData `json:"UserData,omitempty"`
 	SeriesName       string    `json:"SeriesName,omitempty"`
 	SeriesID         string    `json:"SeriesId,omitempty"`
-	// Album, AlbumArtist and Artists are a track's tags as the server read
-	// them (an album entry carries its name and AlbumArtist)
+	// Album, AlbumArtist and Artists are a track's tags as the server read them (an album entry carries its name and AlbumArtist)
 	Album       string   `json:"Album,omitempty"`
 	AlbumArtist string   `json:"AlbumArtist,omitempty"`
 	Artists     []string `json:"Artists,omitempty"`
-	// ParentIndexNumber is an episode's season number and IndexNumber its
-	// episode number (a season's own number, on a season). Either is nil
-	// when the server holds none, which is not 0: season 0 is the specials.
-	// Jellyfin holds a file named without SxxEyy with neither, even in a
-	// "Season 01" folder, and Emby one at the show's root; Emby holds a
-	// season's extra as season 0 with no episode number.
+	// ParentIndexNumber is an episode's season number and IndexNumber its episode number (a season's own number, on a season). Either is nil when the
+	// server holds none, which is not 0: season 0 is the specials. Jellyfin holds a file named without SxxEyy with neither, even in a "Season 01"
+	// folder, and Emby one at the show's root; Emby holds a season's extra as season 0 with no episode number.
 	ParentIndexNumber *int   `json:"ParentIndexNumber,omitempty"`
 	IndexNumber       *int   `json:"IndexNumber,omitempty"`
 	IndexNumberEnd    int    `json:"IndexNumberEnd,omitempty"` // last episode number of a file holding several (S01E01E02)
 	PlaylistItemID    string `json:"PlaylistItemId,omitempty"` // entry id within a playlist
 	IsMissing         bool   `json:"IsMissing,omitempty"`      // virtual episode the library lacks
-	// IsFolder is whether the server holds the item as a folder of others (a
-	// series, a season, an album, a collection), which is what a playlist
-	// add expands into the items beneath it
+	// IsFolder is whether the server holds the item as a folder of others (a series, a season, an album, a collection), which is what a playlist add
+	// expands into the items beneath it
 	IsFolder bool `json:"IsFolder,omitempty"`
-	// Etag changes whenever the server saves the item, which is how a read
-	// tells that a refresh it did not wait on has landed. Only answered when
+	// Etag changes whenever the server saves the item, which is how a read tells that a refresh it did not wait on has landed. Only answered when
 	// asked for (Fields=Etag).
 	Etag string `json:"Etag,omitempty"`
-	// Settings is what Fields=Settings answers, nil when it was not asked
-	// for or answered nothing
+	// Settings is what Fields=Settings answers, nil when it was not asked for or answered nothing
 	Settings *ItemSettings `json:"-"`
 }
 
-// ItemSettings is an item's sort name as set and its locked fields.
-// Jellyfin's ForcedSortName is the sort name as set, empty when none was,
-// where its SortName is its own reading of it (lowercased, articles and
-// dashes dropped); Emby's is its SortName, set or not, and a sort name set by
-// an edit is among its LockedFields.
+// ItemSettings is an item's sort name as set and its locked fields. Jellyfin's ForcedSortName is the sort name as set, empty when none was, where its
+// SortName is its own reading of it (lowercased, articles and dashes dropped); Emby's is its SortName, set or not, and a sort name set by an edit is
+// among its LockedFields.
 type ItemSettings struct {
 	ForcedSortName string
 	LockedFields   []string
@@ -248,10 +212,8 @@ func settingsOf(forced string, locked []string) *ItemSettings {
 	return &ItemSettings{ForcedSortName: forced, LockedFields: locked}
 }
 
-// HasFile reports whether the library holds a file for the item, which is
-// one question asked in several places and worth one answer: an episode is
-// held when there is a file behind it, and not when the server is only
-// keeping the record of one it lacks (IsMissing, which both mappers read off
+// HasFile reports whether the library holds a file for the item, which is one question asked in several places and worth one answer: an episode is
+// held when there is a file behind it, and not when the server is only keeping the record of one it lacks (IsMissing, which both mappers read off
 // LocationType Virtual).
 func (i *Item) HasFile() bool {
 	return !i.IsMissing && i.Path != ""
@@ -291,8 +253,7 @@ const FieldsDefault = "Path,ProviderIds,ProductionYear,PremiereDate,OriginalTitl
 // FieldsDetail adds the expensive fields used for single-item views.
 const FieldsDetail = FieldsDefault + ",SortName,People,Overview,Genres,Tags,TagItems,Studios,OfficialRating,CommunityRating"
 
-// FieldsVocabulary is what the vocabulary sweeps (filters, spellings,
-// renames) read: the free-text lists and the parental rating.
+// FieldsVocabulary is what the vocabulary sweeps (filters, spellings, renames) read: the free-text lists and the parental rating.
 const FieldsVocabulary = "Path,ProductionYear,Genres,Tags,TagItems,Studios,OfficialRating"
 
 // FieldsLean keeps audit sweeps cheap.
@@ -303,60 +264,47 @@ type SearchOptions struct {
 	IncludeItemTypes string // e.g. "Movie" or "Series,Episode"; empty = all
 	ExcludeItemTypes string // e.g. "Folder,BoxSet"
 	ParentID         string // restrict to one library (a VirtualFolder ItemID)
-	// Direct lists only what ParentID holds itself, not what is under that
-	// in turn (a collection's series, not its seasons and episodes)
+	// Direct lists only what ParentID holds itself, not what is under that in turn (a collection's series, not its seasons and episodes)
 	Direct    bool
 	PersonIDs string // restrict to items featuring these people
-	// Genres, Tags, Studios and OfficialRatings restrict by name; an item
-	// matches when it carries any of the names given. Names are lists rather
-	// than comma-separated because a genre can hold a comma.
+	// Genres, Tags, Studios and OfficialRatings restrict by name; an item matches when it carries any of the names given. Names are lists rather than
+	// comma-separated because a genre can hold a comma.
 	Genres          []string
 	Tags            []string
 	Studios         []string
 	OfficialRatings []string
 	Years           string // comma-separated production years
-	// MediaTypes restricts to items of these media types, comma-separated
-	// (Video, Audio, Photo, Book)
+	// MediaTypes restricts to items of these media types, comma-separated (Video, Audio, Photo, Book)
 	MediaTypes string
-	// ArtistIDs restricts to the songs and albums of these artists, by id,
-	// comma-separated
+	// ArtistIDs restricts to the songs and albums of these artists, by id, comma-separated
 	ArtistIDs string
-	// ParentIndexNumber restricts to one season number (episodes only): nil
-	// is every season, 0 the specials.
+	// ParentIndexNumber restricts to one season number (episodes only): nil is every season, 0 the specials.
 	ParentIndexNumber *int
 	IDs               string // comma-separated item ids
 	Filters           string // e.g. IsPlayed, IsFavorite, IsResumable
 	SortBy            string // e.g. DateCreated, DateModified, DatePlayed, SortName
 	SortOrder         string // Ascending or Descending
-	// SavedSince restricts to items whose metadata the server last saved at
-	// or after this time (MinDateLastSaved): a date, or a time with or
-	// without its zone (isDate); Search refuses anything else. It is the
-	// closest thing both servers offer to "what changed": a file written
-	// over an existing path is re-read and saved again, but so is an item
-	// someone edited, so it is a net rather than a measurement.
+	// SavedSince restricts to items whose metadata the server last saved at or after this time (MinDateLastSaved): a date, or a time with or without
+	// its zone (isDate); Search refuses anything else. It is the closest thing both servers offer to "what changed": a file written over an existing
+	// path is re-read and saved again, but so is an item someone edited, so it is a net rather than a measurement.
 	SavedSince string
-	// Path finds the item holding exactly this file. Emby answers it;
-	// Jellyfin's item query has no such parameter, so a caller needing it on
-	// both backends reads a folder and compares paths itself.
+	// Path finds the item holding exactly this file. Emby answers it; Jellyfin's item query has no such parameter, so a caller needing it on both
+	// backends reads a folder and compares paths itself.
 	Path string
-	// IsMissing true lists only the server's records of episodes it has no
-	// file for, which Jellyfin keeps with the TheTVDB plugin and leaves out
-	// of an item query unless asked. Emby's item query has no such
-	// parameter, and a search passing it there is refused rather than
-	// answered with every episode.
+	// IsMissing true lists only the server's records of episodes it has no file for, which Jellyfin keeps with the TheTVDB plugin and leaves out of
+	// an item query unless asked. Emby's item query has no such parameter, and a search passing it there is refused rather than answered with every
+	// episode.
 	IsMissing      *bool
 	UserID         string // user context: adds watch state to UserData
 	EnableUserData bool
 	Fields         string // override FieldsDefault
 	Limit          int
 	StartIndex     int
-	// PageSize is how many items ReadAll asks for a request,
-	// past the overlap each re-reads; 0 is readPage.
+	// PageSize is how many items ReadAll asks for a request, past the overlap each re-reads; 0 is readPage.
 	PageSize int
 }
 
-// Search returns matching library items plus the total match count
-// (which may exceed len(items) when Limit pages the results).
+// Search returns matching library items plus the total match count (which may exceed len(items) when Limit pages the results).
 func (c *Client) Search(ctx context.Context, opts SearchOptions) ([]Item, int, error) {
 	fields := opts.Fields
 	if fields == "" {
@@ -388,8 +336,7 @@ func (c *Client) searchWith(ctx context.Context, opts SearchOptions, fields stri
 	return c.searchJF(ctx, opts, fields, limit)
 }
 
-// isDate says whether s is a date both servers read as a saved-since: a day
-// alone, or a time of it with or without its zone, to any fraction of a
+// isDate says whether s is a date both servers read as a saved-since: a day alone, or a time of it with or without its zone, to any fraction of a
 // second (seen on Emby 4.10 and Jellyfin 12.1).
 func isDate(s string) bool {
 	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05", time.DateOnly} {
@@ -401,8 +348,7 @@ func isDate(s string) bool {
 	return false
 }
 
-// embyPlayFields are the fields that make Emby's lists carry a user's play
-// count and when they last played an item, which they otherwise leave out of
+// embyPlayFields are the fields that make Emby's lists carry a user's play count and when they last played an item, which they otherwise leave out of
 // UserData (seen on 4.10: 0 and nothing, where the single-item read has both).
 const embyPlayFields = "UserDataPlayCount,UserDataLastPlayedDate"
 
@@ -443,8 +389,7 @@ func (c *Client) searchEmby(ctx context.Context, opts SearchOptions, fields stri
 		o.EnableUserData = new(true)
 	}
 
-	// Emby scopes user context via the path; Jellyfin dropped those routes
-	// in 10.9 and takes userId as a query parameter instead.
+	// Emby scopes user context via the path; Jellyfin dropped those routes in 10.9 and takes userId as a query parameter instead.
 	var res *emby.QueryResultBaseItemDto
 	if opts.UserID != "" {
 		resp, err := c.emby.Items.GetUsersByUserIdItems(ctx, emby.UserID(opts.UserID), o.ForGetUsersByUserIdItems())
@@ -470,9 +415,8 @@ func (c *Client) searchJF(ctx context.Context, opts SearchOptions, fields string
 	}
 	o := jf.GetItemsOptions{
 		Recursive: new(!opts.Direct),
-		// a film that belongs to a collection is otherwise folded into it on
-		// Jellyfin when no user context says how to display it, and vanishes
-		// from the library's own listing (Emby ignores the parameter)
+		// a film that belongs to a collection is otherwise folded into it on Jellyfin when no user context says how to display it, and vanishes from
+		// the library's own listing (Emby ignores the parameter)
 		CollapseBoxSetItems: new(false),
 		Fields:              list[jf.ItemFields](fields),
 		SearchTerm:          opts.SearchTerm,
@@ -515,8 +459,8 @@ type itemRef struct {
 	ID string `json:"Id"`
 }
 
-// searchIDs is Search answering the ids of the matching items and nothing else of them, for a read of thousands that needs no more. A full
-// record takes over 2 KB however little the server sends of it, which ten thousand at once is 24 MB; an id is a few bytes.
+// searchIDs is Search answering the ids of the matching items and nothing else of them, for a read of thousands that needs no more. A full record
+// takes over 2 KB however little the server sends of it, which ten thousand at once is 24 MB; an id is a few bytes.
 func (c *Client) searchIDs(ctx context.Context, opts SearchOptions) ([]itemRef, int, error) {
 	var refs []itemRef
 
@@ -526,8 +470,7 @@ func (c *Client) searchIDs(ctx context.Context, opts SearchOptions) ([]itemRef, 
 	return refs, total, err
 }
 
-// NoItemError is a lookup of an id the item query lists no item for, told
-// apart from a lookup that failed: a caller may still find the id as a
+// NoItemError is a lookup of an id the item query lists no item for, told apart from a lookup that failed: a caller may still find the id as a
 // version folded into another item, which no item query lists.
 type NoItemError struct{ ID string }
 
@@ -535,9 +478,8 @@ func (e *NoItemError) Error() string { return "no item with id " + e.ID }
 
 // ItemByID fetches a single item with full detail fields.
 func (c *Client) ItemByID(ctx context.Context, id string) (*Item, error) {
-	// Emby drops an Ids filter it cannot parse and answers with the whole
-	// library, so the answer has to be the item that was asked for, and the
-	// query is capped so that whole library is never actually pulled
+	// Emby drops an Ids filter it cannot parse and answers with the whole library, so the answer has to be the item that was asked for, and the query
+	// is capped so that whole library is never actually pulled
 	items, _, err := c.Search(ctx, SearchOptions{IDs: id, Fields: FieldsDetail, Limit: 2})
 	// an id that is not shaped like Emby's own is no item's: Jellyfin answers such an id with nothing, and Emby with a 500 ("Unrecognized Guid
 	// format", seen on 4.10.1)
@@ -555,20 +497,15 @@ func (c *Client) ItemByID(ctx context.Context, id string) (*Item, error) {
 	return &items[0], nil
 }
 
-// ProviderIDTypes are the item types a provider id is looked up among: the
-// films and series a library holds. A provider numbers other things apart
-// (TMDB's collection 10 is not its film 10), and a box set, season or episode
-// carrying the same number is not the film or the series, so both servers
-// are asked for these alone. TMDB and TheTVDB number films and series apart
-// too - TMDB's film 1396 is not its series 1396 - so a caller looking one up
-// by those names which it means.
+// ProviderIDTypes are the item types a provider id is looked up among: the films and series a library holds. A provider numbers other things apart
+// (TMDB's collection 10 is not its film 10), and a box set, season or episode carrying the same number is not the film or the series, so both servers
+// are asked for these alone. TMDB and TheTVDB number films and series apart too - TMDB's film 1396 is not its series 1396 - so a caller looking one
+// up by those names which it means.
 const ProviderIDTypes = "Movie,Series"
 
-// ItemsByProviderID looks up the items of the given types (Movie, Series, or
-// both, comma-separated) carrying a metadata provider id, e.g. ("tmdb",
-// "89998", "Movie"). Emby supports this server-side; Jellyfin lacks the query
-// parameter, so we fall back to scanning by type and filtering client-side,
-// and changed says when the library changed under that read (see ReadAll).
+// ItemsByProviderID looks up the items of the given types (Movie, Series, or both, comma-separated) carrying a metadata provider id, e.g. ("tmdb",
+// "89998", "Movie"). Emby supports this server-side; Jellyfin lacks the query parameter, so we fall back to scanning by type and filtering
+// client-side, and changed says when the library changed under that read (see ReadAll).
 func (c *Client) ItemsByProviderID(ctx context.Context, provider, id, types string) ([]Item, string, error) {
 	if c.isEmby() {
 		res, err := c.emby.Items.GetItems(ctx, emby.GetItemsOptions{
@@ -604,10 +541,8 @@ func (c *Client) ItemsByProviderID(ctx context.Context, provider, id, types stri
 	return matches, result.Changed(), nil
 }
 
-// ItemsByAnyProviderID finds, on Emby, the films and series carrying any of
-// the ids given, each as "provider.id" ("tmdb.348"), with one read for them
-// all: Emby's filter takes several, comma-separated, of any providers (seen
-// on 4.10). Only an item carrying one of them is kept, whatever the server
+// ItemsByAnyProviderID finds, on Emby, the films and series carrying any of the ids given, each as "provider.id" ("tmdb.348"), with one read for them
+// all: Emby's filter takes several, comma-separated, of any providers (seen on 4.10). Only an item carrying one of them is kept, whatever the server
 // answers. Jellyfin has no such filter: an error.
 func (c *Client) ItemsByAnyProviderID(ctx context.Context, ids []string) ([]Item, error) {
 	if !c.isEmby() {
@@ -637,8 +572,7 @@ func (c *Client) ItemsByAnyProviderID(ctx context.Context, ids []string) ([]Item
 	return out, nil
 }
 
-// Similar returns items the server considers similar to the given one.
-// userID is required: Emby returns HTTP 500 for /Similar without one.
+// Similar returns items the server considers similar to the given one. userID is required: Emby returns HTTP 500 for /Similar without one.
 func (c *Client) Similar(ctx context.Context, id, userID string, limit int) ([]Item, error) {
 	if c.isEmby() {
 		res, err := c.emby.Library.GetItemsByIdSimilar(ctx, emby.ItemID(id), emby.GetItemsByIdSimilarOptions{UserId: emby.UserID(userID), Fields: FieldsDefault, Limit: nz(limit)})
@@ -668,12 +602,9 @@ func (c *Client) InstantMix(ctx context.Context, id string, limit int) ([]Item, 
 		if len(items) > 0 {
 			return items, nil
 		}
-		// Emby answers a mix asked of a playlist with nothing, through the
-		// items' route and its playlists' own alike (seen on 4.10: it reads a
-		// playlist's genres off children a playlist does not have), so a
-		// playlist's mix is made of its songs' mixes, taken in turn
-		// a seed no item is has no mix, as the route said; a read that failed
-		// says nothing either way
+		// Emby answers a mix asked of a playlist with nothing, through the items' route and its playlists' own alike (seen on 4.10: it reads a
+		// playlist's genres off children a playlist does not have), so a playlist's mix is made of its songs' mixes, taken in turn a seed no item is
+		// has no mix, as the route said; a read that failed says nothing either way
 		seed, err := c.ItemByID(ctx, id)
 		var none *NoItemError
 		switch {
@@ -708,12 +639,10 @@ func (c *Client) InstantMix(ctx context.Context, id string, limit int) ([]Item, 
 	return itemsFromJF(res.Answer.Items), nil
 }
 
-// playlistMixSeeds is how many of a playlist's songs its mix is made from on
-// Emby.
+// playlistMixSeeds is how many of a playlist's songs its mix is made from on Emby.
 const playlistMixSeeds = 5
 
-// interleave takes lists in turn, the first of each, then the second, each
-// item once, until limit (0 for all of them).
+// interleave takes lists in turn, the first of each, then the second, each item once, until limit (0 for all of them).
 func interleave(lists [][]Item, limit int) []Item {
 	out := []Item{}
 	seen := map[string]bool{}
@@ -739,15 +668,11 @@ func interleave(lists [][]Item, limit int) []Item {
 	}
 }
 
-// RefreshItem asks the server to re-fetch metadata and images for one item,
-// and waits for the refresh to land: both servers answer once it is queued,
-// and a change made to the item before it has run is undone by it (a
-// replace_all refresh put the providers' tags back over an edit made straight
-// after it answered, in about half of tries on both servers). It answers
-// whether the refresh was seen to save the item within the wait (see
-// awaitSave); a refresh queued behind a scan can take longer. A series' or a
-// season's own record is what is waited on: the refresh reaches the episodes
-// under it after. An edit of the item from this process waits for it.
+// RefreshItem asks the server to re-fetch metadata and images for one item, and waits for the refresh to land: both servers answer once it is queued,
+// and a change made to the item before it has run is undone by it (a replace_all refresh put the providers' tags back over an edit made straight
+// after it answered, in about half of tries on both servers). It answers whether the refresh was seen to save the item within the wait (see
+// awaitSave); a refresh queued behind a scan can take longer. A series' or a season's own record is what is waited on: the refresh reaches the
+// episodes under it after. An edit of the item from this process waits for it.
 func (c *Client) RefreshItem(ctx context.Context, id string, replaceAll bool) (bool, error) {
 	unlock := c.lockItem(id)
 	defer unlock()
@@ -798,10 +723,8 @@ func (c *Client) DeleteItem(ctx context.Context, id string) error {
 	return err
 }
 
-// DeleteItems permanently removes items AND their media files from disk, in
-// one request. The two servers differ on an id they cannot find: Emby skips
-// it, Jellyfin works through the ids in order and answers 400 at the first
-// one, with the ones before it already gone. Emby deletes a folder's items
+// DeleteItems permanently removes items AND their media files from disk, in one request. The two servers differ on an id they cannot find: Emby skips
+// it, Jellyfin works through the ids in order and answers 400 at the first one, with the ones before it already gone. Emby deletes a folder's items
 // with it.
 func (c *Client) DeleteItems(ctx context.Context, ids []string) error {
 	if len(ids) == 0 {
@@ -817,9 +740,8 @@ func (c *Client) DeleteItems(ctx context.Context, ids []string) error {
 	return err
 }
 
-// UserItem fetches one item in a user's context, with that user's watch
-// state complete (Emby's lists carry the play count and last played date
-// only when asked for them: embyPlayFields).
+// UserItem fetches one item in a user's context, with that user's watch state complete (Emby's lists carry the play count and last played date only
+// when asked for them: embyPlayFields).
 func (c *Client) UserItem(ctx context.Context, userID, itemID string) (*Item, error) {
 	if c.isEmby() {
 		res, err := c.emby.UserLibrary.GetUsersByUserIdItemsById(ctx, emby.UserID(userID), emby.ItemID(itemID))
@@ -843,10 +765,8 @@ func (c *Client) UserItem(ctx context.Context, userID, itemID string) (*Item, er
 	return &it, nil
 }
 
-// FullItem fetches the complete item DTO in a user's context, as a map of
-// its JSON, which is what edits take: they set fields on the map and post it
-// back with UpdateItem. The map is the typed DTO's JSON, so it carries what
-// the server's document declares (both servers keep the fields a partial
+// FullItem fetches the complete item DTO in a user's context, as a map of its JSON, which is what edits take: they set fields on the map and post it
+// back with UpdateItem. The map is the typed DTO's JSON, so it carries what the server's document declares (both servers keep the fields a partial
 // post leaves out).
 func (c *Client) FullItem(ctx context.Context, userID, itemID string) (map[string]any, error) {
 	if c.isEmby() {
@@ -897,12 +817,9 @@ func (c *Client) UpdateItem(ctx context.Context, itemID string, full map[string]
 	return err
 }
 
-// EditItem changes an item the way FullItem and UpdateItem do, holding the
-// item for the whole round so that edits made at the same time (an MCP client
-// calls tools in parallel) apply one after the other rather than each posting
-// back what it read (see lockItem). edit changes the map and reports
-// whether it changed anything; nothing is posted when it did not. The map is
-// returned as edited.
+// EditItem changes an item the way FullItem and UpdateItem do, holding the item for the whole round so that edits made at the same time (an MCP
+// client calls tools in parallel) apply one after the other rather than each posting back what it read (see lockItem). edit changes the map and
+// reports whether it changed anything; nothing is posted when it did not. The map is returned as edited.
 func (c *Client) EditItem(ctx context.Context, userID, itemID string, edit func(full map[string]any) (bool, error)) (map[string]any, error) {
 	unlock := c.lockItem(itemID)
 	defer unlock()
@@ -919,18 +836,13 @@ func (c *Client) EditItem(ctx context.Context, userID, itemID string, edit func(
 	return full, c.UpdateItem(ctx, itemID, full)
 }
 
-// VisibleUserItem is UserItem for an item the user may see, and false for
-// one they may not (in a library they have no access to, or rated above what
-// they may watch). Jellyfin's single-item read answers 404 for such an item;
-// Emby's answers with it, and only its list query in the user's view leaves
-// it out, so Emby asks that too. That list leaves out music albums and
-// artists unless their kind is asked for, even for an administrator (seen
+// VisibleUserItem is UserItem for an item the user may see, and false for one they may not (in a library they have no access to, or rated above what
+// they may watch). Jellyfin's single-item read answers 404 for such an item; Emby's answers with it, and only its list query in the user's view
+// leaves it out, so Emby asks that too. That list leaves out music albums and artists unless their kind is asked for, even for an administrator (seen
 // live on Emby 4.10), so it is asked for the item's own kind.
 //
-// A 404 is also both servers' answer for an id no item has, which is not an
-// item the user cannot see: read as one, a mistyped id was "nobody has
-// watched this". So a 404 is checked against the library, and an id nothing
-// has is an error.
+// A 404 is also both servers' answer for an id no item has, which is not an item the user cannot see: read as one, a mistyped id was "nobody has
+// watched this". So a 404 is checked against the library, and an id nothing has is an error.
 func (c *Client) VisibleUserItem(ctx context.Context, userID, itemID string) (*Item, bool, error) {
 	it, err := c.UserItem(ctx, userID, itemID)
 	if IsNotFound(err) {
@@ -959,9 +871,8 @@ func (c *Client) VisibleUserItem(ctx context.Context, userID, itemID string) (*I
 	return it, true, nil
 }
 
-// ResolveByType finds an item of the given type by id or by name
-// (case-insensitive) — used for playlists and collections. Names need not be
-// unique, so a name several share is an error that lists their ids.
+// ResolveByType finds an item of the given type by id or by name (case-insensitive) — used for playlists and collections. Names need not be unique,
+// so a name several share is an error that lists their ids.
 func (c *Client) ResolveByType(ctx context.Context, itemType, nameOrID string) (*Item, error) {
 	items, _, err := c.Search(ctx, SearchOptions{IncludeItemTypes: itemType, Fields: FieldsLean})
 	if err != nil {

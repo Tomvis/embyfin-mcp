@@ -12,8 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// searches counts the calls that asked the server's search for a name, as
-// opposed to reading the series index.
+// searches counts the calls that asked the server's search for a name, as opposed to reading the series index.
 func searches(f *fakeServer) int {
 	n := 0
 	for _, r := range f.requests("/Items") {
@@ -25,10 +24,8 @@ func searches(f *fakeServer) int {
 	return n
 }
 
-// C12: a batch of names costs one read of the library's series, not up to
-// four searches a name. Across a folder spanning hundreds of shows that is
-// hundreds of round trips - and the search they replace is the thing that
-// kept failing to return the right show.
+// C12: a batch of names costs one read of the library's series, not up to four searches a name. Across a folder spanning hundreds of shows that is
+// hundreds of round trips - and the search they replace is the thing that kept failing to return the right show.
 func TestNamesAreMatchedAgainstTheIndexNotTheSearch(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +59,7 @@ func TestNamesAreMatchedAgainstTheIndexNotTheSearch(t *testing.T) {
 	}
 }
 
-// the shapes the search could not find and the index can: every word of the
-// library's title is there to meet, however the release spelled it.
+// the shapes the search could not find and the index can: every word of the library's title is there to meet, however the release spelled it.
 func TestTheIndexFindsWhatTheSearchMissed(t *testing.T) {
 	t.Parallel()
 
@@ -84,10 +80,8 @@ func TestTheIndexFindsWhatTheSearchMissed(t *testing.T) {
 	}
 }
 
-// a fragment of a name shares no whole word with any title, so the index has
-// nothing to offer and the server's substring search still gets its say - but
-// only a say: what it finds is named for the caller to choose, because a
-// title that matched nothing is not a match however few others there are.
+// a fragment of a name shares no whole word with any title, so the index has nothing to offer and the server's substring search still gets its say -
+// but only a say: what it finds is named for the caller to choose, because a title that matched nothing is not a match however few others there are.
 func TestTheSearchStillAnswersWhatTheIndexCannot(t *testing.T) {
 	t.Parallel()
 
@@ -105,8 +99,7 @@ func TestTheSearchStillAnswersWhatTheIndexCannot(t *testing.T) {
 	}
 }
 
-// the same show held twice is found by provider id in the index, not by a
-// search per series asked about.
+// the same show held twice is found by provider id in the index, not by a search per series asked about.
 func TestDuplicatesComeFromTheIndex(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +129,7 @@ func TestDuplicatesComeFromTheIndex(t *testing.T) {
 	}
 }
 
-// a write through this server may have added, renamed or removed a series,
-// so the index is dropped rather than trusted; a read keeps it.
+// a write through this server may have added, renamed or removed a series, so the index is dropped rather than trusted; a read keeps it.
 func TestAWriteDropsTheIndex(t *testing.T) {
 	t.Parallel()
 
@@ -177,10 +169,8 @@ func TestAWriteDropsTheIndex(t *testing.T) {
 	}
 }
 
-// A write that only queues its work - a scan, a refresh, a task, an identify
-// - lands after it returns. An index read in the seconds after it is the
-// library as it was, and trusting that for the whole TTL hid a folder just
-// scanned from plan_check for five minutes. So an index read soon after a
+// A write that only queues its work - a scan, a refresh, a task, an identify - lands after it returns. An index read in the seconds after it is the
+// library as it was, and trusting that for the whole TTL hid a folder just scanned from plan_check for five minutes. So an index read soon after a
 // write is trusted only briefly, until the write has had time to land.
 func TestAnIndexReadJustAfterAWriteIsNotTrustedForLong(t *testing.T) {
 	t.Parallel()
@@ -200,8 +190,7 @@ func TestAnIndexReadJustAfterAWriteIsNotTrustedForLong(t *testing.T) {
 		}
 	}
 
-	// with no write, one read is trusted for the TTL, and no longer: a scan
-	// or the web client changes the library without this server knowing
+	// with no write, one read is trusted for the TTL, and no longer: a scan or the web client changes the library without this server knowing
 	get()
 	before := reads()
 	now = now.Add(seriesIndexTTL - time.Second)
@@ -230,8 +219,7 @@ func TestAnIndexReadJustAfterAWriteIsNotTrustedForLong(t *testing.T) {
 	if reads() != afterWrite {
 		t.Error("an index read a second ago was read again: a batch would cost a read a name")
 	}
-	// but a call half a minute later reads what the scan has done since,
-	// where it used to trust the pre-scan index for five minutes
+	// but a call half a minute later reads what the scan has done since, where it used to trust the pre-scan index for five minutes
 	now = now.Add(30 * time.Second)
 	get()
 	settling := reads()
@@ -239,8 +227,7 @@ func TestAnIndexReadJustAfterAWriteIsNotTrustedForLong(t *testing.T) {
 		t.Fatal("an index read just after a write was trusted half a minute later")
 	}
 
-	// once the writes have had time to land, the index is trusted again,
-	// and the one read then is kept for the TTL
+	// once the writes have had time to land, the index is trusted again, and the one read then is kept for the TTL
 	now = now.Add(seriesIndexSettle)
 	get()
 	settled := reads()
@@ -254,9 +241,8 @@ func TestAnIndexReadJustAfterAWriteIsNotTrustedForLong(t *testing.T) {
 	}
 }
 
-// "Andor" in a library without it found Pandora - the servers' search matches
-// inside words - and Pandora, being the only thing found, was the answer. A
-// title that matched nothing is not a match however few others there are.
+// "Andor" in a library without it found Pandora - the servers' search matches inside words - and Pandora, being the only thing found, was the answer.
+// A title that matched nothing is not a match however few others there are.
 func TestALoneSearchHitWhoseTitleMatchedNothingIsRefused(t *testing.T) {
 	t.Parallel()
 
@@ -281,9 +267,8 @@ func TestALoneSearchHitWhoseTitleMatchedNothingIsRefused(t *testing.T) {
 	}
 }
 
-// Scores are hundredths and their differences are not: 0.95-0.93 came out a
-// hair under the 0.02 margin and 0.92-0.90 a hair over, so the same gap was a
-// clear winner or a tie depending on the digits.
+// Scores are hundredths and their differences are not: 0.95-0.93 came out a hair under the 0.02 margin and 0.92-0.90 a hair over, so the same gap was
+// a clear winner or a tie depending on the digits.
 func TestAClearWinnerDoesNotTurnOnFloatingPointDust(t *testing.T) {
 	t.Parallel()
 
@@ -305,9 +290,8 @@ func TestAClearWinnerDoesNotTurnOnFloatingPointDust(t *testing.T) {
 	}
 }
 
-// A series found by the fallback search is asked, like any other, whether the
-// library holds it twice - which is a question about its provider ids. The
-// search did not ask for them, so the answer was always no.
+// A series found by the fallback search is asked, like any other, whether the library holds it twice - which is a question about its provider ids.
+// The search did not ask for them, so the answer was always no.
 func TestTheFallbackSearchAsksForProviderIDs(t *testing.T) {
 	t.Parallel()
 
@@ -331,9 +315,8 @@ func TestTheFallbackSearchAsksForProviderIDs(t *testing.T) {
 	}
 }
 
-// Whether a show is held under two entries is read off the library's series.
-// When those cannot be read, the answer used to be silence, and silence reads
-// as "held once" - which makes an absence look like proof.
+// Whether a show is held under two entries is read off the library's series. When those cannot be read, the answer used to be silence, and silence
+// reads as "held once" - which makes an absence look like proof.
 func TestAnIndexThatCannotBeReadIsSaidNotHidden(t *testing.T) {
 	t.Parallel()
 
@@ -366,12 +349,9 @@ func TestAnIndexThatCannotBeReadIsSaidNotHidden(t *testing.T) {
 	}
 }
 
-// A show held twice after a folder rename usually has one entry with the
-// show's ids and one with none - nothing matched the second - so it shares
-// no id to be found by. The folder rule audit_duplicates' folder_groups group by
-// finds it: two folders side by side whose names differ only in spacing,
-// case, accents or punctuation. And a shared id is not the same show when
-// the two entries' AniDB ids differ: an anime entry kept apart carries its
+// A show held twice after a folder rename usually has one entry with the show's ids and one with none - nothing matched the second - so it shares no
+// id to be found by. The folder rule audit_duplicates' folder_groups group by finds it: two folders side by side whose names differ only in spacing,
+// case, accents or punctuation. And a shared id is not the same show when the two entries' AniDB ids differ: an anime entry kept apart carries its
 // parent's TVDB id beside an AniDB id of its own.
 func TestAnotherEntryIsFoundByItsFolderAndNotByAnAnimeParentsID(t *testing.T) {
 	t.Parallel()
@@ -409,8 +389,7 @@ func TestAnotherEntryIsFoundByItsFolderAndNotByAnAnimeParentsID(t *testing.T) {
 		}
 	}
 
-	// an anime kept apart from its parent by its AniDB id is not the same
-	// show, but an episode the provider numbers into the parent may be filed
+	// an anime kept apart from its parent by its AniDB id is not the same show, but an episode the provider numbers into the parent may be filed
 	// under it: named apart, with a warning of its own
 	out := ask("an-p")
 	if out["duplicate_entries"] != nil || !slices.Equal(texts(out["anime_entries"]), []string{"an-o"}) || text(out["warning"]) != `the library also holds 1 entry sharing "Zzyzx Anime"'s provider id under another AniDB id (id an-o at /media/shows/Zzyzx Anime OVA): an OVA, a film or a season AniDB counts as a show of its own, and an episode the provider numbers into this show may be filed there, so an absence above is not proof - ask it as well` {

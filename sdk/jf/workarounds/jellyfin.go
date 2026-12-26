@@ -10,8 +10,7 @@ import (
 	"github.com/katbyte/pandorest/openapi"
 )
 
-// The Jellyfin document is the one published with the release; it matches
-// its server closely, so there is little here.
+// The Jellyfin document is the one published with the release; it matches its server closely, so there is little here.
 
 const jellyfin = "jellyfin"
 

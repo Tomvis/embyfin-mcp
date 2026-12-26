@@ -8,8 +8,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/tools"
 )
 
-// The binary registers core and nothing else unless asked, so a client that
-// just points embyfin-mcp at a server does not spend thousands of tokens of
+// The binary registers core and nothing else unless asked, so a client that just points embyfin-mcp at a server does not spend thousands of tokens of
 // context on tools it will not call.
 func TestDefaultToolsetsIsCore(t *testing.T) {
 	t.Parallel()
@@ -38,8 +37,7 @@ func TestDefaultToolsetsIsCore(t *testing.T) {
 	}
 }
 
-// An explicit --toolsets replaces the default rather than adding to it, and
-// the other flags reach the options.
+// An explicit --toolsets replaces the default rather than adding to it, and the other flags reach the options.
 func TestExplicitToolsetsOverrideTheDefault(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +91,7 @@ func TestReadOnlyIsTheDefault(t *testing.T) {
 	}
 }
 
-// An allow list with no --toolsets is the whole of what loads, chosen from
-// every tool, with the default core not put beside it. Beside --toolsets it
+// An allow list with no --toolsets is the whole of what loads, chosen from every tool, with the default core not put beside it. Beside --toolsets it
 // adds the tools it names to the sets.
 func TestAnAllowListChoosesFromEveryTool(t *testing.T) {
 	t.Parallel()

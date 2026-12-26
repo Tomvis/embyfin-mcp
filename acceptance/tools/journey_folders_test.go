@@ -17,10 +17,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys through folders moved on disk: a film's folder renamed, and a
-// library's folder swapped for another holding the same films. Either way
-// the servers see new items where the old ones were - new ids - and what
-// follows a film across is what they keep by its provider ids.
+// Journeys through folders moved on disk: a film's folder renamed, and a library's folder swapped for another holding the same films. Either way the
+// servers see new items where the old ones were - new ids - and what follows a film across is what they keep by its provider ids.
 
 // itemsUnder is the films a library holds under a folder, by path.
 func itemsUnder(t *testing.T, library, folder string) map[string]map[string]any {
@@ -36,12 +34,9 @@ func itemsUnder(t *testing.T, library, folder string) map[string]map[string]any 
 	return out
 }
 
-// A film's folder renamed on disk, the way a tidy-up does it, and the library
-// scanned: the film is a new item at the new path, and the old one is gone,
-// so what named it by id lets go of it - the playlist and the collection.
-// What the servers keep by provider id follows it: alice's watched mark and
-// favourite on a film with ids come across, on one without them they are
-// lost. Nothing is left behind as an orphan, and the library holds as many
+// A film's folder renamed on disk, the way a tidy-up does it, and the library scanned: the film is a new item at the new path, and the old one is
+// gone, so what named it by id lets go of it - the playlist and the collection. What the servers keep by provider id follows it: alice's watched mark
+// and favourite on a film with ids come across, on one without them they are lost. Nothing is left behind as an orphan, and the library holds as many
 // films as it did.
 func TestRenamingAFilmsFolder(t *testing.T) {
 	messy := filepath.Join(testenv.DataDir(), "messy-movies")
@@ -51,11 +46,9 @@ func TestRenamingAFilmsFolder(t *testing.T) {
 		bare  = "The Lord of the Rings The Two Towers (2002)" // no nfo, no ids
 		known = "The Thirteenth Floor (1999)"                 // the clean copy's nfo and ids
 	)
-	// staged under names no other test stages: Jellyfin keeps a removed
-	// film's watched mark and favourite under an id made from its path, and
-	// hands them to the next film scanned in there - which, removed in turn,
-	// passes them to a film of the same ids in its library (seen on 12.2).
-	// The two films here are removed marked, which is the point of the test
+	// staged under names no other test stages: Jellyfin keeps a removed film's watched mark and favourite under an id made from its path, and hands
+	// them to the next film scanned in there - which, removed in turn, passes them to a film of the same ids in its library (seen on 12.2). The two
+	// films here are removed marked, which is the point of the test
 	staged := func(name string) string { return name + " [720p]" }
 	renamed := func(name string) string { return name + " [1080p]" }
 	have := typeCount(t, "Messy Movies", "Movie")
@@ -89,8 +82,7 @@ func TestRenamingAFilmsFolder(t *testing.T) {
 		t.Fatalf("the staged films were not both scanned in: %q %q", bareID, knownID)
 	}
 
-	// alice has watched both and likes both; the lists hold both, beside a
-	// film that stays
+	// alice has watched both and likes both; the lists hold both, beside a film that stays
 	unmarkLater(t, "alice", findItem(t, "Movies", "Movie", "The Thirteenth Floor"))
 	for _, id := range []string{bareID, knownID} {
 		suite.Call(t, "item_set_state", map[string]any{"id": id, "user": "alice", "watched": false, "favourite": false})
@@ -137,8 +129,7 @@ func TestRenamingAFilmsFolder(t *testing.T) {
 	}
 	newBare, bareRow := find(renamed(bare))
 	newKnown, knownRow := find(renamed(known))
-	// cleared at the end: Jellyfin names an item by its path, and would hand
-	// what is left on these ids to the next run's films at the same paths
+	// cleared at the end: Jellyfin names an item by its path, and would hand what is left on these ids to the next run's films at the same paths
 	unmarkLater(t, "alice", newBare, newKnown)
 	if ids := mediaacc.ObjectOf(knownRow["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "1090" {
 		t.Errorf("the renamed film with an nfo holds %v, want tmdb 1090", ids)
@@ -163,11 +154,9 @@ func TestRenamingAFilmsFolder(t *testing.T) {
 	}
 }
 
-// A library's folder swapped with library_edit for another holding the same
-// films - the films moved on disk, the new folder added and the old one
-// removed - and the library scanned: the films are new items at the new
-// paths. alice's watch state follows the film with provider ids, and is lost
-// on the one without, as with a folder renamed inside a library.
+// A library's folder swapped with library_edit for another holding the same films - the films moved on disk, the new folder added and the old one
+// removed - and the library scanned: the films are new items at the new paths. alice's watch state follows the film with provider ids, and is lost on
+// the one without, as with a folder renamed inside a library.
 func TestSwappingALibrarysFolder(t *testing.T) {
 	const library = "Zzyzx Swap"
 	from, to := filepath.Join(testenv.DataDir(), "swap-a"), filepath.Join(testenv.DataDir(), "swap-b")
@@ -191,8 +180,7 @@ func TestSwappingALibrarysFolder(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	// Emby keeps state by provider id across every copy of a film, the
-	// messy Interstellar's too, which is cleared at the end through it
+	// Emby keeps state by provider id across every copy of a film, the messy Interstellar's too, which is cleared at the end through it
 	unmarkLater(t, "alice", findItem(t, "Messy Movies", "Movie", "Interstellar"))
 	suite.Call(t, "library_create", map[string]any{"name": library, "type": "movies", "paths": []any{"/media/swap-a"}, "scan": true, "save_nfo": false})
 	holding := func(folder string) (bareID, knownID string) {

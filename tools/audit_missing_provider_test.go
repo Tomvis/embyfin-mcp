@@ -58,8 +58,7 @@ func TestNoProviderID(t *testing.T) {
 		{map[string]string{"AniDb": "3001", "MyAnimeList": "4001"}, false},
 		// an id from a provider nobody listed is still an id
 		{map[string]string{"Wikidata": "Q1"}, false},
-		// a link to one of its pages is not: a show can carry these with
-		// every id taken away
+		// a link to one of its pages is not: a show can carry these with every id taken away
 		{map[string]string{"Facebook": "SomeShow", "Official Website": "https://example.com", "X (Twitter)": "someshow"}, true},
 		{map[string]string{"Facebook": "SomeShow", "Tvdb": "2002"}, false},
 	} {
@@ -108,8 +107,7 @@ func TestMissingProviders(t *testing.T) {
 	}
 }
 
-// The option through the tool: by default any id is a match, and missing
-// drills down, so missing=tmdb finds the shows matched everywhere but TMDB.
+// The option through the tool: by default any id is a match, and missing drills down, so missing=tmdb finds the shows matched everywhere but TMDB.
 func TestAuditMissingMetadataProviderMissing(t *testing.T) {
 	t.Parallel()
 
@@ -179,8 +177,7 @@ func TestAuditMissingMetadataProviderMissing(t *testing.T) {
 	}
 }
 
-// ignore leaves out a library whose items can never carry an id, by its
-// folder, before the items are counted.
+// ignore leaves out a library whose items can never carry an id, by its folder, before the items are counted.
 func TestAuditMissingMetadataProviderIgnore(t *testing.T) {
 	t.Parallel()
 
@@ -221,8 +218,7 @@ func TestAuditMissingMetadataProviderIgnore(t *testing.T) {
 		}
 	}
 
-	// a library that does not exist is refused, rather than leaving out
-	// nothing and reporting what was meant to be left out
+	// a library that does not exist is refused, rather than leaving out nothing and reporting what was meant to be left out
 	if _, msg := callTool(t, cs, "audit_missing_metadata", map[string]any{"ignore": []any{"YuoTube"}}); !strings.Contains(msg, `no library named "YuoTube"`) {
 		t.Errorf("an unknown library was not refused: %q", msg)
 	}

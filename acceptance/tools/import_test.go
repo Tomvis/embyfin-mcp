@@ -18,11 +18,9 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// The tools for writing into a library safely: reading destinations before
-// writing them, and finding the damage shapes afterwards.
+// The tools for writing into a library safely: reading destinations before writing them, and finding the damage shapes afterwards.
 
-// plan_check answers what is at each destination now, which series it would
-// join, and which entries collide with each other.
+// plan_check answers what is at each destination now, which series it would join, and which entries collide with each other.
 func TestPlanCheck(t *testing.T) {
 	sev := findItem(t, "Shows", "Series", "Severance")
 	held := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": sev})["episodes"], "episodes")
@@ -52,8 +50,7 @@ func TestPlanCheck(t *testing.T) {
 	if acctest.Str(current["item_id"]) != acctest.Str(held[0]["id"]) || acctest.Num(t, current["runtime_s"], "runtime_s") <= 0 {
 		t.Errorf("current = %v", current)
 	}
-	// the incoming size against what is there, to the hundredth, so a grow
-	// or a shrink is visible before it happens rather than after
+	// the incoming size against what is there, to the hundredth, so a grow or a shrink is visible before it happens rather than after
 	size := acctest.Num(t, held[0]["size"], "size")
 	if want := math.Round(12_000_000/float64(size)*100) / 100; acctest.Decimal(t, current["size_ratio"], "size_ratio") != want || acctest.Num(t, current["size"], "size") != size {
 		t.Errorf("current = %v, want %d bytes and a size ratio of %v", current, size, want)
@@ -88,11 +85,9 @@ func TestPlanCheck(t *testing.T) {
 	}
 }
 
-// A zero is plan_check's most important answer, and it gives it: an empty
-// file about to replace one of Severance's episodes is a size ratio of 0, and
-// Breaking Bad claimed for a path under Severance's folder a similarity of 0.
-// Both were left out of the answer, which read as if no size or series had
-// been given.
+// A zero is plan_check's most important answer, and it gives it: an empty file about to replace one of Severance's episodes is a size ratio of 0, and
+// Breaking Bad claimed for a path under Severance's folder a similarity of 0. Both were left out of the answer, which read as if no size or series
+// had been given.
 func TestPlanCheckGivesAZero(t *testing.T) {
 	sev := findItem(t, "Shows", "Series", "Severance")
 	held := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": sev})["episodes"], "episodes")
@@ -113,10 +108,8 @@ func TestPlanCheckGivesAZero(t *testing.T) {
 	}
 }
 
-// The mistakes plan_check is there to catch before the write: a file headed
-// for another show's folder, a smaller file about to replace a bigger one,
-// two files claiming one episode, and a file headed for the folder of the
-// copy of a show held twice. And a film's path, which Emby looks up by the
+// The mistakes plan_check is there to catch before the write: a file headed for another show's folder, a smaller file about to replace a bigger one,
+// two files claiming one episode, and a file headed for the folder of the copy of a show held twice. And a film's path, which Emby looks up by the
 // path itself and Jellyfin cannot, so says it does not know.
 func TestPlanCheckCatchesMistakes(t *testing.T) {
 	ds9 := findItem(t, "Messy Shows", "Series", "Star Trek: Deep Space Nine")
@@ -168,8 +161,7 @@ func TestPlanCheckCatchesMistakes(t *testing.T) {
 		t.Fatalf("entries = %v", entries)
 	}
 
-	// under Deep Space Nine's folder, which the claim does not name: a low
-	// similarity, and the show it would really join
+	// under Deep Space Nine's folder, which the claim does not name: a low similarity, and the show it would really join
 	if join := acctest.Object(t, entries[0]["would_join"], "would_join"); acctest.Str(join["series_id"]) != ds9 || acctest.Str(join["claimed_series"]) != "Star Trek The Next Generation" || acctest.Decimal(t, join["claim_similarity"], "claim_similarity") >= 0.9 {
 		t.Errorf("a file for the wrong show's folder = %v, want Deep Space Nine at a low similarity", join)
 	}
@@ -192,21 +184,17 @@ func TestPlanCheckCatchesMistakes(t *testing.T) {
 		t.Errorf("duplicates = %v, want the two names for S01E02", out["duplicates"])
 	}
 
-	// the copy's folder joins the copy, which the claim scores as the show
-	// itself: series_path is what tells them apart
+	// the copy's folder joins the copy, which the claim scores as the show itself: series_path is what tells them apart
 	if join := acctest.Object(t, entries[4]["would_join"], "would_join"); acctest.Str(join["series_id"]) != acctest.Str(copyOf["series_id"]) || acctest.Str(join["series_path"]) != acctest.Str(copyOf["path"]) {
 		t.Errorf("a file for the copy's folder = %v, want the copy at %s", join, copyOf["path"])
 	}
 
-	// a film held, which both servers find: Emby by the path, Jellyfin by the
-	// title the path names
+	// a film held, which both servers find: Emby by the path, Jellyfin by the title the path names
 	if current, ok := entries[5]["current"].(map[string]any); !ok || !acctest.IsBool(entries[5]["exists"], true) || acctest.Str(current["item_id"]) != arrival {
 		t.Errorf("a film's path = %v, want Arrival there", entries[5])
 	}
-	// and the free path beside it: the disk has nothing there on both
-	// servers, but only Emby's library can be asked which item is there -
-	// on Jellyfin an item whose file is gone could still be at it, so
-	// whether a write replaces anything is not known
+	// and the free path beside it: the disk has nothing there on both servers, but only Emby's library can be asked which item is there - on Jellyfin
+	// an item whose file is gone could still be at it, so whether a write replaces anything is not known
 	free := entries[6]
 	if isJellyfin() {
 		if !acctest.IsBool(free["checked"], false) || free["exists"] != nil || !acctest.IsBool(free["on_disk"], false) || free["in_library"] != nil || !strings.Contains(acctest.Str(free["note"]), "exists is true only when the server's disk has a file here, and null otherwise") {
@@ -224,10 +212,8 @@ func TestPlanCheckCatchesMistakes(t *testing.T) {
 	}
 }
 
-// One title on two episode numbers: the fixtures carry Breaking Bad's
-// second title on its third episode too, both TMDB's 49 minutes and seconds
-// apart, as two episodes run. A second pair is staged in the messy Severance
-// - Half Loop's own file again as S01E05 - so a limit has more than one
+// One title on two episode numbers: the fixtures carry Breaking Bad's second title on its third episode too, both TMDB's 49 minutes and seconds
+// apart, as two episodes run. A second pair is staged in the messy Severance - Half Loop's own file again as S01E05 - so a limit has more than one
 // group to cap, and that one the files tie together.
 func TestAuditDuplicateEpisodes(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -242,8 +228,7 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 	if title(acctest.Str(group["series"])) != "Breaking Bad" || !strings.Contains(acctest.Str(group["title"]), "Cat") {
 		t.Errorf("group = %v", group)
 	}
-	// within 15% of each other and not the same to the second or the byte:
-	// nothing in the files ties them, so it is a lead, with no evidence
+	// within 15% of each other and not the same to the second or the byte: nothing in the files ties them, so it is a lead, with no evidence
 	if acctest.Str(group["confidence"]) != "lead" || group["evidence"] != nil {
 		t.Errorf("confidence = %v, evidence %v (runtime_gap %v)", group["confidence"], group["evidence"], group["runtime_gap"])
 	}
@@ -283,9 +268,7 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 	if capped := suite.Call(t, "audit_duplicate_episodes", map[string]any{"limit": 1}); len(acctest.Rows(t, capped["groups"], "groups")) != 1 || acctest.Num(t, capped["total_findings"], "total_findings") != 2 {
 		t.Errorf("limit 1 = %v, want one group listed and both counted", capped)
 	}
-	// the staged pair is one file twice: the same runtime to the second,
-	// where the season's other episodes run lengths of their own, so near
-	// certain
+	// the staged pair is one file twice: the same runtime to the second, where the season's other episodes run lengths of their own, so near certain
 	for _, g := range acctest.Rows(t, whole["groups"], "groups") {
 		if title(acctest.Str(g["series"])) != "Severance" {
 			continue
@@ -296,10 +279,8 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 	}
 }
 
-// A file named after a different episode than the one the server holds: the
-// fixture names The Expanse S01E02's file "Dulcinea", which is S01E01. Every
-// other path in the show library agrees with the server: the series
-// folders, the season and episode numbers, the files that claim no title.
+// A file named after a different episode than the one the server holds: the fixture names The Expanse S01E02's file "Dulcinea", which is S01E01.
+// Every other path in the show library agrees with the server: the series folders, the season and episode numbers, the files that claim no title.
 func TestAuditFilePathShows(t *testing.T) {
 	out := suite.Call(t, "audit_file_path", map[string]any{"library": "Shows"})
 	findings := acctest.Rows(t, out["findings"], "findings")
@@ -316,13 +297,11 @@ func TestAuditFilePathShows(t *testing.T) {
 	if acctest.Num(t, f["episode"], "episode") != 2 || !strings.Contains(acctest.Str(f["path"]), "Dulcinea") {
 		t.Errorf("finding names the wrong episode: %v", f)
 	}
-	// the row says where TMDB puts the file's title, asked through the
-	// recording: the first episode, so the file is numbered in another order
+	// the row says where TMDB puts the file's title, asked through the recording: the first episode, so the file is numbered in another order
 	if acctest.Str(f["tmdb_episode"]) != "S01E01" || !strings.Contains(acctest.Str(f["diagnosis"]), "another order") {
 		t.Errorf("diagnosis = %v, want the file's title placed at TMDB's S01E01", f)
 	}
-	// the files whose names claim no title at all are counted, not reported:
-	// the rest of the library's
+	// the files whose names claim no title at all are counted, not reported: the rest of the library's
 	if acctest.Num(t, out["unnamed"], "unnamed") != showEpisodes()-1 {
 		t.Errorf("unnamed = %v, want the rest of the library's %d episodes", out["unnamed"], showEpisodes()-1)
 	}
@@ -351,12 +330,9 @@ func TestAuditFilePathUntitledShows(t *testing.T) {
 	}
 }
 
-// Two folders for one show, a space and a letter's case apart: the messy
-// A Knight of the Seven Kingdoms pair, and the only collision across every
-// series the server holds. The two Severances are one show in two
-// libraries, which is not this audit's business (audit_duplicates groups
-// them by their ids). A second collision is staged - The Next Generation
-// again under a name a dash apart - so a limit has more than one to cap.
+// Two folders for one show, a space and a letter's case apart: the messy A Knight of the Seven Kingdoms pair, and the only collision across every
+// series the server holds. The two Severances are one show in two libraries, which is not this audit's business (audit_duplicates groups them by
+// their ids). A second collision is staged - The Next Generation again under a name a dash apart - so a limit has more than one to cap.
 func TestAuditDuplicateSeries(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -402,8 +378,7 @@ func TestAuditDuplicateSeries(t *testing.T) {
 	if err := scanUntil("Messy Shows", have+1); err != nil {
 		t.Fatal(err)
 	}
-	// one library at a time finds both in its own, and a limit caps the rows
-	// and not the count
+	// one library at a time finds both in its own, and a limit caps the rows and not the count
 	whole := suite.Call(t, "audit_duplicates", map[string]any{"library": "Messy Shows"})
 	folderGroups := acctest.Rows(t, whole["folder_groups"], "folder_groups")
 	keys := make([]string, 0, len(folderGroups))

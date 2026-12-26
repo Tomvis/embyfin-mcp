@@ -11,8 +11,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// Watched and favourite are one account's own: marking a film for one shows on that account's reads and lists and on nobody else's, and
-// un-marking it takes it off again.
+// Watched and favourite are one account's own: marking a film for one shows on that account's reads and lists and on nobody else's, and un-marking it
+// takes it off again.
 func TestWatchStateIsOneAccountsOwn(t *testing.T) {
 	ctx := server(t)
 	alien := film(t, sdkacc.Alien)

@@ -18,25 +18,17 @@ import (
 
 // Reading the destinations before anything is written to them.
 //
-// A bulk import that does not ask what is already at its paths can overwrite
-// one series' episodes in place with files of another series of the same
-// name, and a rename pass can write one episode over another. None of it is
-// visible afterwards: an overwritten path keeps the item's id and its
-// date_created, so every "what was added" view is blind to it, and the
-// originals are gone.
+// A bulk import that does not ask what is already at its paths can overwrite one series' episodes in place with files of another series of the same
+// name, and a rename pass can write one episode over another. None of it is visible afterwards: an overwritten path keeps the item's id and its
+// date_created, so every "what was added" view is blind to it, and the originals are gone.
 //
-// This asks first. It writes nothing; it says what is at each path now,
-// which series each path would join, and which entries collide with each
-// other.
+// This asks first. It writes nothing; it says what is at each path now, which series each path would join, and which entries collide with each other.
 //
-// "What is at a path" is two questions, and the library is only one of them.
-// A file the previous batch wrote, or any file the server has not scanned
-// yet, is on the disk and in no item: asked of the library alone, its path
-// read as free, and the next write replaced it. So the server's disk is
+// "What is at a path" is two questions, and the library is only one of them. A file the previous batch wrote, or any file the server has not scanned
+// yet, is on the disk and in no item: asked of the library alone, its path read as free, and the next write replaced it. So the server's disk is
 // asked too, as the server's own process sees it.
 
-// planBatchMax is how many destinations one call reads. The work is bounded
-// by the number of series they fall under rather than by the count, but an
+// planBatchMax is how many destinations one call reads. The work is bounded by the number of series they fall under rather than by the count, but an
 // unbounded batch is still a request that never returns.
 const planBatchMax = 500
 
@@ -78,10 +70,8 @@ type planJoin struct {
 
 // planRow is the answer for one destination.
 //
-// Checked comes first because it says what exists rests on. A path the
-// server could not be asked about used to read exists: false - on Jellyfin,
-// every path outside a series folder, films included - and false is the one
-// answer that says "write here". The disk answers for every path now, and
+// Checked comes first because it says what exists rests on. A path the server could not be asked about used to read exists: false - on Jellyfin,
+// every path outside a series folder, films included - and false is the one answer that says "write here". The disk answers for every path now, and
 // checked says whether the library could be asked as well.
 type planRow struct {
 	Path      string       `json:"path"`
@@ -122,8 +112,7 @@ func registerPlanTools(r *registry) {
 		if len(in.Entries) > planBatchMax {
 			return nil, planOut{}, fmt.Errorf("%d entries is more than the %d this reads in one call: ask in pages", len(in.Entries), planBatchMax)
 		}
-		// a path the server cannot place is one nothing can be said about,
-		// and "nothing there" would be the wrong thing to say
+		// a path the server cannot place is one nothing can be said about, and "nothing there" would be the wrong thing to say
 		for i, entry := range in.Entries {
 			if !mediapath.OnDisk(strings.TrimSpace(entry.Path)) {
 				return nil, planOut{}, fmt.Errorf("entry %d: %q is not a full path: give each destination as the server sees it, from the top of its disk", i+1, entry.Path)
@@ -138,17 +127,15 @@ func registerPlanTools(r *registry) {
 		if folder != nil {
 			parent = folder.ItemID
 		}
-		// afresh: "no series folder holds this path" from a read made before
-		// a scan or a rename in the web client is a wrong answer about where
-		// a write lands
+		// afresh: "no series folder holds this path" from a read made before a scan or a rename in the web client is a wrong answer about where a
+		// write lands
 		index, err := r.seriesCache().fresh(ctx, r.client, parent)
 		if err != nil {
 			return nil, planOut{}, err
 		}
 
-		// which series' folder each path falls under: the longest folder that
-		// is a prefix of it, so a show inside another show's folder still
-		// lands on the right one
+		// which series' folder each path falls under: the longest folder that is a prefix of it, so a show inside another show's folder still lands
+		// on the right one
 		joins := make([]*embyfin.Item, len(in.Entries))
 		bySeries := map[string][]int{}
 		for i, entry := range in.Entries {
@@ -169,11 +156,9 @@ func registerPlanTools(r *registry) {
 			}
 		}
 
-		// one read per series the batch touches, rather than one per file.
-		// Every version of an episode is indexed, not only the item's own
-		// path: a server that finds two files of one episode in a folder
-		// merges them into one item, and a path taken by the second of them
-		// read as free and would have been written over
+		// one read per series the batch touches, rather than one per file. Every version of an episode is indexed, not only the item's own path: a
+		// server that finds two files of one episode in a folder merges them into one item, and a path taken by the second of them read as free and
+		// would have been written over
 		held := map[string]*embyfin.Item{}
 		for seriesID := range bySeries {
 			episodes, eerr := client.Episodes(ctx, seriesID, embyfin.EpisodeOptions{Fields: planFields})
@@ -187,8 +172,7 @@ func registerPlanTools(r *registry) {
 			}
 		}
 
-		// a path under no series folder is still worth answering for: a film,
-		// or a show the server has not been told about
+		// a path under no series folder is still worth answering for: a film, or a show the server has not been told about
 		unknown, err := lookUpOutsideSeries(ctx, client, in.Entries, joins, held)
 		if err != nil {
 			return nil, planOut{}, err
@@ -210,10 +194,8 @@ func registerPlanTools(r *registry) {
 		if err != nil {
 			return nil, planOut{}, err
 		}
-		// a disk that ignores case holds some files under another spelling:
-		// outside a series folder, whose episodes were all read, the library
-		// is asked after that spelling too, or a file an item holds read as
-		// one no item does
+		// a disk that ignores case holds some files under another spelling: outside a series folder, whose episodes were all read, the library is
+		// asked after that spelling too, or a file an item holds read as one no item does
 		var respelled []planEntry
 		var respelledAt []int
 		for i, p := range paths {
@@ -239,8 +221,7 @@ func registerPlanTools(r *registry) {
 			}
 		}
 
-		// entries that would land on each other: the same path twice, or the
-		// same episode claimed twice
+		// entries that would land on each other: the same path twice, or the same episode claimed twice
 		samePath := map[string][]int{}
 		sameEpisode := map[string][]int{}
 		for i, entry := range in.Entries {
@@ -266,13 +247,11 @@ func registerPlanTools(r *registry) {
 
 			item, at := held[path], path
 			if item == nil && d.there && d.path != path {
-				// a disk that ignores case holds the file under another
-				// spelling: the item holding that is the one replaced
+				// a disk that ignores case holds the file under another spelling: the item holding that is the one replaced
 				item, at = held[d.path], d.path
 			}
 			if item != nil {
-				// the file at this path, not the best of the item's versions:
-				// it is this one the write would replace
+				// the file at this path, not the best of the item's versions: it is this one the write would replace
 				q := qualityAt(item, at)
 				row.InLibrary = new(true)
 				current := planCurrent{
@@ -282,9 +261,8 @@ func registerPlanTools(r *registry) {
 					VideoCodec: q.VideoCodec, Bitrate: q.Bitrate,
 					DateCreated: item.DateCreated, FileModified: item.DateModified,
 				}
-				// every ratio worked out is given, 0 above all: an empty
-				// incoming file, or one a hundredth the size, is the write
-				// most worth stopping, and a 0 left out read as no size given
+				// every ratio worked out is given, 0 above all: an empty incoming file, or one a hundredth the size, is the write most worth
+				// stopping, and a 0 left out read as no size given
 				if entry.Size != nil && *entry.Size >= 0 && q.Size > 0 {
 					ratio := math.Round(float64(*entry.Size)/float64(q.Size)*100) / 100
 					current.SizeRatio = &ratio
@@ -292,11 +270,8 @@ func registerPlanTools(r *registry) {
 				row.Current = &current
 			}
 
-			// a file is there when either holds one: the library, or the
-			// disk it has not scanned. Nothing is there only when both say
-			// so: a disk that could not say, or a library that could not be
-			// asked (an item whose file is gone is still at its path), leaves
-			// it not known
+			// a file is there when either holds one: the library, or the disk it has not scanned. Nothing is there only when both say so: a disk that
+			// could not say, or a library that could not be asked (an item whose file is gone is still at its path), leaves it not known
 			inLibrary := row.InLibrary != nil && *row.InLibrary
 			switch {
 			case inLibrary || d.there:
@@ -326,8 +301,7 @@ func registerPlanTools(r *registry) {
 					SeriesYear: series.ProductionYear, SeriesPath: series.Path,
 				}
 				if entry.Series != "" {
-					// a score of 0 - another show altogether - is the one
-					// most worth reading, so it is given like any other
+					// a score of 0 - another show altogether - is the one most worth reading, so it is given like any other
 					join.Claimed = entry.Series
 					score := claimScore(entry.Series, series)
 					join.ClaimScore = &score
@@ -354,16 +328,13 @@ func registerPlanTools(r *registry) {
 	})
 }
 
-// planFields is what plan_check reads off an item: its paths, and the facts
-// about the file at each.
+// planFields is what plan_check reads off an item: its paths, and the facts about the file at each.
 const planFields = "Path,MediaSources,DateCreated,DateModified"
 
-// planSearchMax is how many answers a title search on Jellyfin reads for the
-// one at a path: a common title matches its sequels and namesakes too.
+// planSearchMax is how many answers a title search on Jellyfin reads for the one at a path: a common title matches its sequels and namesakes too.
 const planSearchMax = 200
 
-// itemPaths is every path an item holds a file at: its own, and each of its
-// versions'.
+// itemPaths is every path an item holds a file at: its own, and each of its versions'.
 func itemPaths(it *embyfin.Item) []string {
 	var out []string
 	if it.Path != "" {
@@ -378,16 +349,12 @@ func itemPaths(it *embyfin.Item) []string {
 	return out
 }
 
-// lookUpOutsideSeries answers for the entries under no series folder, adding
-// what it finds at them to held. It returns, by entry, the ones it could not
-// answer for and why.
+// lookUpOutsideSeries answers for the entries under no series folder, adding what it finds at them to held. It returns, by entry, the ones it could
+// not answer for and why.
 //
-// Emby is asked by the path itself, which settles it. Jellyfin has no path
-// filter at all, so it is asked for the title the path names and every
-// answer's paths are compared: that finds a film or an episode filed under
-// its own title, and nothing else, so finding nothing is not the same as
-// nothing being there. What Jellyfin can settle is a path outside every
-// library folder, because the server holds nothing there.
+// Emby is asked by the path itself, which settles it. Jellyfin has no path filter at all, so it is asked for the title the path names and every
+// answer's paths are compared: that finds a film or an episode filed under its own title, and nothing else, so finding nothing is not the same as
+// nothing being there. What Jellyfin can settle is a path outside every library folder, because the server holds nothing there.
 func lookUpOutsideSeries(ctx context.Context, client *embyfin.Client, entries []planEntry, joins []*embyfin.Item, held map[string]*embyfin.Item) (map[int]string, error) {
 	unknown := map[int]string{}
 	var locations []string
@@ -406,9 +373,8 @@ func lookUpOutsideSeries(ctx context.Context, client *embyfin.Client, entries []
 		if err != nil {
 			return nil, err
 		}
-		// the returned item has to BE at that path: a server that ignores
-		// the filter, or a search that matched a title, would otherwise have
-		// us report the wrong file as the destination's contents
+		// the returned item has to BE at that path: a server that ignores the filter, or a search that matched a title, would otherwise have us
+		// report the wrong file as the destination's contents
 		if j := slices.IndexFunc(items, func(it embyfin.Item) bool { return slices.Contains(itemPaths(&it), path) }); j >= 0 {
 			held[path] = &items[j]
 
@@ -448,25 +414,17 @@ type diskEntry struct {
 	note    string // what the disk said beside it, and what that means here
 }
 
-// onServerDisk reads what the server's disk holds at each path, as the
-// server's own process sees it: one listing of each folder the paths are in,
+// onServerDisk reads what the server's disk holds at each path, as the server's own process sees it: one listing of each folder the paths are in,
 // rather than a question a path, so a batch into one season costs one read.
 //
-// A name that differs only in case is settled by asking for the path itself:
-// a disk that ignores case (Windows, and macOS by default) finds the file by
-// the new spelling, and a write there replaces it; one that tells case apart
-// does not, and the two are different files.
+// A name that differs only in case is settled by asking for the path itself: a disk that ignores case (Windows, and macOS by default) finds the file
+// by the new spelling, and a write there replaces it; one that tells case apart does not, and the two are different files.
 //
-// A folder the server cannot list is not taken to be missing: the server
-// answers the same for a folder its process may not read. The nearest folder
-// above it that it can list settles it - one that does not list it means it
-// is not there - up to the library's own folder, or the disk's root for a
-// path outside every library. A folder listed as empty is not taken to be
-// empty either, anywhere on that walk, since one the server cannot read -
-// a share gone offline - lists so: a path in it is not known, unless the
-// path check finds it. Nor is a folder the library holds items under
-// (library, the paths the library is known to hold) taken to be gone when
-// the disk does not list it: that is the server not seeing its own folder.
+// A folder the server cannot list is not taken to be missing: the server answers the same for a folder its process may not read. The nearest folder
+// above it that it can list settles it - one that does not list it means it is not there - up to the library's own folder, or the disk's root for a
+// path outside every library. A folder listed as empty is not taken to be empty either, anywhere on that walk, since one the server cannot read - a
+// share gone offline - lists so: a path in it is not known, unless the path check finds it. Nor is a folder the library holds items under (library,
+// the paths the library is known to hold) taken to be gone when the disk does not list it: that is the server not seeing its own folder.
 func onServerDisk(ctx context.Context, client *embyfin.Client, paths, library []string) (map[string]diskEntry, error) {
 	type listing struct {
 		entries []embyfin.FolderEntry
@@ -486,9 +444,8 @@ func onServerDisk(ctx context.Context, client *embyfin.Client, paths, library []
 		return listed[folder], nil
 	}
 	var locations []string // the libraries' folders, read when a walk needs them
-	// absent says what a folder the server could not list is: not there,
-	// when the nearest folder above that it can list does not list it, and
-	// not known otherwise
+	// absent says what a folder the server could not list is: not there, when the nearest folder above that it can list does not list it, and not
+	// known otherwise
 	absent := func(folder string) (diskEntry, error) {
 		if locations == nil {
 			folders, err := client.VirtualFolders(ctx)
@@ -525,8 +482,7 @@ func onServerDisk(ctx context.Context, client *embyfin.Client, paths, library []
 			}
 			switch {
 			case len(l.entries) == 0:
-				// empty is how a share gone offline, or a folder the
-				// server may not read, lists: no proof of anything
+				// empty is how a share gone offline, or a folder the server may not read, lists: no proof of anything
 				return diskEntry{unknown: true, note: fmt.Sprintf("the server lists nothing in %s: an empty folder, or one its process cannot read (a share gone offline), so whether a file is at this path is not known", parent)}, nil
 			case slices.ContainsFunc(l.entries, func(e embyfin.FolderEntry) bool {
 				return cmp.Or(e.Name, mediapath.Base(e.Path)) == mediapath.Base(child)
@@ -563,9 +519,7 @@ func onServerDisk(ctx context.Context, client *embyfin.Client, paths, library []
 		}
 		for _, p := range byFolder[folder] {
 			if len(l.entries) == 0 {
-				// an empty folder, or one the server cannot read: the path
-				// check finds a file it cannot list, and nothing settles
-				// the rest
+				// an empty folder, or one the server cannot read: the path check finds a file it cannot list, and nothing settles the rest
 				there, err := client.PathExists(ctx, p)
 				if err != nil {
 					return nil, fmt.Errorf("asking the server whether it can see %s: %w", p, err)
@@ -611,12 +565,9 @@ func onServerDisk(ctx context.Context, client *embyfin.Client, paths, library []
 	return out, nil
 }
 
-// claimScore is how well the series a caller claims matches the series a
-// path falls under, scored the way a name is resolved to a series: the
-// claim's title and year against the series' title and year. Scoring the bare
-// titles read "Severance (2022)" under Severance's own folder as a different
-// show, and "Doctor Who" under a series the library names "Doctor Who (1963)"
-// as nearly the same one.
+// claimScore is how well the series a caller claims matches the series a path falls under, scored the way a name is resolved to a series: the claim's
+// title and year against the series' title and year. Scoring the bare titles read "Severance (2022)" under Severance's own folder as a different
+// show, and "Doctor Who" under a series the library names "Doctor Who (1963)" as nearly the same one.
 func claimScore(claim string, series *embyfin.Item) float64 {
 	named := *series
 	if m := naming.SeriesNameYear.FindStringSubmatch(named.Name); m != nil {

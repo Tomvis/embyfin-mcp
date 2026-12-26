@@ -1,9 +1,7 @@
 package client
 
-// Hand-written tests of the generated client against a canned server: the
-// requests the method shapes build and the responses they decode. The
-// generator leaves _test.go files alone. The acceptance suite proves the
-// same shapes against a real Emby.
+// Hand-written tests of the generated client against a canned server: the requests the method shapes build and the responses they decode. The
+// generator leaves _test.go files alone. The acceptance suite proves the same shapes against a real Emby.
 
 import (
 	"encoding/json"
@@ -39,8 +37,7 @@ func serve(t *testing.T, handle func(r *http.Request) (int, string)) (*Client, *
 	if err != nil {
 		t.Fatal(err)
 	}
-	// the server's own client, so closing another test's server cannot
-	// close this one's connections
+	// the server's own client, so closing another test's server cannot close this one's connections
 	c.Client.HTTPClient = s.Client()
 
 	return c, s
@@ -97,8 +94,7 @@ func TestGetItemsComplete(t *testing.T) {
 	t.Parallel()
 
 	c, s := serve(t, func(r *http.Request) (int, string) {
-		// Emby reports a total of 0 on some lists whatever they hold, so the
-		// pager stops on a short page
+		// Emby reports a total of 0 on some lists whatever they hold, so the pager stops on a short page
 		switch r.URL.Query().Get("StartIndex") {
 		case "":
 			return http.StatusOK, `{"Items":[{"Id":"1"},{"Id":"2"}],"TotalRecordCount":0}`
@@ -130,8 +126,7 @@ func TestUpdateItemBody(t *testing.T) {
 	t.Parallel()
 
 	c, s := serve(t, func(*http.Request) (int, string) { return http.StatusNoContent, "" })
-	// a nil list and an unset flag are left out; an empty list and an
-	// explicit false are sent, which is how an edit clears or turns off
+	// a nil list and an unset flag are left out; an empty list and an explicit false are sent, which is how an edit clears or turns off
 	if _, err := c.ItemUpdate.PostItemsByItemId(t.Context(), "42", emby.BaseItemDto{Name: "Heat", TagItems: []emby.NameLongIdPair{}, LockData: new(false)}); err != nil {
 		t.Fatalf("a 204 for an empty response (emby-no-content-status) = %v", err)
 	}
@@ -177,8 +172,7 @@ func TestWorkaroundOptions(t *testing.T) {
 		}, "DELETE /Items/a%2Fb"},
 	}
 	for i, tt := range calls {
-		// a 200 JSON answer where the document says so; the canned 204 is
-		// only right for the empty ones
+		// a 200 JSON answer where the document says so; the canned 204 is only right for the empty ones
 		if err := tt.call(); err != nil && emby.StatusCode(err) != http.StatusNoContent {
 			t.Errorf("%s: %v", tt.name, err)
 			continue

@@ -9,11 +9,9 @@ import (
 	"time"
 )
 
-// renumberingPlaylist is an Emby 4.11 playlist: a moment after an entry
-// is removed the entries are numbered 1 to n again (seen on 4.11.0.4), so
-// an entry id read before names whatever entry now has it. With lazy set,
-// the numbering lands just after that many reads instead, as when the reads
-// come in that moment.
+// renumberingPlaylist is an Emby 4.11 playlist: a moment after an entry is removed the entries are numbered 1 to n again (seen on 4.11.0.4), so an
+// entry id read before names whatever entry now has it. With lazy set, the numbering lands just after that many reads instead, as when the reads come
+// in that moment.
 type renumberingPlaylist struct {
 	items, entries []string
 	lazy           int
@@ -57,10 +55,8 @@ func (p *renumberingPlaylist) routes(names map[string]string) map[string]route {
 	}
 }
 
-// An entry id read before a removal names another entry after it on Emby
-// 4.11, and the server takes a removal of it as a removal of that entry: the
-// same removal sent twice took out Dune: Part Two and then Arrival. Each
-// entry is named with the item it holds, and one holding another item now is
+// An entry id read before a removal names another entry after it on Emby 4.11, and the server takes a removal of it as a removal of that entry: the
+// same removal sent twice took out Dune: Part Two and then Arrival. Each entry is named with the item it holds, and one holding another item now is
 // refused, with nothing sent, for a removal and a move alike.
 func TestAnEntryNumberedAgainIsNotTakenForAnother(t *testing.T) {
 	t.Parallel()
@@ -99,17 +95,13 @@ func TestAnEntryNumberedAgainIsNotTakenForAnother(t *testing.T) {
 	}
 }
 
-// The entries are numbered again just after they are read and before the
-// removal lands, so the id checked names another entry when it arrives: the
-// removal takes that entry out instead. It is not sent again, and the error
-// names what was lost, what is still there, and the playlist as it is.
+// The entries are numbered again just after they are read and before the removal lands, so the id checked names another entry when it arrives: the
+// removal takes that entry out instead. It is not sent again, and the error names what was lost, what is still there, and the playlist as it is.
 func TestARemovalThatTookAnotherEntrySaysSo(t *testing.T) {
 	t.Parallel()
 
 	names := map[string]string{"a": "Alien", "b": "Blade Runner"}
-	// entry 1 was removed a moment ago and the two left are not yet
-	// numbered again
-	// (after both of the reads a removal checks the playlist with)
+	// entry 1 was removed a moment ago and the two left are not yet numbered again (after both of the reads a removal checks the playlist with)
 	p := &renumberingPlaylist{items: []string{"a", "b"}, entries: []string{"2", "3"}, lazy: 2}
 	c, f := newFake(t, Emby, p.routes(names))
 	c.settle = time.Millisecond
@@ -127,10 +119,8 @@ func TestARemovalThatTookAnotherEntrySaysSo(t *testing.T) {
 	}
 }
 
-// Emby 4.11 numbers a playlist's entries again a fraction of a second after
-// a change, and a check made in that moment passed ids about to move. The
-// playlist is read twice, a moment apart, and two reads that differ stop the
-// removal and the move before anything is sent.
+// Emby 4.11 numbers a playlist's entries again a fraction of a second after a change, and a check made in that moment passed ids about to move. The
+// playlist is read twice, a moment apart, and two reads that differ stop the removal and the move before anything is sent.
 func TestAPlaylistChangingAsItIsReadIsLeftAlone(t *testing.T) {
 	t.Parallel()
 

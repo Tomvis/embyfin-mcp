@@ -11,11 +11,9 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// One audit failing does not end audit_all. A proxy's 502 nearly three hours
-// into a large library failed the whole call, and every other audit's count
-// with it: now the failed audit is a row saying so, with its error, the rest
-// count as they would have, failed names it, and total_findings leaves it
-// out. Every row that ran says how long it took, and a skipped one does not.
+// One audit failing does not end audit_all. A proxy's 502 nearly three hours into a large library failed the whole call, and every other audit's
+// count with it: now the failed audit is a row saying so, with its error, the rest count as they would have, failed names it, and total_findings
+// leaves it out. Every row that ran says how long it took, and a skipped one does not.
 func TestAuditAllKeepsTheRowsAroundAFailure(t *testing.T) {
 	t.Parallel()
 
@@ -28,8 +26,7 @@ func TestAuditAllKeepsTheRowsAroundAFailure(t *testing.T) {
 	}
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		// audit_quality's sweep, and only its, meets a proxy that has had
-		// enough
+		// audit_quality's sweep, and only its, meets a proxy that has had enough
 		if strings.HasPrefix(param(q, "Fields"), "Path,ProductionYear,MediaSources,DateCreated,DateModified") {
 			http.Error(w, "Bad Gateway", http.StatusBadGateway)
 
@@ -71,15 +68,13 @@ func TestAuditAllKeepsTheRowsAroundAFailure(t *testing.T) {
 			}
 		}
 	}
-	// every audit that counts over films still counted them, the name with
-	// two spaces among what they found
+	// every audit that counts over films still counted them, the name with two spaces among what they found
 	if ran < 10 || total == 0 || number(t, out["total_findings"], "total_findings") != total {
 		t.Errorf("%d rows ran, totalling %d against total_findings %v", ran, total, out["total_findings"])
 	}
 }
 
-// startIndex is where a page a fake answers begins: the StartIndex asked
-// for, 0 when none is. One that is no number fails the test.
+// startIndex is where a page a fake answers begins: the StartIndex asked for, 0 when none is. One that is no number fails the test.
 func startIndex(t *testing.T, q url.Values) int {
 	t.Helper()
 
@@ -95,10 +90,8 @@ func startIndex(t *testing.T, q url.Values) int {
 	return n
 }
 
-// The rows audit_all skips over a library of a kind no audit reads are the
-// rows it runs anywhere else, in their order: the list was written out by
-// hand beside the steps, and an audit added to the steps (audit_whitespace)
-// was missing from it.
+// The rows audit_all skips over a library of a kind no audit reads are the rows it runs anywhere else, in their order: the list was written out by
+// hand beside the steps, and an audit added to the steps (audit_whitespace) was missing from it.
 func TestAuditAllNamesEveryRowItRuns(t *testing.T) {
 	t.Parallel()
 

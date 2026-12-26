@@ -8,10 +8,8 @@ import (
 	"time"
 )
 
-// With provider true, audit_missing_episodes reads each series' run from
-// TMDB: what the run lists past the files is reported, a series no
-// provider knows is listed as unknown with why, and the series are paged
-// by lookup.
+// With provider true, audit_missing_episodes reads each series' run from TMDB: what the run lists past the files is reported, a series no provider
+// knows is listed as unknown with why, and the series are paged by lookup.
 func TestAuditMissingEpisodesAsksTheProvider(t *testing.T) {
 	t.Parallel()
 
@@ -33,9 +31,8 @@ func TestAuditMissingEpisodesAsksTheProvider(t *testing.T) {
 		t.Errorf("without the provider = %v", plain)
 	}
 
-	// one of the two shows' runs could not be read, so the answer is not
-	// that every show not listed is complete: it used to say runs_known
-	// true, and nothing else, as soon as any one show's run was read
+	// one of the two shows' runs could not be read, so the answer is not that every show not listed is complete: it used to say runs_known true, and
+	// nothing else, as soon as any one show's run was read
 	out := mustCall(t, cs, "audit_missing_episodes", map[string]any{"library": "Shows", "provider": true})
 	if boolean(t, out["runs_known"], "runs_known") || number(t, out["total_unknown"], "total_unknown") != 1 || number(t, out["series"], "series") != 2 || !strings.Contains(text(out["note"]), "the run of 1 of the 2 shows asked about could not be read") || out["next_offset"] != nil || text(out["order"]) != "TMDB aired order" {
 		t.Errorf("with the provider = %v", out)
@@ -65,8 +62,7 @@ func TestAuditMissingEpisodesAsksTheProvider(t *testing.T) {
 	}
 }
 
-// Two series of one name are asked about once each when paged: sorted by
-// name alone, in the order a map gave them, they could swap across a
+// Two series of one name are asked about once each when paged: sorted by name alone, in the order a map gave them, they could swap across a
 // next_offset boundary, so one was asked twice and the other never.
 func TestAuditMissingEpisodesPagesSeriesOfOneNameOnce(t *testing.T) {
 	t.Parallel()
@@ -94,8 +90,7 @@ func TestAuditMissingEpisodesPagesSeriesOfOneNameOnce(t *testing.T) {
 	}
 }
 
-// recordsServer is a canned Emby holding one TV library whose episodes are
-// the rows given, as the server lists them.
+// recordsServer is a canned Emby holding one TV library whose episodes are the rows given, as the server lists them.
 func recordsServer(t *testing.T, rows []map[string]any) *fakeServer {
 	t.Helper()
 
@@ -110,8 +105,7 @@ func recordsServer(t *testing.T, rows []map[string]any) *fakeServer {
 	return f
 }
 
-// The server's records of episodes it has no file for are read by the rule
-// the provider's run is: an episode that has not aired yet, or has no date
+// The server's records of episodes it has no file for are read by the rule the provider's run is: an episode that has not aired yet, or has no date
 // at all, is announced rather than missing.
 func TestAuditMissingEpisodesLeavesOutUnairedRecords(t *testing.T) {
 	t.Parallel()
@@ -144,8 +138,7 @@ func TestAuditMissingEpisodesLeavesOutUnairedRecords(t *testing.T) {
 		t.Errorf("runs_known = false for a server that keeps records: %v", out)
 	}
 
-	// a server whose only records are of episodes still to come keeps a run
-	// all the same: nothing is missing, and that is known
+	// a server whose only records are of episodes still to come keeps a run all the same: nothing is missing, and that is known
 	upcoming := mustCall(t, session(t, recordsServer(t, []map[string]any{
 		episode("e1", 1, "2020-01-01T00:00:00.0000000Z", true),
 		episode("e2", 2, future, false),
@@ -155,11 +148,9 @@ func TestAuditMissingEpisodesLeavesOutUnairedRecords(t *testing.T) {
 	}
 }
 
-// One show split across two entries - a folder renamed and the old one left
-// behind, both carrying its ids - is judged as one show. Alone, each entry
-// was missing what the other holds, which is not missing from the library:
-// the gap in one is the other's file, and the provider's run past the
-// first two episodes is all either lacks.
+// One show split across two entries - a folder renamed and the old one left behind, both carrying its ids - is judged as one show. Alone, each entry
+// was missing what the other holds, which is not missing from the library: the gap in one is the other's file, and the provider's run past the first
+// two episodes is all either lacks.
 func TestAuditMissingEpisodesJudgesASplitShowAsOne(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +169,7 @@ func TestAuditMissingEpisodesJudgesASplitShowAsOne(t *testing.T) {
 	run := map[int][]string{1: {"one", "two", "three", "four"}}
 	cs := session(t, tvServer(t, before, after, apart), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
-	// from the files alone: the split show's E02 is in its other folder, and
-	// the show held once still has its gap
+	// from the files alone: the split show's E02 is in its other folder, and the show held once still has its gap
 	plain := mustCall(t, cs, "audit_missing_episodes", map[string]any{})
 	rows := objects(t, plain["findings"], "findings")
 	if len(rows) != 1 || text(rows[0]["id"]) != "a1" || text(rows[0]["detail"]) != "missing between the episodes on disk: S01E02" {
@@ -207,10 +197,8 @@ func TestAuditMissingEpisodesJudgesASplitShowAsOne(t *testing.T) {
 	}
 }
 
-// runs_known said true as soon as any one show had a record of its run, so a
-// library where one show in a hundred had one read as a library whose shows
-// not listed were complete. It is true only when every show's run was read,
-// and each finding says whether its own show's was.
+// runs_known said true as soon as any one show had a record of its run, so a library where one show in a hundred had one read as a library whose
+// shows not listed were complete. It is true only when every show's run was read, and each finding says whether its own show's was.
 func TestAuditMissingEpisodesSaysWhichRunsItKnows(t *testing.T) {
 	t.Parallel()
 
@@ -235,10 +223,8 @@ func TestAuditMissingEpisodesSaysWhichRunsItKnows(t *testing.T) {
 	}
 }
 
-// TMDB's run is its aired order, and a show whose files are numbered another
-// way - TVDB's order, which Sonarr names files by - was compared with it
-// number by number and answered with confidence. The files holding a number
-// the run has no episode for is the sign, and the answer says so.
+// TMDB's run is its aired order, and a show whose files are numbered another way - TVDB's order, which Sonarr names files by - was compared with it
+// number by number and answered with confidence. The files holding a number the run has no episode for is the sign, and the answer says so.
 func TestAuditMissingEpisodesFlagsFilesNumberedAnotherWay(t *testing.T) {
 	t.Parallel()
 
@@ -267,8 +253,7 @@ func TestAuditMissingEpisodesFlagsFilesNumberedAnotherWay(t *testing.T) {
 	}
 }
 
-// A show whose files each hold two segments, titled "A & B" and named by the
-// first number alone, read as missing every second episode. The gaps are
+// A show whose files each hold two segments, titled "A & B" and named by the first number alone, read as missing every second episode. The gaps are
 // still what the files show, and the answer says what the titles suggest.
 func TestMissingEpisodesSayWhatATitleJoinedWithAmpersandSuggests(t *testing.T) {
 	t.Parallel()
@@ -292,9 +277,8 @@ func TestMissingEpisodesSayWhatATitleJoinedWithAmpersandSuggests(t *testing.T) {
 	}
 }
 
-// An anime entry kept apart - its own AniDB id - carrying its parent's TVDB
-// id is not the parent: joined by the shared id, its episodes were counted as
-// the parent's, and the parent's gaps hidden.
+// An anime entry kept apart - its own AniDB id - carrying its parent's TVDB id is not the parent: joined by the shared id, its episodes were counted
+// as the parent's, and the parent's gaps hidden.
 func TestAuditMissingEpisodesKeepsAnimeWithOtherAniDBIDsApart(t *testing.T) {
 	t.Parallel()
 
@@ -322,11 +306,9 @@ func TestAuditMissingEpisodesKeepsAnimeWithOtherAniDBIDsApart(t *testing.T) {
 	}
 }
 
-// Two folders of one show a space and a letter's case apart, neither with an
-// id - the pair a rename leaves - are judged as one show by
-// audit_duplicates' folder rule: the E02 one folder lacks is the
-// other's file. The gap after both is the show's, and the warning says the
-// folders joined it. Folders told apart by a year are two shows.
+// Two folders of one show a space and a letter's case apart, neither with an id - the pair a rename leaves - are judged as one show by
+// audit_duplicates' folder rule: the E02 one folder lacks is the other's file. The gap after both is the show's, and the warning says the folders
+// joined it. Folders told apart by a year are two shows.
 func TestAuditMissingEpisodesJoinsTwinFolders(t *testing.T) {
 	t.Parallel()
 

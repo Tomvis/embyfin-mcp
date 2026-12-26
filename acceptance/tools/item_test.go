@@ -13,9 +13,8 @@ import (
 	mediaacc "github.com/katbyte/embyfin-mcp/lib/acceptance"
 )
 
-// unknownID is an item id in the server's own shape that names nothing:
-// Emby numbers its items, Jellyfin gives them Guids. Not the empty Guid,
-// which Jellyfin reads as its root folder.
+// unknownID is an item id in the server's own shape that names nothing: Emby numbers its items, Jellyfin gives them Guids. Not the empty Guid, which
+// Jellyfin reads as its root folder.
 func unknownID() string {
 	if isJellyfin() {
 		return "0badc0de0badc0de0badc0de0badc0de"
@@ -40,24 +39,21 @@ func TestItemGet(t *testing.T) {
 	if acctest.Str(out["overview"]) == "" {
 		t.Error("no overview")
 	}
-	// the probe: an h264 video and an aac audio stream in an mp4
-	// the same fields as an episode row, not a sentence to parse back
+	// the probe: an h264 video and an aac audio stream in an mp4 the same fields as an episode row, not a sentence to parse back
 	if acctest.Str(out["video_codec"]) != "h264" || acctest.Num(t, out["width"], "width") != 1280 || acctest.Num(t, out["height"], "height") != 720 {
 		t.Errorf("video = %v %vx%v", out["video_codec"], out["width"], out["height"])
 	}
 	if acctest.Num(t, out["size"], "size") < 1024 {
 		t.Errorf("size = %v, want bytes", out["size"])
 	}
-	// the fixtures are encoded at 5 frames a second, and a test pattern
-	// claims no HDR
+	// the fixtures are encoded at 5 frames a second, and a test pattern claims no HDR
 	if fps := acctest.DecimalOr0(out["frame_rate"]); fps < 4.9 || fps > 5.1 {
 		t.Errorf("frame_rate = %v, want the fixture's 5", out["frame_rate"])
 	}
 	if hdr := acctest.Str(out["hdr"]); hdr != "sdr" && hdr != "unknown" {
 		t.Errorf("hdr = %q on an SDR test pattern", hdr)
 	}
-	// audio is fields, not a sentence: the codec reads as the codec whether
-	// or not the track is tagged with a language, and the fixture's track is
+	// audio is fields, not a sentence: the codec reads as the codec whether or not the track is tagged with a language, and the fixture's track is
 	// not, which reads as und rather than as nothing
 	if a := acctest.Rows(t, out["audio"], "audio"); len(a) != 1 || acctest.Str(a[0]["codec"]) != "aac" || acctest.Str(a[0]["language"]) != "und" || acctest.Num(t, a[0]["channels"], "channels") != 1 {
 		t.Errorf("audio = %v, want one untagged mono aac track", a)
@@ -65,9 +61,7 @@ func TestItemGet(t *testing.T) {
 	if c := acctest.Str(out["container"]); c != "mp4" && c != "mov,mp4,m4a,3gp,3g2,mj2" {
 		t.Errorf("container = %q", c)
 	}
-	// seconds, like every duration a tool answers with: the file runs TMDB's
-	// 155 minutes for the film, which in minutes would say nothing of the
-	// unit
+	// seconds, like every duration a tool answers with: the file runs TMDB's 155 minutes for the film, which in minutes would say nothing of the unit
 	if n := acctest.NumOr0(out["runtime_s"]); n != 155*60 {
 		t.Errorf("a file of 155 minutes has runtime_s %v, want %d", out["runtime_s"], 155*60)
 	}
@@ -77,8 +71,7 @@ func TestItemGet(t *testing.T) {
 	}) {
 		t.Errorf("Denis Villeneuve is not among the people as the director: %v", out["people"])
 	}
-	// the provider's audience score, out of ten, which only a film the
-	// providers matched has; nothing carries a subtitle but The Thirteenth Floor
+	// the provider's audience score, out of ten, which only a film the providers matched has; nothing carries a subtitle but The Thirteenth Floor
 	if r := acctest.Decimal(t, out["community_rating"], "community_rating"); r <= 0 || r > 10 {
 		t.Errorf("community_rating = %v, want TMDB's score out of 10", r)
 	}
@@ -97,9 +90,8 @@ func TestItemGet(t *testing.T) {
 	}
 }
 
-// An external subtitle beside a film is a subtitle track of the film, by the
-// language its name carries: The Thirteenth Floor (1999).eng.srt is English,
-// which Emby spells en and Jellyfin eng.
+// An external subtitle beside a film is a subtitle track of the film, by the language its name carries: The Thirteenth Floor (1999).eng.srt is
+// English, which Emby spells en and Jellyfin eng.
 func TestItemGetSubtitles(t *testing.T) {
 	out := suite.Call(t, "item_get", map[string]any{"id": findItem(t, "Movies", "Movie", "The Thirteenth Floor")})
 	want := "en (external)"
@@ -111,10 +103,8 @@ func TestItemGetSubtitles(t *testing.T) {
 	}
 }
 
-// A film held as two files reads as the file at its path: Jellyfin folds the
-// messy Blade Runner's 1080p and 2160p files into one film at its 2160p file,
-// which reads 2160 high; Emby keeps them as two films, each read as its own
-// file.
+// A film held as two files reads as the file at its path: Jellyfin folds the messy Blade Runner's 1080p and 2160p files into one film at its 2160p
+// file, which reads 2160 high; Emby keeps them as two films, each read as its own file.
 func TestItemGetOfTwoFiles(t *testing.T) {
 	out := suite.Call(t, "library_items", map[string]any{"library": "Messy Movies", "query": "Blade Runner"})
 	rows := acctest.Rows(t, out["items"], "items")
@@ -139,10 +129,9 @@ func TestItemGetOfTwoFiles(t *testing.T) {
 	}
 }
 
-// An episode, a season and a series each read with what places them: an
-// episode its series and numbers, a season its series and number, a series
-// neither. The people are cut at fifteen, however many the server holds, and
-// the director and the writer are never the ones cut (TestItemGetKeepsTheCrew).
+// An episode, a season and a series each read with what places them: an episode its series and numbers, a season its series and number, a series
+// neither. The people are cut at fifteen, however many the server holds, and the director and the writer are never the ones cut
+// (TestItemGetKeepsTheCrew).
 func TestItemGetOfAShow(t *testing.T) {
 	bb := findItem(t, "Shows", "Series", "Breaking Bad")
 	eps := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": bb})["episodes"], "episodes")
@@ -209,8 +198,7 @@ func TestItemFindByMetadataID(t *testing.T) {
 	if items = acctest.Rows(t, out["items"], "items"); len(items) != 1 || acctest.Str(items[0]["name"]) != "Dune" {
 		t.Errorf("imdb tt1160419 = %v", items)
 	}
-	// Breaking Bad's IMDb id is on the series, and on the messy Memento by
-	// mistake: a film and a series both answer
+	// Breaking Bad's IMDb id is on the series, and on the messy Memento by mistake: a film and a series both answer
 	got := map[string]string{}
 	for _, it := range acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "imdb", "id": "tt0903747"})["items"], "items") {
 		got[acctest.Str(it["name"])] = acctest.Str(it["type"])
@@ -219,9 +207,8 @@ func TestItemFindByMetadataID(t *testing.T) {
 		t.Errorf("imdb tt0903747 = %v, want the Breaking Bad series and the Memento film", got)
 	}
 
-	// TMDB numbers films and series apart: its series 1396 is Breaking Bad,
-	// and no film the library holds is its film 1396. Looked up without
-	// saying which, the series answered a caller asking after a film
+	// TMDB numbers films and series apart: its series 1396 is Breaking Bad, and no film the library holds is its film 1396. Looked up without saying
+	// which, the series answered a caller asking after a film
 	if msg := suite.CallErr(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "tmdb", "id": "1396"}); !strings.Contains(msg, "give type movie or series") {
 		t.Errorf("tmdb 1396 with no type = %s, want it refused", msg)
 	}
@@ -245,8 +232,7 @@ func TestItemFindByMetadataID(t *testing.T) {
 	if series != 2 || len(items) != 2 { // the clean one and the messy one
 		t.Errorf("tvdb 371980 = %v", items)
 	}
-	// a provider outside the three the tool names: .hack//Liminality is
-	// known by its AniDB id alone
+	// a provider outside the three the tool names: .hack//Liminality is known by its AniDB id alone
 	anidb := acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "anidb", "id": "222"})["items"], "items")
 	if len(anidb) != 1 || acctest.Str(anidb[0]["name"]) != ".hack//Liminality" || acctest.Str(anidb[0]["type"]) != "Series" {
 		t.Errorf("anidb 222 = %v", anidb)
@@ -287,9 +273,8 @@ func TestItemSimilar(t *testing.T) {
 	}
 }
 
-// item_refresh re-reading an item and keeping an edit is a journey
-// (TestEditsSurviveARefreshAndAScan); here, an id nothing has is refused
-// by name rather than answered with the server's bare error.
+// item_refresh re-reading an item and keeping an edit is a journey (TestEditsSurviveARefreshAndAScan); here, an id nothing has is refused by name
+// rather than answered with the server's bare error.
 func TestItemRefresh(t *testing.T) {
 	for _, replace := range []bool{false, true} {
 		if msg := suite.CallErr(t, "item_refresh", map[string]any{"id": unknownID(), "replace_all": replace}); !strings.Contains(msg, "no item with id "+unknownID()) {
@@ -299,9 +284,8 @@ func TestItemRefresh(t *testing.T) {
 }
 
 func TestItemInstantMix(t *testing.T) {
-	// a film is not music: neither server mixes anything from one, and the
-	// tool answers with the empty mix rather than failing. The mixes that
-	// mean something are seeded from the music library (TestMusicInstantMix).
+	// a film is not music: neither server mixes anything from one, and the tool answers with the empty mix rather than failing. The mixes that mean
+	// something are seeded from the music library (TestMusicInstantMix).
 	id := findItem(t, "Movies", "Movie", "Alien")
 	out := suite.Call(t, "item_instant_mix", map[string]any{"id": id, "limit": 5})
 	if items := acctest.Rows(t, out["items"], "items"); len(items) != 0 {
@@ -317,9 +301,8 @@ func TestItemEdit(t *testing.T) {
 	id := findItem(t, "Messy Movies", "Movie", "Interstellar")
 	before := suite.Call(t, "item_get", map[string]any{"id": id})
 	stored := fullItem(t, id)
-	// everything the test changes goes back, so the audits and the tests
-	// after it find the film as the fixtures laid it out: the sort name and
-	// its lock as the server keeps them, which no tool clears
+	// everything the test changes goes back, so the audits and the tests after it find the film as the fixtures laid it out: the sort name and its
+	// lock as the server keeps them, which no tool clears
 	t.Cleanup(func() {
 		if _, err := suite.Invoke("item_edit", map[string]any{
 			"ids": []any{id}, "name": "Interstellar", "year": 2014,
@@ -359,9 +342,8 @@ func TestItemEdit(t *testing.T) {
 	if acctest.Str(got["name"]) != "Interstellar (edited)" || acctest.Num(t, got["year"], "year") != 2015 {
 		t.Errorf("after the title edit = %v", got)
 	}
-	// the sort name is kept, which no read tool shows, so it is read off
-	// the item as the server's own editor does: Emby works it out from the
-	// name again on every save unless it is locked
+	// the sort name is kept, which no read tool shows, so it is read off the item as the server's own editor does: Emby works it out from the name
+	// again on every save unless it is locked
 	if full := fullItem(t, id); acctest.Str(full["ForcedSortName"]) != "interstellar edited" {
 		t.Errorf("the sort name = %v (forced %v, locked %v), want interstellar edited", full["SortName"], full["ForcedSortName"], full["LockedFields"])
 	}

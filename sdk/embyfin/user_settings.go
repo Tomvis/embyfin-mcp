@@ -2,8 +2,8 @@ package embyfin
 
 import "context"
 
-// UserSettings is one account and every setting the server keeps for it, each by the server's own name and as the server sent it: a switch, a
-// number that keeps its digits (json.Number), a word or a list. A setting the server sent no value for is left out.
+// UserSettings is one account and every setting the server keeps for it, each by the server's own name and as the server sent it: a switch, a number
+// that keeps its digits (json.Number), a word or a list. A setting the server sent no value for is left out.
 type UserSettings struct {
 	ID   string
 	Name string
@@ -21,8 +21,8 @@ type userDocument struct {
 	Configuration map[string]any `json:"Configuration"`
 }
 
-// UserSettings reads every account's settings as the server's own JSON and not into the typed client's model, which knows only the settings of
-// the version it was generated from: a newer server's other settings would not be listed.
+// UserSettings reads every account's settings as the server's own JSON and not into the typed client's model, which knows only the settings of the
+// version it was generated from: a newer server's other settings would not be listed.
 func (c *Client) UserSettings(ctx context.Context) ([]UserSettings, error) {
 	var users []userDocument
 	if c.isEmby() {

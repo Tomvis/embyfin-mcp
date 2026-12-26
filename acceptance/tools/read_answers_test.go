@@ -17,12 +17,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// What the read tools answer about the files behind an item, its numbers and
-// its people, where they used to answer with confidence and be wrong.
+// What the read tools answer about the files behind an item, its numbers and its people, where they used to answer with confidence and be wrong.
 
-// filesIn is every file a list of rows names, each with the height read off
-// it: a row's own path, and every file in its versions. A row's facts must be
-// its own path's file, not the tallest of its versions.
+// filesIn is every file a list of rows names, each with the height read off it: a row's own path, and every file in its versions. A row's facts must
+// be its own path's file, not the tallest of its versions.
 func filesIn(t *testing.T, rows []map[string]any) map[string]int {
 	t.Helper()
 
@@ -55,11 +53,9 @@ func only(files map[string]int, under string) map[string]int {
 	return out
 }
 
-// The messy Blade Runner's two files, 1080p and 2160p in one folder: Jellyfin
-// folds them into one film, and no item query lists the second file on its
-// own; Emby lists each as a film. Every bulk read names both files, each with
-// its own facts, on both servers: a caller comparing the folder against the
-// library read the one Jellyfin folded in as not in the library.
+// The messy Blade Runner's two files, 1080p and 2160p in one folder: Jellyfin folds them into one film, and no item query lists the second file on
+// its own; Emby lists each as a film. Every bulk read names both files, each with its own facts, on both servers: a caller comparing the folder
+// against the library read the one Jellyfin folded in as not in the library.
 func TestAFilmInTwoFilesNamesBoth(t *testing.T) {
 	dir := "/media/messy-movies/" + messyBladeRunner + "/"
 	want := map[string]int{dir + messyBladeRunner + " - 1080p.mp4": 1080, dir + messyBladeRunner + " - 2160p.mp4": 2160}
@@ -82,8 +78,7 @@ func TestAFilmInTwoFilesNamesBoth(t *testing.T) {
 	if got := only(filesIn(t, jsonLines(t, path)), dir); !mapsEqual(got, want) {
 		t.Errorf("library_export holds %v, want %v", got, want)
 	}
-	// and one read of an entry answers for the file at its path, on both
-	// servers, with every file beside it
+	// and one read of an entry answers for the file at its path, on both servers, with every file beside it
 	var versionIDs []string
 	for _, it := range items {
 		got := suite.Call(t, "item_get", map[string]any{"id": acctest.Str(it["id"])})
@@ -96,10 +91,8 @@ func TestAFilmInTwoFilesNamesBoth(t *testing.T) {
 			}
 		}
 	}
-	// every version's own id is an item's to the tools that read one, as it
-	// is to the server: on Jellyfin the folded file's id is found by no item
-	// query, and was refused as an id nothing has (on Emby, which shows the
-	// two as one film in a user's view, each entry lists both)
+	// every version's own id is an item's to the tools that read one, as it is to the server: on Jellyfin the folded file's id is found by no item
+	// query, and was refused as an id nothing has (on Emby, which shows the two as one film in a user's view, each entry lists both)
 	if len(versionIDs) != 2 {
 		t.Fatalf("version ids = %v, want one for each file", versionIDs)
 	}
@@ -130,10 +123,8 @@ func mapsEqual(a, b map[string]int) bool {
 	return true
 }
 
-// A second file of the messy Severance's first episode, a 720p copy beside
-// its 360p one and named as the same episode: Jellyfin folds it into the
-// episode, Emby holds it as an episode of its own. library_episodes and
-// show_episodes_exist name both files, each with its own height, and on
+// A second file of the messy Severance's first episode, a 720p copy beside its 360p one and named as the same episode: Jellyfin folds it into the
+// episode, Emby holds it as an episode of its own. library_episodes and show_episodes_exist name both files, each with its own height, and on
 // Jellyfin say the copy is folded into the episode, whose delete takes both.
 func TestAnEpisodeInTwoFilesNamesBoth(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -192,12 +183,9 @@ func TestAnEpisodeInTwoFilesNamesBoth(t *testing.T) {
 	}
 }
 
-// Two files of the messy Severance named without SxxEyy: one in its Season
-// 01 folder, one at the show's root. Jellyfin holds both with no season and
-// no episode number, and the root one in a "Season Unknown"; Emby holds the
-// root one with neither, and the other in season 1 with no episode number.
-// None of them is a special, which season 0 would say, and an episode read as
-// absent may be any of them.
+// Two files of the messy Severance named without SxxEyy: one in its Season 01 folder, one at the show's root. Jellyfin holds both with no season and
+// no episode number, and the root one in a "Season Unknown"; Emby holds the root one with neither, and the other in season 1 with no episode number.
+// None of them is a special, which season 0 would say, and an episode read as absent may be any of them.
 func TestEpisodesWithNoNumbers(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -264,8 +252,7 @@ func TestEpisodesWithNoNumbers(t *testing.T) {
 	}
 }
 
-// item_get keeps every director and writer however long the cast: Jellyfin
-// lists Breaking Bad's pilot's twenty-one actors and guest stars before its
+// item_get keeps every director and writer however long the cast: Jellyfin lists Breaking Bad's pilot's twenty-one actors and guest stars before its
 // director and writer, and the first fifteen people were all cast.
 func TestItemGetKeepsTheCrew(t *testing.T) {
 	bb := findItem(t, "Shows", "Series", "Breaking Bad")
@@ -288,8 +275,7 @@ func TestItemGetKeepsTheCrew(t *testing.T) {
 	}
 }
 
-// A TV director is credited on the episodes he directed, not on the series:
-// person_get read films and series alone and answered him with no credits.
+// A TV director is credited on the episodes he directed, not on the series: person_get read films and series alone and answered him with no credits.
 func TestPersonGetOfATVDirector(t *testing.T) {
 	out := suite.Call(t, "person_get", map[string]any{"person": "Adam Bernstein"})
 	if len(acctest.RowsOf(out["credits"])) != 0 {
@@ -312,8 +298,7 @@ func TestPersonGetOfATVDirector(t *testing.T) {
 	}
 }
 
-// A parental limit of the lowest rating is a limit: Jellyfin scores G at 0,
-// and user_get dropped a 0 as no limit at all, reading a child's account as
+// A parental limit of the lowest rating is a limit: Jellyfin scores G at 0, and user_get dropped a 0 as no limit at all, reading a child's account as
 // unrestricted.
 func TestAParentalLimitAtTheBottom(t *testing.T) {
 	if got := suite.Call(t, "user_get", map[string]any{"user": "alice"}); got["max_parental_rating"] != nil {
@@ -329,10 +314,8 @@ func TestAParentalLimitAtTheBottom(t *testing.T) {
 	}
 }
 
-// library_episodes of one half of a show split across two entries answers
-// for that half, and says the show has another: show_episodes_exist and
-// show_missing read both together, and a caller reading this half alone
-// took the other half's episodes for missing.
+// library_episodes of one half of a show split across two entries answers for that half, and says the show has another: show_episodes_exist and
+// show_missing read both together, and a caller reading this half alone took the other half's episodes for missing.
 func TestLibraryEpisodesOfASplitShow(t *testing.T) {
 	halves := map[string]string{}
 	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Shows", "query": "The Wire", "limit": 50})["items"], "items") {
@@ -356,8 +339,7 @@ func TestLibraryEpisodesOfASplitShow(t *testing.T) {
 	}
 }
 
-// A forced subtitle track shows only the lines in another language than the
-// audio's: an English forced track beside the German audio of the messy
+// A forced subtitle track shows only the lines in another language than the audio's: an English forced track beside the German audio of the messy
 // Despecialized Edition is no English subtitles to watch it by.
 func TestAForcedSubtitleIsNotSubtitles(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -394,9 +376,8 @@ func TestAForcedSubtitleIsNotSubtitles(t *testing.T) {
 	}
 }
 
-// library_items with added_since counts what was added whatever the limit
-// lets through: the films were added to Movies today, and the newest alone
-// is not all of them.
+// library_items with added_since counts what was added whatever the limit lets through: the films were added to Movies today, and the newest alone is
+// not all of them.
 func TestLibraryItemsAddedSinceCountsThemAll(t *testing.T) {
 	since := time.Now().AddDate(0, 0, -60).UTC().Format(time.DateOnly)
 	out := suite.Call(t, "library_items", map[string]any{"library": "Movies", "added_since": since, "limit": 1})
@@ -408,8 +389,7 @@ func TestLibraryItemsAddedSinceCountsThemAll(t *testing.T) {
 	}
 }
 
-// An episode playing is named by its show and number: its own title alone,
-// "Pilot", is Breaking Bad's and Limitless's both.
+// An episode playing is named by its show and number: its own title alone, "Pilot", is Breaking Bad's and Limitless's both.
 func TestSessionPlayingAnEpisode(t *testing.T) {
 	device, token := signInPlayer(t)
 	bb := findItem(t, "Shows", "Series", "Breaking Bad")
@@ -419,9 +399,8 @@ func TestSessionPlayingAnEpisode(t *testing.T) {
 			pilot = acctest.Str(e["id"])
 		}
 	}
-	// a play begun and stopped can leave the pilot marked or counted as
-	// played for alice, which the audits of what nobody has watched would
-	// read after this
+	// a play begun and stopped can leave the pilot marked or counted as played for alice, which the audits of what nobody has watched would read
+	// after this
 	t.Cleanup(func() {
 		if _, err := suite.Invoke("item_set_state", map[string]any{"id": pilot, "user": "alice", "watched": false}); err != nil {
 			t.Errorf("putting the pilot back to unwatched for alice: %v", err)
@@ -438,8 +417,7 @@ func TestSessionPlayingAnEpisode(t *testing.T) {
 	p.stop(5_000_000)
 }
 
-// An id no item has is refused as that by the reads that look the item's
-// images and subtitles up, where Emby answers them with a bare 500 and
+// An id no item has is refused as that by the reads that look the item's images and subtitles up, where Emby answers them with a bare 500 and
 // Jellyfin with a 404.
 func TestItemReadsOfAnUnknownID(t *testing.T) {
 	for _, tool := range []string{"item_artwork", "item_subtitle_search"} {
@@ -449,13 +427,10 @@ func TestItemReadsOfAnUnknownID(t *testing.T) {
 	}
 }
 
-// A read of every match in pages of two, each request re-reading the two
-// before it, reads what one read of the whole library does, each film once,
-// on both servers. And a film scanned in part way through it fails nothing:
-// every film there from the start is read once, and the new one is read or
-// named as added. Triangle is dated 2015 on disk, so it sorts among the first
-// on a server that dates an item by its file, behind where the read has got
-// to - the case a read by plain offset got wrong.
+// A read of every match in pages of two, each request re-reading the two before it, reads what one read of the whole library does, each film once, on
+// both servers. And a film scanned in part way through it fails nothing: every film there from the start is read once, and the new one is read or
+// named as added. Triangle is dated 2015 on disk, so it sorts among the first on a server that dates an item by its file, behind where the read has
+// got to - the case a read by plain offset got wrong.
 func TestReadAllOnTheServer(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -535,23 +510,17 @@ func TestReadAllOnTheServer(t *testing.T) {
 	if added := len(grown) - len(whole); added != 0 && added != 1 {
 		t.Errorf("with a film scanned in mid-read: %d read of %d, want the new one read at most once", len(grown), len(whole))
 	}
-	// the count moved between two requests, which is seen whether the new
-	// film landed behind the read or ahead of it
+	// the count moved between two requests, which is seen whether the new film landed behind the read or ahead of it
 	if want := fmt.Sprintf("the library changed while it was read: items added or removed during it may be missing, or listed though gone (%d matched when the read began, %d when it ended, and %d were read)", len(whole), len(whole)+1, len(grown)); result.Changed() != want {
 		t.Errorf("with a film scanned in mid-read: %q, want %q", result.Changed(), want)
 	}
 }
 
-// One film taken out and another put in, both behind a read and between the
-// same two of its requests, leave the count and the last films read where
-// they were: reading every film again at the end finds the one put in and
-// not the one taken out, on both servers. (What the server saved during the
-// read did not name it on Jellyfin, which put Triangle back at a path it had
-// just held without saving it anew.) The Thirteenth Floor is staged first, dated 2014 on disk so
-// it sorts first and is in the first page (its sidecar is the one the
-// versions test stages, whose lookups are recorded); after that page it goes,
-// and Triangle comes in dated 2015, sorting before every fixture: behind
-// where the read has got to.
+// One film taken out and another put in, both behind a read and between the same two of its requests, leave the count and the last films read where
+// they were: reading every film again at the end finds the one put in and not the one taken out, on both servers. (What the server saved during the
+// read did not name it on Jellyfin, which put Triangle back at a path it had just held without saving it anew.) The Thirteenth Floor is staged first,
+// dated 2014 on disk so it sorts first and is in the first page (its sidecar is the one the versions test stages, whose lookups are recorded); after
+// that page it goes, and Triangle comes in dated 2015, sorting before every fixture: behind where the read has got to.
 func TestReadAllSeesOneOutAndOneInBehindIt(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -643,12 +612,9 @@ func TestReadAllSeesOneOutAndOneInBehindIt(t *testing.T) {
 	}
 }
 
-// A title search that matches more than a few items is counted and paged
-// whole, on both servers. Emby counts 0 to a search sent with a limit, so
-// total read 0 and a sorted search said "the server says 0 match but 8
-// different items were read"; Jellyfin counts at most three times the limit
-// and lists nothing past it, so a caller paging by three found the tenth
-// match on never.
+// A title search that matches more than a few items is counted and paged whole, on both servers. Emby counts 0 to a search sent with a limit, so
+// total read 0 and a sorted search said "the server says 0 match but 8 different items were read"; Jellyfin counts at most three times the limit and
+// lists nothing past it, so a caller paging by three found the tenth match on never.
 func TestATitleSearchIsCountedAndPagedWhole(t *testing.T) {
 	const query, types = "the", "Movie,Series,Episode,Audio,MusicAlbum"
 	first := suite.Call(t, "library_items", map[string]any{"query": query, "types": types, "limit": 3})
@@ -688,10 +654,8 @@ func TestATitleSearchIsCountedAndPagedWhole(t *testing.T) {
 	}
 }
 
-// An edit of a special keeps it season 0. The season number was held as a
-// plain number that left out a 0 when the item went back to the server, and
-// Jellyfin cleared it: tagging The Expanse's first special made it an episode
-// of no season.
+// An edit of a special keeps it season 0. The season number was held as a plain number that left out a 0 when the item went back to the server, and
+// Jellyfin cleared it: tagging The Expanse's first special made it an episode of no season.
 func TestAnEditKeepsASpecialsSeason(t *testing.T) {
 	expanse := findItem(t, "Shows", "Series", "The Expanse")
 	var special map[string]any

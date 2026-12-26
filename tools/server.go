@@ -13,13 +13,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// serverLog picks the server's own log out of its log files: the newest of
-// Emby's embyserver.txt (the live one) and embyserver-<n>.txt (the rotated
-// ones), or of Jellyfin's log_<date>.log, one a day. The files beside them
-// are the transcodes' and the hardware probes', and the most recently changed
-// file is as often one of those, a playback running now. own is false when
-// none is the server's, and the most recently changed file comes back
-// instead.
+// serverLog picks the server's own log out of its log files: the newest of Emby's embyserver.txt (the live one) and embyserver-<n>.txt (the rotated
+// ones), or of Jellyfin's log_<date>.log, one a day. The files beside them are the transcodes' and the hardware probes', and the most recently
+// changed file is as often one of those, a playback running now. own is false when none is the server's, and the most recently changed file comes
+// back instead.
 func serverLog(files []embyfin.LogFile) (name string, own bool) {
 	latest := func(keep func(string) bool) string {
 		pick, when := "", ""
@@ -40,12 +37,9 @@ func serverLog(files []embyfin.LogFile) (name string, own bool) {
 
 func registerServerTools(r *registry) {
 	client := r.client
-	// serverInfoOut names both versions, because both change what a caller can
-	// rely on: the media server's decides what the API answers, and this
-	// binary's decides which tools and fixes are in play. The second is the one
-	// that goes stale unnoticed - an MCP client keeps the binary it started
-	// with, so a session can run for hours on a build that predates the fix it
-	// is relying on, and nothing else it can call would say so.
+	// serverInfoOut names both versions, because both change what a caller can rely on: the media server's decides what the API answers, and this
+	// binary's decides which tools and fixes are in play. The second is the one that goes stale unnoticed - an MCP client keeps the binary it started
+	// with, so a session can run for hours on a build that predates the fix it is relying on, and nothing else it can call would say so.
 	type serverInfoOut struct {
 		Backend           string            `json:"backend"`
 		ServerName        string            `json:"server_name"`
@@ -88,8 +82,7 @@ func registerServerTools(r *registry) {
 			CanSelfRestart:    info.CanSelfRestart,
 			Paths:             info.Paths,
 		}
-		// the rest is in the log alone, and the server is reachable and
-		// described without it: a log that cannot be read is said, not fatal
+		// the rest is in the log alone, and the server is reachable and described without it: a log that cannot be read is said, not fatal
 		start, err := client.LogStartup(ctx)
 		switch {
 		case err != nil:
@@ -133,8 +126,7 @@ func registerServerTools(r *registry) {
 		if err != nil {
 			return nil, serverStatsOut{}, err
 		}
-		// Emby's counts leave collections at 0 however many there are, so
-		// they are counted the way collection_list lists them
+		// Emby's counts leave collections at 0 however many there are, so they are counted the way collection_list lists them
 		_, collections, err := client.Search(ctx, embyfin.SearchOptions{IncludeItemTypes: "BoxSet", Fields: embyfin.FieldsLean, Limit: 1})
 		if err != nil {
 			return nil, serverStatsOut{}, err
@@ -212,18 +204,16 @@ func registerServerTools(r *registry) {
 		}
 		out := activityOut{Days: window.Days, PageOut: mcpregistry.Paged(offset, 0, 0), Entries: []activityEntry{}, Complete: !window.Short, Note: window.Note}
 
-		// about one item: by id when the entry names its item, and by title
-		// when it carries none; a title is a substring of others ("Dune" of
-		// "Dune: Part Two"), so an entry with an id is never matched by title
+		// about one item: by id when the entry names its item, and by title when it carries none; a title is a substring of others ("Dune" of "Dune:
+		// Part Two"), so an entry with an id is never matched by title
 		var about func(e *embyfin.ActivityEntry) bool
 		if in.Item != "" {
 			it, ierr := client.ItemByID(ctx, in.Item)
 			if ierr != nil {
 				return nil, activityOut{}, ierr
 			}
-			// what the log names a play of this by: the item itself, or what
-			// it holds. A series' id is in no entry, and read by it alone
-			// the answer was no plays at all, complete
+			// what the log names a play of this by: the item itself, or what it holds. A series' id is in no entry, and read by it alone the answer
+			// was no plays at all, complete
 			held, herr := playedAs(ctx, client, it)
 			if herr != nil {
 				return nil, activityOut{}, herr
@@ -275,9 +265,8 @@ func registerServerTools(r *registry) {
 			return nil, out, nil
 		}
 
-		// kept to an item or a user, the whole period is read and sifted
-		// here: the server filters its log by user on Jellyfin alone, and by
-		// item on neither
+		// kept to an item or a user, the whole period is read and sifted here: the server filters its log by user on Jellyfin alone, and by item on
+		// neither
 		activity, err := client.ReadActivity(ctx, window.Cutoff)
 		if err != nil {
 			return nil, activityOut{}, err

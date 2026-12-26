@@ -7,18 +7,14 @@ import (
 	"time"
 )
 
-// Jellyfin refreshes a collection it has just made, and a delete that lands
-// while the refresh runs is undone when the refresh saves the collection
-// again: the delete answers 204 and the collection is back half a second
-// later (seen live). DeleteCollection reads back until it has stayed gone,
+// Jellyfin refreshes a collection it has just made, and a delete that lands while the refresh runs is undone when the refresh saves the collection
+// again: the delete answers 204 and the collection is back half a second later (seen live). DeleteCollection reads back until it has stayed gone,
 // deletes again when it comes back, and gives up saying so.
 func TestDeleteCollectionStaysGone(t *testing.T) {
 	t.Parallel()
 
-	// back returns whether the collection is listed on a read: reads counts
-	// the reads since the last delete, deletes how many deletes there were.
-	// The collection was last saved long ago, so no refresh of it can still
-	// be running
+	// back returns whether the collection is listed on a read: reads counts the reads since the last delete, deletes how many deletes there were. The
+	// collection was last saved long ago, so no refresh of it can still be running
 	server := func(t *testing.T, back func(deletes, reads int) bool) (*Client, *fake) {
 		t.Helper()
 
@@ -91,16 +87,11 @@ func TestDeleteCollectionStaysGone(t *testing.T) {
 	})
 }
 
-// A refresh of a collection can run for a minute when the provider fails,
-// and saves the collection back when it ends (seen on Jellyfin 12.1: sixty
-// seconds after the collection was made, the provider asked about a name it
-// could not answer for). A collection saved within the window a refresh may
-// run for is asked about the way the refresh asks: the provider slow, it is
-// watched until the window has passed since that save, not for a few
-// seconds - here the refresh ends a second after the delete, long after the
-// few seconds, and the collection comes back then and is deleted again; the
-// provider answering at once, a refresh would end at once, and a few
-// seconds' watch does.
+// A refresh of a collection can run for a minute when the provider fails, and saves the collection back when it ends (seen on Jellyfin 12.1: sixty
+// seconds after the collection was made, the provider asked about a name it could not answer for). A collection saved within the window a refresh may
+// run for is asked about the way the refresh asks: the provider slow, it is watched until the window has passed since that save, not for a few
+// seconds - here the refresh ends a second after the delete, long after the few seconds, and the collection comes back then and is deleted again; the
+// provider answering at once, a refresh would end at once, and a few seconds' watch does.
 func TestDeleteCollectionWatchesOutARecentRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -121,9 +112,8 @@ func TestDeleteCollectionWatchesOutARecentRefresh(t *testing.T) {
 	}
 }
 
-// recentCollectionDelete deletes a collection saved a moment ago whose
-// refresh saves it back a second after the delete, the provider the refresh
-// asks slow or not, and says what DeleteCollection saw.
+// recentCollectionDelete deletes a collection saved a moment ago whose refresh saves it back a second after the delete, the provider the refresh asks
+// slow or not, and says what DeleteCollection saw.
 func recentCollectionDelete(t *testing.T, slow bool) (seen CollectionDelete, deletes, searches int) {
 	t.Helper()
 
@@ -154,16 +144,14 @@ func recentCollectionDelete(t *testing.T, slow bool) (seen CollectionDelete, del
 				}
 				return http.StatusOK, `{"Items":[{"Id":"c1","Name":"Zzyzx Set","Type":"BoxSet"}],"TotalRecordCount":1}`
 			}
-			// read before the delete, and back once the refresh saves it
-			// a second after the first delete
+			// read before the delete, and back once the refresh saves it a second after the first delete
 			if deletes == 0 || deletes == 1 && time.Since(deleted) > time.Second {
 				return http.StatusOK, `{"Items":[{"Id":"c1","Name":"Zzyzx Set","Type":"BoxSet"}],"TotalRecordCount":1}`
 			}
 			return http.StatusOK, `{"Items":[],"TotalRecordCount":0}`
 		},
 	})
-	// a window of three seconds, a short watch of a tenth of one, and a
-	// provider slow past a tenth of one
+	// a window of three seconds, a short watch of a tenth of one, and a provider slow past a tenth of one
 	c.settle, c.saveGrain = 10*time.Millisecond, time.Millisecond
 	seen, err := c.DeleteCollection(t.Context(), "c1")
 	if err != nil {
@@ -173,10 +161,8 @@ func recentCollectionDelete(t *testing.T, slow bool) (seen CollectionDelete, del
 	return seen, deletes, searches
 }
 
-// A delete the server refuses, and a read of whether the collection is still
-// there that fails too: whether it went is not known, and the error says so
-// rather than reporting the refusal alone. A delete that landed and a watch
-// that failed after it says the collection was deleted.
+// A delete the server refuses, and a read of whether the collection is still there that fails too: whether it went is not known, and the error says
+// so rather than reporting the refusal alone. A delete that landed and a watch that failed after it says the collection was deleted.
 func TestDeleteCollectionSaysWhatItCouldNotRead(t *testing.T) {
 	t.Parallel()
 

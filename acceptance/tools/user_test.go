@@ -36,8 +36,7 @@ func TestUserList(t *testing.T) {
 	}
 }
 
-// Watch state: mark played for alice, see it on the item and in her next
-// up, then unmark it.
+// Watch state: mark played for alice, see it on the item and in her next up, then unmark it.
 func TestWatchState(t *testing.T) {
 	series := findItem(t, "Shows", "Series", "Breaking Bad")
 	eps := suite.Call(t, "library_episodes", map[string]any{"series_id": series})
@@ -75,8 +74,7 @@ func TestWatchState(t *testing.T) {
 	if acctest.BoolOf(state["root"]["played"]) {
 		t.Errorf("root's state = %v", state["root"])
 	}
-	// both servers count a mark as a play, and date it (Emby 4.10 does; an
-	// older Emby did not), and root's untouched state has neither
+	// both servers count a mark as a play, and date it (Emby 4.10 does; an older Emby did not), and root's untouched state has neither
 	if n := acctest.NumOr0(state["alice"]["play_count"]); n != 1 || acctest.Str(state["alice"]["last_played"]) == "" {
 		t.Errorf("alice's state after a mark = %v, want played once, with a date", state["alice"])
 	}
@@ -155,8 +153,7 @@ func TestFavourites(t *testing.T) {
 		suite.Undo(t, "item_set_state", map[string]any{"id": id, "user": "alice", "favourite": false})
 	})
 
-	// the favourites are library_items in the user's view. Emby keys watch
-	// state by provider id, so favouriting the clean Arrival favourites the
+	// the favourites are library_items in the user's view. Emby keys watch state by provider id, so favouriting the clean Arrival favourites the
 	// messy copy with it; Jellyfin keys it by item
 	favs := suite.Call(t, "library_items", map[string]any{"user": "alice", "watched": "favourite"})
 	rows := acctest.Rows(t, favs["items"], "items")
@@ -194,10 +191,8 @@ func TestFavourites(t *testing.T) {
 	}
 }
 
-// History comes from the activity log's playback events: alice plays Aliens
-// through here, and starts Blade Runner and leaves it playing, so her
-// history holds both, each with the last thing it did - and root's, who has
-// played nothing, holds neither. Marking played is not playback.
+// History comes from the activity log's playback events: alice plays Aliens through here, and starts Blade Runner and leaves it playing, so her
+// history holds both, each with the last thing it did - and root's, who has played nothing, holds neither. Marking played is not playback.
 func TestHistory(t *testing.T) {
 	_, token := signInPlayer(t)
 	aliens := findItem(t, "Movies", "Movie", "Aliens")
@@ -209,8 +204,7 @@ func TestHistory(t *testing.T) {
 	})
 	var out map[string]any
 	history := map[string]map[string]any{}
-	// the servers write the log a moment after the play is reported, so each
-	// play is waited for until its last event is the one just made
+	// the servers write the log a moment after the play is reported, so each play is waited for until its last event is the one just made
 	since := func(id, event string, at time.Time) bool {
 		out = suite.Call(t, "user_history", map[string]any{"user": "alice", "days": 7})
 		clear(history)
@@ -277,8 +271,7 @@ func TestHistory(t *testing.T) {
 	}
 	playing.stop(0)
 
-	// an item's history: Aliens has alice's playback, and Princess Mononoke,
-	// marked watched and never played, has none
+	// an item's history: Aliens has alice's playback, and Princess Mononoke, marked watched and never played, has none
 	hist := suite.Call(t, "server_activity", map[string]any{"item": aliens, "days": 7})
 	if entries := summaries(t, hist); acctest.Str(hist["item"]) != "Aliens" || !slices.ContainsFunc(entries, func(e string) bool { return strings.Contains(e, "alice") && strings.Contains(e, "Aliens") }) || !acctest.IsBool(hist["complete"], true) {
 		t.Errorf("server_activity about Aliens = %v", hist)
@@ -317,8 +310,7 @@ func summaries(t *testing.T, out map[string]any) []string {
 	return lines
 }
 
-// An item's history is its own: Dune: Part Two's title holds Dune's, so a
-// play of it must not be put down to Dune.
+// An item's history is its own: Dune: Part Two's title holds Dune's, so a play of it must not be put down to Dune.
 func TestWatchHistoryOfATitleInsideAnother(t *testing.T) {
 	_, token := signInPlayer(t)
 	dune := findItem(t, "Movies", "Movie", "Dune")
@@ -341,10 +333,8 @@ func TestWatchHistoryOfATitleInsideAnother(t *testing.T) {
 	}
 }
 
-// On Emby an activity entry names its user only in its text, "<user> is
-// playing ...", so a user whose name is another's with a word after it is
-// told apart by the longer name winning; on Jellyfin the entry carries the
-// user's id. Either way, the history is the right user's.
+// On Emby an activity entry names its user only in its text, "<user> is playing ...", so a user whose name is another's with a word after it is told
+// apart by the longer name winning; on Jellyfin the entry carries the user's id. Either way, the history is the right user's.
 func TestHistoryOfAUserNamedLikeAnother(t *testing.T) {
 	const name, device = "alice zzyzx", "acceptance-zzyzx"
 	id := createUser(t, name)
@@ -368,8 +358,8 @@ func TestHistoryOfAUserNamedLikeAnother(t *testing.T) {
 	}
 }
 
-// createUser makes an account, with the suite's password, for the length of a test, through the server's own API, so that a test of another tool
-// does not lean on user_create.
+// createUser makes an account, with the suite's password, for the length of a test, through the server's own API, so that a test of another tool does
+// not lean on user_create.
 func createUser(t *testing.T, name string) string {
 	t.Helper()
 
@@ -407,13 +397,11 @@ func TestUserGet(t *testing.T) {
 	if _, said := root["has_password"]; said == isJellyfin() || (said && !acctest.BoolOf(root["has_password"])) {
 		t.Errorf("user_get has_password = %v (given: %v), want true on Emby and left out on Jellyfin", root["has_password"], said)
 	}
-	// an administrator may delete and connect from anywhere; Jellyfin keeps
-	// its accounts off the login screen from the start, Emby shows them
+	// an administrator may delete and connect from anywhere; Jellyfin keeps its accounts off the login screen from the start, Emby shows them
 	if !acctest.BoolOf(root["can_delete"]) || !acctest.BoolOf(root["remote_access"]) || acctest.BoolOf(root["hidden"]) != isJellyfin() {
 		t.Errorf("root's permissions = can_delete %v remote_access %v hidden %v", root["can_delete"], root["remote_access"], root["hidden"])
 	}
-	// every library, and the folders the servers keep collections and
-	// playlists in once there are any
+	// every library, and the folders the servers keep collections and playlists in once there are any
 	libs := slices.DeleteFunc(acctest.Strs(t, root["libraries"], "libraries"), func(name string) bool { return serverFolders[name] != "" })
 	if !slices.Equal(acctest.Sorted(libs), []string{"Messy Movies", "Messy Shows", "Movies", "Music", "Shows"}) {
 		t.Errorf("root's libraries = %v", root["libraries"])
@@ -445,8 +433,7 @@ func TestUserGet(t *testing.T) {
 	}
 }
 
-// What an account may do and how it wants playback read back as they are
-// set: every field turned from its default by the HTTP API, since no tool
+// What an account may do and how it wants playback read back as they are set: every field turned from its default by the HTTP API, since no tool
 // changes an account, and put back after.
 func TestUserGetReadsWhatIsSet(t *testing.T) {
 	alice := os.Getenv("EMBYFIN_TEST_USER_ID")
@@ -506,8 +493,8 @@ func TestUserGetReadsWhatIsSet(t *testing.T) {
 	}
 }
 
-// Whether an account may change its own password is one switch on both servers: user_get reads it, and user_options lists it for every account in
-// one call. Off, the server refuses the account's own change and the password it had still logs in; on, the same change goes through.
+// Whether an account may change its own password is one switch on both servers: user_get reads it, and user_options lists it for every account in one
+// call. Off, the server refuses the account's own change and the password it had still logs in; on, the same change goes through.
 func TestWhoMayChangeTheirPassword(t *testing.T) {
 	alice, name, password := os.Getenv("EMBYFIN_TEST_USER_ID"), os.Getenv("EMBYFIN_TEST_USER"), os.Getenv("EMBYFIN_TEST_PASSWORD")
 	other := suite.Secret("fixture-pw-7h2kq4wd9n")
@@ -592,8 +579,7 @@ func TestWhoMayChangeTheirPassword(t *testing.T) {
 	}
 }
 
-// item_set_state with a position puts an item in progress; user_next_up
-// lists it among in_progress with where it resumes, user_stats counts it;
+// item_set_state with a position puts an item in progress; user_next_up lists it among in_progress with where it resumes, user_stats counts it;
 // marking it unwatched clears it.
 func TestProgress(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
@@ -621,8 +607,7 @@ func TestProgress(t *testing.T) {
 	if !acctest.Eventually(func() bool { row = inProgress(); return row != nil }) {
 		t.Fatal("Arrival is not in progress for alice")
 	}
-	// 2550 seconds of the film's 116 minutes is 36.6% of it, which the
-	// server's percentage gives whole
+	// 2550 seconds of the film's 116 minutes is 36.6% of it, which the server's percentage gives whole
 	if acctest.Num(t, row["position_s"], "position_s") != 2550 || acctest.Num(t, row["percent"], "percent") != 36 || acctest.Str(row["name"]) != "Arrival" || acctest.Str(row["type"]) != "Movie" {
 		t.Errorf("in progress row = %v", row)
 	}
@@ -637,8 +622,7 @@ func TestProgress(t *testing.T) {
 		t.Error("item_last_watched does not show alice's resume point at 2550 seconds")
 	}
 
-	// a new resume point with watched false keeps the point: unplayed is what
-	// a resume point already is, and marking it so again would clear it
+	// a new resume point with watched false keeps the point: unplayed is what a resume point already is, and marking it so again would clear it
 	out = suite.Call(t, "item_set_state", map[string]any{"id": arrival, "user": "alice", "position_s": 40, "watched": false})
 	if acctest.Num(t, out["position_s"], "position_s") != 40 || acctest.BoolOf(out["watched"]) || out["watched"] == nil {
 		t.Errorf("a position with watched false = %v", out)
@@ -669,10 +653,8 @@ func TestProgress(t *testing.T) {
 	}
 }
 
-// An item in progress says when it was last played: The Thirteenth Floor
-// played through a moment ago and then taken back to a resume point is in
-// progress, played a moment ago. (A play stopped part way cannot make one on
-// both servers here: Jellyfin keeps no resume point in a file shorter than
+// An item in progress says when it was last played: The Thirteenth Floor played through a moment ago and then taken back to a resume point is in
+// progress, played a moment ago. (A play stopped part way cannot make one on both servers here: Jellyfin keeps no resume point in a file shorter than
 // five minutes, and the longest fixture runs three.)
 func TestInProgressSaysWhenPlayed(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "The Thirteenth Floor")
@@ -707,17 +689,14 @@ func TestInProgressSaysWhenPlayed(t *testing.T) {
 	if acctest.Num(t, row["position_s"], "position_s") != 1 || acctest.Str(row["name"]) != "The Thirteenth Floor" {
 		t.Errorf("in progress row = %v", row)
 	}
-	// on both servers: Emby's resume list carries the date only when asked
-	// for it, and the tool asks
+	// on both servers: Emby's resume list carries the date only when asked for it, and the tool asks
 	if at := stamp(t, row["last_played"]); at.Before(began) || at.After(time.Now().Add(time.Minute)) {
 		t.Errorf("last played %v, want a moment ago", at)
 	}
 }
 
-// A play stopped part way through a film long enough to have a resume point
-// - Limitless runs its 106 minutes, and Jellyfin keeps none in a file under
-// five - leaves it in progress where it stopped, and not played: on both
-// servers, from the player's own report rather than a state set by hand.
+// A play stopped part way through a film long enough to have a resume point - Limitless runs its 106 minutes, and Jellyfin keeps none in a file under
+// five - leaves it in progress where it stopped, and not played: on both servers, from the player's own report rather than a state set by hand.
 func TestAPlayStoppedPartWay(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Limitless")
 	suite.PutBack(t, "item_set_state", map[string]any{"id": film, "user": "alice", "watched": false})
@@ -811,10 +790,8 @@ func TestUserStats(t *testing.T) {
 	}
 }
 
-// Hours are the runtime of what was watched, and the most played what was
-// played, a mark counting as a play: .hack//Liminality's two three-minute
-// episodes marked watched and its one-second last played through are six
-// minutes, a tenth of an hour, and three episodes played once each.
+// Hours are the runtime of what was watched, and the most played what was played, a mark counting as a play: .hack//Liminality's two three-minute
+// episodes marked watched and its one-second last played through are six minutes, a tenth of an hour, and three episodes played once each.
 func TestUserStatsHoursAndPlays(t *testing.T) {
 	byNumber := map[int]string{}
 	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Shows", "types": "Episode", "query": "In the Case of", "limit": 10})["items"], "items") {
@@ -857,13 +834,11 @@ func TestUserStatsHoursAndPlays(t *testing.T) {
 	if s := acctest.Rows(t, after["top_series"], "top_series"); len(s) != 1 || acctest.Str(s[0]["name"]) != ".hack//Liminality" || !acctest.BoolOf(s[0]["finished"]) || acctest.Num(t, after["series_finished"], "series_finished") != 1 {
 		t.Errorf("top series = %v, finished %v: want .hack//Liminality, finished", s, after["series_finished"])
 	}
-	// on both servers: Emby's lists carry the play count only when asked for
-	// it, and the tool asks
+	// on both servers: Emby's lists carry the play count only when asked for it, and the tool asks
 	assertMostPlayed(t, after)
 }
 
-// A film played through is among the user's most played, on both servers:
-// Emby's list of the user's items carried no play counts until asked for
+// A film played through is among the user's most played, on both servers: Emby's list of the user's items carried no play counts until asked for
 // them, and nothing was ever most played there.
 func TestMostPlayedFilm(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "The Thirteenth Floor")
@@ -887,8 +862,7 @@ func TestMostPlayedFilm(t *testing.T) {
 	}
 }
 
-// assertMostPlayed checks user_stats counts each of .hack//Liminality's
-// episodes played once.
+// assertMostPlayed checks user_stats counts each of .hack//Liminality's episodes played once.
 func assertMostPlayed(t *testing.T, stats map[string]any) {
 	t.Helper()
 

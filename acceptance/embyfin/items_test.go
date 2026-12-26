@@ -54,8 +54,8 @@ func TestAFilmFoundByItsProviderID(t *testing.T) {
 	}
 }
 
-// One item is read by its id, and an id no item has is said to be that, whatever its shape: never answered with some other item, the whole
-// library, or the server's own error for an id it cannot read.
+// One item is read by its id, and an id no item has is said to be that, whatever its shape: never answered with some other item, the whole library,
+// or the server's own error for an id it cannot read.
 func TestOneItemByItsID(t *testing.T) {
 	ctx := server(t)
 	alien := film(t, sdkacc.Alien)

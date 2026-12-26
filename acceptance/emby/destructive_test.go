@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// TestEmbyDeleteItem removes a movie the test laid out itself, in a library
-// of its own, so nothing the rest of the suite asserts on can disappear.
+// TestEmbyDeleteItem removes a movie the test laid out itself, in a library of its own, so nothing the rest of the suite asserts on can disappear.
 //
 
 func TestEmbyDeleteItem(t *testing.T) {
@@ -50,10 +49,8 @@ func TestEmbyDeleteItem(t *testing.T) {
 	}
 }
 
-// TestEmbyDeleteItems removes several items in one call (DELETE /Items with
-// Ids, the route item_orphans_delete takes), from a library of its own: two
-// films at once, then a film beside an id the server does not know, either
-// way round.
+// TestEmbyDeleteItems removes several items in one call (DELETE /Items with Ids, the route item_orphans_delete takes), from a library of its own: two
+// films at once, then a film beside an id the server does not know, either way round.
 //
 
 func TestEmbyDeleteItems(t *testing.T) {
@@ -99,8 +96,7 @@ func TestEmbyDeleteItems(t *testing.T) {
 		t.Fatalf("after deleting %s and %s together: %s gone %t, %s gone %t, %s gone %t, %s gone %t", a, b, a, gone(a), b, gone(b), c, gone(c), d, gone(d))
 	}
 
-	// an unknown id beside a known one is passed over, before it or after
-	// it: answered 204, and the known one deleted
+	// an unknown id beside a known one is passed over, before it or after it: answered 204, and the known one deleted
 	if _, err := embyc.Library.DeleteItems(ctx, []emby.ItemID{films[c].Id, unknown}); err != nil {
 		t.Errorf("deleting %s and an unknown id = %v", c, err)
 	}
@@ -117,8 +113,7 @@ func TestEmbyDeleteItems(t *testing.T) {
 		t.Errorf("the bulk library still counts %d films", n)
 	}
 
-	// an unknown id alone is answered the same, and one that is not a
-	// number at all is a 500
+	// an unknown id alone is answered the same, and one that is not a number at all is a 500
 	if _, err := embyc.Library.DeleteItems(ctx, []emby.ItemID{unknown}); err != nil {
 		t.Errorf("deleting only an unknown id = %v", err)
 	}

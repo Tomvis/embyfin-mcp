@@ -17,16 +17,12 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// playerDevice is the device this suite signs in as, so the session tools
-// have something to drive: a client that reported it can be controlled. No
-// player is listening on the other end, so the commands are accepted and
-// go nowhere, which is all a throwaway server can prove.
+// playerDevice is the device this suite signs in as, so the session tools have something to drive: a client that reported it can be controlled. No
+// player is listening on the other end, so the commands are accepted and go nowhere, which is all a throwaway server can prove.
 const playerDevice = "acceptance-player"
 
-// ensurePlayer logs in as the second user from a device and reports
-// media-control capabilities, the way a real client does, and returns the
-// session's device name. It goes straight to the HTTP API: this is the one
-// thing a test needs that is not a tool's job.
+// ensurePlayer logs in as the second user from a device and reports media-control capabilities, the way a real client does, and returns the session's
+// device name. It goes straight to the HTTP API: this is the one thing a test needs that is not a tool's job.
 func ensurePlayer(t *testing.T) string {
 	t.Helper()
 
@@ -35,16 +31,14 @@ func ensurePlayer(t *testing.T) string {
 	return device
 }
 
-// signInPlayer is ensurePlayer, returning the session's access token as well,
-// for a test that reports playback as the player.
+// signInPlayer is ensurePlayer, returning the session's access token as well, for a test that reports playback as the player.
 func signInPlayer(t *testing.T) (device, token string) {
 	t.Helper()
 
 	return playerDevice, signIn(t, os.Getenv("EMBYFIN_TEST_USER"), os.Getenv("EMBYFIN_TEST_PASSWORD"), playerDevice)
 }
 
-// signIn logs a user in from a device that says it can be controlled, and
-// returns the session's access token.
+// signIn logs a user in from a device that says it can be controlled, and returns the session's access token.
 func signIn(t *testing.T, user, password, device string) string {
 	t.Helper()
 
@@ -89,8 +83,7 @@ func signIn(t *testing.T, user, password, device string) string {
 	return suite.Secret(login.AccessToken)
 }
 
-// signOut ends the session a token signed in, so a device a test made up is
-// not left among the sessions for the tests after it to trip over.
+// signOut ends the session a token signed in, so a device a test made up is not left among the sessions for the tests after it to trip over.
 func signOut(t *testing.T, token, device string) {
 	t.Helper()
 
@@ -99,26 +92,22 @@ func signOut(t *testing.T, token, device string) {
 	}
 }
 
-// api calls the server's HTTP API directly with a token (the suite's API key
-// when empty) and returns the status and body: for what a test must set up or
-// put back that no tool does, such as a user's library access or a client
-// reporting playback.
+// api calls the server's HTTP API directly with a token (the suite's API key when empty) and returns the status and body: for what a test must set up
+// or put back that no tool does, such as a user's library access or a client reporting playback.
 func api(t *testing.T, method, path, token string, body any) (status int, answer []byte) {
 	t.Helper()
 
 	return apiAs(t, method, path, token, playerDevice, body)
 }
 
-// apiAs is api as a particular device, for a token signed in from another
-// one than the player.
+// apiAs is api as a particular device, for a token signed in from another one than the player.
 func apiAs(t *testing.T, method, path, token, device string, body any) (status int, answer []byte) {
 	t.Helper()
 
 	if !suite.Ready {
 		t.Skip("EMBYFIN_BACKEND, EMBYFIN_SERVER and EMBYFIN_TOKEN are not set")
 	}
-	// the API key goes as the tools send it; a player token with the
-	// player's device, so the server keeps it on that session
+	// the API key goes as the tools send it; a player token with the player's device, so the server keeps it on that session
 	auth := fmt.Sprintf(`MediaBrowser Client="embyfin-mcp acceptance", Device=%q, DeviceId=%q, Version="0", Token=%q`, device, device, token)
 	if token == "" {
 		token = os.Getenv("EMBYFIN_TOKEN")
@@ -150,16 +139,14 @@ func apiAs(t *testing.T, method, path, token, device string, body any) (status i
 	return resp.StatusCode, raw
 }
 
-// playSession is a play of one item a client has started and not stopped:
-// what a session shows while something is on screen.
+// playSession is a play of one item a client has started and not stopped: what a session shows while something is on screen.
 type playSession struct {
 	t                   *testing.T
 	token, device, item string
 	playSessionID       string
 }
 
-// startPlaying starts a play of an item as alice's player, the way a client
-// does, and stops it when the test ends if the test has not.
+// startPlaying starts a play of an item as alice's player, the way a client does, and stops it when the test ends if the test has not.
 func startPlaying(t *testing.T, token, item string) *playSession {
 	t.Helper()
 
@@ -170,8 +157,7 @@ func startPlaying(t *testing.T, token, item string) *playSession {
 func startPlayingAs(t *testing.T, token, device, userID, item string) *playSession {
 	t.Helper()
 
-	// Emby answers a report without the PlaySessionId PlaybackInfo hands out
-	// with a 400
+	// Emby answers a report without the PlaySessionId PlaybackInfo hands out with a 400
 	status, raw := apiAs(t, http.MethodPost, "/Items/"+item+"/PlaybackInfo?UserId="+userID, token, device, map[string]any{})
 	var info struct {
 		PlaySessionID string `json:"PlaySessionId"`
@@ -181,8 +167,7 @@ func startPlayingAs(t *testing.T, token, device, userID, item string) *playSessi
 	}
 	p := &playSession{t: t, token: token, device: device, item: item, playSessionID: info.PlaySessionID}
 	p.report("/Sessions/Playing", 0, false)
-	// a stop the test already sent is answered either way, which is no
-	// failure of the test's
+	// a stop the test already sent is answered either way, which is no failure of the test's
 	t.Cleanup(func() {
 		body := map[string]any{"ItemId": item, "PlaySessionId": p.playSessionID, "PositionTicks": 0, "PlayMethod": "DirectPlay"}
 		_, _ = apiAs(t, http.MethodPost, "/Sessions/Playing/Stopped", token, device, body)
@@ -280,8 +265,7 @@ func TestSessions(t *testing.T) {
 	if acctest.Str(out["sent"]) != "Seek → "+device {
 		t.Errorf("session_command Seek = %v", out)
 	}
-	// back to the start: a position of 0 is a position, and both servers take
-	// it (no player is listening, so that the server took it is all a test
+	// back to the start: a position of 0 is a position, and both servers take it (no player is listening, so that the server took it is all a test
 	// server can show)
 	out = suite.Call(t, "session_command", map[string]any{"session": device, "command": "Seek", "seek_s": 0})
 	if acctest.Str(out["sent"]) != "Seek → "+device {
@@ -293,23 +277,20 @@ func TestSessions(t *testing.T) {
 	}
 }
 
-// What the session tools refuse, and why: a name that is no session's, or
-// nobody's at all, and a mode or a command the servers do not have. Each is
+// What the session tools refuse, and why: a name that is no session's, or nobody's at all, and a mode or a command the servers do not have. Each is
 // refused before anything reaches a device.
 func TestSessionRefusals(t *testing.T) {
 	device := ensurePlayer(t)
 	dune := findItem(t, "Movies", "Movie", "Dune")
 
-	// an empty name is a part of every device's name, which would drive
-	// whichever device the server lists first
+	// an empty name is a part of every device's name, which would drive whichever device the server lists first
 	for _, session := range []string{"", "   "} {
 		if msg := suite.CallErr(t, "session_command", map[string]any{"session": session, "command": "Pause"}); !strings.Contains(msg, "session is required") {
 			t.Errorf("session %q: %s", session, msg)
 		}
 	}
 
-	// the servers type the mode and the command, and refuse one they do not
-	// have rather than sending it
+	// the servers type the mode and the command, and refuse one they do not have rather than sending it
 	if msg := suite.CallErr(t, "session_play", map[string]any{"session": device, "item_ids": []any{dune}, "mode": "PlaySometime"}); !strings.Contains(msg, "HTTP 400") {
 		t.Errorf("an unknown mode: %s", msg)
 	}
@@ -317,9 +298,8 @@ func TestSessionRefusals(t *testing.T) {
 		t.Errorf("an unknown command: %s", msg)
 	}
 
-	// what is played is read first: both servers take a play of nothing, and
-	// Jellyfin one of an id it does not hold, and answer as if the device
-	// were playing it
+	// what is played is read first: both servers take a play of nothing, and Jellyfin one of an id it does not hold, and answer as if the device were
+	// playing it
 	if msg := suite.CallErr(t, "session_play", map[string]any{"session": device, "item_ids": []any{}}); !strings.Contains(msg, "item_ids is required") {
 		t.Errorf("nothing to play: %s", msg)
 	}
@@ -333,8 +313,7 @@ func TestSessionRefusals(t *testing.T) {
 	}
 }
 
-// A name that two devices answer to is refused naming both, rather than
-// driving whichever the server lists first; the device's whole name, or its
+// A name that two devices answer to is refused naming both, rather than driving whichever the server lists first; the device's whole name, or its
 // session id, picks one out.
 func TestSessionNamedTwice(t *testing.T) {
 	first := ensurePlayer(t)
@@ -364,8 +343,7 @@ func TestSessionNamedTwice(t *testing.T) {
 	}
 }
 
-// While a client plays something, the session says what, where it is and
-// whether it is paused, and the server counts it as an active session; once
+// While a client plays something, the session says what, where it is and whether it is paused, and the server counts it as an active session; once
 // the client stops, neither does.
 func TestSessionWhilePlaying(t *testing.T) {
 	device, token := signInPlayer(t)

@@ -1,9 +1,7 @@
 package client
 
-// Hand-written tests of the generated client against a canned server: the
-// requests the method shapes build and the responses they decode. The
-// generator leaves _test.go files alone. The acceptance suite proves the
-// same shapes against a real Jellyfin.
+// Hand-written tests of the generated client against a canned server: the requests the method shapes build and the responses they decode. The
+// generator leaves _test.go files alone. The acceptance suite proves the same shapes against a real Jellyfin.
 
 import (
 	"encoding/json"
@@ -40,8 +38,7 @@ func serve(t *testing.T, handle func(r *http.Request) (int, string)) (*Client, *
 	if err != nil {
 		t.Fatal(err)
 	}
-	// the server's own client, so closing another test's server cannot
-	// close this one's connections
+	// the server's own client, so closing another test's server cannot close this one's connections
 	c.Client.HTTPClient = s.Client()
 
 	return c, s

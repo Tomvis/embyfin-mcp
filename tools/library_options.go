@@ -13,8 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// librarySettingsFor picks the libraries asked for, by name or id, in the
-// server's order; none asked for is every library.
+// librarySettingsFor picks the libraries asked for, by name or id, in the server's order; none asked for is every library.
 func librarySettingsFor(all []embyfin.LibrarySettings, asked []string) ([]embyfin.LibrarySettings, error) {
 	if len(asked) == 0 {
 		return all, nil
@@ -43,8 +42,7 @@ func librarySettingsFor(all []embyfin.LibrarySettings, asked []string) ([]embyfi
 	return picked, nil
 }
 
-// optionApplies reports whether a setting is one a library could have: any
-// setting but one kept for a kind of item (Movie.MetadataFetchers), which
+// optionApplies reports whether a setting is one a library could have: any setting but one kept for a kind of item (Movie.MetadataFetchers), which
 // only a library of the same kind as one that has it could.
 func optionApplies(option string, l *embyfin.LibrarySettings, have []*embyfin.LibrarySettings) bool {
 	if !strings.Contains(option, ".") {

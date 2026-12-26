@@ -16,19 +16,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// library_export writes a whole library to a file on the machine embyfin-mcp
-// runs on, one JSON object per line, instead of answering it page by page.
-// A large library read through library_episodes is hundreds of calls of
-// half a megabyte each, every one of them passing through the model's
-// context; a file passes through nothing, and a caller that wants the
-// numbers rather than the prose reads it with whatever it likes.
+// library_export writes a whole library to a file on the machine embyfin-mcp runs on, one JSON object per line, instead of answering it page by page.
+// A large library read through library_episodes is hundreds of calls of half a megabyte each, every one of them passing through the model's context;
+// a file passes through nothing, and a caller that wants the numbers rather than the prose reads it with whatever it likes.
 //
-// It reads the server and writes the local disk: nothing on the server
-// changes, so it is a read tool, and a read-only session can use it. That is
-// only safe because the one thing it writes is a file that did not exist.
-// It used to take an overwrite flag, which made a read tool able to replace
-// any file the process could write - so there is no such flag, and a path
-// something is already at (a file, a folder, a link) is refused.
+// It reads the server and writes the local disk: nothing on the server changes, so it is a read tool, and a read-only session can use it. That is
+// only safe because the one thing it writes is a file that did not exist. It used to take an overwrite flag, which made a read tool able to replace
+// any file the process could write - so there is no such flag, and a path something is already at (a file, a folder, a link) is refused.
 func registerExportTool(r *registry) {
 	client := r.client
 
@@ -71,8 +65,7 @@ func registerExportTool(r *registry) {
 			opts.SortBy = "SortName,ProductionYear,DateCreated"
 		}
 		if episodes && !needsMediaSources(keep) {
-			// how many files an item is held in, so the paths of the ones
-			// Jellyfin folds into it are read back (withVersionFiles)
+			// how many files an item is held in, so the paths of the ones Jellyfin folds into it are read back (withVersionFiles)
 			opts.Fields = "Path,DateCreated,DateModified," + embyfin.FieldVersionCount
 		} else {
 			opts.Fields = embyfin.FieldsDefault + ",DateModified"
@@ -89,9 +82,8 @@ func registerExportTool(r *registry) {
 		if err != nil {
 			return nil, exportFileOut{}, err
 		}
-		// what this call made, so a failure removes that file and never
-		// whatever may have been put at the path since. Not read, the file
-		// made an instant ago, empty, goes again
+		// what this call made, so a failure removes that file and never whatever may have been put at the path since. Not read, the file made an
+		// instant ago, empty, goes again
 		created, err := f.Stat()
 		if err != nil {
 			err = fmt.Errorf("reading the file just made at %s: %w", path, err)
@@ -160,10 +152,8 @@ func registerExportTool(r *registry) {
 	})
 }
 
-// createExport makes the file to write, and the folder it goes in. The file
-// is created exclusively: the create itself fails when anything is at the
-// path, a link included, so there is no gap between looking and writing for
-// another export - or anything else - to land in. It was a look, then a
+// createExport makes the file to write, and the folder it goes in. The file is created exclusively: the create itself fails when anything is at the
+// path, a link included, so there is no gap between looking and writing for another export - or anything else - to land in. It was a look, then a
 // create that truncated whatever had arrived in between.
 func createExport(path string) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {

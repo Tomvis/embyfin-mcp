@@ -12,22 +12,17 @@ import (
 
 // Filter picks the entries a question is about.
 type Filter struct {
-	// Since and Until bound the time, either left zero for no bound. An
-	// entry is held against a bound as an instant when both carry a zone,
-	// and otherwise by what the clock read: 11:50 is 11:50 as the log wrote
-	// it, whatever zone that was
+	// Since and Until bound the time, either left zero for no bound. An entry is held against a bound as an instant when both carry a zone, and
+	// otherwise by what the clock read: 11:50 is 11:50 as the log wrote it, whatever zone that was
 	Since, Until           time.Time
 	SinceZoned, UntilZoned bool
-	// Include keeps an entry only when every one matches its text, and
-	// Exclude drops one that any matches
+	// Include keeps an entry only when every one matches its text, and Exclude drops one that any matches
 	Include, Exclude []*regexp.Regexp
-	// MinLevel drops what is less serious; an entry whose level word is not
-	// known is kept
+	// MinLevel drops what is less serious; an entry whose level word is not known is kept
 	MinLevel Level
 }
 
-// wall is a time's clock reading with its zone taken off, for holding two
-// readings against each other.
+// wall is a time's clock reading with its zone taken off, for holding two readings against each other.
 func wall(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 }
@@ -40,8 +35,7 @@ func before(a time.Time, aZoned bool, b time.Time, bZoned bool) bool {
 	return wall(a).Before(wall(b))
 }
 
-// After reports whether the entry is past the filter's Until: in a log
-// written in order, nothing after it can match.
+// After reports whether the entry is past the filter's Until: in a log written in order, nothing after it can match.
 func (f *Filter) After(e *Entry) bool {
 	return !f.Until.IsZero() && before(f.Until, f.UntilZoned, e.Time, e.Zoned)
 }
@@ -93,8 +87,7 @@ var timeLayouts = []struct {
 	{"2006-01-02", false},
 }
 
-// ParseTime reads a time as a caller writes one: a date, a date and a time
-// to the minute, second or millisecond, with a zone ("Z", "-07:00") or
+// ParseTime reads a time as a caller writes one: a date, a date and a time to the minute, second or millisecond, with a zone ("Z", "-07:00") or
 // without. zoned says whether it gave one.
 func ParseTime(s string) (t time.Time, zoned bool, err error) {
 	s = strings.TrimSpace(s)
@@ -107,16 +100,14 @@ func ParseTime(s string) (t time.Time, zoned bool, err error) {
 	return time.Time{}, false, errors.New("the time " + strconv.Quote(s) + " is not a date and time such as 2026-10-09 11:50, 2026-10-09 11:50:30 or 2026-10-09T11:50:30-07:00")
 }
 
-// reportHeader are the lines an Emby error report opens with before it says
-// what went wrong: the same on every report, and no part of any answer.
+// reportHeader are the lines an Emby error report opens with before it says what went wrong: the same on every report, and no part of any answer.
 var reportHeader = []string{
 	"*** Error Report ***", "Version:", "Command line:", "Operating system:", "OS/Process:", "Framework:",
 	"Runtime:", "Processor count:", "Data path:", "Application path:",
 }
 
-// Cause is the line of an entry's later lines that says what went wrong:
-// the exception and its message, which is the first line that is no part of
-// an Emby report's header. "" when the entry is one line, or is all header.
+// Cause is the line of an entry's later lines that says what went wrong: the exception and its message, which is the first line that is no part of an
+// Emby report's header. "" when the entry is one line, or is all header.
 func (e *Entry) Cause() string {
 	for _, m := range e.More {
 		line := strings.TrimSpace(m)
@@ -130,8 +121,7 @@ func (e *Entry) Cause() string {
 	return ""
 }
 
-// Render is the entry as text: on one line, with what went wrong after it
-// and how many lines were left out, or whole when expand is set.
+// Render is the entry as text: on one line, with what went wrong after it and how many lines were left out, or whole when expand is set.
 func (e *Entry) Render(expand bool) string {
 	var b strings.Builder
 	b.WriteString(e.Stamp())
@@ -175,10 +165,8 @@ var (
 // maxPattern is how much of a message a pattern keeps.
 const maxPattern = 160
 
-// Pattern is the entry's first line with what differs from one occurrence
-// to the next taken out - what is in quotes, a url's query, ids, numbers -
-// so that the same message logged twenty thousand times is one row with a
-// count, not twenty thousand rows.
+// Pattern is the entry's first line with what differs from one occurrence to the next taken out - what is in quotes, a url's query, ids, numbers - so
+// that the same message logged twenty thousand times is one row with a count, not twenty thousand rows.
 func (e *Entry) Pattern() string {
 	s := e.Message
 	s = quoted.ReplaceAllString(s, `"*"`)
@@ -193,9 +181,7 @@ func (e *Entry) Pattern() string {
 	return e.Source + ": " + s
 }
 
-// Lines keeps the entries a search matched, as text: the first Limit of
-// them, or the last when Newest is set, and never more than MaxChars of
-// text.
+// Lines keeps the entries a search matched, as text: the first Limit of them, or the last when Newest is set, and never more than MaxChars of text.
 type Lines struct {
 	Limit, MaxChars int
 	Newest, Expand  bool
@@ -204,8 +190,7 @@ type Lines struct {
 	chars int
 	// Matched is every entry offered, kept or not
 	Matched int
-	// Cut says the text limit, not the count, is what stopped entries
-	// being kept
+	// Cut says the text limit, not the count, is what stopped entries being kept
 	Cut bool
 }
 
@@ -234,8 +219,7 @@ func (l *Lines) Add(e *Entry) {
 	}
 }
 
-// Kept is the entries kept, oldest first. One alone longer than MaxChars is
-// kept cut short.
+// Kept is the entries kept, oldest first. One alone longer than MaxChars is kept cut short.
 func (l *Lines) Kept() []string {
 	if len(l.kept) == 1 && len(l.kept[0]) > l.MaxChars && l.MaxChars > 0 {
 		l.Cut = true
@@ -246,8 +230,7 @@ func (l *Lines) Kept() []string {
 	return l.kept
 }
 
-// LevelWord is the entry's level as counts name it: debug, info, warn, error
-// or fatal, and a level this package does not know as the log wrote it, in
+// LevelWord is the entry's level as counts name it: debug, info, warn, error or fatal, and a level this package does not know as the log wrote it, in
 // lower case.
 func (e *Entry) LevelWord() string {
 	if e.Level == Unknown {
@@ -266,12 +249,10 @@ type PatternCount struct {
 	First, Last string
 }
 
-// maxPatterns is how many different messages a count tells apart; past it,
-// new ones are counted together.
+// maxPatterns is how many different messages a count tells apart; past it, new ones are counted together.
 const maxPatterns = 5000
 
-// Counts counts the entries a search matched: all of them, by level, and by
-// message.
+// Counts counts the entries a search matched: all of them, by level, and by message.
 type Counts struct {
 	Total   int
 	ByLevel map[string]int
@@ -329,8 +310,7 @@ type Bucket struct {
 	Count int
 }
 
-// Histogram counts the entries a search matched by when they were logged,
-// in stretches of Width.
+// Histogram counts the entries a search matched by when they were logged, in stretches of Width.
 type Histogram struct {
 	Width  time.Duration
 	counts map[time.Time]int
@@ -346,8 +326,7 @@ func (h *Histogram) Add(e *Entry) {
 	h.counts[wall(e.Time).Truncate(h.Width)]++
 }
 
-// Buckets is every stretch that held an entry, in order: one with none is
-// left out, and shows as the jump between its neighbours.
+// Buckets is every stretch that held an entry, in order: one with none is left out, and shows as the jump between its neighbours.
 func (h *Histogram) Buckets() []Bucket {
 	starts := make([]time.Time, 0, len(h.counts))
 	for t := range h.counts {
@@ -374,8 +353,7 @@ type Gap struct {
 	Before, After string
 }
 
-// Gaps finds the stretches of at least Least in which nothing was logged:
-// how a server that stopped answering shows in its own log.
+// Gaps finds the stretches of at least Least in which nothing was logged: how a server that stopped answering shows in its own log.
 type Gaps struct {
 	Least time.Duration
 	// Keep is how many are kept, the longest

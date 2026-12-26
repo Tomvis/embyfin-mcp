@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// A library by name or id: an exact name wins, then a name a letter's case
-// apart when one library has it, and two libraries apart only in case are
+// A library by name or id: an exact name wins, then a name a letter's case apart when one library has it, and two libraries apart only in case are
 // refused with both named. Nothing named means every library.
 func TestFindLibraryByNameOrID(t *testing.T) {
 	t.Parallel()
@@ -34,8 +33,7 @@ func TestFindLibraryByNameOrID(t *testing.T) {
 		t.Errorf("an unknown library = %v", err)
 	}
 
-	// a library the server lists without an id is found, and refused as
-	// something to narrow to: an empty id narrows to nothing
+	// a library the server lists without an id is found, and refused as something to narrow to: an empty id narrows to nothing
 	if f, err := c.FindLibrary(ctx, "New"); err != nil || f == nil || f.Name != "New" {
 		t.Errorf("FindLibrary(New) = %v, %v", f, err)
 	}
@@ -57,8 +55,7 @@ func TestFindLibraryByNameOrID(t *testing.T) {
 	}
 }
 
-// A playlist or a collection by id or name: a name two share is refused
-// with their ids, and a name none has says what there is.
+// A playlist or a collection by id or name: a name two share is refused with their ids, and a name none has says what there is.
 func TestResolveByType(t *testing.T) {
 	t.Parallel()
 
@@ -83,9 +80,8 @@ func TestResolveByType(t *testing.T) {
 	}
 }
 
-// The period an activity read covers is what the server keeps: Jellyfin's
-// retention cuts a longer period short and says so, and asked for nothing
-// it is the whole of what is kept; Emby keeps everything.
+// The period an activity read covers is what the server keeps: Jellyfin's retention cuts a longer period short and says so, and asked for nothing it
+// is the whole of what is kept; Emby keeps everything.
 func TestActivityWindow(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +106,7 @@ func TestActivityWindow(t *testing.T) {
 	}
 }
 
-// An id no item query finds can still be a version's on Jellyfin, which the
-// single read in an administrator's view answers; on Emby every version is
+// An id no item query finds can still be a version's on Jellyfin, which the single read in an administrator's view answers; on Emby every version is
 // an item of its own, and an id the query does not find is nothing.
 func TestItemByIDOrVersion(t *testing.T) {
 	t.Parallel()

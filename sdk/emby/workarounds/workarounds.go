@@ -1,5 +1,5 @@
-// Package workarounds holds the fixes for bugs in the vendored Emby document, one named workaround per bug; pandorest applies them before it imports the
-// document.
+// Package workarounds holds the fixes for bugs in the vendored Emby document, one named workaround per bug; pandorest applies them before it imports
+// the document.
 package workarounds
 
 import (

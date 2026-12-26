@@ -18,15 +18,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The show tools against a canned Emby: the server that started all of this,
-// which since 4.10 answers every episode query with the files it holds and
-// nothing about the run they come from. What is pinned here is what the tools
-// make of that - who they ask next, and how they say they could not find out.
+// The show tools against a canned Emby: the server that started all of this, which since 4.10 answers every episode query with the files it holds and
+// nothing about the run they come from. What is pinned here is what the tools make of that - who they ask next, and how they say they could not find
+// out.
 
-// ep is one episode as the fake server holds it. missing is the record a
-// server that still imports the provider's run keeps for an episode the
-// library lacks: neither server's item has an IsMissing field, they mark it
-// LocationType Virtual, so that is what the canned one answers with.
+// ep is one episode as the fake server holds it. missing is the record a server that still imports the provider's run keeps for an episode the
+// library lacks: neither server's item has an IsMissing field, they mark it LocationType Virtual, so that is what the canned one answers with.
 type ep struct {
 	season, number int
 	number2        int // a file holding several episodes ends here (S01E01E02)
@@ -34,22 +31,18 @@ type ep struct {
 	name           string
 	path           string
 	missing        bool
-	// premiere is the air date the server's record carries, as it spells
-	// one: a day and a time
+	// premiere is the air date the server's record carries, as it spells one: a day and a time
 	premiere string
-	// alt is a second version of the file, a 720p one, merged into the same
-	// item the way a server merges two files of one episode in one folder
+	// alt is a second version of the file, a 720p one, merged into the same item the way a server merges two files of one episode in one folder
 	alt string
 	// width and height are the file's frame, 1920x1080 when not given
 	width, height int
-	// noSeason and noNumber leave out the numbers the server holds none of:
-	// a file named without SxxEyy, which Jellyfin holds with neither
+	// noSeason and noNumber leave out the numbers the server holds none of: a file named without SxxEyy, which Jellyfin holds with neither
 	noSeason, noNumber bool
 }
 
-// fakeSeries is one series the canned server holds.
-// (a fakeServer knows which server it is pretending to be, for the session
-// helper to build the matching client)
+// fakeSeries is one series the canned server holds. (a fakeServer knows which server it is pretending to be, for the session helper to build the
+// matching client)
 
 type fakeSeries struct {
 	id, name string
@@ -60,13 +53,11 @@ type fakeSeries struct {
 	year     int
 	ids      map[string]string
 	episodes []ep
-	// path overrides the folder the series is built from, for the tests that
-	// care what two folders are called rather than what the shows are named
+	// path overrides the folder the series is built from, for the tests that care what two folders are called rather than what the shows are named
 	path string
 	// film makes this a film rather than a series: path is then its file
 	film bool
-	// merged are other entries whose episodes the server answers this one's
-	// with, the way both servers answer a show split across two folders that
+	// merged are other entries whose episodes the server answers this one's with, the way both servers answer a show split across two folders that
 	// share its ids
 	merged []*fakeSeries
 }
@@ -94,10 +85,8 @@ type wireItem struct {
 	MediaSourceCount  int               `json:"MediaSourceCount,omitempty"`
 }
 
-// asked keeps what a read's Fields asked for, as the servers do: the media
-// sources only when named, and on Jellyfin how many files an item is held in
-// when that is more than one and asked for. A fake answering every field
-// whatever was asked hides a read that forgot to ask.
+// asked keeps what a read's Fields asked for, as the servers do: the media sources only when named, and on Jellyfin how many files an item is held in
+// when that is more than one and asked for. A fake answering every field whatever was asked hides a read that forgot to ask.
 func asked(rows []wireItem, q url.Values, jellyfin bool) []wireItem {
 	fields := strings.Split(param(q, "Fields"), ",")
 	out := make([]wireItem, 0, len(rows))
@@ -143,8 +132,7 @@ type wireStream struct {
 	Height   int    `json:"Height,omitempty"`
 	BitRate  int64  `json:"BitRate,omitempty"`
 	Language string `json:"Language,omitempty"`
-	// the servers spell the frame rate and the colour transfer on the stream,
-	// and a canned one has to answer them the same way or the fields nothing
+	// the servers spell the frame rate and the colour transfer on the stream, and a canned one has to answer them the same way or the fields nothing
 	// reads look like fields nothing sends
 	Channels         int     `json:"Channels,omitempty"`
 	AverageFrameRate float32 `json:"AverageFrameRate,omitempty"`
@@ -163,8 +151,7 @@ func (s *fakeSeries) item() wireItem {
 	return wireItem{ID: s.id, Name: s.name, OriginalTitle: s.original, Type: "Series", Path: cmp.Or(s.path, "/media/shows/"+s.name), ProviderIDs: s.ids, ProductionYear: s.year}
 }
 
-// items spells a series' episodes the way the server answers them, with the
-// quality facts the scan probed for the ones that have a file.
+// items spells a series' episodes the way the server answers them, with the quality facts the scan probed for the ones that have a file.
 func (s *fakeSeries) items() []wireItem {
 	out := make([]wireItem, 0, len(s.episodes))
 	for _, e := range s.episodes {
@@ -209,10 +196,8 @@ func (s *fakeSeries) items() []wireItem {
 	return out
 }
 
-// searchFold is how the servers' own search compares a term against a title:
-// punctuation is not significant, so a search for "Americas" finds
-// "AMERICA'S". An ampersand is NOT the word "and" though - which is why
-// resolveSearchTerms falls back to shorter heads of a title, and why the fake
+// searchFold is how the servers' own search compares a term against a title: punctuation is not significant, so a search for "Americas" finds
+// "AMERICA'S". An ampersand is NOT the word "and" though - which is why resolveSearchTerms falls back to shorter heads of a title, and why the fake
 // has to keep the distinction rather than fold everything.
 func searchFold(s string) string {
 	s = strings.ToLower(s)
@@ -221,19 +206,17 @@ func searchFold(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// tvServer is a canned Emby holding one TV library and the series given. It
-// answers the item query and the episode query, and nothing it is not asked.
+// tvServer is a canned Emby holding one TV library and the series given. It answers the item query and the episode query, and nothing it is not
+// asked.
 func tvServer(t *testing.T, series ...*fakeSeries) *fakeServer {
 	t.Helper()
 
 	return tvServerFor(t, false, series...)
 }
 
-// tvServerJellyfin is the same library behind a Jellyfin: it honours the
-// isMissing filter, which Emby has none of. Asked for the missing episodes it
-// answers with those alone, and asked plainly it leaves them out - the shape
-// that made show_missing report episodes it holds as missing, because nothing
-// in the filtered answer had a file.
+// tvServerJellyfin is the same library behind a Jellyfin: it honours the isMissing filter, which Emby has none of. Asked for the missing episodes it
+// answers with those alone, and asked plainly it leaves them out - the shape that made show_missing report episodes it holds as missing, because
+// nothing in the filtered answer had a file.
 func tvServerJellyfin(t *testing.T, series ...*fakeSeries) *fakeServer {
 	t.Helper()
 
@@ -250,8 +233,7 @@ func tvServerFor(t *testing.T, jellyfin bool, series ...*fakeSeries) *fakeServer
 		byID[s.id] = s
 	}
 
-	// one library, reading everything under /media: Emby lists it on its
-	// query route, Jellyfin as a bare list
+	// one library, reading everything under /media: Emby lists it on its query route, Jellyfin as a bare list
 	library := map[string]any{"Name": "Shows", "CollectionType": "tvshows", "ItemId": "lib", "Locations": []string{"/media"}}
 	f.mux.HandleFunc("GET /Library/VirtualFolders/Query", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, map[string]any{"Items": []map[string]any{library}, "TotalRecordCount": 1})
@@ -266,8 +248,7 @@ func tvServerFor(t *testing.T, jellyfin bool, series ...*fakeSeries) *fakeServer
 			http.NotFound(w, r)
 			return
 		}
-		// Emby 4.10 takes a season number but no missing filter, and answers
-		// with every episode it holds; Jellyfin splits the two apart
+		// Emby 4.10 takes a season number but no missing filter, and answers with every episode it holds; Jellyfin splits the two apart
 		rows := s.items()
 		for _, m := range s.merged {
 			rows = append(rows, m.items()...)
@@ -298,8 +279,7 @@ func tvServerFor(t *testing.T, jellyfin bool, series ...*fakeSeries) *fakeServer
 			want := strings.Split(types, ",")
 			rows = slices.DeleteFunc(rows, func(it wireItem) bool { return !slices.Contains(want, it.Type) })
 		}
-		// the servers that have a path filter answer only the item at that
-		// exact path; Jellyfin has none, and is never sent one
+		// the servers that have a path filter answer only the item at that exact path; Jellyfin has none, and is never sent one
 		if want := param(q, "Path"); want != "" {
 			rows = slices.DeleteFunc(rows, func(it wireItem) bool { return it.Path != want })
 		}
@@ -342,9 +322,8 @@ func tvServerFor(t *testing.T, jellyfin bool, series ...*fakeSeries) *fakeServer
 	return f
 }
 
-// param reads a query parameter however the server's SDK spelled it: Emby's
-// SearchTerm is Jellyfin's searchTerm, and Jellyfin repeats a list parameter
-// where Emby joins it, so every value comes back joined.
+// param reads a query parameter however the server's SDK spelled it: Emby's SearchTerm is Jellyfin's searchTerm, and Jellyfin repeats a list
+// parameter where Emby joins it, so every value comes back joined.
 func param(q url.Values, name string) string {
 	var values []string
 	for key, vs := range q {
@@ -411,8 +390,7 @@ func objects(t *testing.T, v any, field string) []map[string]any {
 	return out
 }
 
-// boolean pulls a bool out of a decoded field, so a test reads "not
-// supported" rather than comparing against a literal.
+// boolean pulls a bool out of a decoded field, so a test reads "not supported" rather than comparing against a literal.
 func boolean(t *testing.T, v any, field string) bool {
 	t.Helper()
 
@@ -424,9 +402,8 @@ func boolean(t *testing.T, v any, field string) bool {
 	return b
 }
 
-// text pulls a string out of a decoded field, "" when it was absent.
-// decimal reads a fractional number out of an answer: a ratio or a margin,
-// where rounding to an int would quietly pass a test that should fail.
+// text pulls a string out of a decoded field, "" when it was absent. decimal reads a fractional number out of an answer: a ratio or a margin, where
+// rounding to an int would quietly pass a test that should fail.
 func decimal(t *testing.T, v any, field string) float64 {
 	t.Helper()
 
@@ -485,8 +462,7 @@ func score(t *testing.T, row map[string]any) float64 {
 	return f
 }
 
-// codes spells a list of season/episode rows S01E02-style, so a test reads
-// the way the answer does.
+// codes spells a list of season/episode rows S01E02-style, so a test reads the way the answer does.
 func codes(t *testing.T, v any, field string) []string {
 	t.Helper()
 
@@ -501,12 +477,10 @@ func codes(t *testing.T, v any, field string) []string {
 	return out
 }
 
-// guideTMDBID is the series id the canned TMDB answers for, and the one the
-// fixture series carries.
+// guideTMDBID is the series id the canned TMDB answers for, and the one the fixture series carries.
 const guideTMDBID = "95396"
 
-// guideServer is a canned TMDB behind the rewrite transport, holding one
-// series' run.
+// guideServer is a canned TMDB behind the rewrite transport, holding one series' run.
 func guideServer(t *testing.T, run map[int][]string, airDate func(season, episode int) string) http.RoundTripper {
 	t.Helper()
 
@@ -556,17 +530,14 @@ func guideServer(t *testing.T, run map[int][]string, airDate func(season, episod
 	return rewrite{target}
 }
 
-// aired2022 dates every episode in the past, so nothing is held back
-// unaired: season s episode e on 2022-SS-EE, rolled over to a real day where
-// that is none (the specials, season 0, in December 2021), as TMDB only
-// writes real days.
+// aired2022 dates every episode in the past, so nothing is held back unaired: season s episode e on 2022-SS-EE, rolled over to a real day where that
+// is none (the specials, season 0, in December 2021), as TMDB only writes real days.
 func aired2022(season, episode int) string {
 	return time.Date(2022, time.Month(season), episode, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
 }
 
-// severance is the series the requirements were written against: two
-// episodes of a nine-episode first season on disk, matched to TMDB, and an
-// Emby that knows of nothing it has no file for.
+// severance is the series the requirements were written against: two episodes of a nine-episode first season on disk, matched to TMDB, and an Emby
+// that knows of nothing it has no file for.
 func severance() *fakeSeries {
 	return &fakeSeries{
 		id: "sev", name: "Severance", year: 2022,
@@ -578,10 +549,8 @@ func severance() *fakeSeries {
 	}
 }
 
-// C1, guarding A2: a question this server cannot answer must not come back
-// as an empty list. With no provider to ask, missing is null, supported is
-// false, and the reason says what would make it knowable - because a caller
-// that read {"missing": []} as "nothing is missing" would delete files it
+// C1, guarding A2: a question this server cannot answer must not come back as an empty list. With no provider to ask, missing is null, supported is
+// false, and the reason says what would make it knowable - because a caller that read {"missing": []} as "nothing is missing" would delete files it
 // should have kept.
 func TestShowMissingUnanswerableIsNotEmpty(t *testing.T) {
 	t.Parallel()
@@ -608,8 +577,7 @@ func TestShowMissingUnanswerableIsNotEmpty(t *testing.T) {
 	}
 }
 
-// C3, guarding A1: S01E01 and S01E03 on disk with E02 absent, and the answer
-// names E02 with its season, episode and title - read from the provider,
+// C3, guarding A1: S01E01 and S01E03 on disk with E02 absent, and the answer names E02 with its season, episode and title - read from the provider,
 // because Emby 4.10 keeps no record of it.
 func TestShowMissingFixture(t *testing.T) {
 	t.Parallel()
@@ -639,9 +607,8 @@ func TestShowMissingFixture(t *testing.T) {
 	}
 }
 
-// The provider answers the whole run, not just the interior gaps: what a
-// library is missing is mostly the episodes after the last one it holds,
-// which no reading of the files can see.
+// The provider answers the whole run, not just the interior gaps: what a library is missing is mostly the episodes after the last one it holds, which
+// no reading of the files can see.
 func TestShowMissingReadsTheWholeRun(t *testing.T) {
 	t.Parallel()
 
@@ -670,10 +637,8 @@ func TestShowMissingReadsTheWholeRun(t *testing.T) {
 	}
 }
 
-// Files numbered another way than TMDB's aired order - TVDB's, which Sonarr
-// names files by - were compared with it number by number, and the answer
-// was supported with a missing list and nothing to say it might be wrong.
-// A held number the run has no episode for is the sign, and it is said.
+// Files numbered another way than TMDB's aired order - TVDB's, which Sonarr names files by - were compared with it number by number, and the answer
+// was supported with a missing list and nothing to say it might be wrong. A held number the run has no episode for is the sign, and it is said.
 func TestShowMissingSaysWhenTheFilesAreNumberedAnotherWay(t *testing.T) {
 	t.Parallel()
 
@@ -693,8 +658,7 @@ func TestShowMissingSaysWhenTheFilesAreNumberedAnotherWay(t *testing.T) {
 	}
 }
 
-// A complete series says so with supported and an empty list, which is a
-// different answer from the unanswerable one above.
+// A complete series says so with supported and an empty list, which is a different answer from the unanswerable one above.
 func TestShowMissingComplete(t *testing.T) {
 	t.Parallel()
 
@@ -713,8 +677,7 @@ func TestShowMissingComplete(t *testing.T) {
 	}
 }
 
-// An episode TMDB has announced but not broadcast is not something the
-// library is missing, unless it is asked for.
+// An episode TMDB has announced but not broadcast is not something the library is missing, unless it is asked for.
 func TestShowMissingLeavesUnairedOut(t *testing.T) {
 	t.Parallel()
 
@@ -762,8 +725,7 @@ func TestShowMissingPlacesASeriesByItsTVDBID(t *testing.T) {
 	}
 }
 
-// A series nobody has identified has no id to ask by, and says so rather
-// than looking complete. The gaps between its files are still given, as the
+// A series nobody has identified has no id to ask by, and says so rather than looking complete. The gaps between its files are still given, as the
 // weaker fact they are.
 func TestShowMissingUnidentifiedSeries(t *testing.T) {
 	t.Parallel()
@@ -793,8 +755,7 @@ func TestShowMissingUnidentifiedSeries(t *testing.T) {
 	}
 }
 
-// A server that does keep the provider's run is believed, and no provider is
-// asked at all.
+// A server that does keep the provider's run is believed, and no provider is asked at all.
 func TestShowMissingPrefersTheServersOwnRecords(t *testing.T) {
 	t.Parallel()
 
@@ -811,9 +772,8 @@ func TestShowMissingPrefersTheServersOwnRecords(t *testing.T) {
 	}
 }
 
-// A provider that cannot be reached leaves the run unknown rather than
-// failing the call: the question is still answerable as "unknown, and here
-// is why", which is the whole point of the supported flag.
+// A provider that cannot be reached leaves the run unknown rather than failing the call: the question is still answerable as "unknown, and here is
+// why", which is the whole point of the supported flag.
 func TestShowMissingSurvivesAProviderOutage(t *testing.T) {
 	t.Parallel()
 
@@ -836,10 +796,8 @@ func TestShowMissingSurvivesAProviderOutage(t *testing.T) {
 	}
 }
 
-// What counts as aired, at the boundary: an episode broadcast today is one
-// the library could have, and only a date still ahead holds it back. The
-// dates come from TMDB as days, and the comparison is made against a clock,
-// so the edges are worth pinning rather than inferring from a fixture.
+// What counts as aired, at the boundary: an episode broadcast today is one the library could have, and only a date still ahead holds it back. The
+// dates come from TMDB as days, and the comparison is made against a clock, so the edges are worth pinning rather than inferring from a fixture.
 func TestAired(t *testing.T) {
 	t.Parallel()
 
@@ -858,8 +816,7 @@ func TestAired(t *testing.T) {
 			t.Errorf("aired(%q) = %v, want %v", tc.date, got, tc.want)
 		}
 	}
-	// a server's record is dated by its day, and one it dates in a way that
-	// can't be read is an error, not a guess either way
+	// a server's record is dated by its day, and one it dates in a way that can't be read is an error, not a guess either way
 	for stamp, want := range map[string]bool{"2026-09-15T23:00:00.0000000Z": true, "2026-09-16T00:00:00.0000000Z": false, "": false} {
 		if got, err := recordAired(&embyfin.Item{PremiereDate: stamp}, now); err != nil || got != want {
 			t.Errorf("recordAired(%q) = %v, %v, want %v", stamp, got, err, want)
@@ -870,11 +827,9 @@ func TestAired(t *testing.T) {
 	}
 }
 
-// The same question against a Jellyfin, which honours the missing filter
-// where Emby has none. Asking it only for the missing episodes answers with
-// no episode that has a file, and a run read from the provider is then
-// entirely "missing" - including the two the library holds. Found live; this
-// keeps it found.
+// The same question against a Jellyfin, which honours the missing filter where Emby has none. Asking it only for the missing episodes answers with no
+// episode that has a file, and a run read from the provider is then entirely "missing" - including the two the library holds. Found live; this keeps
+// it found.
 func TestShowMissingOnJellyfin(t *testing.T) {
 	t.Parallel()
 
@@ -892,8 +847,7 @@ func TestShowMissingOnJellyfin(t *testing.T) {
 	}
 }
 
-// And a Jellyfin that does keep the run (the TheTVDB plugin) is believed,
-// with the episodes it holds still counted as held.
+// And a Jellyfin that does keep the run (the TheTVDB plugin) is believed, with the episodes it holds still counted as held.
 func TestShowMissingOnJellyfinWithTheProviderRun(t *testing.T) {
 	t.Parallel()
 
@@ -910,11 +864,9 @@ func TestShowMissingOnJellyfinWithTheProviderRun(t *testing.T) {
 	}
 }
 
-// The server's own records are read by the same rules as the provider's run.
-// They were listed whole: an episode dated years away read as missing with
-// include_unaired off, and a record for E02 beside a file holding E01-E02 read
-// as missing though the library plays it. A record with no date is announced
-// rather than aired, as an undated TMDB episode is.
+// The server's own records are read by the same rules as the provider's run. They were listed whole: an episode dated years away read as missing with
+// include_unaired off, and a record for E02 beside a file holding E01-E02 read as missing though the library plays it. A record with no date is
+// announced rather than aired, as an undated TMDB episode is.
 func TestShowMissingReadsTheServersRecordsByTheSameRules(t *testing.T) {
 	t.Parallel()
 
@@ -947,8 +899,7 @@ func TestShowMissingReadsTheServersRecordsByTheSameRules(t *testing.T) {
 		}
 	}
 
-	// and a server whose every record is held or unaired still answers from
-	// them - complete, as far as it knows - rather than as though it kept none
+	// and a server whose every record is held or unaired still answers from them - complete, as far as it knows - rather than as though it kept none
 	s := severance()
 	s.episodes = append(s.episodes, ep{season: 1, number: 3, name: "In Perpetuity", missing: true, premiere: "2999-01-01T00:00:00.0000000Z"})
 	out := mustCall(t, session(t, tvServer(t, s), Options{}), "show_missing", map[string]any{"series_id": "sev"})
@@ -960,9 +911,8 @@ func TestShowMissingReadsTheServersRecordsByTheSameRules(t *testing.T) {
 	}
 }
 
-// A special is season 0 and a film has no season: the one is said, the other
-// left out, so a 0 is never the absence of a number. An episode or a season
-// the server holds no number for says none either: it is not the specials.
+// A special is season 0 and a film has no season: the one is said, the other left out, so a 0 is never the absence of a number. An episode or a
+// season the server holds no number for says none either: it is not the specials.
 func TestSummariesSayASpecialIsSeasonZero(t *testing.T) {
 	t.Parallel()
 
@@ -1011,10 +961,8 @@ func TestSummariesSayASpecialIsSeasonZero(t *testing.T) {
 	}
 }
 
-// filmIDsGuide is a canned TMDB for a series matched to a film: TMDB series
-// 11625 is a show of its own, the IMDb id tt0096842 is the film whose TMDB
-// number 11625 also is, tt0115142 is TMDB series 11625's own IMDb id, and
-// tt0306414 another series altogether. It counts the reads of a run, so a
+// filmIDsGuide is a canned TMDB for a series matched to a film: TMDB series 11625 is a show of its own, the IMDb id tt0096842 is the film whose TMDB
+// number 11625 also is, tt0115142 is TMDB series 11625's own IMDb id, and tt0306414 another series altogether. It counts the reads of a run, so a
 // test can see one was not read at all.
 func filmIDsGuide(t *testing.T) (rt http.RoundTripper, runs *int) {
 	t.Helper()
@@ -1046,10 +994,8 @@ func filmIDsGuide(t *testing.T) (rt http.RoundTripper, runs *int) {
 	return rewrite{target}, runs
 }
 
-// A series carrying a film's ids is not answered with another show's run.
-// TMDB numbers films and series apart, so the TMDB id of the film Asterix and
-// the Big Fight, read as a series', is Common Law - and its episodes came
-// back as what the 2025 series was missing. The IMDb id says what the ids
+// A series carrying a film's ids is not answered with another show's run. TMDB numbers films and series apart, so the TMDB id of the film Asterix and
+// the Big Fight, read as a series', is Common Law - and its episodes came back as what the 2025 series was missing. The IMDb id says what the ids
 // are: asked first, it names the film, and the run is not read at all.
 func TestShowMissingRefusesAFilmsIDs(t *testing.T) {
 	t.Parallel()
@@ -1075,8 +1021,7 @@ func TestShowMissingRefusesAFilmsIDs(t *testing.T) {
 		t.Errorf("TMDB series 11625's run was read %d times, want none: the ids had already said it is not this series", *runs)
 	}
 
-	// the sweep lists it as unknown, with the same reason, and not as a
-	// series missing two episodes
+	// the sweep lists it as unknown, with the same reason, and not as a series missing two episodes
 	sweep := mustCall(t, cs, "audit_missing_episodes", map[string]any{"provider": true})
 	if n := number(t, sweep["total_findings"], "total_findings"); n != 0 {
 		t.Errorf("findings = %v, want none", sweep["findings"])
@@ -1087,8 +1032,7 @@ func TestShowMissingRefusesAFilmsIDs(t *testing.T) {
 	}
 }
 
-// An IMDb id naming another series is ids that disagree, and one naming the
-// series its TMDB id does is the run confirmed.
+// An IMDb id naming another series is ids that disagree, and one naming the series its TMDB id does is the run confirmed.
 func TestShowMissingChecksTheSeriesIDsAgree(t *testing.T) {
 	t.Parallel()
 

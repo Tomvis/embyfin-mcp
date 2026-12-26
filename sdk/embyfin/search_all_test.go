@@ -15,27 +15,21 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// library is a canned server's items in the order it sorts them, which a
-// test changes between requests the way a library in use changes under a
-// long read: a download lands, an upgrade replaces a file, a scan drops what
-// is gone.
+// library is a canned server's items in the order it sorts them, which a test changes between requests the way a library in use changes under a long
+// read: a download lands, an upgrade replaces a file, a scan drops what is gone.
 type library struct {
 	mu    sync.Mutex
 	ids   []string
 	asked int
 	// before changes the library before the nth request (1 for the first)
 	before func(n int, ids []string) []string
-	// edited is the ids edited before the nth request, which the server
-	// saves then as it saves an item added
+	// edited is the ids edited before the nth request, which the server saves then as it saves an item added
 	edited func(n int) []string
-	// saved is when the server last saved each item, the zero time for one
-	// saved before the test began
+	// saved is when the server last saved each item, the zero time for one saved before the test began
 	saved map[string]time.Time
-	// unsaved leaves an item put in unsaved, as a play or a change to an
-	// account's access brings an item into a read filtered by it
+	// unsaved leaves an item put in unsaved, as a play or a change to an account's access brings an item into a read filtered by it
 	unsaved bool
-	// zeroPastEnd counts 0 for a request that starts past the last item, as
-	// Emby does
+	// zeroPastEnd counts 0 for a request that starts past the last item, as Emby does
 	zeroPastEnd bool
 }
 
@@ -56,8 +50,7 @@ func startLimit(r *http.Request) (start, limit int) {
 	return queryInt(q.Get("StartIndex") + q.Get("startIndex")), queryInt(q.Get("Limit") + q.Get("limit"))
 }
 
-// queryInt reads a number a request carries, 0 when it carries none. One it
-// cannot read is the client's fault, and fails the request.
+// queryInt reads a number a request carries, 0 when it carries none. One it cannot read is the client's fault, and fails the request.
 func queryInt(s string) int {
 	if s == "" {
 		return 0
@@ -116,8 +109,7 @@ func (l *library) route() route {
 	}
 }
 
-// savedSince is the ids a request asks for by when they were last saved, in
-// their order: every one when it names no time.
+// savedSince is the ids a request asks for by when they were last saved, in their order: every one when it names no time.
 func savedSince(r *http.Request, ids []string, saved map[string]time.Time) []string {
 	q := r.URL.Query()
 	since := q.Get("MinDateLastSaved") + q.Get("minDateLastSaved")
@@ -138,17 +130,15 @@ func savedSince(r *http.Request, ids []string, saved map[string]time.Time) []str
 	return out
 }
 
-// readingAgain says whether a request is the read again at a read's end: the
-// one read asking for readAgainFields alone.
+// readingAgain says whether a request is the read again at a read's end: the one read asking for readAgainFields alone.
 func readingAgain(r *http.Request) bool {
 	q := r.URL.Query()
 
 	return q.Get("Fields")+q.Get("fields") == readAgainFields
 }
 
-// readEvery reads the library in pages of 10 (and the overlap of 10 each
-// re-reads), answering every id handed on in order, and what the read saw.
-// On Emby the library counts 0 past its end, as Emby does.
+// readEvery reads the library in pages of 10 (and the overlap of 10 each re-reads), answering every id handed on in order, and what the read saw. On
+// Emby the library counts 0 past its end, as Emby does.
 func readEvery(t *testing.T, backend Backend, l *library) ([]string, ReadResult, error) {
 	t.Helper()
 
@@ -166,8 +156,7 @@ func readEvery(t *testing.T, backend Backend, l *library) ([]string, ReadResult,
 	return got, result, err
 }
 
-// once says every id in want was read exactly once, and nothing was read
-// twice.
+// once says every id in want was read exactly once, and nothing was read twice.
 func once(t *testing.T, name string, got, want []string) {
 	t.Helper()
 
@@ -189,18 +178,14 @@ func once(t *testing.T, name string, got, want []string) {
 
 const changedNote = "the library changed while it was read: items added or removed during it may be missing, or listed though gone"
 
-// A read of a library that changes under it reads every item that was there
-// throughout exactly once, never fails for the library growing, and says the
-// library changed whenever a count differs from the first or the last items
-// read turn up anywhere but where they were. Paged by a plain offset, an item
-// added before the position was read twice and one removed before it made
-// another never read; comparing only the count at the end missed an upgrade
-// replacing a file - one out and one in - which leaves the count alone.
+// A read of a library that changes under it reads every item that was there throughout exactly once, never fails for the library growing, and says
+// the library changed whenever a count differs from the first or the last items read turn up anywhere but where they were. Paged by a plain offset,
+// an item added before the position was read twice and one removed before it made another never read; comparing only the count at the end missed an
+// upgrade replacing a file - one out and one in - which leaves the count alone.
 func TestReadAllOfALibraryThatChanges(t *testing.T) {
 	t.Parallel()
 
-	// an item sorts by the date on its file: one imported now with an old
-	// date lands among the first, not at the end
+	// an item sorts by the date on its file: one imported now with an old date lands among the first, not at the end
 	front := func(n int, ids ...string) func(int, []string) []string {
 		return func(asked int, have []string) []string {
 			if asked != n {
@@ -217,8 +202,7 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 			return slices.DeleteFunc(slices.Clone(have), func(id string) bool { return slices.Contains(gone, id) })
 		}
 	}
-	// moved puts id after the item after, as an edit that changes how it
-	// sorts does
+	// moved puts id after the item after, as an edit that changes how it sorts does
 	moved := func(n int, id, after string) func(int, []string) []string {
 		return func(asked int, have []string) []string {
 			if asked != n {
@@ -264,33 +248,26 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 				return have
 			}, append(slices.Clone(start), "z0", "z1"), changedNote + " (95 matched when the read began, 97 when it ended, and 97 were read)"},
 			{"items already read removed between pages", without(2, "a1", "a2", "a3"), but(start, "a1", "a2", "a3"), changedNote + " (95 matched when the read began, 92 when it ended, and 95 were read)"},
-			// more removed than the overlap re-reads: the read looks further
-			// back to find its place
+			// more removed than the overlap re-reads: the read looks further back to find its place
 			{"more removed than the overlap", without(2, numbered("a", 15)...), start[15:], changedNote + " (95 matched when the read began, 80 when it ended, and 95 were read)"},
-			// an upgrade: a file replaced by one downloaded now, which sorts
-			// at the end; the count is unchanged, but the last items read
-			// moved back one
+			// an upgrade: a file replaced by one downloaded now, which sorts at the end; the count is unchanged, but the last items read moved back
+			// one
 			{"an item replaced by another", both(without(2, "a3"), func(asked int, have []string) []string {
 				if asked == 2 {
 					return append(slices.Clone(have), "n0")
 				}
 				return have
 			}), append(but(start, "a3"), "n0"), changedNote + " (95 matched when the read began, 95 when it ended, and 96 were read)"},
-			// one out and one in, both among the items already read, between
-			// the same two requests, leave the count and the last items read
-			// as they were: reading every match again at the end finds n0,
-			// which the read never reached, and not a3
+			// one out and one in, both among the items already read, between the same two requests, leave the count and the last items read as they
+			// were: reading every match again at the end finds n0, which the read never reached, and not a3
 			{"an item replaced by another among those already read", both(without(2, "a3"), front(2, "n0")), but(start, "a3"), changedNote + " (95 matched when the read began, 95 when it ended, and 95 were read, with 1 there at the end not among them, and 1 of them gone by the end)"},
 			{"the last item read removed", without(2, "a9"), but(start, "a9"), changedNote},
-			// one of the last items read, renamed to sort further on: the
-			// rest still say where the read is
+			// one of the last items read, renamed to sort further on: the rest still say where the read is
 			{"one of the last items read moved on", moved(2, "a10", "a25"), start, changedNote},
-			// more removed than the overlap, and one of the last items read
-			// moved into the next page: that one alone is no sign of where
-			// the read is, and taking it for one skipped a20 to a22
+			// more removed than the overlap, and one of the last items read moved into the next page: that one alone is no sign of where the read is,
+			// and taking it for one skipped a20 to a22
 			{"the last items read pulled back, one moved on", both(without(2, numbered("a", 12)...), moved(2, "a19", "a30")), start, changedNote},
-			// and two moved on, the later read now listed first: not in the
-			// order they were read, so no sign of where the read is either
+			// and two moved on, the later read now listed first: not in the order they were read, so no sign of where the read is either
 			{"the last items read pulled back, two moved on out of order", both(without(2, numbered("a", 12)...), moved(2, "a19", "a30"), moved(2, "a18", "a32")), start, changedNote},
 		} {
 			l := &library{ids: slices.Clone(start), before: tc.before}
@@ -308,10 +285,8 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 			}
 		}
 
-		// two items edited between the same two requests so that one
-		// unread sorts among those read and one read sorts among those
-		// unread: the count and the last items read stay as they were, and
-		// the read again finds the one never reached
+		// two items edited between the same two requests so that one unread sorts among those read and one read sorts among those unread: the count
+		// and the last items read stay as they were, and the read again finds the one never reached
 		swap := func(asked int, have []string) []string {
 			if asked != 2 {
 				return have
@@ -335,18 +310,15 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 			t.Errorf("%s, two items edited past each other: changed = %q, want %q", backend, result.Changed(), want)
 		}
 
-		// and the same by a change the server keeps no saved date for - an
-		// item coming into a read filtered by watch state, or by an
-		// account's access, as another goes out of it - which a check of
-		// what the server saved could not see
+		// and the same by a change the server keeps no saved date for - an item coming into a read filtered by watch state, or by an account's
+		// access, as another goes out of it - which a check of what the server saved could not see
 		got, result, err = readEvery(t, backend, &library{ids: slices.Clone(start), before: both(without(2, "a3"), front(2, "n0")), unsaved: true})
 		if want := changedNote + " (95 matched when the read began, 95 when it ended, and 95 were read, with 1 there at the end not among them, and 1 of them gone by the end)"; err != nil || result.Changed() != want || slices.Contains(got, "n0") {
 			t.Errorf("%s, one out and one in unsaved: %q, n0 read %v, %v; want %q", backend, result.Changed(), slices.Contains(got, "n0"), err, want)
 		}
 
-		// the read ends at a page that comes back short, not at the total an
-		// earlier page gave: 40 items fill the third page exactly, and two
-		// that land at the end before the fourth are read too
+		// the read ends at a page that comes back short, not at the total an earlier page gave: 40 items fill the third page exactly, and two that
+		// land at the end before the fourth are read too
 		l40 := &library{ids: numbered("a", 40), before: func(asked int, have []string) []string {
 			if asked == 4 {
 				return append(slices.Clone(have), "z0", "z1")
@@ -359,9 +331,8 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 		}
 		once(t, fmt.Sprintf("%s, items added past a full last page", backend), got, append(numbered("a", 40), "z0", "z1"))
 
-		// removals that take the next request past the end: Emby counts 0
-		// there, and the count comes from the wider read that finds the
-		// read's place, not from that
+		// removals that take the next request past the end: Emby counts 0 there, and the count comes from the wider read that finds the read's place,
+		// not from that
 		l25 := &library{ids: numbered("a", 25), before: without(2, numbered("a", 15)...)}
 		got, result, err = readEvery(t, backend, l25)
 		if err != nil {
@@ -372,15 +343,12 @@ func TestReadAllOfALibraryThatChanges(t *testing.T) {
 			t.Errorf("%s, removals past the end: changed = %q, want %q", backend, result.Changed(), want)
 		}
 
-		// a library that changed past finding the read's place again is
-		// never answered as the whole: see TestReadAllToAnswerOrToAct
+		// a library that changed past finding the read's place again is never answered as the whole: see TestReadAllToAnswerOrToAct
 	}
 }
 
-// A server whose pages cannot be trusted fails the read rather than answer
-// part of the list as all of it, or go round forever: one that sends a page
-// short while counting more to come, and one that answers the same first
-// page wherever it is asked to start.
+// A server whose pages cannot be trusted fails the read rather than answer part of the list as all of it, or go round forever: one that sends a page
+// short while counting more to come, and one that answers the same first page wherever it is asked to start.
 func TestReadAllOfAServerThatPagesWrongly(t *testing.T) {
 	t.Parallel()
 
@@ -409,8 +377,7 @@ func TestReadAllOfAServerThatPagesWrongly(t *testing.T) {
 			}
 		}
 
-		// a server that lists an item twice, counting both, reads each
-		// once and says the count and the read disagree
+		// a server that lists an item twice, counting both, reads each once and says the count and the read disagree
 		twice := slices.Insert(slices.Clone(ids), 50, "a49")
 		c, _ := newFake(t, backend, map[string]route{"GET /Items": func(r *http.Request, _ string) (int, string) {
 			start, limit := startLimit(r)
@@ -423,21 +390,18 @@ func TestReadAllOfAServerThatPagesWrongly(t *testing.T) {
 	}
 }
 
-// changing is a library changed at random before some requests after the
-// first, which records what a read of it has to answer.
+// changing is a library changed at random before some requests after the first, which records what a read of it has to answer.
 type changing struct {
 	mu    sync.Mutex
 	rng   *rand.Rand
 	ids   []string
 	asked int
 	added int
-	// gone is every id taken out or moved at any point: a read owes the rest
-	// of the first ids exactly once
+	// gone is every id taken out or moved at any point: a read owes the rest of the first ids exactly once
 	gone map[string]bool
 	// changed is set once anything changed
 	changed bool
-	// saved is when the server saved each item it added, or moved by an
-	// edit
+	// saved is when the server saved each item it added, or moved by an edit
 	saved map[string]time.Time
 }
 
@@ -447,12 +411,10 @@ func (l *changing) route() route {
 		defer l.mu.Unlock()
 		l.asked++
 		start, limit := startLimit(r)
-		// nothing changes once the pages are read: the read again at the
-		// end checks them, and a change during it is one after the pages
+		// nothing changes once the pages are read: the read again at the end checks them, and a change during it is one after the pages
 		if l.asked > 1 && !readingAgain(r) && l.rng.IntN(4) == 0 {
 			l.changed = true
-			// every item put in is saved then, as a server saves an item it
-			// adds or one an edit moves
+			// every item put in is saved then, as a server saves an item it adds or one an edit moves
 			put := func(id string) {
 				l.saved[id] = time.Now()
 				l.ids = slices.Insert(l.ids, l.rng.IntN(len(l.ids)+1), id)
@@ -464,8 +426,7 @@ func (l *changing) route() route {
 					put(fmt.Sprintf("n%d", l.added))
 					continue
 				}
-				// taken out: and for 1 put back elsewhere, as an edit that
-				// changes how it sorts does, and for 2 replaced by another
+				// taken out: and for 1 put back elsewhere, as an edit that changes how it sorts does, and for 2 replaced by another
 				i := l.rng.IntN(len(l.ids))
 				id := l.ids[i]
 				l.gone[id] = true
@@ -489,14 +450,10 @@ func (l *changing) route() route {
 	}
 }
 
-// Read after read of a library changed at random between requests: each
-// reads every item there throughout exactly once and nothing twice, and one
-// that says no change was seen answers the library exactly as it is at the
-// end. The note compared only the count at the end, so an item added and
-// another taken out cancelled out, and a read that missed an item or listed
-// one gone said nothing of it; and as many put in as taken out behind the
-// read, between the same two requests, went unseen until the read asked what
-// the server saved while it read.
+// Read after read of a library changed at random between requests: each reads every item there throughout exactly once and nothing twice, and one
+// that says no change was seen answers the library exactly as it is at the end. The note compared only the count at the end, so an item added and
+// another taken out cancelled out, and a read that missed an item or listed one gone said nothing of it; and as many put in as taken out behind the
+// read, between the same two requests, went unseen until the read asked what the server saved while it read.
 func TestReadAllOfALibraryChangedAtRandom(t *testing.T) {
 	t.Parallel()
 
@@ -542,8 +499,7 @@ func TestReadAllOfALibraryChangedAtRandom(t *testing.T) {
 	}
 }
 
-// Each request asks for its page and the overlap it re-reads, from where the
-// last one ended less the overlap, and the read stops at a page that comes
+// Each request asks for its page and the overlap it re-reads, from where the last one ended less the overlap, and the read stops at a page that comes
 // back short rather than at the total the first page gave.
 func TestReadAllPagesWithAnOverlap(t *testing.T) {
 	t.Parallel()
@@ -559,8 +515,7 @@ func TestReadAllPagesWithAnOverlap(t *testing.T) {
 	for _, r := range requests {
 		asked = append(asked, r.query.Get("StartIndex")+"+"+r.query.Get("Limit"))
 	}
-	// and after the pages every match again, the ids alone, in the same
-	// order and larger pages
+	// and after the pages every match again, the ids alone, in the same order and larger pages
 	if !slices.Equal(asked, []string{"+20", "10+20", "+200"}) {
 		t.Errorf("requests = %v, want 0 and 10, twenty each, then every match again", asked)
 	}
@@ -570,16 +525,14 @@ func TestReadAllPagesWithAnOverlap(t *testing.T) {
 		}
 	}
 
-	// a read that took one request needs nothing more: one answer holds
-	// no change between two
+	// a read that took one request needs nothing more: one answer holds no change between two
 	l = &library{ids: numbered("a", 5)}
 	c, f = newFake(t, Emby, map[string]route{"GET /Items": l.route()})
 	if result, err = c.ReadAll(t.Context(), SearchOptions{PageSize: 10}, ToAnswer, func([]Item) bool { return true }); err != nil || result.Read != 5 || len(f.all("GET /Items")) != 1 {
 		t.Errorf("a read of one page = %+v after %d requests, %v", result, len(f.all("GET /Items")), err)
 	}
 
-	// a caller that stops is not read on for, nor read again for, and a
-	// read stopped short of the count says nothing of the library changing
+	// a caller that stops is not read on for, nor read again for, and a read stopped short of the count says nothing of the library changing
 	l = &library{ids: numbered("a", 95)}
 	c, _ = newFake(t, Emby, map[string]route{"GET /Items": l.route()})
 	pages := 0
@@ -589,8 +542,8 @@ func TestReadAllPagesWithAnOverlap(t *testing.T) {
 	}
 }
 
-// The read again asks as the read did, for an account's view as much as any: Emby takes the account in the path and Jellyfin as a parameter. It
-// reads the ids by hand rather than through the typed client, whose full records ten thousand at once take 24 MB.
+// The read again asks as the read did, for an account's view as much as any: Emby takes the account in the path and Jellyfin as a parameter. It reads
+// the ids by hand rather than through the typed client, whose full records ten thousand at once take 24 MB.
 func TestReadAgainAsksForTheSameView(t *testing.T) {
 	t.Parallel()
 
@@ -627,20 +580,15 @@ func TestReadAgainAsksForTheSameView(t *testing.T) {
 	}
 }
 
-// A read of more than one request that saw no change reads every match again
-// at its end, whatever the server saved: an item there then that the read
-// never handed on, or one it handed on that is gone, says the library
-// changed; one that holds still says nothing, however many pages the read
-// again takes. It reads with the caller's own filters, a saved-since among
-// them (what a failure to read again does is TestReadAllToAnswerOrToAct).
+// A read of more than one request that saw no change reads every match again at its end, whatever the server saved: an item there then that the read
+// never handed on, or one it handed on that is gone, says the library changed; one that holds still says nothing, however many pages the read again
+// takes. It reads with the caller's own filters, a saved-since among them (what a failure to read again does is TestReadAllToAnswerOrToAct).
 func TestReadAllReadsAgainAtItsEnd(t *testing.T) {
 	t.Parallel()
 
 	for _, backend := range []Backend{Emby, Jellyfin} {
 		for _, change := range []bool{false, true} {
-			// with change, one out and one in among those read before the
-			// second request, so neither the count nor the last items read
-			// move
+			// with change, one out and one in among those read before the second request, so neither the count nor the last items read move
 			l := &library{ids: numbered("a", 250), unsaved: true, before: func(asked int, have []string) []string {
 				if asked == 2 && change {
 					have = slices.DeleteFunc(slices.Clone(have), func(id string) bool { return id == "a1" })
@@ -665,9 +613,8 @@ func TestReadAllReadsAgainAtItsEnd(t *testing.T) {
 			}
 		}
 
-		// the library changing while it is read again, over more than one
-		// request, is a change during the read: 250 items in pages of 10
-		// take 25 requests, so the 27th is the second of the read again
+		// the library changing while it is read again, over more than one request, is a change during the read: 250 items in pages of 10 take 25
+		// requests, so the 27th is the second of the read again
 		l := &library{ids: numbered("a", 250), before: func(asked int, have []string) []string {
 			if asked == 27 {
 				return append([]string{"n0"}, have...)
@@ -680,9 +627,8 @@ func TestReadAllReadsAgainAtItsEnd(t *testing.T) {
 			t.Errorf("%s, a change while read again = %q after %d requests, %v", backend, result.Changed(), l.asked, err)
 		}
 
-		// an item read and then taken out after the last page, which neither
-		// the count nor the last items read can show: 25 items in pages of 10
-		// take 2 requests, so the 3rd is the read again
+		// an item read and then taken out after the last page, which neither the count nor the last items read can show: 25 items in pages of 10 take
+		// 2 requests, so the 3rd is the read again
 		l = &library{ids: numbered("a", 25), before: func(asked int, have []string) []string {
 			if asked == 3 {
 				return slices.DeleteFunc(slices.Clone(have), func(id string) bool { return id == "a3" })
@@ -714,15 +660,10 @@ func TestReadAllReadsAgainAtItsEnd(t *testing.T) {
 	}
 }
 
-// A read the library changed too much to follow fails, whatever it is for,
-// with a CutError saying how far it got, and hands back what it read: an
-// answer that lists what it found can use that, and one that says what is
-// not there, or how many there are, cannot (a read to answer that answered
-// with a note gave found: false, and "never watched", from half a read).
-// The check at the end failing is where a read to answer and one that
-// decides a change to the server part: the one answers what it read, and
-// says so; the other fails, and nothing is changed. Every read says which it
-// is.
+// A read the library changed too much to follow fails, whatever it is for, with a CutError saying how far it got, and hands back what it read: an
+// answer that lists what it found can use that, and one that says what is not there, or how many there are, cannot (a read to answer that answered
+// with a note gave found: false, and "never watched", from half a read). The check at the end failing is where a read to answer and one that decides
+// a change to the server part: the one answers what it read, and says so; the other fails, and nothing is changed. Every read says which it is.
 func TestReadAllToAnswerOrToAct(t *testing.T) {
 	t.Parallel()
 
@@ -769,8 +710,7 @@ func TestReadAllToAnswerOrToAct(t *testing.T) {
 			t.Errorf("%s: a read to act whose check fails = %v", backend, err)
 		}
 
-		// a read that does not say what it is for is refused, before
-		// anything is asked
+		// a read that does not say what it is for is refused, before anything is asked
 		c, f := newFake(t, backend, map[string]route{})
 		if _, err = c.ReadAll(t.Context(), SearchOptions{}, 0, func([]Item) bool { return true }); err == nil || len(f.all("GET /Items")) != 0 {
 			t.Errorf("%s: a read for nothing = %v", backend, err)
@@ -778,15 +718,11 @@ func TestReadAllToAnswerOrToAct(t *testing.T) {
 	}
 }
 
-// A search is read however each server counts it. Emby counts 0 beside a
-// page of matches to a search asked for with a limit (seen on 4.10: 40
-// matches, 0 at every limit), which read as a count of none: the read is
-// taken as uncounted, and says nothing of the count it was not given, where
-// it said "the server says 0 match but 95 different items were read".
-// Jellyfin lists at most three times the limit of a search, counting that
-// many (12.1: a limit of 10 counts 30 and lists nothing from 30 on), which
-// read as the whole of it: a read that reaches that many fails rather than
-// answer part of the matches as all of them.
+// A search is read however each server counts it. Emby counts 0 beside a page of matches to a search asked for with a limit (seen on 4.10: 40
+// matches, 0 at every limit), which read as a count of none: the read is taken as uncounted, and says nothing of the count it was not given, where it
+// said "the server says 0 match but 95 different items were read". Jellyfin lists at most three times the limit of a search, counting that many
+// (12.1: a limit of 10 counts 30 and lists nothing from 30 on), which read as the whole of it: a read that reaches that many fails rather than answer
+// part of the matches as all of them.
 func TestReadAllOfASearch(t *testing.T) {
 	t.Parallel()
 
@@ -833,10 +769,8 @@ func TestReadAllOfASearch(t *testing.T) {
 	}
 }
 
-// A saved-since is checked once, where every item query goes: a value that is
-// no date is refused before anything is asked, saying so, where Emby answered
-// a bare 500 and Jellyfin a bare 400. A date alone, or a time with or without
-// its zone, goes to the server as given; both read each.
+// A saved-since is checked once, where every item query goes: a value that is no date is refused before anything is asked, saying so, where Emby
+// answered a bare 500 and Jellyfin a bare 400. A date alone, or a time with or without its zone, goes to the server as given; both read each.
 func TestSearchChecksASavedSince(t *testing.T) {
 	t.Parallel()
 
@@ -917,10 +851,8 @@ func TestCountAsksForNoItems(t *testing.T) {
 	}
 }
 
-// A read of every match walks in an order that settles ties between items
-// of one name, and a caller's own order, or a search's relevance, is left as
-// it is: in the servers' default order two items of one name swapped places
-// between pages.
+// A read of every match walks in an order that settles ties between items of one name, and a caller's own order, or a search's relevance, is left as
+// it is: in the servers' default order two items of one name swapped places between pages.
 func TestReadAllReadsInASettledOrder(t *testing.T) {
 	t.Parallel()
 
@@ -946,8 +878,7 @@ func TestReadAllReadsInASettledOrder(t *testing.T) {
 	}
 }
 
-// An id is asked after as one only when it is shaped like the server's:
-// Emby answers a name asked after as an id with a 500.
+// An id is asked after as one only when it is shaped like the server's: Emby answers a name asked after as an id with a 500.
 func TestLooksLikeID(t *testing.T) {
 	t.Parallel()
 

@@ -11,18 +11,14 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
 )
 
-// Emby DTOs to neutral types, one function per DTO. Nothing here talks to the
-// server; the methods do, and hand the typed results in.
+// Emby DTOs to neutral types, one function per DTO. Nothing here talks to the server; the methods do, and hand the typed results in.
 
 // locationVirtual is how both servers mark an episode the library lacks.
 const locationVirtual = "Virtual"
 
-// orEmpty is an Emby answer's model, or an empty one for Emby's null result:
-// Emby answers 204 with no body for a lookup that finds nothing, which the
-// typed client hands back as a nil model and no error
-// (emby-null-result-no-content). A list read that way is empty. A single
-// item cannot be read as an empty one, so each single-item lookup checks for
-// nil itself and answers noResult.
+// orEmpty is an Emby answer's model, or an empty one for Emby's null result: Emby answers 204 with no body for a lookup that finds nothing, which the
+// typed client hands back as a nil model and no error (emby-null-result-no-content). A list read that way is empty. A single item cannot be read as
+// an empty one, so each single-item lookup checks for nil itself and answers noResult.
 func orEmpty[T any](model *T) *T {
 	if model == nil {
 		return new(T)
@@ -31,8 +27,7 @@ func orEmpty[T any](model *T) *T {
 	return model
 }
 
-// noResult is the error for a single-item lookup Emby answered with its null
-// result, which apiclient.IsNotFound reads as not found, as it does a 404.
+// noResult is the error for a single-item lookup Emby answered with its null result, which apiclient.IsNotFound reads as not found, as it does a 404.
 func noResult(format string, args ...any) error {
 	return fmt.Errorf(format+": %w", append(args, ErrNoResult)...)
 }
@@ -128,16 +123,14 @@ func mediaStreamFromEmby(d *emby.MediaStream) MediaStream {
 		Type: string(d.Type), Codec: d.Codec, Language: d.Language, Width: d.Width, Height: d.Height,
 		BitRate: int64(d.BitRate), Channels: d.Channels, DisplayTitle: d.DisplayTitle, IsExternal: pointer.From(d.IsExternal),
 		IsForced: pointer.From(d.IsForced),
-		// the servers give both; AverageFrameRate is the one over the whole
-		// file, RealFrameRate the container's nominal one, and either is
-		// enough to tell 23.976 from 60
+		// the servers give both; AverageFrameRate is the one over the whole file, RealFrameRate the container's nominal one, and either is enough to
+		// tell 23.976 from 60
 		FrameRate:       cmp.Or(d.AverageFrameRate, d.RealFrameRate),
 		ColourTransfer:  d.ColorTransfer,
 		ColourPrimaries: d.ColorPrimaries,
 		VideoRange:      d.VideoRange,
 		AspectRatio:     d.AspectRatio,
-		// Emby's own reading of the format, which VideoRange ("HDR 10") does
-		// not narrow to Dolby Vision or HDR10+
+		// Emby's own reading of the format, which VideoRange ("HDR 10") does not narrow to Dolby Vision or HDR10+
 		ExtendedVideoType:    string(d.ExtendedVideoType),
 		ExtendedVideoSubType: string(d.ExtendedVideoSubType),
 	}
@@ -171,8 +164,7 @@ func virtualFolderFromEmby(d *emby.VirtualFolderInfo) VirtualFolder {
 	f := VirtualFolder{Name: d.Name, CollectionType: d.CollectionType, Locations: d.Locations, ItemID: string(d.ItemId), GUID: d.Guid}
 	if o := d.LibraryOptions; o != nil {
 		f.SavesNfo = slices.Contains(o.MetadataSavers, nfoSaver)
-		// both: extraction on with no interval, or an interval with
-		// extraction off, makes none
+		// both: extraction on with no interval, or an interval with extraction off, makes none
 		if pointer.From(o.EnableChapterImageExtraction) && o.ThumbnailImagesIntervalSeconds > 0 {
 			f.PreviewEveryS = o.ThumbnailImagesIntervalSeconds
 		}
@@ -190,9 +182,8 @@ func virtualFolderFromEmby(d *emby.VirtualFolderInfo) VirtualFolder {
 func userFromEmby(d *emby.UserDto) User {
 	u := User{ID: string(d.Id), Name: d.Name, LastActivityDate: embyDate(d.LastActivityDate), LastLoginDate: embyDate(d.LastLoginDate), HasPassword: d.HasPassword}
 	if p := d.Policy; p != nil {
-		// Emby has one tag list: a block, or with IsTagBlockingModeInclusive
-		// the only tags shown. IncludeTags hid nothing on 4.10 in either
-		// mode, and is not read as a limit
+		// Emby has one tag list: a block, or with IsTagBlockingModeInclusive the only tags shown. IncludeTags hid nothing on 4.10 in either mode, and
+		// is not read as a limit
 		blocked, allowed := p.BlockedTags, []string(nil)
 		if pointer.From(p.IsTagBlockingModeInclusive) {
 			blocked, allowed = nil, p.BlockedTags

@@ -28,13 +28,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys: the tools chained the way a session uses them, against state
-// the servers change underneath (a scan), across users, and repeated. Each
-// puts back what it changes, and says so when it cannot: a change left
-// behind fails the tests after it rather than this one.
+// Journeys: the tools chained the way a session uses them, against state the servers change underneath (a scan), across users, and repeated. Each
+// puts back what it changes, and says so when it cannot: a change left behind fails the tests after it rather than this one.
 
-// removeLibrary removes a library a test made, as retried calls a tool, and
-// names it when it is left behind, which the tests that count the libraries
+// removeLibrary removes a library a test made, as retried calls a tool, and names it when it is left behind, which the tests that count the libraries
 // then stop on (noLeftoverLibraries) rather than failing on the count.
 func removeLibrary(t *testing.T, name string) {
 	t.Helper()
@@ -44,10 +41,8 @@ func removeLibrary(t *testing.T, name string) {
 	}
 }
 
-// removeLibraryIfThere removes a library a test made, as removeLibrary does,
-// unless it is gone already: a test that deletes it itself, or stopped
-// before making it. A read that can't say is reported. It says whether the
-// library was there.
+// removeLibraryIfThere removes a library a test made, as removeLibrary does, unless it is gone already: a test that deletes it itself, or stopped
+// before making it. A read that can't say is reported. It says whether the library was there.
 func removeLibraryIfThere(t *testing.T, name string) bool {
 	t.Helper()
 
@@ -63,8 +58,7 @@ func removeLibraryIfThere(t *testing.T, name string) bool {
 	return true
 }
 
-// settleScan waits for the scan a change started (suite.WaitForScan, or
-// suite.WaitForExpectedScan) and reports a wait that fails: the tests after
+// settleScan waits for the scan a change started (suite.WaitForScan, or suite.WaitForExpectedScan) and reports a wait that fails: the tests after
 // would start under the scan.
 func settleScan(t *testing.T, wait func() error) {
 	t.Helper()
@@ -80,8 +74,7 @@ func deleteLater(t *testing.T, tool, field, id string) {
 	suite.PutBack(t, tool, map[string]any{field: id, "confirm": true})
 }
 
-// unmarkLater clears a user's watched mark and favourite on items once the
-// test ends.
+// unmarkLater clears a user's watched mark and favourite on items once the test ends.
 func unmarkLater(t *testing.T, user string, ids ...string) { //nolint:unparam // every caller so far un-marks for alice, and the name at the call says for whom
 	t.Helper()
 	for _, id := range ids {
@@ -89,8 +82,7 @@ func unmarkLater(t *testing.T, user string, ids ...string) { //nolint:unparam //
 	}
 }
 
-// clearable are the metadata fields an item read without them had empty:
-// the servers leave a field out of an item they hold nothing for, and keep a
+// clearable are the metadata fields an item read without them had empty: the servers leave a field out of an item they hold nothing for, and keep a
 // field a post leaves out, so putting an item back sets them empty.
 var clearable = map[string]any{
 	"Overview": "", "OfficialRating": "", "CustomRating": "", "OriginalTitle": "", "ForcedSortName": "",
@@ -98,12 +90,9 @@ var clearable = map[string]any{
 	"Studios": []any{}, "People": []any{}, "ProviderIds": map[string]any{},
 }
 
-// restoreLater puts an item back as it is now once the test ends: the whole
-// item, so what no tool puts back (people, studios, a rating, provider ids,
-// the fields a refresh filled) goes back too, and a field it had empty is
-// emptied again. A post the server refuses while a refresh of the item is
-// still writing it (Emby answers a 500 then) is tried again. It returns the
-// item as read.
+// restoreLater puts an item back as it is now once the test ends: the whole item, so what no tool puts back (people, studios, a rating, provider ids,
+// the fields a refresh filled) goes back too, and a field it had empty is emptied again. A post the server refuses while a refresh of the item is
+// still writing it (Emby answers a 500 then) is tried again. It returns the item as read.
 func restoreLater(t *testing.T, id string) map[string]any {
 	t.Helper()
 
@@ -115,9 +104,8 @@ func restoreLater(t *testing.T, id string) map[string]any {
 				item[field] = empty
 			}
 		}
-		// people and studios by name: the ids they had may name nothing
-		// once a refresh has replaced them, which Emby refuses (a foreign
-		// key the database cannot follow)
+		// people and studios by name: the ids they had may name nothing once a refresh has replaced them, which Emby refuses (a foreign key the
+		// database cannot follow)
 		for _, field := range []string{"People", "Studios", "GenreItems", "TagItems"} {
 			var named []any
 			for _, e := range acctest.RowsOf(item[field]) {
@@ -143,11 +131,9 @@ func restoreLater(t *testing.T, id string) map[string]any {
 	return before
 }
 
-// keepFiles puts the folders' files back as they are now once the test ends:
-// what a server wrote there since goes (Jellyfin saves an nfo, and artwork,
-// beside every item it edits), and what it changed or removed is written
-// back. Registered before restoreLater, it runs after it, so the nfo a
-// restore writes is the one replaced.
+// keepFiles puts the folders' files back as they are now once the test ends: what a server wrote there since goes (Jellyfin saves an nfo, and
+// artwork, beside every item it edits), and what it changed or removed is written back. Registered before restoreLater, it runs after it, so the nfo
+// a restore writes is the one replaced.
 func keepFiles(t *testing.T, dirs ...string) {
 	t.Helper()
 
@@ -215,27 +201,23 @@ func itemEtag(t *testing.T, id string) string {
 	return acctest.Str(fullItem(t, id)["Etag"])
 }
 
-// savedSince waits for the server to save an item after it read with the
-// etag given: a refresh or a scan's re-read is queued, not done, when the
-// call that asked for it answers, and a check made before it runs proves
-// nothing about it.
+// savedSince waits for the server to save an item after it read with the etag given: a refresh or a scan's re-read is queued, not done, when the call
+// that asked for it answers, and a check made before it runs proves nothing about it.
 func savedSince(t *testing.T, id, was string) bool {
 	t.Helper()
 
 	return acctest.EventuallyWithin(time.Minute, func() bool { return itemEtag(t, id) != was })
 }
 
-// refreshed asks for a refresh of an item and says whether it ran:
-// item_refresh waits for the refresh to save the item, and says whether it
-// saw it do so (TestAnEditRightAfterARefreshStays holds it to that).
+// refreshed asks for a refresh of an item and says whether it ran: item_refresh waits for the refresh to save the item, and says whether it saw it do
+// so (TestAnEditRightAfterARefreshStays holds it to that).
 func refreshed(t *testing.T, id string) bool {
 	t.Helper()
 
 	return acctest.BoolOf(suite.Call(t, "item_refresh", map[string]any{"id": id})["landed"])
 }
 
-// serverNow is the server's clock, from the Date header it answers with: a
-// date the server wrote is compared against the server's time, not this
+// serverNow is the server's clock, from the Date header it answers with: a date the server wrote is compared against the server's time, not this
 // machine's, which a container's virtual machine drifts from.
 func serverNow(t *testing.T) time.Time {
 	t.Helper()
@@ -253,10 +235,8 @@ func serverNow(t *testing.T) time.Time {
 	return now
 }
 
-// rescanOrReport asks for a scan until check holds, asking again whenever the
-// scan goes idle short of it, as scanUntil does for a count; it reports a
-// check that never holds rather than stopping the test, so it serves a
-// clean-up as well.
+// rescanOrReport asks for a scan until check holds, asking again whenever the scan goes idle short of it, as scanUntil does for a count; it reports a
+// check that never holds rather than stopping the test, so it serves a clean-up as well.
 func rescanOrReport(t *testing.T, library string, check func() bool) {
 	t.Helper()
 
@@ -265,14 +245,10 @@ func rescanOrReport(t *testing.T, library string, check func() bool) {
 	}
 }
 
-// slowScan lays forty short files in a folder of the messy film library, so
-// the next scan has them to read and runs for seconds rather than the
-// fraction of one a scan with nothing new takes: long enough for what a test
-// does while one runs to land inside it. They go again once the test ends.
-// It returns what gives the scan after that more to read: the files' times
-// moved on, as a download writing them over would, and as many files again,
-// since a server that read forty before the edits landed reads faster than
-// that.
+// slowScan lays forty short files in a folder of the messy film library, so the next scan has them to read and runs for seconds rather than the
+// fraction of one a scan with nothing new takes: long enough for what a test does while one runs to land inside it. They go again once the test ends.
+// It returns what gives the scan after that more to read: the files' times moved on, as a download writing them over would, and as many files again,
+// since a server that read forty before the edits landed reads faster than that.
 func slowScan(t *testing.T) (again func()) {
 	t.Helper()
 
@@ -312,8 +288,7 @@ func slowScan(t *testing.T) (again func()) {
 	}
 }
 
-// entryNamed returns the entry id of the first entry of a playlist that is
-// the named item, as playlist_get lists it now.
+// entryNamed returns the entry id of the first entry of a playlist that is the named item, as playlist_get lists it now.
 func entryNamed(t *testing.T, playlist, name string) string {
 	t.Helper()
 
@@ -327,10 +302,8 @@ func entryNamed(t *testing.T, playlist, name string) string {
 	return ""
 }
 
-// A library scan validates every playlist and collection and, on Emby, saves
-// each as it found it: edits made while one runs must all be there once it
-// has finished. The scan is given files to read so it runs for seconds, and
-// is checked to be running still once the last edit has landed; one that
+// A library scan validates every playlist and collection and, on Emby, saves each as it found it: edits made while one runs must all be there once it
+// has finished. The scan is given files to read so it runs for seconds, and is checked to be running still once the last edit has landed; one that
 // finished first raced nothing, and the edits go again under a fresh scan.
 func TestEditsDuringAScan(t *testing.T) {
 	dune := findItem(t, "Movies", "Movie", "Dune")
@@ -344,9 +317,8 @@ func TestEditsDuringAScan(t *testing.T) {
 		}
 	})
 
-	// one playlist a try, the last kept to check; one collection for every
-	// try, put back to Alien alone between them (Emby cannot make a
-	// collection again under a name it has deleted)
+	// one playlist a try, the last kept to check; one collection for every try, put back to Alien alone between them (Emby cannot make a collection
+	// again under a name it has deleted)
 	var pl, col string
 	var colAdd, colRemove map[string]any
 	t.Cleanup(func() {
@@ -366,8 +338,7 @@ func TestEditsDuringAScan(t *testing.T) {
 		if add := suite.Call(t, "playlist_edit", map[string]any{"playlist": pl, "add_items": []any{dune2, arrival}}); acctest.Num(t, add["added"], "added") != 2 {
 			t.Errorf("playlist_edit add_items = %v", add)
 		}
-		// a scan can renumber Emby's entries between reading one and using
-		// it, which the tool refuses; a caller reads the playlist again
+		// a scan can renumber Emby's entries between reading one and using it, which the tool refuses; a caller reads the playlist again
 		args := map[string]any{"playlist": pl, "move_entry_id": entryNamed(t, pl, "Arrival"), "move_item_id": arrival, "position": 1}
 		_, err := suite.Invoke("playlist_edit", args)
 		if err != nil && strings.Contains(err.Error(), "so nothing was changed") {
@@ -398,8 +369,7 @@ func TestEditsDuringAScan(t *testing.T) {
 		if try == 4 {
 			t.Fatal("the scan had finished before the last edit, four times, the last with 320 files to read: the edits raced nothing")
 		}
-		// the scan finished first: once it has, put the lists back as the
-		// try found them and go again
+		// the scan finished first: once it has, put the lists back as the try found them and go again
 		if err := suite.WaitForScan(); err != nil {
 			t.Fatal(err)
 		}
@@ -422,18 +392,15 @@ func TestEditsDuringAScan(t *testing.T) {
 	if !slices.Equal(got, []string{"Arrival", "Dune"}) {
 		t.Errorf("after the scan the playlist is %v, want [Arrival Dune]", got)
 	}
-	// the collection's changes were made while the scan ran, and both
-	// answers say so
+	// the collection's changes were made while the scan ran, and both answers say so
 	const raced = "was running: it may put back or drop members once it finishes; check the collection afterwards"
 	for tool, out := range map[string]map[string]any{"collection_edit add_items": colAdd, "collection_edit remove_items": colRemove} {
 		if !strings.Contains(acctest.Str(out["note"]), raced) {
 			t.Errorf("%s during the scan: note %q, want it to say a scan was running", tool, out["note"])
 		}
 	}
-	// Jellyfin's scan saves a collection as it read it, and has put an item
-	// back after collection_edit remove_items said it was gone, and dropped one nobody
-	// took out (seen on 12.1): allowed there because the answers said a scan
-	// could; Emby's must hold
+	// Jellyfin's scan saves a collection as it read it, and has put an item back after collection_edit remove_items said it was gone, and dropped one
+	// nobody took out (seen on 12.1): allowed there because the answers said a scan could; Emby's must hold
 	var held []string
 	if !acctest.Eventually(func() bool {
 		held = acctest.Sorted(names(t, suite.Call(t, "collection_get", map[string]any{"collection": col})["items"], "items"))
@@ -447,8 +414,7 @@ func TestEditsDuringAScan(t *testing.T) {
 	}
 }
 
-// fullItem reads an item the way the servers' own editors do, for putting
-// back a field no tool clears.
+// fullItem reads an item the way the servers' own editors do, for putting back a field no tool clears.
 func fullItem(t *testing.T, id string) map[string]any {
 	t.Helper()
 
@@ -484,10 +450,8 @@ func postItem(t *testing.T, id string, change map[string]any) (status int, answe
 	return api(t, http.MethodPost, "/Items/"+id, "", item)
 }
 
-// movedBy checks audit_all's counts after a fix against the counts before
-// it: the rows named move by exactly what they are given, and every other
-// row, and the total, by nothing else. A fix that shifted another audit's
-// count, or a total that did not follow its row, shows here.
+// movedBy checks audit_all's counts after a fix against the counts before it: the rows named move by exactly what they are given, and every other
+// row, and the total, by nothing else. A fix that shifted another audit's count, or a total that did not follow its row, shows here.
 func movedBy(t *testing.T, library string, before, want map[string]int) {
 	t.Helper()
 
@@ -502,10 +466,9 @@ func movedBy(t *testing.T, library string, before, want map[string]int) {
 	}
 }
 
-// Every audit whose findings a tool can clear: audit, fix with the tool the
-// finding points at, audit again, and put the defect back. Each fix takes
-// its own item off the worklist and leaves the rest of it as it was, and in
-// audit_all it moves that audit's row and the total by one and nothing else.
+// Every audit whose findings a tool can clear: audit, fix with the tool the finding points at, audit again, and put the defect back. Each fix takes
+// its own item off the worklist and leaves the rest of it as it was, and in audit_all it moves that audit's row and the total by one and nothing
+// else.
 func TestAuditsAreFixable(t *testing.T) {
 	arrival := findItem(t, "Messy Movies", "Movie", "Arrival")
 	mononoke := findItem(t, "Messy Movies", "Movie", "Princess Mononoke")
@@ -535,8 +498,7 @@ func TestAuditsAreFixable(t *testing.T) {
 		}
 		counts := auditCounts(t, messy)
 		keepFiles(t, itemFolder(t, arrival))
-		// the providers are off in the messy library, so the poster comes from
-		// the clean copy's candidates
+		// the providers are off in the messy library, so the poster comes from the clean copy's candidates
 		clean := findItem(t, "Movies", "Movie", "Arrival")
 		cands := acctest.Rows(t, suite.Call(t, "item_artwork", map[string]any{"id": clean, "type": "Primary", "limit": 1})["candidates"], "candidates")
 		if len(cands) == 0 {
@@ -557,12 +519,10 @@ func TestAuditsAreFixable(t *testing.T) {
 		movedBy(t, "Messy Movies", counts, map[string]int{rowPoster: -1, "total_findings": -1})
 	})
 
-	// the messy Dune's folder says 2021 and its metadata Lynch's 1984 film,
-	// ids and all: the fix is the identity, not the year alone, which would
+	// the messy Dune's folder says 2021 and its metadata Lynch's 1984 film, ids and all: the fix is the identity, not the year alone, which would
 	// leave a 2021 film holding the 1984 film's ids
 	t.Run("year mismatch", func(t *testing.T) {
-		// Stargate, held as Stargate: Continuum, is dated wrong too, and
-		// stays so
+		// Stargate, held as Stargate: Continuum, is dated wrong too, and stays so
 		years := map[string]any{"library": "Messy Movies", "checks": "year"}
 		if got := findings(t, suite.Call(t, "audit_file_path", years)); !slices.Equal(got, []string{"Dune", "Stargate: Continuum"}) {
 			t.Fatalf("audit_file_path = %v, want [Dune Stargate: Continuum]", got)
@@ -580,8 +540,7 @@ func TestAuditsAreFixable(t *testing.T) {
 		if idx < 0 {
 			t.Fatal("the 2021 Dune is not a candidate")
 		}
-		// the fetchers are off, so the apply sets the ids and the answer says
-		// the rest is item_edit's to set: the year is still the old film's
+		// the fetchers are off, so the apply sets the ids and the answer says the rest is item_edit's to set: the year is still the old film's
 		out := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": dune, "kind": "movie", "candidate": idx, "year": 2021}))
 		if ids := mediaacc.ObjectOf(out["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "438631" || acctest.Num(t, out["year"], "year") != 1984 || !strings.Contains(acctest.Str(out["note"]), "set what is missing or wrong with item_edit") {
 			t.Errorf("item_identify_apply = %v", out)
@@ -606,11 +565,9 @@ func TestAuditsAreFixable(t *testing.T) {
 		counts := auditCounts(t, messy)
 		keepFiles(t, itemFolder(t, mononoke))
 		restoreLater(t, mononoke)
-		// the messy library has its fetchers off, so the search runs without
-		// the item and the match still sets its ids
+		// the messy library has its fetchers off, so the search runs without the item and the match still sets its ids
 		cands := acctest.Rows(t, suite.Call(t, "item_identify", map[string]any{"id": mononoke, "kind": "movie"})["candidates"], "candidates")
-		// by either id: without the item Jellyfin's search is answered by OMDb,
-		// whose candidates carry the imdb id alone
+		// by either id: without the item Jellyfin's search is answered by OMDb, whose candidates carry the imdb id alone
 		idx := -1
 		for i, c := range cands {
 			if ids := mediaacc.ObjectOf(c["metadata_provider_ids"]); idx < 0 && (acctest.Str(ids["tmdb"]) == "128" || acctest.Str(ids["imdb"]) == "tt0119698") {
@@ -631,8 +588,7 @@ func TestAuditsAreFixable(t *testing.T) {
 		movedBy(t, "Messy Movies", counts, map[string]int{rowProvider: -1, "total_findings": -1})
 	})
 
-	// what TestAuditUnwatched does not see: audit_all counts the unwatched as
-	// a row and leaves them out of its total, which is of defects
+	// what TestAuditUnwatched does not see: audit_all counts the unwatched as a row and leaves them out of its total, which is of defects
 	t.Run("unwatched", func(t *testing.T) {
 		movies := map[string]any{"library": "Movies"}
 		before := findings(t, suite.Call(t, "audit_unwatched", movies))
@@ -650,8 +606,7 @@ func TestAuditsAreFixable(t *testing.T) {
 	})
 }
 
-// A client plays something: the session shows it, and the history, activity
-// and watch-state tools all agree about it afterwards.
+// A client plays something: the session shows it, and the history, activity and watch-state tools all agree about it afterwards.
 func TestPlaybackIsRecorded(t *testing.T) {
 	device, token := signInPlayer(t)
 	dune := findItem(t, "Movies", "Movie", "Dune")
@@ -661,8 +616,7 @@ func TestPlaybackIsRecorded(t *testing.T) {
 	// a second early, for the Date header's whole seconds
 	started := serverNow(t).Add(-time.Second)
 
-	// a play session the way a client starts one: Emby answers a report
-	// without the PlaySessionId PlaybackInfo hands out with a 400
+	// a play session the way a client starts one: Emby answers a report without the PlaySessionId PlaybackInfo hands out with a 400
 	status, raw := api(t, http.MethodPost, "/Items/"+dune+"/PlaybackInfo?UserId="+os.Getenv("EMBYFIN_TEST_USER_ID"), token, map[string]any{})
 	var info struct {
 		PlaySessionID string `json:"PlaySessionId"`
@@ -695,8 +649,7 @@ func TestPlaybackIsRecorded(t *testing.T) {
 		t.Errorf("session_list does not show alice playing Dune: %v", suite.Call(t, "session_list", nil)["sessions"])
 	}
 
-	// stopped a minute before the end of the film's 155 minutes, which is
-	// past the point both servers count as finished (90% by default)
+	// stopped a minute before the end of the film's 155 minutes, which is past the point both servers count as finished (90% by default)
 	end := int64(155*60-60) * 10_000_000
 	report("/Sessions/Playing/Progress", end)
 	report("/Sessions/Playing/Stopped", end)
@@ -720,9 +673,8 @@ func TestPlaybackIsRecorded(t *testing.T) {
 		t.Errorf("alice movies_watched %v, was %v", after["movies_watched"], aliceBefore["movies_watched"])
 	}
 
-	// the activity log: the playback is Dune's and alice's, and not Dune: Part
-	// Two's, whose title contains Dune's. It is this run's, stopped since the
-	// test began: a run before this one left a row for Dune too.
+	// the activity log: the playback is Dune's and alice's, and not Dune: Part Two's, whose title contains Dune's. It is this run's, stopped since
+	// the test began: a run before this one left a row for Dune too.
 	var history []map[string]any
 	var hist map[string]any
 	this := func(row map[string]any) bool {
@@ -743,8 +695,7 @@ func TestPlaybackIsRecorded(t *testing.T) {
 	if !slices.ContainsFunc(entries, func(e string) bool { return strings.Contains(e, "alice") }) {
 		t.Errorf("server_activity about Dune = %v", entries)
 	}
-	// and Dune's play is not Dune: Part Two's, whose title holds Dune's:
-	// every entry about Part Two names Part Two, whoever played it when
+	// and Dune's play is not Dune: Part Two's, whose title holds Dune's: every entry about Part Two names Part Two, whoever played it when
 	if other := summaries(t, suite.Call(t, "server_activity", map[string]any{"item": dune2, "days": 1})); slices.ContainsFunc(other, func(e string) bool { return !strings.Contains(e, "Dune: Part Two") }) {
 		t.Errorf("server_activity about Dune: Part Two picked up Dune's playback: %v", other)
 	}
@@ -766,10 +717,8 @@ func TestPlaybackIsRecorded(t *testing.T) {
 	}
 }
 
-// audit_all's counts are the audits' own: each row equals what the audit it
-// names reports for the same library. A row compared only where both say 0
-// proves nothing, so every audit must also be compared somewhere it finds
-// something, which the lasting defects in the messy libraries (and Breaking
+// audit_all's counts are the audits' own: each row equals what the audit it names reports for the same library. A row compared only where both say 0
+// proves nothing, so every audit must also be compared somewhere it finds something, which the lasting defects in the messy libraries (and Breaking
 // Bad's twice-titled episode in Shows) make possible.
 func TestAuditAllMatchesEachAudit(t *testing.T) {
 	found := map[string]bool{}
@@ -783,9 +732,8 @@ func TestAuditAllMatchesEachAudit(t *testing.T) {
 			if acctest.BoolOf(row["skipped"]) {
 				continue
 			}
-			// audit_orphans takes no library and runs in audit_all only
-			// without one; the rest take the same arguments, and what the
-			// row says it was counted over
+			// audit_orphans takes no library and runs in audit_all only without one; the rest take the same arguments, and what the row says it was
+			// counted over
 			own := rowArgs(row, args)
 			if name == "audit_orphans" {
 				own = nil
@@ -800,12 +748,10 @@ func TestAuditAllMatchesEachAudit(t *testing.T) {
 		}
 	}
 
-	// the one with nothing to find in any fixture, and where it is compared
-	// against something instead
+	// the one with nothing to find in any fixture, and where it is compared against something instead
 	never := map[string]bool{
-		// the fixtures leave nothing outside a library; TestOrphans compares
-		// the row against a removed library's leftovers on Jellyfin, and
-		// Emby 4.10 leaves none behind to compare
+		// the fixtures leave nothing outside a library; TestOrphans compares the row against a removed library's leftovers on Jellyfin, and Emby 4.10
+		// leaves none behind to compare
 		"audit_orphans": true,
 	}
 	for name, nonZero := range found {
@@ -815,12 +761,9 @@ func TestAuditAllMatchesEachAudit(t *testing.T) {
 	}
 }
 
-// The lookups change nothing: a snapshot of what they could change - each
-// item's metadata, its images and every user's watch state on it, the
-// users and alice's counts, a playlist, a collection and the libraries - is
-// the same after every read-only tool has run over them. The tools run are
-// the ones the server marks read-only, so one added without a lookup here
-// fails the test rather than going unchecked.
+// The lookups change nothing: a snapshot of what they could change - each item's metadata, its images and every user's watch state on it, the users
+// and alice's counts, a playlist, a collection and the libraries - is the same after every read-only tool has run over them. The tools run are the
+// ones the server marks read-only, so one added without a lookup here fails the test rather than going unchecked.
 func TestLookupsChangeNothing(t *testing.T) {
 	blade := findItem(t, "Movies", "Movie", "Blade Runner")
 	mononoke := findItem(t, "Movies", "Movie", "Princess Mononoke")
@@ -891,8 +834,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"item_similar":             {{"id": blade, "limit": 5}},
 		"item_subtitle_search":     {{"id": blade, "language": "eng"}},
 		"library_episodes":         {{"series_id": severance}},
-		// writes a file on this machine, and never over one: the server is
-		// what must not change
+		// writes a file on this machine, and never over one: the server is what must not change
 		"library_export":      {{"path": filepath.Join(t.TempDir(), "movies.jsonl"), "library": "Movies"}},
 		"library_filters":     {{"library": "Movies"}},
 		"library_get":         {{"library": "Movies"}},
@@ -950,8 +892,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 			continue
 		}
 		for _, args := range calls {
-			// Jellyfin's trickplay tiles are not read yet, and there the
-			// audit says so (TestPreviewThumbnailsFoundAndMadeAgain)
+			// Jellyfin's trickplay tiles are not read yet, and there the audit says so (TestPreviewThumbnailsFoundAndMadeAgain)
 			if isJellyfin() && name == "audit_previews" {
 				if msg := suite.CallErr(t, name, args); !strings.Contains(msg, "read on Emby alone so far") {
 					t.Errorf("audit_previews on Jellyfin said: %s", msg)
@@ -973,8 +914,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 	}
 }
 
-// libraryIDs maps library names to the id a user's library access lists them
-// by: Emby's Guid (its numeric id grants nothing), Jellyfin's ItemId.
+// libraryIDs maps library names to the id a user's library access lists them by: Emby's Guid (its numeric id grants nothing), Jellyfin's ItemId.
 func libraryIDs(t *testing.T) map[string]string {
 	t.Helper()
 
@@ -1009,8 +949,8 @@ func libraryIDs(t *testing.T) map[string]string {
 	return ids
 }
 
-// restrictAlice lets alice see only the named libraries until the test ends.
-// It goes to the server's own API, so that the tests of the tools that read an account's view do not lean on user_edit.
+// restrictAlice lets alice see only the named libraries until the test ends. It goes to the server's own API, so that the tests of the tools that
+// read an account's view do not lean on user_edit.
 func restrictAlice(t *testing.T, libraries ...string) {
 	t.Helper()
 
@@ -1043,8 +983,7 @@ func restrictAlice(t *testing.T, libraries ...string) {
 	}
 }
 
-// A user who may see only Movies: user_get says so, and the tools that read
-// a library in that user's view keep to it.
+// A user who may see only Movies: user_get says so, and the tools that read a library in that user's view keep to it.
 func TestUserLibraryAccess(t *testing.T) {
 	restrictAlice(t, "Movies")
 
@@ -1077,8 +1016,7 @@ func TestWritesTwice(t *testing.T) {
 	aliens := findItem(t, "Movies", "Movie", "Aliens")
 
 	t.Run("watched and favourite", func(t *testing.T) {
-		// Aliens: its tmdb id is its own, and Emby keeps watch state by
-		// provider id, so marking a film with a copy elsewhere marks both
+		// Aliens: its tmdb id is its own, and Emby keeps watch state by provider id, so marking a film with a copy elsewhere marks both
 		before := suite.Call(t, "user_stats", map[string]any{"user": "alice"})
 		unmarkLater(t, "alice", aliens)
 		for range 2 {
@@ -1118,14 +1056,12 @@ func TestWritesTwice(t *testing.T) {
 		if len(entries) != 2 || acctest.Str(entries[0]["name"]) != "Alien" || acctest.Str(entries[1]["name"]) != "Alien" {
 			t.Fatalf("the playlist = %v", entries)
 		}
-		// removing one entry: Emby numbers them, Jellyfin's is the item id, so
-		// there it takes both
+		// removing one entry: Emby numbers them, Jellyfin's is the item id, so there it takes both
 		want := 1
 		if isJellyfin() {
 			want = 2
 		}
-		// on Emby each entry has its own id, and an old id of one could name
-		// the other after a change: the playlist's fingerprint is needed
+		// on Emby each entry has its own id, and an old id of one could name the other after a change: the playlist's fingerprint is needed
 		remove := map[string]any{"playlist": pl, "remove_entries": []any{map[string]any{"entry_id": acctest.Str(entries[0]["entry_id"]), "item_id": alien}}}
 		if !isJellyfin() {
 			if msg := suite.CallErr(t, "playlist_edit", remove); !strings.Contains(msg, "more than once") || !strings.Contains(msg, "fingerprint") {
@@ -1133,8 +1069,7 @@ func TestWritesTwice(t *testing.T) {
 			}
 		}
 		remove["fingerprint"] = acctest.Str(suite.Call(t, "playlist_get", map[string]any{"playlist": pl})["fingerprint"])
-		// on Jellyfin the entry id names both, which it removes together:
-		// refused unless all_copies says to take both
+		// on Jellyfin the entry id names both, which it removes together: refused unless all_copies says to take both
 		if isJellyfin() {
 			if msg := suite.CallErr(t, "playlist_edit", remove); !strings.Contains(msg, "names all 2 entries of Alien") || !strings.Contains(msg, "pass all_copies") {
 				t.Errorf("removing one entry of an item held twice on Jellyfin: %s", msg)
@@ -1169,8 +1104,7 @@ func TestWritesTwice(t *testing.T) {
 	})
 }
 
-// Everything that resolves by name resolves by id to the same thing, and a
-// name several share is refused with their ids.
+// Everything that resolves by name resolves by id to the same thing, and a name several share is refused with their ids.
 func TestResolveByIDAndName(t *testing.T) {
 	for _, l := range acctest.Rows(t, suite.Call(t, "library_list", nil)["libraries"], "libraries") {
 		byID := suite.Call(t, "library_get", map[string]any{"library": acctest.Str(l["id"])})
@@ -1186,8 +1120,7 @@ func TestResolveByIDAndName(t *testing.T) {
 			t.Errorf("user %v: by id %v, by name %v", u["name"], byID["name"], byName["id"])
 		}
 	}
-	// a part of a name answers with the people it could mean (Emby lists
-	// Adam Scott too), each by name and id
+	// a part of a name answers with the people it could mean (Emby lists Adam Scott too), each by name and id
 	var ridley string
 	for _, p := range acctest.Rows(t, suite.Call(t, "person_get", map[string]any{"person": "Scott"})["candidates"], "candidates") {
 		if acctest.Str(p["name"]) == "Ridley Scott" {
@@ -1204,8 +1137,7 @@ func TestResolveByIDAndName(t *testing.T) {
 		t.Errorf("person_get by name = %v, want %s", byName["id"], ridley)
 	}
 
-	// the films named Dune, across libraries - the clean Dune and Dune: Part
-	// Two and the messy Dune - each resolve to themselves
+	// the films named Dune, across libraries - the clean Dune and Dune: Part Two and the messy Dune - each resolve to themselves
 	dunes := acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"query": "Dune", "types": "Movie"})["items"], "items")
 	if len(dunes) != 3 {
 		t.Errorf("the films named Dune are %v, want the three", dunes)
@@ -1234,8 +1166,7 @@ func TestResolveByIDAndName(t *testing.T) {
 		}
 	}
 
-	// a collection is a folder named after it: the servers answer a second
-	// create under the name with the first (Jellyfin replacing its items), so
+	// a collection is a folder named after it: the servers answer a second create under the name with the first (Jellyfin replacing its items), so
 	// the tool refuses one and the first keeps what it held
 	alien := findItem(t, "Movies", "Movie", "Alien")
 	aliens := findItem(t, "Movies", "Movie", "Aliens")
@@ -1247,8 +1178,7 @@ func TestResolveByIDAndName(t *testing.T) {
 	if byName := suite.Call(t, "collection_get", map[string]any{"collection": "Zzyzx Twin"}); fmt.Sprint(names(t, byName["items"], "items")) != fmt.Sprint([]string{"Alien"}) {
 		t.Errorf("collection_get by name = %v", byName["items"])
 	}
-	// a collection with nothing in it: Emby cannot make one, and the tool says
-	// so; Jellyfin makes it, and it lists, holding nothing
+	// a collection with nothing in it: Emby cannot make one, and the tool says so; Jellyfin makes it, and it lists, holding nothing
 	if !isJellyfin() {
 		if msg := suite.CallErr(t, "collection_create", map[string]any{"name": "Zzyzx Empty"}); !strings.Contains(msg, "empty collection") {
 			t.Errorf("an empty collection on Emby: %s", msg)
@@ -1256,8 +1186,7 @@ func TestResolveByIDAndName(t *testing.T) {
 		return
 	}
 	empty := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Empty"})["id"])
-	// deleted at once, while the refresh Jellyfin starts on a new collection
-	// is still running: collection_delete answers only once it stays gone
+	// deleted at once, while the refresh Jellyfin starts on a new collection is still running: collection_delete answers only once it stays gone
 	t.Cleanup(func() {
 		if _, err := suite.Invoke("collection_delete", map[string]any{"collection": empty, "confirm": true}); err != nil {
 			t.Errorf("deleting the empty collection: %v", err)
@@ -1281,17 +1210,12 @@ func TestResolveByIDAndName(t *testing.T) {
 // plotOf reads the plot an nfo gives.
 var plotOf = regexp.MustCompile(`(?s)<plot>(.*?)</plot>`)
 
-// An edit is kept until someone replaces it: a refresh fills only what is
-// missing, so an edit survives one, on a film the providers matched and on
-// one built from its nfo alone. A film whose file is written over is read
-// again whole by the next scan, and there the servers differ: Jellyfin saved
-// the edit into the nfo beside the file and reads it back, and Emby, whose
-// libraries here save no nfo, reads the nfo's own metadata back over the
-// edit - an upgrade written in place loses what was typed on Emby unless the
-// nfo carries it. Each step is waited on until the server has done it, so
-// the check comes after the refresh or re-read rather than before it.
-// replace_all puts the providers' metadata back, and is refused where there
-// are no providers to ask.
+// An edit is kept until someone replaces it: a refresh fills only what is missing, so an edit survives one, on a film the providers matched and on
+// one built from its nfo alone. A film whose file is written over is read again whole by the next scan, and there the servers differ: Jellyfin saved
+// the edit into the nfo beside the file and reads it back, and Emby, whose libraries here save no nfo, reads the nfo's own metadata back over the
+// edit - an upgrade written in place loses what was typed on Emby unless the nfo carries it. Each step is waited on until the server has done it, so
+// the check comes after the refresh or re-read rather than before it. replace_all puts the providers' metadata back, and is refused where there are
+// no providers to ask.
 func TestEditsSurviveARefreshAndAScan(t *testing.T) {
 	for _, c := range []struct{ library, title string }{{"Movies", "Princess Mononoke"}, {"Messy Movies", "Interstellar"}} {
 		t.Run(c.library, func(t *testing.T) {
@@ -1329,8 +1253,7 @@ func TestEditsSurviveARefreshAndAScan(t *testing.T) {
 				t.Errorf("item_refresh undid the edit: %v", suite.Call(t, "item_get", map[string]any{"id": id}))
 			}
 
-			// the file written again, as a download that replaces it would:
-			// the scan re-reads it and saves the film
+			// the file written again, as a download that replaces it would: the scan re-reads it and saves the film
 			now := time.Now()
 			if err := os.Chtimes(hostPath(acctest.Str(suite.Call(t, "item_get", map[string]any{"id": id})["path"])), now, now); err != nil {
 				t.Fatal(err)
@@ -1372,8 +1295,7 @@ func TestEditsSurviveARefreshAndAScan(t *testing.T) {
 				}
 				return
 			}
-			// and item_refresh answers once the refresh has run: what it
-			// replaced is gone at the first read after
+			// and item_refresh answers once the refresh has run: what it replaced is gone at the first read after
 			if out := suite.Call(t, "item_refresh", map[string]any{"id": id, "replace_all": true}); !acctest.BoolOf(out["landed"]) {
 				t.Fatalf("item_refresh replace_all = %v, want it seen to land", out)
 			}
@@ -1384,8 +1306,7 @@ func TestEditsSurviveARefreshAndAScan(t *testing.T) {
 	}
 }
 
-// A client calls tools in parallel: edits of one item, adds to one playlist
-// or collection, removals, and a move racing an add all land, none undoing
+// A client calls tools in parallel: edits of one item, adds to one playlist or collection, removals, and a move racing an add all land, none undoing
 // another.
 func TestParallelWrites(t *testing.T) {
 	titles := []string{"Aliens", "Blade Runner", "Dune", "Arrival", "The Thirteenth Floor"}
@@ -1498,16 +1419,14 @@ func TestParallelWrites(t *testing.T) {
 	})
 }
 
-// copyFixture copies a fixture folder under a new name, renaming the files
-// named after it, so a scan picks up another copy of the film.
+// copyFixture copies a fixture folder under a new name, renaming the files named after it, so a scan picks up another copy of the film.
 func copyFixture(t *testing.T, src, dst string) {
 	t.Helper()
 
 	copyRenamed(t, src, dst, filepath.Base(src), filepath.Base(dst))
 }
 
-// copyRenamed copies a folder and the folders in it, a film's extras among
-// them, renaming what is named after the film.
+// copyRenamed copies a folder and the folders in it, a film's extras among them, renaming what is named after the film.
 func copyRenamed(t *testing.T, src, dst, from, to string) {
 	t.Helper()
 
@@ -1530,8 +1449,7 @@ func copyRenamed(t *testing.T, src, dst, from, to string) {
 	}
 }
 
-// Pruning a copy the duplicates audit found, and removing a whole library:
-// the playlist, collection and favourites that held their items let go of
+// Pruning a copy the duplicates audit found, and removing a whole library: the playlist, collection and favourites that held their items let go of
 // them, and the audits and lookups count one fewer.
 func TestDeletesLeaveNothingBehind(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -1542,9 +1460,8 @@ func TestDeletesLeaveNothingBehind(t *testing.T) {
 	alienCopies := func() int {
 		return len(acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "tmdb", "id": "348", "type": "movie"})["items"], "items"))
 	}
-	// the messy Aliens as the server shows them: Jellyfin as separate
-	// entries, which audit_duplicates groups; Emby as one film's versions,
-	// merging every copy that shares the TMDB id
+	// the messy Aliens as the server shows them: Jellyfin as separate entries, which audit_duplicates groups; Emby as one film's versions, merging
+	// every copy that shares the TMDB id
 	alienGroup := func() int {
 		if !isJellyfin() {
 			for _, f := range acctest.RowsOf(suite.Call(t, "audit_multiple_versions", map[string]any{"library": "Messy Movies"})["findings"]) {
@@ -1563,8 +1480,7 @@ func TestDeletesLeaveNothingBehind(t *testing.T) {
 		}
 		return 0
 	}
-	// the lists are named after the test holding them: Emby cannot recreate a
-	// collection under the name of the first it created, once deleted
+	// the lists are named after the test holding them: Emby cannot recreate a collection under the name of the first it created, once deleted
 	held := func(name, id string) (playlist, collection, favourite bool) {
 		for _, p := range acctest.RowsOf(suite.Call(t, "playlist_list", nil)["playlists"]) {
 			if acctest.Str(p["name"]) == name {
@@ -1581,8 +1497,7 @@ func TestDeletesLeaveNothingBehind(t *testing.T) {
 		}
 		return playlist, collection, favourite
 	}
-	// favourite too, for a film with no other copy: Emby marks every copy and
-	// its favourites list then shows only some of them
+	// favourite too, for a film with no other copy: Emby marks every copy and its favourites list then shows only some of them
 	hold := func(t *testing.T, name, id string, favourite bool) {
 		t.Helper()
 		deleteLater(t, "playlist_delete", "playlist", acctest.Str(suite.Call(t, "playlist_create", map[string]any{"name": name, "item_ids": []any{id, dune}, "media_type": "Video"})["id"]))
@@ -1595,10 +1510,8 @@ func TestDeletesLeaveNothingBehind(t *testing.T) {
 		}
 	}
 
-	// the copy staged beside the two messy Aliens: on Emby the three are one
-	// film's versions, and the server's view of the copy lists the other two
-	// folders' files, so the delete must still reach no further than the
-	// copy's own folder
+	// the copy staged beside the two messy Aliens: on Emby the three are one film's versions, and the server's view of the copy lists the other two
+	// folders' files, so the delete must still reach no further than the copy's own folder
 	t.Run("a duplicate pruned", func(t *testing.T) {
 		have := typeCount(t, "Messy Movies", "Movie")
 		copies, group := alienCopies(), alienGroup()
@@ -1759,8 +1672,7 @@ func TestDeletesLeaveNothingBehind(t *testing.T) {
 	})
 }
 
-// auditCounts is audit_all's findings by audit, and its total under
-// total_findings.
+// auditCounts is audit_all's findings by audit, and its total under total_findings.
 func auditCounts(t *testing.T, args map[string]any) map[string]int {
 	t.Helper()
 
@@ -1788,16 +1700,12 @@ func nfos(t *testing.T, folder string) []string {
 	return found
 }
 
-// The fixes the audits point to, where they can work and where they cannot.
-// With the fetchers on, item_refresh fills a missing overview and
-// item_identify re-matches a wrong edition, which also clears the duplicate
-// the wrong match made. With them off, the tools say what they could not do
+// The fixes the audits point to, where they can work and where they cannot. With the fetchers on, item_refresh fills a missing overview and
+// item_identify re-matches a wrong edition, which also clears the duplicate the wrong match made. With them off, the tools say what they could not do
 // rather than claiming it.
 func TestAuditFixesWhereTheyPoint(t *testing.T) {
-	// the film's nfo holds its plot, and on Emby, whose library saves no
-	// nfo, it still does after the overview is cleared: a refresh re-reading
-	// it would fill the overview with no provider asked. So the nfo loses its
-	// plot for the test, and the overview can only come from TMDB.
+	// the film's nfo holds its plot, and on Emby, whose library saves no nfo, it still does after the overview is cleared: a refresh re-reading it
+	// would fill the overview with no provider asked. So the nfo loses its plot for the test, and the overview can only come from TMDB.
 	t.Run("a refresh fills a missing overview", func(t *testing.T) {
 		arrival := findItem(t, "Movies", "Movie", "Arrival")
 		folder := itemFolder(t, arrival)
@@ -1824,16 +1732,13 @@ func TestAuditFixesWhereTheyPoint(t *testing.T) {
 
 	t.Run("identify re-matches a wrong edition", func(t *testing.T) {
 		dune := findItem(t, "Movies", "Movie", "Dune")
-		// the whole item goes back: the re-match replaces what the nfo gave
-		// the film (its people, its genres) with TMDB's, and a later run's
-		// item_get would read TMDB's cast where the nfo put the director
+		// the whole item goes back: the re-match replaces what the nfo gave the film (its people, its genres) with TMDB's, and a later run's item_get
+		// would read TMDB's cast where the nfo put the director
 		folder := itemFolder(t, dune)
 		keepFiles(t, folder)
 		restoreLater(t, dune)
-		// matched to David Lynch's film, which the messy Dune's nfo names too.
-		// The nfo beside the file still names the 2021 film on Emby, which
-		// saves none, and Emby's apply re-reads it: it goes for the test, so
-		// what puts the film right is the match and not the nfo
+		// matched to David Lynch's film, which the messy Dune's nfo names too. The nfo beside the file still names the 2021 film on Emby, which saves
+		// none, and Emby's apply re-reads it: it goes for the test, so what puts the film right is the match and not the nfo
 		updateItem(t, dune, map[string]any{"ProviderIds": map[string]any{"Tmdb": "841", "Imdb": "tt0087182"}, "ProductionYear": 1984})
 		for _, nfo := range nfos(t, folder) {
 			if err := os.Remove(nfo); err != nil {
@@ -1862,8 +1767,7 @@ func TestAuditFixesWhereTheyPoint(t *testing.T) {
 		if acctest.Str(ids["tmdb"]) != "438631" || acctest.Num(t, applied["year"], "year") != 2021 {
 			t.Errorf("item_identify_apply = %v", applied)
 		}
-		// no nfo is left to warn of; on Emby the watch state follows the ids,
-		// and the answer says so
+		// no nfo is left to warn of; on Emby the watch state follows the ids, and the answer says so
 		if note := beyondNfoUnseen(acctest.Str(applied["note"])); strings.Contains(note, "nfo") || isJellyfin() != (note == "") {
 			t.Errorf("item_identify_apply's note = %q", note)
 		}
@@ -1896,8 +1800,7 @@ func TestAuditFixesWhereTheyPoint(t *testing.T) {
 		if idx < 0 {
 			t.Fatal("the 2021 Dune is not a candidate")
 		}
-		// the ids are set by a plain edit, on both servers: they change and
-		// nothing is fetched, which the answer says
+		// the ids are set by a plain edit, on both servers: they change and nothing is fetched, which the answer says
 		out := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": dune, "kind": "movie", "candidate": idx, "year": 2021}))
 		note := acctest.Str(out["note"])
 		if ids := mediaacc.ObjectOf(out["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "438631" || !strings.Contains(note, "metadata fetchers off") {
@@ -1925,8 +1828,7 @@ func TestAuditFixesWhereTheyPoint(t *testing.T) {
 			}
 			return
 		}
-		// Emby's messy library saves no nfo, and the one beside the file names
-		// Lynch's film: the note says so, and a refresh puts it back
+		// Emby's messy library saves no nfo, and the one beside the file names Lynch's film: the note says so, and a refresh puts it back
 		if !strings.Contains(note, "does not save nfo files") {
 			t.Errorf("the note says nothing of the nfo a refresh reads: %q", note)
 		}
@@ -1937,9 +1839,8 @@ func TestAuditFixesWhereTheyPoint(t *testing.T) {
 	})
 }
 
-// A genre put on a franchise shows at once in every tool that lists or
-// filters by genre, follows a rename, and leaves them all once no item
-// carries it.
+// A genre put on a franchise shows at once in every tool that lists or filters by genre, follows a rename, and leaves them all once no item carries
+// it.
 func TestGenresFollowEdits(t *testing.T) {
 	ids := []any{findItem(t, "Movies", "Movie", "Alien"), findItem(t, "Movies", "Movie", "Aliens")}
 	suite.PutBack(t, "item_edit", map[string]any{"ids": ids, "remove_genres": []any{"Zzyzx Franchise", "Zzyzx Saga"}})
@@ -1972,10 +1873,8 @@ func TestGenresFollowEdits(t *testing.T) {
 	carried("Zzyzx Saga")
 }
 
-// Copies of one film share its provider ids, and Emby keeps watch state and
-// favourites by those ids: marking one copy there marks them all, where
-// Jellyfin marks the one. Either way the counts are by film: one film
-// watched, one favourite, and no copy of it left unwatched.
+// Copies of one film share its provider ids, and Emby keeps watch state and favourites by those ids: marking one copy there marks them all, where
+// Jellyfin marks the one. Either way the counts are by film: one film watched, one favourite, and no copy of it left unwatched.
 func TestCopiesCountOnce(t *testing.T) {
 	alien := findItem(t, "Movies", "Movie", "Alien")
 	copies := acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "tmdb", "id": "348", "type": "movie"})["items"], "items")
@@ -2020,8 +1919,7 @@ func TestCopiesCountOnce(t *testing.T) {
 	}
 }
 
-// playThrough reports a play of an item from its start to its end, the way
-// a client does, as the player the token signs in: stopped at the runtime
+// playThrough reports a play of an item from its start to its end, the way a client does, as the player the token signs in: stopped at the runtime
 // the server holds for it.
 func playThrough(t *testing.T, token, id string) {
 	t.Helper()
@@ -2029,8 +1927,7 @@ func playThrough(t *testing.T, token, id string) {
 	playTo(t, token, id, int64(acctest.Num(t, suite.Call(t, "item_get", map[string]any{"id": id})["runtime_s"], "runtime_s"))*10_000_000)
 }
 
-// playTo plays an item as alice's player and stops it at a position, in
-// ticks.
+// playTo plays an item as alice's player and stops it at a position, in ticks.
 func playTo(t *testing.T, token, id string, stop int64) {
 	t.Helper()
 
@@ -2052,8 +1949,7 @@ func playTo(t *testing.T, token, id string, stop int64) {
 	}
 }
 
-// Watching a series through: next up moves along an episode at a time, an
-// episode started is in progress until it is played, and the last one
+// Watching a series through: next up moves along an episode at a time, an episode started is in progress until it is played, and the last one
 // finishes the series in the stats and takes it off next up.
 func TestFinishingASeries(t *testing.T) {
 	series := findItem(t, "Shows", "Series", "Breaking Bad")
@@ -2122,8 +2018,7 @@ func TestFinishingASeries(t *testing.T) {
 	}
 }
 
-// A user who may see only Movies, across the tools that act in their name or
-// report their watching: what they cannot see is not listed, not counted,
+// A user who may see only Movies, across the tools that act in their name or report their watching: what they cannot see is not listed, not counted,
 // and not changed.
 func TestRestrictedUserAcrossTools(t *testing.T) {
 	series := findItem(t, "Shows", "Series", "Breaking Bad")
@@ -2136,8 +2031,7 @@ func TestRestrictedUserAcrossTools(t *testing.T) {
 	suite.Call(t, "item_set_state", map[string]any{"id": pilot, "user": "alice", "favourite": true})
 	suite.Call(t, "item_set_state", map[string]any{"id": arrival, "user": "alice", "position_s": 1})
 
-	// what each tool says of her while she can see it all, so what goes
-	// once she cannot is known to have been there
+	// what each tool says of her while she can see it all, so what goes once she cannot is known to have been there
 	nextUp := func() []string {
 		nextUpRows := acctest.Rows(t, suite.Call(t, "user_next_up", map[string]any{"user": "alice"})["next_up"], "next_up")
 		out := make([]string, 0, len(nextUpRows))
@@ -2146,8 +2040,7 @@ func TestRestrictedUserAcrossTools(t *testing.T) {
 		}
 		return out
 	}
-	// episodes too: with no library the default is films and series, which
-	// would find no favourite episode whoever could see it
+	// episodes too: with no library the default is films and series, which would find no favourite episode whoever could see it
 	favourites := func() []string {
 		rows := acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"user": "alice", "watched": "favourite", "types": "Movie,Series,Episode"})["items"], "items")
 		out := make([]string, 0, len(rows))
@@ -2191,8 +2084,7 @@ func TestRestrictedUserAcrossTools(t *testing.T) {
 	if got := suite.Call(t, "user_stats", map[string]any{"user": "alice"}); acctest.Num(t, got["episodes_watched"], "episodes_watched") != 0 || acctest.Num(t, got["favourites"], "favourites") != 0 {
 		t.Errorf("user_stats alice counts what she cannot see: %v", got)
 	}
-	// root, who can still see the pilot, is reported; so is alice, who
-	// watched it before she lost the library, marked as one who has - as
+	// root, who can still see the pilot, is reported; so is alice, who watched it before she lost the library, marked as one who has - as
 	// audit_unwatched below still counts her watch
 	got := watchers()
 	if _, ok := got["root"]; !ok {
@@ -2216,8 +2108,7 @@ func TestRestrictedUserAcrossTools(t *testing.T) {
 			t.Errorf("item_set_state %v on an episode alice cannot see: %s", args, msg)
 		}
 	}
-	// alice watched the pilot before she lost the library, and a series
-	// someone has watched is not one nobody has
+	// alice watched the pilot before she lost the library, and a series someone has watched is not one nobody has
 	if got := findings(t, suite.Call(t, "audit_unwatched", map[string]any{"library": "Shows", "types": "Series"})); slices.Contains(got, "Breaking Bad") {
 		t.Errorf("audit_unwatched = %v: alice's watch of the pilot stopped counting when she lost the library", got)
 	}

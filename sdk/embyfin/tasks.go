@@ -15,8 +15,7 @@ type TaskResult struct {
 	StartTimeUtc string `json:"StartTimeUtc,omitempty"`
 	EndTimeUtc   string `json:"EndTimeUtc,omitempty"`
 	ErrorMessage string `json:"ErrorMessage,omitempty"`
-	// LongErrorMessage is the failure with its stack, which names the code
-	// at fault where the short one only says that something failed
+	// LongErrorMessage is the failure with its stack, which names the code at fault where the short one only says that something failed
 	LongErrorMessage string `json:"LongErrorMessage,omitempty"`
 }
 
@@ -44,22 +43,19 @@ const (
 // TaskTrigger is one of the things that start a task without being asked.
 type TaskTrigger struct {
 	Type string `json:"Type"`
-	// TimeOfDay is when a daily or weekly trigger fires, by the server's
-	// own clock, as the time since its midnight
+	// TimeOfDay is when a daily or weekly trigger fires, by the server's own clock, as the time since its midnight
 	TimeOfDay time.Duration `json:"TimeOfDay,omitempty"`
 	// DayOfWeek is a weekly trigger's day, in English
 	DayOfWeek string `json:"DayOfWeek,omitempty"`
 	// Interval is how long an interval trigger waits between runs
 	Interval time.Duration `json:"Interval,omitempty"`
-	// MaxRuntime stops a run the trigger started once it has run this long;
-	// zero is no limit
+	// MaxRuntime stops a run the trigger started once it has run this long; zero is no limit
 	MaxRuntime time.Duration `json:"MaxRuntime,omitempty"`
 	// SystemEvent is what a system-event trigger waits for (Emby)
 	SystemEvent string `json:"SystemEvent,omitempty"`
 }
 
-// tick is the unit both servers give a trigger's times in: a hundred
-// nanoseconds.
+// tick is the unit both servers give a trigger's times in: a hundred nanoseconds.
 const tick = 100 * time.Nanosecond
 
 // clock is a time of day as hh:mm, with seconds when it has any.
@@ -73,8 +69,7 @@ func clock(d time.Duration) string {
 	return fmt.Sprintf("%02d:%02d", h, m)
 }
 
-// span is a length of time in the largest units that hold it whole: 12h,
-// 1h30m, 45s.
+// span is a length of time in the largest units that hold it whole: 12h, 1h30m, 45s.
 func span(d time.Duration) string {
 	out := d.Round(time.Second).String()
 	if strings.HasSuffix(out, "m0s") {
@@ -87,9 +82,8 @@ func span(d time.Duration) string {
 	return out
 }
 
-// String is the trigger as a person would say it: "daily 06:00", "weekly
-// Sunday 04:15", "every 12h", "at startup", with the most a run may take
-// after it. A time of day is the server's own clock's.
+// String is the trigger as a person would say it: "daily 06:00", "weekly Sunday 04:15", "every 12h", "at startup", with the most a run may take after
+// it. A time of day is the server's own clock's.
 func (t TaskTrigger) String() string {
 	var what string
 	switch t.Type {
@@ -115,15 +109,13 @@ func (t TaskTrigger) String() string {
 
 type Task struct {
 	ID string `json:"Id"`
-	// Key names what the task is, the same on both servers for the ones they
-	// share (RefreshLibrary is the library scan), whatever it is called
+	// Key names what the task is, the same on both servers for the ones they share (RefreshLibrary is the library scan), whatever it is called
 	Key         string `json:"Key,omitempty"`
 	Name        string `json:"Name"`
 	Category    string `json:"Category,omitempty"`
 	Description string `json:"Description,omitempty"`
 	State       string `json:"State,omitempty"` // Idle, Running, Cancelling
-	// Progress is how far a running task says it has got, in percent; a
-	// task that is not running has none
+	// Progress is how far a running task says it has got, in percent; a task that is not running has none
 	Progress float64 `json:"CurrentProgressPercentage,omitempty"`
 	// Hidden is a task the server's own dashboard does not list
 	Hidden              bool          `json:"IsHidden,omitempty"`
@@ -131,12 +123,10 @@ type Task struct {
 	LastExecutionResult *TaskResult   `json:"LastExecutionResult,omitempty"`
 }
 
-// LibraryScanKey is the key of the scheduled task both servers call "Scan
-// media library": the scan of every library.
+// LibraryScanKey is the key of the scheduled task both servers call "Scan media library": the scan of every library.
 const LibraryScanKey = "RefreshLibrary"
 
-// Running says whether the task is doing something now: running, or being
-// cancelled, which it still is until it stops.
+// Running says whether the task is doing something now: running, or being cancelled, which it still is until it stops.
 func (t *Task) Running() bool {
 	return t.State != "" && !strings.EqualFold(t.State, "Idle")
 }
@@ -167,15 +157,11 @@ func (c *Client) Tasks(ctx context.Context) ([]Task, error) {
 	return tasks, nil
 }
 
-// ScansRunning says which library scans are running now: the scan of every
-// library, which is the scheduled task both servers call "Scan media
-// library", and the scan of one library, which is not a task but a refresh of
-// the library's own folder, and which the task list does not show. A library
-// being refreshed is listed with how far it has got (seen on Emby 4.10: a
-// progress while it runs, none once it ends, while the task stayed idle
-// throughout); Jellyfin says so in its status as well. A scan that has just
-// been asked for and not yet begun shows neither, so no scan seen is not
-// proof that none is about to run.
+// ScansRunning says which library scans are running now: the scan of every library, which is the scheduled task both servers call "Scan media
+// library", and the scan of one library, which is not a task but a refresh of the library's own folder, and which the task list does not show. A
+// library being refreshed is listed with how far it has got (seen on Emby 4.10: a progress while it runs, none once it ends, while the task stayed
+// idle throughout); Jellyfin says so in its status as well. A scan that has just been asked for and not yet begun shows neither, so no scan seen is
+// not proof that none is about to run.
 func (c *Client) ScansRunning(ctx context.Context) ([]string, error) {
 	tasks, err := c.Tasks(ctx)
 	if err != nil {
@@ -198,8 +184,7 @@ func (c *Client) ScansRunning(ctx context.Context) ([]string, error) {
 	return running, nil
 }
 
-// IsLibraryScan says whether a task is the scan of every library: by its key,
-// or by the name both servers give it for a server that sends no key.
+// IsLibraryScan says whether a task is the scan of every library: by its key, or by the name both servers give it for a server that sends no key.
 func (t *Task) IsLibraryScan() bool {
 	if t.Key != "" {
 		return t.Key == LibraryScanKey
@@ -208,8 +193,7 @@ func (t *Task) IsLibraryScan() bool {
 	return strings.EqualFold(t.Name, "scan media library")
 }
 
-// librariesRefreshing lists the libraries the server says it is refreshing
-// now: those listed with a refresh progress, or an active refresh status.
+// librariesRefreshing lists the libraries the server says it is refreshing now: those listed with a refresh progress, or an active refresh status.
 func (c *Client) librariesRefreshing(ctx context.Context) ([]string, error) {
 	var names []string
 	busy := func(name, status string, progress float64) {
@@ -240,8 +224,7 @@ func (c *Client) librariesRefreshing(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// RunTask starts a scheduled task by name (case-insensitive) or id, and
-// returns it as it was listed before the start.
+// RunTask starts a scheduled task by name (case-insensitive) or id, and returns it as it was listed before the start.
 func (c *Client) RunTask(ctx context.Context, nameOrID string) (*Task, error) {
 	task, err := c.FindTask(ctx, nameOrID)
 	if err != nil {
@@ -254,8 +237,7 @@ func (c *Client) RunTask(ctx context.Context, nameOrID string) (*Task, error) {
 	return task, nil
 }
 
-// FindTask finds a scheduled task by name (case-insensitive) or id, as the
-// server lists it now.
+// FindTask finds a scheduled task by name (case-insensitive) or id, as the server lists it now.
 func (c *Client) FindTask(ctx context.Context, nameOrID string) (*Task, error) {
 	tasks, err := c.Tasks(ctx)
 	if err != nil {
@@ -273,8 +255,7 @@ func (c *Client) FindTask(ctx context.Context, nameOrID string) (*Task, error) {
 	return nil, fmt.Errorf("no task named %q (have: %s)", nameOrID, strings.Join(names, ", "))
 }
 
-// StartTask starts a scheduled task. The server answers once it has taken
-// the start, and runs the task in the background.
+// StartTask starts a scheduled task. The server answers once it has taken the start, and runs the task in the background.
 func (c *Client) StartTask(ctx context.Context, task *Task) error {
 	var err error
 	if c.isEmby() {
@@ -286,8 +267,7 @@ func (c *Client) StartTask(ctx context.Context, task *Task) error {
 	return err
 }
 
-// StopTask asks the server to stop a running task. The server answers once
-// it has taken the ask: the task goes on cancelling until it has stopped,
+// StopTask asks the server to stop a running task. The server answers once it has taken the ask: the task goes on cancelling until it has stopped,
 // which the task list shows.
 func (c *Client) StopTask(ctx context.Context, task *Task) error {
 	var err error
@@ -300,9 +280,7 @@ func (c *Client) StopTask(ctx context.Context, task *Task) error {
 	return err
 }
 
-// SetTaskTriggers replaces everything that starts a task without being
-// asked: the server keeps exactly the triggers given, and none when given
-// none.
+// SetTaskTriggers replaces everything that starts a task without being asked: the server keeps exactly the triggers given, and none when given none.
 func (c *Client) SetTaskTriggers(ctx context.Context, task *Task, triggers []TaskTrigger) error {
 	if c.isEmby() {
 		in := make([]emby.TaskTriggerInfo, 0, len(triggers))
@@ -344,10 +322,8 @@ func timeOfDay(s string) (time.Duration, error) {
 	return 0, fmt.Errorf("%q is not a time of day such as 06:00", s)
 }
 
-// ParseTaskTrigger reads a trigger written as String writes one: "daily
-// 06:00", "weekly Sunday 04:15", "every 12h", "at startup", each with ", for
-// at most 4h" after it for the most a run may take, and on Emby "on
-// wakefromsleep". Case and spacing are free.
+// ParseTaskTrigger reads a trigger written as String writes one: "daily 06:00", "weekly Sunday 04:15", "every 12h", "at startup", each with ", for at
+// most 4h" after it for the most a run may take, and on Emby "on wakefromsleep". Case and spacing are free.
 func ParseTaskTrigger(s string) (TaskTrigger, error) {
 	const help = `write it as "daily 06:00", "weekly Sunday 04:15", "every 12h" or "at startup", with ", for at most 4h" after it to stop a run that takes longer`
 	var t TaskTrigger

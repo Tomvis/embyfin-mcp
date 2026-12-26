@@ -13,9 +13,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 )
 
-// runStyleFiles is one file of each way a name spells a run of two
-// episodes, each its own pair of numbers so no two files are one episode's
-// versions: the first episode of each, and the marker as the file writes it.
+// runStyleFiles is one file of each way a name spells a run of two episodes, each its own pair of numbers so no two files are one episode's versions:
+// the first episode of each, and the marker as the file writes it.
 var runStyleFiles = []struct {
 	first  int
 	marker string
@@ -43,12 +42,9 @@ var runStyleFiles = []struct {
 	{41, "S02E41+42"},
 }
 
-// A file holding two episodes is named a dozen ways, and each server reads
-// some of them as a run and the rest as the first episode alone, listing the
-// second as missing. One file of each style, in a show of its own, says
-// which this server reads; the table the tools answer from
-// (naming.RunStyleRead) has to say the same, and audit_file_path has to say
-// of each file the server read short that its name is why.
+// A file holding two episodes is named a dozen ways, and each server reads some of them as a run and the rest as the first episode alone, listing the
+// second as missing. One file of each style, in a show of its own, says which this server reads; the table the tools answer from
+// (naming.RunStyleRead) has to say the same, and audit_file_path has to say of each file the server read short that its name is why.
 func TestRunStylesTheServerReads(t *testing.T) {
 	const show = "Zzyzx Runs (2020)"
 	video := fixture(t, "messy-shows/hack Liminality (2002)/Season 01/hack Liminality S01E03.mp4")
@@ -96,8 +92,7 @@ func TestRunStylesTheServerReads(t *testing.T) {
 		}
 	}
 
-	// the file path audit: every file the server read short is a row saying
-	// the server does not read its style, and none the server read is one
+	// the file path audit: every file the server read short is a row saying the server does not read its style, and none the server read is one
 	audit := suite.Call(t, "audit_file_path", map[string]any{"library": "Messy Shows", "checks": "episode", "limit": 500})
 	said := map[string]string{}
 	for _, row := range acctest.Rows(t, audit["findings"], "findings") {

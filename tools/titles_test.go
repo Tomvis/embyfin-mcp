@@ -15,10 +15,8 @@ import (
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
 )
 
-// What a film's path names, against every title the item goes by. A folder
-// in the film's own language, a year either side of the item's, a disc's
-// streams under a folder named for the film, a file named for nothing: none
-// is another film. A title the item goes by under no name, or a year two
+// What a film's path names, against every title the item goes by. A folder in the film's own language, a year either side of the item's, a disc's
+// streams under a folder named for the film, a file named for nothing: none is another film. A title the item goes by under no name, or a year two
 // off, is.
 func TestOtherFilm(t *testing.T) {
 	t.Parallel()
@@ -57,8 +55,7 @@ func TestOtherFilm(t *testing.T) {
 	}
 }
 
-// A runtime far apart is a tell, not a finding: more than a tenth of the
-// longer and more than a minute.
+// A runtime far apart is a tell, not a finding: more than a tenth of the longer and more than a minute.
 func TestRuntimesApart(t *testing.T) {
 	t.Parallel()
 
@@ -80,10 +77,8 @@ func TestRuntimesApart(t *testing.T) {
 	}
 }
 
-// A film shown in two files, one of them named for another film, is two
-// films on one id, said plainly with the runtimes; two versions of one film
-// are nothing to warn about, and a runtime far apart alone is not either (a
-// director's cut runs longer).
+// A film shown in two files, one of them named for another film, is two films on one id, said plainly with the runtimes; two versions of one film are
+// nothing to warn about, and a runtime far apart alone is not either (a director's cut runs longer).
 func TestVersionWarning(t *testing.T) {
 	t.Parallel()
 
@@ -116,9 +111,8 @@ func TestVersionWarning(t *testing.T) {
 		t.Errorf("a director's cut beside the film = %q", w)
 	}
 
-	// one file, as Jellyfin holds a film matched to another's ids: probably
-	// another film when its year is fifteen off, and may be one when only
-	// its title is none the film goes by
+	// one file, as Jellyfin holds a film matched to another's ids: probably another film when its year is fifteen off, and may be one when only its
+	// title is none the film goes by
 	if w := versionWarning(t.Context(), nil, new(embyfin.Item{Type: typeMovie, Name: "Interstellar", ProductionYear: 2014, Path: "/m/The Thirteenth Floor (1999)/The Thirteenth Floor (1999).mp4"})); !strings.HasPrefix(w, "probably a different film matched to this one's ids") {
 		t.Errorf("one file named for another film = %q", w)
 	}
@@ -127,8 +121,7 @@ func TestVersionWarning(t *testing.T) {
 	}
 }
 
-// Entries sharing an id whose files name different films are different
-// films, not copies: every member of the group says so.
+// Entries sharing an id whose files name different films are different films, not copies: every member of the group says so.
 func TestDuplicateWarning(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +171,7 @@ func TestNotOneFilm(t *testing.T) {
 	}
 }
 
-// titlesTMDB is a canned TMDB for audit_file_path: one film's alternative
-// titles, what the search finds by a few titles and years, and runtimes.
+// titlesTMDB is a canned TMDB for audit_file_path: one film's alternative titles, what the search finds by a few titles and years, and runtimes.
 func titlesTMDB(t *testing.T) http.RoundTripper {
 	t.Helper()
 
@@ -226,15 +218,11 @@ func titlesTMDB(t *testing.T) http.RoundTripper {
 	return rewrite{target}
 }
 
-// A film's path against every title it goes by, and TMDB asked what a path
-// naming none of them does name: a folder in the film's own language, one
-// named by a title TMDB lists for the film or finds it by, and one dated a
-// year off are the film; one naming another film says which, beside the id
-// the item carries, with the file's runtime against both; one naming nothing
-// TMDB knows says so, and that a file never probed cannot settle it. A name
-// with a letter that only looks Latin is its own row. And a film renamed by
-// hand to another film's title, its folder and its id still its own: TMDB
-// finds the film itself by the path, and the name is what is wrong.
+// A film's path against every title it goes by, and TMDB asked what a path naming none of them does name: a folder in the film's own language, one
+// named by a title TMDB lists for the film or finds it by, and one dated a year off are the film; one naming another film says which, beside the id
+// the item carries, with the file's runtime against both; one naming nothing TMDB knows says so, and that a file never probed cannot settle it. A
+// name with a letter that only looks Latin is its own row. And a film renamed by hand to another film's title, its folder and its id still its own:
+// TMDB finds the film itself by the path, and the name is what is wrong.
 func TestAuditFilePathTitles(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +235,7 @@ func TestAuditFilePathTitles(t *testing.T) {
 	}
 	mononoke := film("1", "Princess Mononoke", 1997, "128", "/m/もののけ姫 (1997)/もののけ姫 (1997).mp4", 134)
 	mononoke["OriginalTitle"] = "もののけ姫"
-	// the same folder under a year edited wrong: TMDB finds the film itself
-	// by the path, so it is the item's year to check
+	// the same folder under a year edited wrong: TMDB finds the film itself by the path, so it is the item's year to check
 	misdated := maps.Clone(mononoke)
 	misdated["Id"], misdated["ProductionYear"] = "9", 1999
 	films := []map[string]any{
@@ -283,8 +270,7 @@ func TestAuditFilePathTitles(t *testing.T) {
 	if len(rows) != 8 || rows["3"] == nil || rows["4"] == nil || rows["5"] == nil || rows["6"] == nil || rows["7"] == nil || rows["9"] == nil || rows["10"] == nil || rows["11"] == nil {
 		t.Fatalf("findings = %v, want Interstellar, Memento, the Spanish Arrival, Dune, the lookalike Cube, the misdated Mononoke and the two renamed", slices.Collect(maps.Keys(rows)))
 	}
-	// TMDB's search answering with the item's own film, but under no title
-	// like the path's, settles nothing: its search matches loosely
+	// TMDB's search answering with the item's own film, but under no title like the path's, settles nothing: its search matches loosely
 	if r := rows["5"]; text(r["item_tmdb"]) != "329865" || r["path_tmdb"] != nil || !strings.Contains(text(r["diagnosis"]), `TMDB's search by the path's title and year, "La llegada" (2016), answers with this very film, TMDB 329865 Arrival (2016), but under no title like the path's`) {
 		t.Errorf("a folder TMDB's search answers with the film for, under another title = %v", r)
 	}
@@ -313,8 +299,7 @@ func TestAuditFilePathTitles(t *testing.T) {
 		t.Errorf("total_findings = %d, want 8", n)
 	}
 
-	// without a token, a title TMDB knows the film by is a finding like any
-	// other: the lookups are what clear them
+	// without a token, a title TMDB knows the film by is a finding like any other: the lookups are what clear them
 	plain := mustCall(t, session(t, f, Options{}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 	plainRows := objects(t, plain["findings"], "findings")
 	ids := make([]string, 0, len(plainRows))
@@ -343,10 +328,8 @@ func TestAuditFilePathTitles(t *testing.T) {
 	}
 }
 
-// Jellyfin holds a film's versions as one item whose path is one of them, and
-// says how many it holds; the others' files are read and checked too, each
-// on a row of its own. Emby answers each version as an item of its own, so
-// its sweep reads every file already.
+// Jellyfin holds a film's versions as one item whose path is one of them, and says how many it holds; the others' files are read and checked too,
+// each on a row of its own. Emby answers each version as an item of its own, so its sweep reads every file already.
 func TestAuditFilePathReadsEveryJellyfinVersion(t *testing.T) {
 	t.Parallel()
 
@@ -383,8 +366,7 @@ func TestAuditFilePathReadsEveryJellyfinVersion(t *testing.T) {
 	}
 }
 
-// provider_cache_clear reaches every cache the tools made, and says plainly
-// when there is none because no TMDB token is set.
+// provider_cache_clear reaches every cache the tools made, and says plainly when there is none because no TMDB token is set.
 func TestProviderCacheClear(t *testing.T) {
 	t.Parallel()
 

@@ -13,15 +13,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// resolveSession finds the live session target names: by its id first, then
-// by a device, app or user name matched whole (in any case), then by a part
-// of such a name that only one session has. The session tools drive a real
-// device, so a name more than one session answers to at the first of those
-// that matches any is refused with the candidates, rather than settled by
-// whichever the server happens to list first.
+// resolveSession finds the live session target names: by its id first, then by a device, app or user name matched whole (in any case), then by a part
+// of such a name that only one session has. The session tools drive a real device, so a name more than one session answers to at the first of those
+// that matches any is refused with the candidates, rather than settled by whichever the server happens to list first.
 func resolveSession(ctx context.Context, client *embyfin.Client, target string) (*embyfin.Session, error) {
-	// an empty name is a part of every device's, which would drive whichever
-	// device the server lists first
+	// an empty name is a part of every device's, which would drive whichever device the server lists first
 	needle := strings.ToLower(strings.TrimSpace(target))
 	if needle == "" {
 		return nil, errors.New("session is required: a session id, or a device, app or user name, or part of one (session_list has them)")
@@ -84,9 +80,8 @@ type sessionSource struct {
 	Versions   int          `json:"versions,omitempty"    jsonschema:"set when the item is held in several files: these are the best one's facts, which may not be the one playing"`
 }
 
-// sessionSourceOf reads the facts of the file behind what a session is
-// playing. A session names its item with no files under it, so the item is
-// read again for them; one the server no longer lists has none to give.
+// sessionSourceOf reads the facts of the file behind what a session is playing. A session names its item with no files under it, so the item is read
+// again for them; one the server no longer lists has none to give.
 func sessionSourceOf(ctx context.Context, client *embyfin.Client, playing *embyfin.Item) (*sessionSource, error) {
 	it := playing
 	if len(it.MediaSources) == 0 {
@@ -113,9 +108,8 @@ func sessionSourceOf(ctx context.Context, client *embyfin.Client, playing *embyf
 	return src, nil
 }
 
-// transcodeSummary says on one line what a server is doing to a stream:
-// what it re-encodes, into what, on what, and why. "" when it is doing
-// nothing to it.
+// transcodeSummary says on one line what a server is doing to a stream: what it re-encodes, into what, on what, and why. "" when it is doing nothing
+// to it.
 func transcodeSummary(t *embyfin.Transcoding) string {
 	if t == nil {
 		return ""
@@ -155,8 +149,7 @@ func transcodeSummary(t *embyfin.Transcoding) string {
 	return out
 }
 
-// playingOf is what a session is playing, where in it, and how far through
-// in percent. A session playing nothing gives no name.
+// playingOf is what a session is playing, where in it, and how far through in percent. A session playing nothing gives no name.
 func playingOf(s *embyfin.Session) (name, position string, progress *float64) {
 	it := s.NowPlayingItem
 	if it == nil {
@@ -280,8 +273,7 @@ func registerSessionTools(r *registry) {
 		Name:        "session_play",
 		Description: "Play items on a connected device ('play Dune on the living-room TV'). The device is someone's: with PlayNow whatever it was playing stops for this, and what plays is recorded as its session's user watching it - their progress, resume point and watched mark move as if they had played it. PlayNext and PlayLast queue the items after what is playing. The answer names the session's user and what the device was playing, and where in it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in playIn) (*mcp.CallToolResult, playOut, error) {
-		// both servers take a play of nothing, and Jellyfin one of an id it
-		// does not hold, and answer as if the device were playing it
+		// both servers take a play of nothing, and Jellyfin one of an id it does not hold, and answer as if the device were playing it
 		if len(in.ItemIDs) == 0 {
 			return nil, playOut{}, errors.New("item_ids is required: the library items to play")
 		}
@@ -366,8 +358,8 @@ func registerSessionTools(r *registry) {
 	})
 }
 
-// nowPlaying says what a session is playing and where in it, as it was read
-// just before a change: "Dune at 1h2m3s of 2h35m0s, paused", "" for nothing.
+// nowPlaying says what a session is playing and where in it, as it was read just before a change: "Dune at 1h2m3s of 2h35m0s, paused", "" for
+// nothing.
 func nowPlaying(s *embyfin.Session) string {
 	if s.NowPlayingItem == nil {
 		return ""

@@ -103,8 +103,7 @@ func TestCollections(t *testing.T) {
 	}
 }
 
-// stillListed polls a listing tool until name is gone from its rows or a
-// few seconds pass: both servers apply a deletion a moment after answering.
+// stillListed polls a listing tool until name is gone from its rows or a few seconds pass: both servers apply a deletion a moment after answering.
 func stillListed(t *testing.T, tool, field, name string) bool {
 	t.Helper()
 
@@ -124,9 +123,8 @@ func stillListed(t *testing.T, tool, field, name string) bool {
 	return true
 }
 
-// playlistEntries polls a playlist until it holds want entries or a few
-// seconds pass, and returns what it holds: a removal lands a moment after it
-// is answered.
+// playlistEntries polls a playlist until it holds want entries or a few seconds pass, and returns what it holds: a removal lands a moment after it is
+// answered.
 func playlistEntries(t *testing.T, playlist string, want int) []map[string]any {
 	t.Helper()
 
@@ -142,8 +140,7 @@ func playlistEntries(t *testing.T, playlist string, want int) []map[string]any {
 	return entries
 }
 
-// collectionSize polls a collection's contents until it holds want items or
-// a few seconds pass, and returns what it holds.
+// collectionSize polls a collection's contents until it holds want items or a few seconds pass, and returns what it holds.
 func collectionSize(t *testing.T, collection string, want int) int {
 	t.Helper()
 
@@ -222,10 +219,8 @@ func TestPlaylists(t *testing.T) {
 	if !slices.Equal(names, []string{"Dune", "Arrival"}) {
 		t.Errorf("after remove = %v", names)
 	}
-	// the same removal again: Emby 4.10 and Jellyfin hold no such entry and
-	// would answer its removal doing nothing; Emby 4.11 has numbered the
-	// entries again, so the id names Arrival's entry, which it would remove.
-	// Each entry is named with its item, and this one is refused
+	// the same removal again: Emby 4.10 and Jellyfin hold no such entry and would answer its removal doing nothing; Emby 4.11 has numbered the
+	// entries again, so the id names Arrival's entry, which it would remove. Each entry is named with its item, and this one is refused
 	if msg := suite.CallErr(t, "playlist_edit", map[string]any{"playlist": "Villeneuve", "remove_entries": []any{map[string]any{"entry_id": entryIDs[1], "item_id": dune2}}}); !strings.Contains(msg, "the playlist does not hold item "+dune2+", so nothing was changed") {
 		t.Errorf("removing an entry already removed: %s", msg)
 	}
@@ -281,15 +276,12 @@ func TestPlaylists(t *testing.T) {
 	}
 }
 
-// What a collection refuses, and what it reads back: an item it does not
-// hold cannot be removed, an item it holds is not added twice, a collection
-// nobody has is refused naming those there are, and a sort name set is the
-// sort name the server keeps.
+// What a collection refuses, and what it reads back: an item it does not hold cannot be removed, an item it holds is not added twice, a collection
+// nobody has is refused naming those there are, and a sort name set is the sort name the server keeps.
 func TestCollectionEdges(t *testing.T) {
 	alien := findItem(t, "Movies", "Movie", "Alien")
 	aliens := findItem(t, "Movies", "Movie", "Aliens")
-	// a name the provider cassettes know: Jellyfin looks a new collection's
-	// name up at TMDB
+	// a name the provider cassettes know: Jellyfin looks a new collection's name up at TMDB
 	out := suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Edges", "item_ids": []any{alien}})
 	id := acctest.Str(out["id"])
 	deleteLater(t, "collection_delete", "collection", id)
@@ -313,9 +305,8 @@ func TestCollectionEdges(t *testing.T) {
 		t.Errorf("adding to a collection nobody has: %s", msg)
 	}
 
-	// the sort name set is the one the server keeps, which no read tool
-	// shows, so it is read off the item as the server's own editor does
-	// (Jellyfin sorts by a form of it with its numbers padded out)
+	// the sort name set is the one the server keeps, which no read tool shows, so it is read off the item as the server's own editor does (Jellyfin
+	// sorts by a form of it with its numbers padded out)
 	suite.Call(t, "collection_edit", map[string]any{"collection": id, "sort_name": "Alien 0"})
 	if got := fullItem(t, id); acctest.Str(got["ForcedSortName"]) != "Alien 0" {
 		t.Errorf("the collection's sort name = %v (sorted by %v), want Alien 0", got["ForcedSortName"], got["SortName"])
@@ -325,8 +316,7 @@ func TestCollectionEdges(t *testing.T) {
 	}
 }
 
-// What a playlist refuses: an edit of nothing, a move past its end or of an
-// entry it does not hold; and several entries go in one removal.
+// What a playlist refuses: an edit of nothing, a move past its end or of an entry it does not hold; and several entries go in one removal.
 func TestPlaylistEdges(t *testing.T) {
 	titles := []string{"Alien", "Aliens", "Arrival"}
 	ids := make([]any, 0, len(titles))

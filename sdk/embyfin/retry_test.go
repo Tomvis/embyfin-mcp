@@ -10,8 +10,7 @@ import (
 	apiclient "github.com/katbyte/pandorest/client"
 )
 
-// Both servers' clients send a read again after a gateway or busy answer,
-// four times in all, and never a write or a delete: a sweep of a large
+// Both servers' clients send a read again after a gateway or busy answer, four times in all, and never a write or a delete: a sweep of a large
 // library behind a reverse proxy failed whole on one 502.
 func TestReadsAreRetriedAndWritesAreNot(t *testing.T) {
 	t.Parallel()

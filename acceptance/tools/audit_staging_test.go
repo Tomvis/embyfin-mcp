@@ -17,15 +17,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// The audits' staged tests break something the way a library comes to be
-// broken - a file laid beside the fixtures, a title or an id edited away
-// from what the path says - audit it, put it right, and audit again. These
-// are what they share. Everything staged is taken away again when the test
-// ends, because the fixtures' counts are read by tests that have nothing to
-// do with it.
+// The audits' staged tests break something the way a library comes to be broken - a file laid beside the fixtures, a title or an id edited away from
+// what the path says - audit it, put it right, and audit again. These are what they share. Everything staged is taken away again when the test ends,
+// because the fixtures' counts are read by tests that have nothing to do with it.
 
-// holdings is what the two messy libraries hold: every staging changes one
-// of these, and the test is not over until they are back.
+// holdings is what the two messy libraries hold: every staging changes one of these, and the test is not over until they are back.
 type holdings struct{ films, series, episodes int }
 
 // typeCount is how many items of one type a library holds right now.
@@ -49,9 +45,8 @@ func messyHoldings(t *testing.T) holdings {
 	}
 }
 
-// fixture reads a file .scripts/testenv.sh laid out, by its path under the
-// media tree. It is often a test's first step, so it skips as call does
-// when there is no container to lay anything out for.
+// fixture reads a file .scripts/testenv.sh laid out, by its path under the media tree. It is often a test's first step, so it skips as call does when
+// there is no container to lay anything out for.
 func fixture(t *testing.T, rel string) []byte {
 	t.Helper()
 
@@ -66,8 +61,7 @@ func fixture(t *testing.T, rel string) []byte {
 	return raw
 }
 
-// rescanUntil asks for a scan of every library until check holds
-// (suite.ScanUntilTrue), and fails the test naming what never came about.
+// rescanUntil asks for a scan of every library until check holds (suite.ScanUntilTrue), and fails the test naming what never came about.
 func rescanUntil(t *testing.T, what string, check func() bool) {
 	t.Helper()
 
@@ -76,11 +70,9 @@ func rescanUntil(t *testing.T, what string, check func() bool) {
 	}
 }
 
-// stage writes files under the media tree, by their paths under it, scans
-// until the messy libraries hold what they should with them there, and when
-// the test ends takes them away again - and the folders named, which a
-// server may have written into - scanning until the libraries hold what
-// they held before.
+// stage writes files under the media tree, by their paths under it, scans until the messy libraries hold what they should with them there, and when
+// the test ends takes them away again - and the folders named, which a server may have written into - scanning until the libraries hold what they
+// held before.
 func stage(t *testing.T, want func(before holdings) holdings, files map[string][]byte, folders ...string) {
 	t.Helper()
 
@@ -111,8 +103,7 @@ func plus(films, series, episodes int) func(holdings) holdings {
 	}
 }
 
-// setIDs replaces an item's provider ids until the test ends, as a match by
-// hand leaves them, and puts the ones it held back.
+// setIDs replaces an item's provider ids until the test ends, as a match by hand leaves them, and puts the ones it held back.
 func setIDs(t *testing.T, id string, ids map[string]any) {
 	t.Helper()
 
@@ -150,8 +141,7 @@ func episodeID(t *testing.T, seriesID string, season, episode int) string {
 	return acctest.Str(row["id"])
 }
 
-// auditRow is one audit's count in audit_all over a library, the row named
-// as rowKey names it.
+// auditRow is one audit's count in audit_all over a library, the row named as rowKey names it.
 func auditRow(t *testing.T, library, audit string) int {
 	t.Helper()
 

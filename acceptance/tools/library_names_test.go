@@ -10,9 +10,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// library_edit renames a library only to a name no other library has, apart
-// from case too, as library_create makes one: a rename of Music onto Movies,
-// or onto movies, is refused before anything changes.
+// library_edit renames a library only to a name no other library has, apart from case too, as library_create makes one: a rename of Music onto
+// Movies, or onto movies, is refused before anything changes.
 func TestALibraryRenamedOntoAnother(t *testing.T) {
 	list := func() []map[string]any {
 		t.Helper()

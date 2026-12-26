@@ -19,8 +19,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// callTool calls a tool on a session and returns its structured result, or
-// the error text when the tool refused.
+// callTool calls a tool on a session and returns its structured result, or the error text when the tool refused.
 func callTool(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) (out map[string]any, refusal string) {
 	t.Helper()
 
@@ -225,8 +224,7 @@ func TestCheckQuality(t *testing.T) {
 	if _, _, flagged := checkQuality(&embyfin.Item{MediaSources: []embyfin.MediaSource{video("h264", 640, 360, 0), video("hevc", 3840, 2160, 0)}}, in); flagged {
 		t.Error("an item with a 4K version was flagged")
 	}
-	// a widescreen encode is judged by its width: 1280x536 is a 720p picture
-	// with the bars cropped, not a 536p one
+	// a widescreen encode is judged by its width: 1280x536 is a 720p picture with the bars cropped, not a 536p one
 	if d, h, flagged := checkQuality(&embyfin.Item{MediaSources: []embyfin.MediaSource{video("h264", 1280, 536, 0)}}, in); flagged || h != 720 {
 		t.Errorf("a 2.39:1 720p encode = %q %d %v", d, h, flagged)
 	}
@@ -275,8 +273,7 @@ func TestSeasonGaps(t *testing.T) {
 func TestProgressAndDates(t *testing.T) {
 	t.Parallel()
 
-	// positions are seconds, like runtimes, so the two divide without a
-	// conversion: 45 minutes in is 2700
+	// positions are seconds, like runtimes, so the two divide without a conversion: 45 minutes in is 2700
 	if s, p := progressOf(&embyfin.Item{UserData: &embyfin.UserData{PlaybackPositionTicks: 45 * ticksPerMinute, PlayedPercentage: 180000}}); s != 2700 || p != 100 {
 		t.Errorf("progressOf = %v, %v", s, p)
 	}
@@ -290,9 +287,8 @@ func TestProgressAndDates(t *testing.T) {
 	}
 }
 
-// An edit of many items that fails part way loses its answer with the error,
-// so the error itself names the items already changed and says the same call
-// again finishes it: item_edit and metadata_rename alike.
+// An edit of many items that fails part way loses its answer with the error, so the error itself names the items already changed and says the same
+// call again finishes it: item_edit and metadata_rename alike.
 func TestPartEditsSayWhatLanded(t *testing.T) {
 	t.Parallel()
 
@@ -332,21 +328,16 @@ func TestPartEditsSayWhatLanded(t *testing.T) {
 	}
 }
 
-// Emby shows an album with its tracks' old genre as well as the new one for
-// a moment after they are renamed - to its genre filter, and on the album's
-// own row, which item_get reads - while the album's own record has the new
-// one alone (seen on 4.10), and a list or an item_get straight after the
-// rename showed the old genre still on it. The rename reads the items again,
-// both ways, until none shows the old value; one still shown is named in
-// still_listed, and one whose own record has the old value again is an error
-// naming it.
+// Emby shows an album with its tracks' old genre as well as the new one for a moment after they are renamed - to its genre filter, and on the album's
+// own row, which item_get reads - while the album's own record has the new one alone (seen on 4.10), and a list or an item_get straight after the
+// rename showed the old genre still on it. The rename reads the items again, both ways, until none shows the old value; one still shown is named in
+// still_listed, and one whose own record has the old value again is an error naming it.
 func TestARenameWaitsForTheServersListsToCatchUp(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
-		// filterLag and rowLag are how many reads after the rename still
-		// show the album with the old genre, to the filter and on its row by
-		// id; -1 for every read
+		// filterLag and rowLag are how many reads after the rename still show the album with the old genre, to the filter and on its row by id; -1
+		// for every read
 		filterLag, rowLag int
 		// kept: the album's edit does not hold
 		kept      bool
@@ -437,10 +428,8 @@ func TestARenameWaitsForTheServersListsToCatchUp(t *testing.T) {
 	}
 }
 
-// item_edit over several ids and metadata_rename against a canned Emby: the
-// full item is read in the administrator's view and posted back with both
-// spellings of each list, a field that is one item's own is refused for
-// several ids, and a rename touches only the exact spelling.
+// item_edit over several ids and metadata_rename against a canned Emby: the full item is read in the administrator's view and posted back with both
+// spellings of each list, a field that is one item's own is refused for several ids, and a rename touches only the exact spelling.
 func TestVocabularyEditsAgainstAFake(t *testing.T) {
 	t.Parallel()
 
@@ -451,8 +440,7 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 	full := map[string]string{
 		"1": `{"Id":"1","Name":"Alien","Type":"Movie","Path":"/zz/saved/Alien/Alien.mkv","Genres":["Sci-Fi","Horror"],"TagItems":[{"Name":"space","Id":1}],"Studios":[]}`,
 		"2": `{"Id":"2","Name":"Aliens","Type":"Movie","Path":"/zz/films/Aliens/Aliens.mkv","Genres":["sci-fi"],"TagItems":[],"Studios":[{"Name":"Brandywine","Id":4}]}`,
-		// a song in the library that saves nfos, which gets none (seen on
-		// Jellyfin 12.1)
+		// a song in the library that saves nfos, which gets none (seen on Jellyfin 12.1)
 		"3": `{"Id":"3","Name":"Afterworld","Type":"Audio","Path":"/zz/saved/Music/Afterworld.mp3","Genres":[],"TagItems":[],"Studios":[]}`,
 	}
 	// Alien's library writes an edit to its nfo, Aliens' does not
@@ -473,8 +461,7 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) {
-		// the server's genre filter is not exact: both spellings come back,
-		// until Aliens is renamed
+		// the server's genre filter is not exact: both spellings come back, until Aliens is renamed
 		f.mu.Lock()
 		renamed := strings.Contains(posted["2"], `"Genres":["Science Fiction"]`)
 		f.mu.Unlock()
@@ -490,8 +477,7 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 	if msg != "" || number(t, out["updated"], "updated") != 2 {
 		t.Fatalf("item_edit = %v %s", out, msg)
 	}
-	// the fields changed; case and order aside for now (the handler spells
-	// the lists in lower case, which puts them after the capitalised fields)
+	// the fields changed; case and order aside for now (the handler spells the lists in lower case, which puts them after the capitalised fields)
 	changed := texts(out["changed"])
 	for i := range changed {
 		changed[i] = strings.ToLower(changed[i])
@@ -500,8 +486,7 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 	if got := strings.Join(changed, ","); got != "genres,officialrating,tags" {
 		t.Errorf("changed = %s, want genres, official rating and tags", got)
 	}
-	// each item in the order given, with what the fields changed were, to
-	// set them back by; and the one whose library saves nfos named
+	// each item in the order given, with what the fields changed were, to set them back by; and the one whose library saves nfos named
 	items := objects(t, out["items"], "items")
 	if len(items) != 2 || items[0]["id"] != "1" || items[0]["name"] != "Alien" || items[1]["name"] != "Aliens" {
 		t.Fatalf("items = %v, want each in the order given", items)
@@ -582,10 +567,8 @@ func TestVocabularyEditsAgainstAFake(t *testing.T) {
 	}
 }
 
-// C13: a row with video always states its dynamic range. It used to be
-// missing for three different reasons - SDR, not probed, and not exposed by
-// the server - and a caller reading "no HDR10 here" as "therefore Dolby
-// Vision" put files in the wrong bucket.
+// C13: a row with video always states its dynamic range. It used to be missing for three different reasons - SDR, not probed, and not exposed by the
+// server - and a caller reading "no HDR10 here" as "therefore Dolby Vision" put files in the wrong bucket.
 func TestHDRFormatSaysWhenItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 
@@ -609,8 +592,7 @@ func TestHDRFormatSaysWhenItDoesNotKnow(t *testing.T) {
 		// a transfer the file leaves unset is no SDR one
 		{"only a transfer, and it says nothing", embyfin.MediaStream{ColourTransfer: "unknown"}, "unknown"},
 		{"only a transfer, and it is unspecified", embyfin.MediaStream{ColourTransfer: "unspecified"}, "unknown"},
-		// Jellyfin's Dolby Vision kinds each by name: DOVIWithEL and the rest
-		// read as hdr10 when only the base layer's transfer was left to go on
+		// Jellyfin's Dolby Vision kinds each by name: DOVIWithEL and the rest read as hdr10 when only the base layer's transfer was left to go on
 		{"jellyfin dolby vision with an enhancement layer", embyfin.MediaStream{VideoRangeType: "DOVIWithEL", VideoRange: "HDR", ColourTransfer: "smpte2084"}, "dovi_el"},
 		{"jellyfin dolby vision over HDR10+", embyfin.MediaStream{VideoRangeType: "DOVIWithHDR10Plus", VideoRange: "HDR", ColourTransfer: "smpte2084"}, "dovi_hdr10plus"},
 		{"jellyfin dolby vision with both", embyfin.MediaStream{VideoRangeType: "DOVIWithELHDR10Plus", VideoRange: "HDR", ColourTransfer: "smpte2084"}, "dovi_el_hdr10plus"},
@@ -637,14 +619,10 @@ func TestHDRFormatSaysWhenItDoesNotKnow(t *testing.T) {
 	}
 }
 
-// An episode's runtime is judged against TMDB's for that episode, read from
-// its series' seasons, and against nothing else. A file holding two episodes
-// under one number - named as one, running as two - is the shape that hides
-// an episode: the servers parse one number from the name, so the second
-// reads as missing, and its length against TMDB's is what gives it away. A
-// file the server records as holding two is judged against the two together,
-// a special against TMDB's specials, and an episode TMDB holds no length
-// for, or whose series holds no TMDB id, is counted as not judged.
+// An episode's runtime is judged against TMDB's for that episode, read from its series' seasons, and against nothing else. A file holding two
+// episodes under one number - named as one, running as two - is the shape that hides an episode: the servers parse one number from the name, so the
+// second reads as missing, and its length against TMDB's is what gives it away. A file the server records as holding two is judged against the two
+// together, a special against TMDB's specials, and an episode TMDB holds no length for, or whose series holds no TMDB id, is counted as not judged.
 func TestAuditProviderJudgesEpisodesByTMDBsOwnLength(t *testing.T) {
 	t.Parallel()
 
@@ -706,8 +684,7 @@ func TestAuditProviderJudgesEpisodesByTMDBsOwnLength(t *testing.T) {
 	if n := number(t, out["runtime_not_judged"], "runtime_not_judged"); n != 3 {
 		t.Errorf("runtime_not_judged = %d, want E06 (no length), E07 (no such episode) and the unmatched pilot", n)
 	}
-	// the series' run read once for all its episodes: the series, its season
-	// 1 and its specials
+	// the series' run read once for all its episodes: the series, its season 1 and its specials
 	if n := asked.Load(); n != 3 {
 		t.Errorf("TMDB was asked %d times, want 3", n)
 	}
@@ -722,10 +699,8 @@ func TestAuditProviderJudgesEpisodesByTMDBsOwnLength(t *testing.T) {
 	}
 }
 
-// C16: one episode's content under two episode numbers. Neither existing
-// duplicate audit sees it - the provider ids differ because the server
-// believes they are different episodes, and both files stand alone under
-// their own item, so a library can carry the pair for years unreported.
+// C16: one episode's content under two episode numbers. Neither existing duplicate audit sees it - the provider ids differ because the server
+// believes they are different episodes, and both files stand alone under their own item, so a library can carry the pair for years unreported.
 func TestAuditDuplicateEpisodes(t *testing.T) {
 	t.Parallel()
 
@@ -749,9 +724,8 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 		t.Fatalf("groups = %v", groups)
 	}
 
-	// the canned server gives every file one size, so two alike in size say
-	// nothing when the season's other episode is that size too: a lead, and
-	// the evidence says why
+	// the canned server gives every file one size, so two alike in size say nothing when the season's other episode is that size too: a lead, and the
+	// evidence says why
 	first := groups[0]
 	if text(first["confidence"]) != "lead" || text(first["title"]) != "Half Loop" || !slices.Equal(texts(first["evidence"]), []string{"E02 and E04: the same size to the byte, which E01 of the season is too, so no sign alone"}) {
 		t.Errorf("first group = %v", first)
@@ -763,8 +737,7 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 		t.Errorf("a row lacks what a caller decides on: %v", eps[0])
 	}
 
-	// the same title at half the length is said, as far apart: a copy cut
-	// short, one file holding two, or two episodes
+	// the same title at half the length is said, as far apart: a copy cut short, one file holding two, or two episodes
 	second := groups[1]
 	if text(second["confidence"]) != "far_apart" {
 		t.Errorf("a shared title at half the runtime = %v", second)
@@ -781,12 +754,9 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 	}
 }
 
-// C17: a rename that changes only spacing, case or an accent leaves the old
-// folder behind, and the server builds a second series from it. The episodes
-// are then split across two entries, each answering "no" to half the
-// questions. Sharing an id misses these because the second entry usually
-// carries no provider id - nothing matched it - so audit_duplicates finds
-// them by their folder names, as folder_groups, counted in total_findings;
+// C17: a rename that changes only spacing, case or an accent leaves the old folder behind, and the server builds a second series from it. The
+// episodes are then split across two entries, each answering "no" to half the questions. Sharing an id misses these because the second entry usually
+// carries no provider id - nothing matched it - so audit_duplicates finds them by their folder names, as folder_groups, counted in total_findings;
 // asked for films alone it does not read series for them.
 func TestAuditDuplicateSeries(t *testing.T) {
 	t.Parallel()

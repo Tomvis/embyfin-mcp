@@ -12,14 +12,12 @@ import (
 	"github.com/katbyte/pandorest/openapi"
 )
 
-// The TMDB document is the v3 API's own OpenAPI file, from
-// developer.themoviedb.org/openapi. It declares no schemas of its own, only
-// inline ones, and tags nothing.
+// The TMDB document is the v3 API's own OpenAPI file, from developer.themoviedb.org/openapi. It declares no schemas of its own, only inline ones, and
+// tags nothing.
 
 const tmdb = "tmdb"
 
-// tmdbGroups names the group an operation lives in after the first segment
-// of its path, where that is not simply the segment title-cased.
+// tmdbGroups names the group an operation lives in after the first segment of its path, where that is not simply the segment title-cased.
 var tmdbGroups = map[string]string{
 	"tv":            "TV",
 	"guest_session": "GuestSession",
@@ -98,8 +96,7 @@ func (tmdbRawBodies) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// schemaOf is the schema a JSON example has: an object's fields by their
-// values, a whole number an integer and any other number a number.
+// schemaOf is the schema a JSON example has: an object's fields by their values, a whole number an integer and any other number a number.
 func schemaOf(raw json.RawMessage) (*openapi.Schema, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
@@ -147,8 +144,7 @@ func (tmdbEmptyLists) Bug() string {
 	return "the document's schemas are drawn from examples, and a list an example left empty declares no item type (genres on the latest film, every result list of find); the same list is typed elsewhere in the document"
 }
 
-// tmdbBorrowed says where a list with no same-named twin takes its items
-// from: the operation and the list whose items are the same kind of thing.
+// tmdbBorrowed says where a list with no same-named twin takes its items from: the operation and the list whose items are the same kind of thing.
 var tmdbBorrowed = map[string]struct{ operation, list string }{
 	"tv_results":         {"search-tv", "results"},
 	"person_results":     {"search-person", "results"},
@@ -206,8 +202,7 @@ func (tmdbEmptyLists) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// eachList calls fn for every list property in every answer, in document
-// order, with the operation it answers and the property's name.
+// eachList calls fn for every list property in every answer, in document order, with the operation it answers and the property's name.
 func eachList(spec *openapi.Spec, fn func(operationID, name string, list *openapi.Schema)) {
 	var walk func(operationID string, s *openapi.Schema)
 	walk = func(operationID string, s *openapi.Schema) {
@@ -247,8 +242,7 @@ func typedItems(s *openapi.Schema) bool {
 	return s != nil && (s.Type != "" || len(s.Properties) > 0 || s.Ref != "")
 }
 
-// clone is a deep copy, so a borrowed schema is not shared between the
-// places it now describes.
+// clone is a deep copy, so a borrowed schema is not shared between the places it now describes.
 func clone(s *openapi.Schema) *openapi.Schema {
 	raw, err := json.Marshal(s)
 	if err != nil {
@@ -270,8 +264,7 @@ func (tmdbNullFields) Bug() string {
 	return "a field an example left null declares no type (poster_path, imdb_id, deathday on the person who is alive); the same field is typed elsewhere in the document"
 }
 
-// tmdbNullTwins names the field a null one takes its type from, where no
-// field of its own name is ever typed; a [] suffix takes a list's items.
+// tmdbNullTwins names the field a null one takes its type from, where no field of its own name is ever typed; a [] suffix takes a list's items.
 var tmdbNullTwins = map[string]string{
 	"next_episode_to_air": "last_episode_to_air",
 	"deathday":            "birthday",
@@ -315,8 +308,7 @@ func (tmdbNullFields) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// eachField calls fn for every property of every answer, in document order
-// (request bodies are one placeholder string each until tmdb-raw-bodies
+// eachField calls fn for every property of every answer, in document order (request bodies are one placeholder string each until tmdb-raw-bodies
 // replaces them, and carry nothing to type).
 func eachField(spec *openapi.Spec, fn func(name string, s *openapi.Schema)) {
 	var walk func(s *openapi.Schema)
@@ -347,8 +339,7 @@ func eachField(spec *openapi.Spec, fn func(name string, s *openapi.Schema)) {
 	}
 }
 
-// typedField says whether a field declares what it holds: a type, and for
-// an object its fields.
+// typedField says whether a field declares what it holds: a type, and for an object its fields.
 func typedField(s *openapi.Schema) bool {
 	switch {
 	case s == nil:
@@ -438,8 +429,7 @@ func (tmdbChangeValues) Bug() string {
 func (tmdbChangeValues) Apply(spec *openapi.Spec) error {
 	n := 0
 	for _, path := range openapi.SortedKeys(spec.Paths) {
-		// one film's, show's or person's changes (/3/movie/changes lists
-		// the ids of the films that changed)
+		// one film's, show's or person's changes (/3/movie/changes lists the ids of the films that changed)
 		if !strings.HasSuffix(path, "}/changes") {
 			continue
 		}
@@ -547,9 +537,8 @@ func (tmdbCollectionParts) Bug() string {
 	return "GET /3/collection/{collection_id} declares each of a collection's parts with a series' name and original_name; a collection holds films - every part answers media_type movie - and TMDB answers each film's title and original_title, so every part decoded untitled"
 }
 
-// Apply gives a collection's parts a film's title fields in place of a
-// series': a collection is TMDB's for films alone (a series belongs to none),
-// so the film's shape is the part's whole shape, not one side of a union.
+// Apply gives a collection's parts a film's title fields in place of a series': a collection is TMDB's for films alone (a series belongs to none), so
+// the film's shape is the part's whole shape, not one side of a union.
 func (tmdbCollectionParts) Apply(spec *openapi.Spec) error {
 	const path = "/3/collection/{collection_id}"
 	op, err := operation(spec, http.MethodGet, path)

@@ -19,23 +19,18 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Break, audit, fix, audit clean: each test here puts a defect into the
-// fixtures the way a library comes by one, sees the audit find it and
-// audit_all count it, puts it right the way the finding says to, and sees
-// both let go - then leaves the fixtures as it found them.
+// Break, audit, fix, audit clean: each test here puts a defect into the fixtures the way a library comes by one, sees the audit find it and audit_all
+// count it, puts it right the way the finding says to, and sees both let go - then leaves the fixtures as it found them.
 
-// A film's or a series' title and year against its path. A title edited
-// away from its folder is a finding and edited back is not; a year a year
-// out is a film released over New Year and two out is a wrong edition; and a
-// collection folder's year above a film's own is not the film's.
+// A film's or a series' title and year against its path. A title edited away from its folder is a finding and edited back is not; a year a year out
+// is a film released over New Year and two out is a wrong edition; and a collection folder's year above a film's own is not the film's.
 func TestAuditFilePathTitlesAndYears(t *testing.T) {
 	interstellar := findItem(t, "Messy Movies", "Movie", "Interstellar")
 	titles := map[string]any{"library": "Messy Movies", "checks": "title"}
 	before := auditRow(t, "Messy Movies", "audit_file_path")
 
-	// the one title the messy films already get wrong: Stargate's file held
-	// as Stargate: Continuum, a subtitle added to the path's title, which
-	// TMDB says is the film of 1994 - and the runtime is its too
+	// the one title the messy films already get wrong: Stargate's file held as Stargate: Continuum, a subtitle added to the path's title, which TMDB
+	// says is the film of 1994 - and the runtime is its too
 	stargate := findItem(t, "Messy Movies", "Movie", "Stargate: Continuum")
 	lasting := acctest.Rows(t, suite.Call(t, "audit_file_path", titles)["findings"], "findings")
 	if len(lasting) != 1 || acctest.Str(lasting[0]["id"]) != stargate || !slices.Equal(acctest.Strs(t, lasting[0]["problems"], "problems"), []string{`title: the path is named "Stargate", the server holds "Stargate: Continuum": the item's title is the path's with "Continuum" added: an edition, a subtitle, or another film - can't tell from the names`}) || acctest.Str(lasting[0]["path_tmdb"]) != "2164 Stargate (1994)" || acctest.Str(lasting[0]["item_tmdb"]) != "12914" || !strings.Contains(acctest.Str(lasting[0]["diagnosis"]), "it is matched to another film than the one on disk; the file runs 121 min, and TMDB's 2164 runs 121 and its 12914 98: the file's runtime is the path's film's") {
@@ -54,8 +49,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 		t.Fatalf("with Interstellar held as Arrival = %v", found)
 	}
 	f := found[0]
-	// the tools are given a TMDB token here, and TMDB says the folder names
-	// the film the item is matched to: it is the name that is wrong
+	// the tools are given a TMDB token here, and TMDB says the folder names the film the item is matched to: it is the name that is wrong
 	if ps := acctest.Strs(t, f["problems"], "problems"); len(ps) != 1 || ps[0] != `title: the path is named "Interstellar", the server holds "Arrival": the path names the item's own title, and the name is none TMDB gives it` || acctest.Str(f["id"]) != interstellar || acctest.Str(f["title_in_file"]) != "Interstellar" || acctest.Str(f["title_on_server"]) != "Arrival" || acctest.Str(f["type"]) != "Movie" || acctest.Str(f["item_tmdb"]) != "157336" || !strings.Contains(acctest.Str(f["diagnosis"]), "the path is right and the name is what is wrong") {
 		t.Errorf("the title row = %v", f)
 	}
@@ -73,8 +67,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 		t.Errorf("audit_all's row = %d with the title put back, want %d", n, before)
 	}
 
-	// a year either side of the folder's is a release over New Year, and two
-	// is not
+	// a year either side of the folder's is a release over New Year, and two is not
 	years := map[string]any{"library": "Messy Movies", "checks": "year"}
 	suite.PutBack(t, "item_edit", map[string]any{"ids": []any{interstellar}, "year": 2014})
 	for year, flagged := range map[int]bool{2013: false, 2015: false, 2016: true, 2012: true} {
@@ -124,8 +117,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 		t.Errorf("with Andor put back its folder check finds %d", n)
 	}
 
-	// a film filed inside a collection's folder: the collection's year is
-	// the first film's, and the film's own is the last in the path
+	// a film filed inside a collection's folder: the collection's year is the first film's, and the film's own is the last in the path
 	nfo := []byte("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<movie>\n  <title>Dune</title>\n  <year>2021</year>\n</movie>\n")
 	stage(t, plus(1, 0, 0), map[string][]byte{
 		"messy-movies/Dune Collection (1984)/Dune (2021)/Dune (2021).mp4": fixture(t, "messy-movies/Dune (2021)/Dune (2021).mp4"),
@@ -142,8 +134,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 	}
 }
 
-// A file renamed to the number the server holds it at: Andor's S01E04 file
-// holds episode 5, and named for 5 the episode row lets go.
+// A file renamed to the number the server holds it at: Andor's S01E04 file holds episode 5, and named for 5 the episode row lets go.
 func TestAuditFilePathFixedByARename(t *testing.T) {
 	season := filepath.Join("messy-shows", "Andor (2022)", "Season 01")
 	episodes := map[string]any{"library": "Messy Shows", "checks": "episode"}
@@ -184,10 +175,8 @@ func TestAuditFilePathFixedByARename(t *testing.T) {
 	}
 }
 
-// With the TMDB token, a row whose file names an episode title says where
-// TMDB puts that title. Two of the messy Severance's files are named here as
-// a downloader names them: one for its own episode, which the server holds
-// under another title, and one for an episode of another show.
+// With the TMDB token, a row whose file names an episode title says where TMDB puts that title. Two of the messy Severance's files are named here as
+// a downloader names them: one for its own episode, which the server holds under another title, and one for an episode of another show.
 func TestAuditFilePathAgainstTMDB(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -236,8 +225,7 @@ func TestAuditFilePathAgainstTMDB(t *testing.T) {
 			}
 		}
 	}
-	// the third episode's file is named for itself, so the server's title
-	// has to be something else for there to be a row
+	// the third episode's file is named for itself, so the server's title has to be something else for there to be a row
 	rescanUntil(t, "the renamed files", func() bool { _, ok := byFile()["Severance S01E02 - Kassa.mp4"]; return ok })
 	sev := findItem(t, "Messy Shows", "Series", "Severance")
 	rename(t, episodeID(t, sev, 1, 3), "Hello, Ms. Cobel")
@@ -247,8 +235,7 @@ func TestAuditFilePathAgainstTMDB(t *testing.T) {
 	if len(got) != 2 || acctest.Num(t, out["total_findings"], "total_findings") != 2 {
 		t.Fatalf("title rows = %v, want the two renamed files", got)
 	}
-	// named for its own episode: TMDB gives the file's title to the very
-	// number the server holds, so the server's title is the odd one
+	// named for its own episode: TMDB gives the file's title to the very number the server holds, so the server's title is the odd one
 	if f := got["Severance S01E03 - In Perpetuity.mp4"]; acctest.Str(f["title_in_file"]) != "In Perpetuity" || acctest.Str(f["title_on_server"]) != "Hello, Ms. Cobel" || acctest.Str(f["tmdb_episode"]) != "S01E03" || acctest.Str(f["diagnosis"]) != "TMDB gives the file's title to this very episode: the server's title is a reworded one, not a different episode" {
 		t.Errorf("the file named for its own episode = %v", f)
 	}
@@ -265,8 +252,8 @@ func TestAuditFilePathAgainstTMDB(t *testing.T) {
 	}
 }
 
-// A renamer that wrote the separator for a title it did not have: Severance's third file named "Severance S01E03 - ". It was an untitled row
-// before and is one after, and now the row says the dash is there, beside the title the server holds for the episode.
+// A renamer that wrote the separator for a title it did not have: Severance's third file named "Severance S01E03 - ". It was an untitled row before
+// and is one after, and now the row says the dash is there, beside the title the server holds for the episode.
 func TestAuditFilePathUntitledDash(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -353,10 +340,8 @@ func TestAuditFilePathUntitledDash(t *testing.T) {
 	}
 }
 
-// A run of episodes the nfo claims and the file name does not: the nfo
-// beside Andor S01E09 ends the run at 10. Jellyfin reads the run from the
-// nfo, so it holds more than the file's name says; Emby takes the file's
-// name, and the two agree.
+// A run of episodes the nfo claims and the file name does not: the nfo beside Andor S01E09 ends the run at 10. Jellyfin reads the run from the nfo,
+// so it holds more than the file's name says; Emby takes the file's name, and the two agree.
 func TestAuditFilePathRunInTheNfo(t *testing.T) {
 	nfo := []byte("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<episodedetails>\n  <season>1</season>\n  <episode>9</episode>\n  <episodenumberend>10</episodenumberend>\n</episodedetails>\n")
 	stage(t, plus(0, 0, 1), map[string][]byte{
@@ -381,10 +366,8 @@ func TestAuditFilePathRunInTheNfo(t *testing.T) {
 	}
 }
 
-// Entries sharing an id are copies of one title only where the id means
-// one title. A TMDB or TVDB number is a film's in one list and a series' in
-// another; an episode's ids are shared loosely enough that the series and
-// number go into the key; and a copy matched by one id joins a copy matched
+// Entries sharing an id are copies of one title only where the id means one title. A TMDB or TVDB number is a film's in one list and a series' in
+// another; an episode's ids are shared loosely enough that the series and number go into the key; and a copy matched by one id joins a copy matched
 // by another through a third that holds both.
 func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	groups := func(args map[string]any) []string {
@@ -406,8 +389,7 @@ func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	interstellar := findItem(t, "Messy Movies", "Movie", "Interstellar")
 
 	t.Run("a series' numbers on a film", func(t *testing.T) {
-		// Breaking Bad's TMDB and TVDB numbers, which as a film's are some
-		// other film's or none
+		// Breaking Bad's TMDB and TVDB numbers, which as a film's are some other film's or none
 		setIDs(t, interstellar, map[string]any{"Tmdb": "1396", "Tvdb": "81189", "Imdb": "tt0816692"})
 		if got := groups(nil); !slices.Equal(got, base) {
 			t.Errorf("with a series' numbers on a film = %v, want %v", got, base)
@@ -415,9 +397,8 @@ func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	})
 
 	t.Run("a chain of two ids", func(t *testing.T) {
-		// Interstellar by The Thirteenth Floor's TMDB number, Andor by its
-		// IMDb id, and the clean Thirteenth Floor holding both: one group of
-		// three, though the two ends share nothing
+		// Interstellar by The Thirteenth Floor's TMDB number, Andor by its IMDb id, and the clean Thirteenth Floor holding both: one group of three,
+		// though the two ends share nothing
 		andor := findItem(t, "Messy Shows", "Series", "Andor")
 		setIDs(t, interstellar, map[string]any{"Tmdb": "1090"})
 		setIDs(t, andor, map[string]any{"Imdb": "tt0139809"})
@@ -439,8 +420,7 @@ func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	}
 
 	t.Run("one episode held twice", func(t *testing.T) {
-		// the messy Severance's first episode given the clean one's ids: one
-		// series name, one number, so one episode held twice
+		// the messy Severance's first episode given the clean one's ids: one series name, one number, so one episode held twice
 		ids, ok := fullItem(t, episodeID(t, clean, 1, 1))["ProviderIds"].(map[string]any)
 		if !ok || len(ids) == 0 {
 			t.Fatalf("the clean Severance S01E01 holds no ids: %v", ids)
@@ -455,8 +435,7 @@ func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	})
 
 	t.Run("one id on different episodes", func(t *testing.T) {
-		// the series' IMDb id copied onto three episodes of two shows, the
-		// way a scraper leaves it: different episodes, so no group
+		// the series' IMDb id copied onto three episodes of two shows, the way a scraper leaves it: different episodes, so no group
 		for _, id := range []string{episodeID(t, messy, 1, 2), episodeID(t, messy, 1, 3), episodeID(t, findItem(t, "Messy Shows", "Series", "Andor"), 1, 1)} {
 			setIDs(t, id, map[string]any{"Imdb": "tt11280740"})
 		}
@@ -469,12 +448,9 @@ func TestAuditDuplicatesJoinOnlyOneTitle(t *testing.T) {
 	})
 }
 
-// One title twice in a season, as the files say it: the messy Severance's
-// first episode renamed for its second, TMDB's 59 and 57 minutes, is a lead
-// whatever the case of the title - within 15% of each other, as a season's
-// episodes run, and nothing in the files to say they are one. Its third
-// renamed for the second instead, cut to five seconds of 57 minutes, is far
-// apart: said, not dropped. And a title in another season is not the same
+// One title twice in a season, as the files say it: the messy Severance's first episode renamed for its second, TMDB's 59 and 57 minutes, is a lead
+// whatever the case of the title - within 15% of each other, as a season's episodes run, and nothing in the files to say they are one. Its third
+// renamed for the second instead, cut to five seconds of 57 minutes, is far apart: said, not dropped. And a title in another season is not the same
 // episode.
 func TestAuditDuplicateEpisodesCaseAndLength(t *testing.T) {
 	sev := findItem(t, "Messy Shows", "Series", "Severance")
@@ -514,15 +490,13 @@ func TestAuditDuplicateEpisodesCaseAndLength(t *testing.T) {
 	}
 	suite.Call(t, "item_edit", map[string]any{"ids": []any{e01}, "name": "Good News About Hell"})
 
-	// a copy cut short, one file holding two, or two episodes - far apart,
-	// and listed
+	// a copy cut short, one file holding two, or two episodes - far apart, and listed
 	rename(t, e03, "Half Loop")
 	if g := only("S01E03 named Half Loop"); acctest.Str(g["confidence"]) != "far_apart" || !slices.Equal(numbers(g), []int{2, 3}) || acctest.Decimal(t, g["runtime_gap"], "runtime_gap") != 1 {
 		t.Errorf("a title on episodes of 57 minutes and five seconds = %v", g)
 	}
 
-	// Deep Space Nine's third season opener given its first season's title:
-	// another season, another episode
+	// Deep Space Nine's third season opener given its first season's title: another season, another episode
 	ds9 := findItem(t, "Messy Shows", "Series", "Star Trek: Deep Space Nine")
 	rename(t, episodeID(t, ds9, 3, 1), "Emissary")
 	if n := acctest.Num(t, suite.Call(t, "audit_duplicate_episodes", messy)["total_findings"], "total_findings"); n != 1 {
@@ -538,8 +512,7 @@ func TestAuditDuplicateEpisodesCaseAndLength(t *testing.T) {
 	}
 }
 
-// A show's folder renamed by an accent or by punctuation leaves a second
-// series behind, the way the Knight pair's space and case do.
+// A show's folder renamed by an accent or by punctuation leaves a second series behind, the way the Knight pair's space and case do.
 func TestAuditDuplicateSeriesSpellings(t *testing.T) {
 	before := acctest.Num(t, suite.Call(t, "audit_duplicates", map[string]any{"library": "Messy Shows"})["total_folder_groups"], "total_folder_groups")
 	stage(t, plus(0, 2, 2), map[string][]byte{
@@ -574,12 +547,9 @@ func TestAuditDuplicateSeriesSpellings(t *testing.T) {
 	}
 }
 
-// Only a length no episode can have is a finding: a one-second special, and
-// a one-second episode among three-minute ones, where their three-minute
-// neighbours and a 200-second file holding two episodes are lengths an
-// episode can have (TMDB's length for each is audit_provider's). The broken
-// duration the fixtures carry, Deep Space Nine's twelve-hour claim, comes
-// first under a limit. Putting a whole copy over the one cut short clears it.
+// Only a length no episode can have is a finding: a one-second special, and a one-second episode among three-minute ones, where their three-minute
+// neighbours and a 200-second file holding two episodes are lengths an episode can have (TMDB's length for each is audit_provider's). The broken
+// duration the fixtures carry, Deep Space Nine's twelve-hour claim, comes first under a limit. Putting a whole copy over the one cut short clears it.
 func TestAuditRuntimeStaged(t *testing.T) {
 	src := "messy-shows/hack Liminality (2002)/Season 01/"
 	long, short := fixture(t, src+"hack Liminality S01E01.mp4"), fixture(t, src+"hack Liminality S01E03.mp4")
@@ -638,10 +608,8 @@ func TestAuditRuntimeStaged(t *testing.T) {
 		t.Errorf("audit_all's row = %d after the fix, want %d", n, before+1)
 	}
 
-	// a file written over after the server first saw it is one the quality
-	// audit cannot vouch for: Emby says when a file was last written, so it
-	// lists both written here, and a limit caps that list; Jellyfin does not
-	// say, and the answer says so instead
+	// a file written over after the server first saw it is one the quality audit cannot vouch for: Emby says when a file was last written, so it
+	// lists both written here, and a limit caps that list; Jellyfin does not say, and the answer says so instead
 	env.WriteFile(t, filepath.Join(testenv.DataDir(), g+"Season 02/hack Liminality S02E01.mp4"), long)
 	quality := map[string]any{"library": "Messy Shows", "limit": 1}
 	if isJellyfin() {
@@ -652,9 +620,8 @@ func TestAuditRuntimeStaged(t *testing.T) {
 
 		return
 	}
-	// the note may say how Emby's versions were placed, with the key's
-	// sample agreeing, and nothing else: not the library changing, nor the
-	// key disagreeing with a read
+	// the note may say how Emby's versions were placed, with the key's sample agreeing, and nothing else: not the library changing, nor the key
+	// disagreeing with a read
 	rescanUntil(t, "both files written over", func() bool {
 		return acctest.Num(t, suite.Call(t, "audit_quality", quality)["total_replaced"], "total_replaced") == 2
 	})
@@ -665,10 +632,8 @@ func TestAuditRuntimeStaged(t *testing.T) {
 	}
 }
 
-// Two files of one episode are one episode in two versions, where a server
-// shows them that way: both do, for files named alike but for a suffix.
-// Emby stores each file as an item and merges them in what it shows people;
-// Jellyfin stores its merge.
+// Two files of one episode are one episode in two versions, where a server shows them that way: both do, for files named alike but for a suffix. Emby
+// stores each file as an item and merges them in what it shows people; Jellyfin stores its merge.
 func TestAuditMultipleVersionsOfAnEpisode(t *testing.T) {
 	g := "messy-shows/hack Liminality (2002)/Season 02/"
 	long := fixture(t, "messy-shows/hack Liminality (2002)/Season 01/hack Liminality S01E01.mp4")
@@ -681,8 +646,7 @@ func TestAuditMultipleVersionsOfAnEpisode(t *testing.T) {
 		g + "hack Liminality S02E01 - 90p.mp4": long,
 	}, "messy-shows/hack Liminality (2002)/Season 02")
 
-	// beside the one Emby already shows in two versions: The Wire's second
-	// episode, a copy in each of the show's folders
+	// beside the one Emby already shows in two versions: The Wire's second episode, a copy in each of the show's folders
 	twice := 0
 	if !isJellyfin() {
 		twice = 1
@@ -709,12 +673,9 @@ func TestAuditMultipleVersionsOfAnEpisode(t *testing.T) {
 	}
 }
 
-// Things shaped like a disc that are not a film's disc: a camcorder's card,
-// which keeps its clips in a BDMV folder of its own under PRIVATE/AVCHD, and
-// a camcorder clip copied out loose, numbered like a stream but .mts. Both
-// servers hold each as an item, and neither is a disc to remux. The card's
-// item is never probed, so it joins the kept Blu-ray among the files the
-// quality audit cannot judge, and a limit caps that list too.
+// Things shaped like a disc that are not a film's disc: a camcorder's card, which keeps its clips in a BDMV folder of its own under PRIVATE/AVCHD,
+// and a camcorder clip copied out loose, numbered like a stream but .mts. Both servers hold each as an item, and neither is a disc to remux. The
+// card's item is never probed, so it joins the kept Blu-ray among the files the quality audit cannot judge, and a limit caps that list too.
 func TestAuditDiscFoldersLeaveHomeVideoAlone(t *testing.T) {
 	stream := fixture(t, "disc-src/00000.m2ts")
 	before := suite.Call(t, "audit_disc_folders", nil)
@@ -735,8 +696,7 @@ func TestAuditDiscFoldersLeaveHomeVideoAlone(t *testing.T) {
 		t.Errorf("audit_all's row = %d, want the loose DVD alone", n)
 	}
 
-	// beside the discs kept whole the server never probed: the Blu-ray, and
-	// on Emby the DVD
+	// beside the discs kept whole the server never probed: the Blu-ray, and on Emby the DVD
 	want := []string{"/media/messy-movies/" + messyKeptBluRay, "/media/messy-movies/Disc Rip (1999)/PRIVATE/AVCHD"}
 	if !isJellyfin() {
 		want = append(want, "/media/messy-movies/"+messyKeptDVD)
@@ -758,8 +718,7 @@ func TestAuditDiscFoldersLeaveHomeVideoAlone(t *testing.T) {
 	}
 }
 
-// Subtitles read off files beside a film: one with no language in its name
-// names none, so a film with it cannot be said to lack English; one named
+// Subtitles read off files beside a film: one with no language in its name names none, so a film with it cannot be said to lack English; one named
 // .eng is English, and the film it sits beside can be watched in English.
 func TestAuditLanguageStaged(t *testing.T) {
 	folder := filepath.Join(testenv.DataDir(), "messy-movies", messyDespecialized)
@@ -816,8 +775,7 @@ func TestAuditLanguageStaged(t *testing.T) {
 			t.Errorf("detail = %q", f["detail"])
 		}
 	}
-	// a limit caps the rows, name order keeps the first, and the count is
-	// the whole
+	// a limit caps the rows, name order keeps the first, and the count is the whole
 	capped := suite.Call(t, "audit_language", map[string]any{"language": "en", "find": "subtitles", "limit": 1})
 	if got := names(t, capped["findings"], "findings"); !slices.Equal(got, []string{despecialized}) || acctest.Num(t, capped["total_findings"], "total_findings") != 2 {
 		t.Errorf("limit 1 = %v of %v", got, capped["total_findings"])
@@ -830,8 +788,7 @@ func TestAuditLanguageStaged(t *testing.T) {
 	}
 }
 
-// A film holding links to its pages and no id is still matched nowhere, and
-// the finding says why it may look matched; identified, it lets go.
+// A film holding links to its pages and no id is still matched nowhere, and the finding says why it may look matched; identified, it lets go.
 func TestAuditMissingProviderLinksOnly(t *testing.T) {
 	mononoke := findItem(t, "Messy Movies", "Movie", "Princess Mononoke")
 	messy := map[string]any{"library": "Messy Movies"}
@@ -852,8 +809,7 @@ func TestAuditMissingProviderLinksOnly(t *testing.T) {
 		t.Errorf("audit_all's row = %d, want %d: links are not a match", n, before)
 	}
 
-	// by either id: without the item Jellyfin's search is answered by OMDb,
-	// whose candidates carry the imdb id alone
+	// by either id: without the item Jellyfin's search is answered by OMDb, whose candidates carry the imdb id alone
 	cands := acctest.Rows(t, suite.Call(t, "item_identify", map[string]any{"id": mononoke, "kind": "movie"})["candidates"], "candidates")
 	idx := slices.IndexFunc(cands, func(c map[string]any) bool {
 		ids := mediaacc.ObjectOf(c["metadata_provider_ids"])
@@ -873,10 +829,8 @@ func TestAuditMissingProviderLinksOnly(t *testing.T) {
 	}
 }
 
-// One show in two folders a space and a letter's case apart, neither with
-// an id: the messy A Knight of the Seven Kingdoms pair, E01 in one and E02 in
-// the other. With E03 staged beside E01, that folder alone skips E02 - which
-// is the other folder's file, so the show, judged as one, is missing
+// One show in two folders a space and a letter's case apart, neither with an id: the messy A Knight of the Seven Kingdoms pair, E01 in one and E02 in
+// the other. With E03 staged beside E01, that folder alone skips E02 - which is the other folder's file, so the show, judged as one, is missing
 // nothing.
 func TestAuditMissingEpisodesJoinsTwinFolders(t *testing.T) {
 	knight := "messy-shows/A Knight of the Seven Kingdoms (2026)/Season 01/"
@@ -888,10 +842,8 @@ func TestAuditMissingEpisodesJoinsTwinFolders(t *testing.T) {
 	}
 }
 
-// The gaps between the files, and what TMDB's run adds to them: specials
-// are no season to have gaps in, a series is found at TMDB by its TVDB or
-// IMDb id when it holds no TMDB one, and a TMDB id TMDB has nothing for
-// leaves the run unknown rather than complete.
+// The gaps between the files, and what TMDB's run adds to them: specials are no season to have gaps in, a series is found at TMDB by its TVDB or IMDb
+// id when it holds no TMDB one, and a TMDB id TMDB has nothing for leaves the run unknown rather than complete.
 func TestAuditMissingEpisodesStaged(t *testing.T) {
 	sev := "messy-shows/Severance/Season 00/"
 	one := fixture(t, "messy-shows/Severance/Season 01/Severance S01E01.mp4")
@@ -909,9 +861,8 @@ func TestAuditMissingEpisodesStaged(t *testing.T) {
 	}
 
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/tv/95396")
-	// what TMDB lists past Severance's three files, sixteen aired episodes
-	// of its first two seasons, the first twelve by name; its empty third
-	// season adds nothing, and the specials it skips are no part of a run
+	// what TMDB lists past Severance's three files, sixteen aired episodes of its first two seasons, the first twelve by name; its empty third season
+	// adds nothing, and the specials it skips are no part of a run
 	run := "listed by TMDB without a file: S01E04, S01E05, S01E06, S01E07, S01E08, S01E09, S02E01, S02E02, S02E03, S02E04, S02E05, S02E06 and 4 more"
 	severance := func() (string, string) {
 		out := suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Messy Shows", "provider": true})

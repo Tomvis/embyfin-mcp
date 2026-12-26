@@ -1,5 +1,5 @@
-// Package cli implements the embyfin-mcp command line interface: the cobra commands, flag and
-// config handling, and the MCP server exposing Emby and Jellyfin library tools to AI clients.
+// Package cli implements the embyfin-mcp command line interface: the cobra commands, flag and config handling, and the MCP server exposing Emby and
+// Jellyfin library tools to AI clients.
 package cli
 
 import (
@@ -30,8 +30,7 @@ func ValidateParams(params []string) func(cmd *cobra.Command, args []string) err
 // connectionParams are the flags every command that talks to the media server needs.
 var connectionParams = []string{"server", "token"}
 
-// toolsetOrder is how `embyfin-mcp tools` lists the sets: the base first,
-// then the job most sessions are for.
+// toolsetOrder is how `embyfin-mcp tools` lists the sets: the base first, then the job most sessions are for.
 var toolsetOrder = []string{"core", "curation", "watching", "organise", "remote", "admin"}
 
 func Make() (*cobra.Command, error) {
@@ -194,8 +193,7 @@ Needs no server: it reports what would be registered, not what a server accepts.
 	if err := configureFlags(root); err != nil {
 		return nil, fmt.Errorf("unable to configure flags: %w", err)
 	}
-	// the settings file is read once the flags are parsed, since a flag can
-	// name it; before any command's own checks, which read what it holds
+	// the settings file is read once the flags are parsed, since a flag can name it; before any command's own checks, which read what it holds
 	root.PersistentPreRunE = func(*cobra.Command, []string) error { return loadConfig() }
 
 	return root, nil

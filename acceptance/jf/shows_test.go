@@ -68,8 +68,7 @@ func TestJFShows(t *testing.T) {
 	if len(bySeason.Items) != 2 {
 		t.Errorf("SeasonId=%s has %d episodes, want 2", seasons.Items[0].Id, len(bySeason.Items))
 	}
-	// with the fetchers off nothing is known to be missing; the filter
-	// still has to be accepted
+	// with the fetchers off nothing is known to be missing; the filter still has to be accepted
 	if missing := sdkacc.Must(jfc.Show.GetEpisodes(ctx, sev.Id, jf.GetEpisodesOptions{UserId: adminID, IsMissing: new(true)})).Answer; missing.TotalRecordCount != 0 {
 		t.Errorf("IsMissing=true = %+v with the providers off", missing.Items)
 	}

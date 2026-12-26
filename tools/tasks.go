@@ -51,12 +51,10 @@ func taskRowOf(t *embyfin.Task) taskRow {
 	return row
 }
 
-// errorDetailMost is how much of a failure's full text task_get gives: a
-// stack names the code at fault in its first frames.
+// errorDetailMost is how much of a failure's full text task_get gives: a stack names the code at fault in its first frames.
 const errorDetailMost = 8000
 
-// stopChecks is how many times task_stop looks at a task it asked to stop,
-// a settle interval apart: fifteen seconds as a server is polled.
+// stopChecks is how many times task_stop looks at a task it asked to stop, a settle interval apart: fifteen seconds as a server is polled.
 const stopChecks = 60
 
 func registerTaskTools(r *registry) {

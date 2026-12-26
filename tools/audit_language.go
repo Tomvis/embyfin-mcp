@@ -12,15 +12,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Finding what a library holds in a language, and what it cannot be watched
-// in.
+// Finding what a library holds in a language, and what it cannot be watched in.
 //
-// This is an audit rather than a search filter because Emby cannot filter
-// items by the language of their streams - its item query knows audio codecs
-// and whether subtitles exist, not which languages - so answering at all
-// means reading every file's streams. That is what an audit does anyway, and
-// the question worth a worklist is the lacking one: what has no audio and no
-// subtitles a viewer can follow.
+// This is an audit rather than a search filter because Emby cannot filter items by the language of their streams - its item query knows audio codecs
+// and whether subtitles exist, not which languages - so answering at all means reading every file's streams. That is what an audit does anyway, and
+// the question worth a worklist is the lacking one: what has no audio and no subtitles a viewer can follow.
 
 // The questions audit_language answers.
 const (
@@ -30,10 +26,8 @@ const (
 	findUnwatchable = "unwatchable"
 )
 
-// languageKey is the one spelling a language is compared by. Files and
-// servers write the same language three ways - ISO 639-1 "en", 639-2/T "eng"
-// and, for a couple of dozen languages, a different 639-2/B code: German is
-// "ger" in one file and "deu" in the next. Comparing the codes as written
+// languageKey is the one spelling a language is compared by. Files and servers write the same language three ways - ISO 639-1 "en", 639-2/T "eng"
+// and, for a couple of dozen languages, a different 639-2/B code: German is "ger" in one file and "deu" in the next. Comparing the codes as written
 // would call a German track missing from a file that has one.
 func languageKey(code string) string {
 	code = strings.ToLower(strings.TrimSpace(code))
@@ -44,8 +38,7 @@ func languageKey(code string) string {
 	return code
 }
 
-// languageAliases maps ISO 639-1 codes and 639-2/B codes onto 639-2/T, for
-// the languages a media library is likely to hold. A code not here is
+// languageAliases maps ISO 639-1 codes and 639-2/B codes onto 639-2/T, for the languages a media library is likely to hold. A code not here is
 // compared as written.
 var languageAliases = map[string]string{
 	"en": "eng", "ja": "jpn", "fr": "fra", "fre": "fra", "de": "deu", "ger": "deu", "es": "spa", "it": "ita",
@@ -57,21 +50,17 @@ var languageAliases = map[string]string{
 	"ice": "isl", "hr": "hrv", "sr": "srp", "bg": "bul", "ca": "cat", "ta": "tam", "te": "tel", "tl": "tgl",
 }
 
-// untaggedLanguage says whether a track names no language at all, which the
-// servers write as nothing or as "und".
+// untaggedLanguage says whether a track names no language at all, which the servers write as nothing or as "und".
 func untaggedLanguage(code string) bool {
 	code = strings.ToLower(strings.TrimSpace(code))
 
 	return code == "" || code == "und"
 }
 
-// trackLanguages is what an item's files carry, across every version of it:
-// a language one version has is a language the item can be played in.
+// trackLanguages is what an item's files carry, across every version of it: a language one version has is a language the item can be played in.
 //
-// A forced subtitle track is kept apart: it shows only the lines spoken in
-// another language than the audio's (a sign, a scene in another tongue), so
-// an English forced track on a German film is no English subtitles to follow
-// it by.
+// A forced subtitle track is kept apart: it shows only the lines spoken in another language than the audio's (a sign, a scene in another tongue), so
+// an English forced track on a German film is no English subtitles to follow it by.
 type trackLanguages struct {
 	audio, subtitles, forced         []string
 	untaggedAudio, untaggedSubtitles bool
@@ -127,22 +116,16 @@ func (l trackLanguages) String() string {
 	return out
 }
 
-// noAudio says the files carry no audio track at all. A file like that is as
-// often one the server never probed (an unprobed file answers every question
-// about its streams with nothing) as one that is silent, so there is no
-// track to judge a language by.
+// noAudio says the files carry no audio track at all. A file like that is as often one the server never probed (an unprobed file answers every
+// question about its streams with nothing) as one that is silent, so there is no track to judge a language by.
 func (l trackLanguages) noAudio() bool {
 	return len(l.audio) == 0 && !l.untaggedAudio
 }
 
-// checkLanguage answers one item. unknown is set when the answer turns on
-// something the files do not say: a track that names no language, which
-// may well be the language asked about, or no audio track at all. An item is
-// never reported as lacking a language on the strength of a fact it does not
-// have, nor left out of both the findings and the count of what could not
-// be judged: asked what has English audio, an item whose one audio track
-// names no language may have it. A forced subtitle track is not subtitles in
-// its language (see trackLanguages).
+// checkLanguage answers one item. unknown is set when the answer turns on something the files do not say: a track that names no language, which may
+// well be the language asked about, or no audio track at all. An item is never reported as lacking a language on the strength of a fact it does not
+// have, nor left out of both the findings and the count of what could not be judged: asked what has English audio, an item whose one audio track
+// names no language may have it. A forced subtitle track is not subtitles in its language (see trackLanguages).
 func checkLanguage(it *embyfin.Item, language, find string) (detail string, match, unknown bool) {
 	l := languagesOf(it)
 	key := languageKey(language)
@@ -153,8 +136,7 @@ func checkLanguage(it *embyfin.Item, language, find string) (detail string, matc
 		match = hasAudio
 		unknown = !match && (l.untaggedAudio || l.noAudio())
 	case findSubtitles:
-		// a file with no audio track at all is as often one the server never
-		// probed, whose streams it has not read
+		// a file with no audio track at all is as often one the server never probed, whose streams it has not read
 		match = hasSubtitles
 		unknown = !match && (l.untaggedSubtitles || l.noAudio())
 	case findNoAudio:
@@ -211,9 +193,8 @@ func auditLanguage(ctx context.Context, client *embyfin.Client, in languageIn) (
 
 	out := languageOut{Findings: []auditFinding{}}
 	var findings []auditFinding
-	// as people are shown it, every version together: on Emby each version
-	// is stored as an item of its own, and one read alone lacked what
-	// another version has
+	// as people are shown it, every version together: on Emby each version is stored as an item of its own, and one read alone lacked what another
+	// version has
 	items, note, placing, err := client.Shown(ctx, opts)
 	if err != nil {
 		return languageOut{}, err
@@ -221,10 +202,8 @@ func auditLanguage(ctx context.Context, client *embyfin.Client, in languageIn) (
 	out.changed, out.Note = note, joinNotes(note, placing)
 	for i := range items {
 		it := &items[i]
-		// the record a server keeps of an episode it has no file for has no
-		// streams to read, and is not something the library can be watched
-		// in or not; nor is a series or a season, whose path is a folder of
-		// files and no file
+		// the record a server keeps of an episode it has no file for has no streams to read, and is not something the library can be watched in or
+		// not; nor is a series or a season, whose path is a folder of files and no file
 		if !it.HasFile() || it.IsFolder {
 			continue
 		}

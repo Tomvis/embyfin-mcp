@@ -20,14 +20,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys through what a write reaches past the item it names: a watched
-// mark given to a series or a collection, a library renamed under an account
-// given it alone, a collection made under a name another collection was
-// first made with, and the poster beside a film when the server fetches or is
+// Journeys through what a write reaches past the item it names: a watched mark given to a series or a collection, a library renamed under an account
+// given it alone, a collection made under a name another collection was first made with, and the poster beside a film when the server fetches or is
 // given another.
 
-// watchedEpisodes is the ids of a series' episodes a user has watched, read
-// from the server's list in the user's view: straight after a series is
+// watchedEpisodes is the ids of a series' episodes a user has watched, read from the server's list in the user's view: straight after a series is
 // marked, Jellyfin's single-item read still answers each episode's old state.
 func watchedEpisodes(t *testing.T, user, series string) []string {
 	t.Helper()
@@ -43,13 +40,9 @@ func watchedEpisodes(t *testing.T, user, series string) []string {
 	return ids
 }
 
-// A watched mark on a series goes on every episode under it, on both
-// servers, and on a collection on every film it holds; unwatched clears
-// them, play counts and dates too. item_set_state says how many items the
-// mark reached - the series and its episodes as the user sees them - and
-// what each was before, which no tool puts back. A film's or an episode's
-// mark reaches its other copies on Emby, which the answer names, and not on
-// Jellyfin.
+// A watched mark on a series goes on every episode under it, on both servers, and on a collection on every film it holds; unwatched clears them, play
+// counts and dates too. item_set_state says how many items the mark reached - the series and its episodes as the user sees them - and what each was
+// before, which no tool puts back. A film's or an episode's mark reaches its other copies on Emby, which the answer names, and not on Jellyfin.
 func TestAWatchedMarkOnASeries(t *testing.T) {
 	series := findItem(t, "Shows", "Series", "Breaking Bad")
 	rows := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": series})["episodes"], "episodes")
@@ -112,13 +105,10 @@ func TestAWatchedMarkOnASeries(t *testing.T) {
 		t.Errorf("a resume point on a series: %s", msg)
 	}
 
-	// a film's other copies carry its state on Emby, which keeps it by
-	// provider id, and the answer names the ones that changed: the clean
-	// Alien marked, and the messy library's two copies of it (its TMDB id)
-	// with it. Read one by one: Emby's list in alice's view shows the two as
-	// one film's versions, one row with one of their states. Jellyfin keeps
-	// each copy's own, and names none; its list, which it answers afresh,
-	// is read there
+	// a film's other copies carry its state on Emby, which keeps it by provider id, and the answer names the ones that changed: the clean Alien
+	// marked, and the messy library's two copies of it (its TMDB id) with it. Read one by one: Emby's list in alice's view shows the two as one
+	// film's versions, one row with one of their states. Jellyfin keeps each copy's own, and names none; its list, which it answers afresh, is read
+	// there
 	clean := findItem(t, "Movies", "Movie", "Alien")
 	var messy []string
 	for _, it := range acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "tmdb", "id": "348", "type": "movie"})["items"], "items") {
@@ -160,10 +150,8 @@ func TestAWatchedMarkOnASeries(t *testing.T) {
 		t.Errorf("after the clean Alien was marked alice has watched the messy copies %v and the answer names %v; want both %v on Emby and none on Jellyfin", marked, copies, messy)
 	}
 
-	// one copy of an episode held twice (The Wire's second, in each of the
-	// show's two folders): on Emby, which keeps an episode's state by its
-	// series' ids and its number, a mark on one marks the other, and the
-	// answer names it; on Jellyfin the other is left as it was
+	// one copy of an episode held twice (The Wire's second, in each of the show's two folders): on Emby, which keeps an episode's state by its
+	// series' ids and its number, a mark on one marks the other, and the answer names it; on Jellyfin the other is left as it was
 	itemRows := acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Shows", "types": "Episode", "query": "The Detail", "limit": 10})["items"], "items")
 	twice := make([]string, 0, len(itemRows))
 	for _, it := range itemRows {
@@ -196,8 +184,7 @@ func TestAWatchedMarkOnASeries(t *testing.T) {
 	}
 }
 
-// aliceSees is how many films alice sees in a library: none when she may not
-// see it at all.
+// aliceSees is how many films alice sees in a library: none when she may not see it at all.
 func aliceSees(t *testing.T, library string) int {
 	t.Helper()
 
@@ -209,11 +196,9 @@ func aliceSees(t *testing.T, library string) int {
 	return len(acctest.RowsOf(out["items"]))
 }
 
-// A library renamed under an account given it alone: Emby keeps the
-// library's id, and the account keeps it; Jellyfin gives it a new id with
-// the scan the rename starts, and from 12.2 moves the account to it (before,
-// the account, given the old id, saw nothing of it after). library_edit's
-// answer says the old id, and names nobody as having lost the library.
+// A library renamed under an account given it alone: Emby keeps the library's id, and the account keeps it; Jellyfin gives it a new id with the scan
+// the rename starts, and from 12.2 moves the account to it (before, the account, given the old id, saw nothing of it after). library_edit's answer
+// says the old id, and names nobody as having lost the library.
 func TestRenamingALibraryGivenToOneAccount(t *testing.T) {
 	const name, renamed = "Zzyzx Access", "Zzyzx Access Renamed"
 	dir := filepath.Join(testenv.DataDir(), "access")
@@ -270,13 +255,10 @@ func TestRenamingALibraryGivenToOneAccount(t *testing.T) {
 	}
 }
 
-// A collection renamed keeps the folder named after the name it was first
-// made with, and a new collection made under that first name reaches it:
-// Emby added the items to it, and Jellyfin replaced what it held with them
-// and took its first name back (both seen live). collection_create refuses
-// the name - before anything is sent where the server lists the folder
-// (Jellyfin), and on Emby by taking out again what the server put in - and
-// the renamed collection is left as it was.
+// A collection renamed keeps the folder named after the name it was first made with, and a new collection made under that first name reaches it: Emby
+// added the items to it, and Jellyfin replaced what it held with them and took its first name back (both seen live). collection_create refuses the
+// name - before anything is sent where the server lists the folder (Jellyfin), and on Emby by taking out again what the server put in - and the
+// renamed collection is left as it was.
 func TestACollectionUnderAnotherCollectionsFirstName(t *testing.T) {
 	arrival, alien := findItem(t, "Movies", "Movie", "Arrival"), findItem(t, "Movies", "Movie", "Alien")
 	col := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Twin", "item_ids": []any{arrival}})["id"])
@@ -303,9 +285,8 @@ func TestACollectionUnderAnotherCollectionsFirstName(t *testing.T) {
 	}
 }
 
-// rereadLater refreshes an item once the test ends, after the files keepFiles
-// puts back (registered before it, it runs after it): the server then shows
-// the images beside the media again, not the ones a test left it holding.
+// rereadLater refreshes an item once the test ends, after the files keepFiles puts back (registered before it, it runs after it): the server then
+// shows the images beside the media again, not the ones a test left it holding.
 func rereadLater(t *testing.T, id string) {
 	t.Helper()
 
@@ -316,8 +297,7 @@ func rereadLater(t *testing.T, id string) {
 	})
 }
 
-// posterNow is the bytes of the poster.jpg beside the clean Blade Runner, nil
-// when there is none.
+// posterNow is the bytes of the poster.jpg beside the clean Blade Runner, nil when there is none.
 func posterNow(t *testing.T, poster string) []byte {
 	t.Helper()
 
@@ -332,10 +312,8 @@ func posterNow(t *testing.T, poster string) []byte {
 	return raw
 }
 
-// What the poster.jpg beside a film goes through when the server fetches
-// images: a refresh with replace_all, and a match (item_identify_apply), each
-// take it off the disk on Emby in favour of the provider's image, and leave
-// it on Jellyfin; a plain refresh leaves it on both. Emby's refresh and
+// What the poster.jpg beside a film goes through when the server fetches images: a refresh with replace_all, and a match (item_identify_apply), each
+// take it off the disk on Emby in favour of the provider's image, and leave it on Jellyfin; a plain refresh leaves it on both. Emby's refresh and
 // match descriptions say so.
 func TestThePosterBesideAFilm(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Blade Runner")
@@ -366,9 +344,8 @@ func TestThePosterBesideAFilm(t *testing.T) {
 	if !acctest.BoolOf(out["landed"]) {
 		t.Fatalf("the replace_all refresh never landed: %v", out)
 	}
-	// the answer names the poster the refresh deleted, where it did, the
-	// folder it listed, and in a library that saves nfos that the nfo
-	// written over in place is not seen
+	// the answer names the poster the refresh deleted, where it did, the folder it listed, and in a library that saves nfos that the nfo written over
+	// in place is not seen
 	if said := posterNamed(out["removed_beside_media"]); said != !isJellyfin() {
 		t.Errorf("the replace_all refresh's answer names the poster as removed: %v, want it named only on Emby (removed %v)", said, out["removed_beside_media"])
 	}
@@ -380,8 +357,7 @@ func TestThePosterBesideAFilm(t *testing.T) {
 		t.Errorf("the refresh's note speaks of the nfo written over: %v, want %v (the library saves nfos: %v): %q", said, saves, saves, out["note"])
 	}
 	nfoAfter, err := os.ReadFile(filepath.Join(folder, "movie.nfo")) //nolint:gosec // same
-	// nor does it write the nfo beside the film again, though Jellyfin's
-	// library saves nfos for an edit (Emby's saves none)
+	// nor does it write the nfo beside the film again, though Jellyfin's library saves nfos for an edit (Emby's saves none)
 	if err != nil || !bytes.Equal(nfoBefore, nfoAfter) {
 		t.Errorf("a replace_all refresh wrote the nfo beside the film again (%v)", err)
 	}
@@ -404,8 +380,7 @@ func TestThePosterBesideAFilm(t *testing.T) {
 	}
 }
 
-// nfoUnseen matches the sentence a change's note says in a library that
-// saves nfos: the nfo written over in place is not seen.
+// nfoUnseen matches the sentence a change's note says in a library that saves nfos: the nfo written over in place is not seen.
 var nfoUnseen = regexp.MustCompile(`(^|; |\. )the [^.;]* library saves nfos, so the server may have written the nfo beside the media over, which a listing of the folder does not show`)
 
 // beyondNfoUnseen is a note with that sentence taken out.
@@ -424,15 +399,11 @@ func posterNamed(v any) bool {
 	return false
 }
 
-// A collection first made as "Zzyzx AC/DC" is kept by Jellyfin in the folder
-// "Zzyzx AC DC [boxset]" (a character a file name cannot hold made a space),
-// and after a rename a create by the first name came to that folder: the
-// first-name check compared the names as given and missed it, and Jellyfin
-// replaced what the collection held with the new items; the put-back, never
-// having read what it held, took everything out and answered it put back,
-// empty. The create is refused - before anything is sent on Jellyfin, where
-// the folder is listed, and on Emby by taking out again what the server put
-// in - and the renamed collection holds what it held.
+// A collection first made as "Zzyzx AC/DC" is kept by Jellyfin in the folder "Zzyzx AC DC [boxset]" (a character a file name cannot hold made a
+// space), and after a rename a create by the first name came to that folder: the first-name check compared the names as given and missed it, and
+// Jellyfin replaced what the collection held with the new items; the put-back, never having read what it held, took everything out and answered it
+// put back, empty. The create is refused - before anything is sent on Jellyfin, where the folder is listed, and on Emby by taking out again what the
+// server put in - and the renamed collection holds what it held.
 func TestACollectionNamedWithASlash(t *testing.T) {
 	arrival, alien, blade := findItem(t, "Movies", "Movie", "Arrival"), findItem(t, "Movies", "Movie", "Alien"), findItem(t, "Movies", "Movie", "Blade Runner")
 	col := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx AC/DC", "item_ids": []any{arrival, alien}})["id"])
@@ -461,12 +432,9 @@ func TestACollectionNamedWithASlash(t *testing.T) {
 	}
 }
 
-// A collection holding a series holds the series, not its seasons and
-// episodes: Jellyfin read a collection's children recursively, and a
-// collection of Breaking Bad and Alien answered as six items; an episode's
-// delete said it would leave the collection, and the collection's delete
-// listed the season and episodes as what it held, to make it again by. A
-// collection is not deleted by item_delete, which takes media off the disk.
+// A collection holding a series holds the series, not its seasons and episodes: Jellyfin read a collection's children recursively, and a collection
+// of Breaking Bad and Alien answered as six items; an episode's delete said it would leave the collection, and the collection's delete listed the
+// season and episodes as what it held, to make it again by. A collection is not deleted by item_delete, which takes media off the disk.
 func TestACollectionOfASeries(t *testing.T) {
 	series, alien := findItem(t, "Shows", "Series", "Breaking Bad"), findItem(t, "Movies", "Movie", "Alien")
 	out := suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Mixed", "item_ids": []any{series, alien}})
@@ -505,10 +473,8 @@ func TestACollectionOfASeries(t *testing.T) {
 	}
 }
 
-// Emby shows the messy library's two copies of Alien - two folders, one TMDB
-// id - as one film's versions. Deleting the plain copy said it would leave
-// the playlist holding the Director's Cut, which stays, with its place in
-// the list: the lists named are the ones holding what the delete takes. A
+// Emby shows the messy library's two copies of Alien - two folders, one TMDB id - as one film's versions. Deleting the plain copy said it would leave
+// the playlist holding the Director's Cut, which stays, with its place in the list: the lists named are the ones holding what the delete takes. A
 // playlist is not deleted by item_delete.
 func TestDeletingOneCopyNamesOnlyItsLists(t *testing.T) {
 	var plain, cut string
@@ -537,8 +503,7 @@ func TestDeletingOneCopyNamesOnlyItsLists(t *testing.T) {
 	}
 }
 
-// libraryOptionsSet posts a library's options back with one changed, and
-// puts them back as they were when the test ends: what no tool sets.
+// libraryOptionsSet posts a library's options back with one changed, and puts them back as they were when the test ends: what no tool sets.
 func libraryOptionsSet(t *testing.T, library, option string, value any) {
 	t.Helper()
 
@@ -565,10 +530,8 @@ func libraryOptionsSet(t *testing.T, library, option string, value any) {
 	}
 }
 
-// With the library saving artwork beside its media, item_artwork_set does
-// not keep the new poster in the server's own folder: Emby writes it over
-// the poster.jpg there, and Jellyfin deletes poster.jpg and writes the new
-// image as folder.jpg. The answer names each file.
+// With the library saving artwork beside its media, item_artwork_set does not keep the new poster in the server's own folder: Emby writes it over the
+// poster.jpg there, and Jellyfin deletes poster.jpg and writes the new image as folder.jpg. The answer names each file.
 func TestArtworkSavedBesideTheMedia(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Blade Runner")
 	folder := itemFolder(t, id)
@@ -639,10 +602,8 @@ func nfoSays(t *testing.T, folder, text string) bool {
 	return false
 }
 
-// An edit in a library that saves nfos writes a film's nfo beside it, and
-// item_edit names the items it expects that for. It named a song too, whose
-// edit writes none (seen on Jellyfin 12.1): the answer names films, series,
-// seasons and episodes only, and the nfo it expects is written.
+// An edit in a library that saves nfos writes a film's nfo beside it, and item_edit names the items it expects that for. It named a song too, whose
+// edit writes none (seen on Jellyfin 12.1): the answer names films, series, seasons and episodes only, and the nfo it expects is written.
 func TestTheNfoAnEditWrites(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Arrival")
 	songs := acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Music", "types": "Audio", "limit": 1})["items"], "items")
@@ -677,8 +638,7 @@ func TestTheNfoAnEditWrites(t *testing.T) {
 	}
 }
 
-// setPolicy changes an account's policy for the rest of a test, and puts it
-// back when the test ends.
+// setPolicy changes an account's policy for the rest of a test, and puts it back when the test ends.
 func setPolicy(t *testing.T, userID string, change func(policy map[string]any)) {
 	t.Helper()
 
@@ -707,14 +667,10 @@ func setPolicy(t *testing.T, userID string, change func(policy map[string]any)) 
 	}
 }
 
-// A collection's members and a playlist's entries were read in the first
-// administrator's view, which leaves out what that account cannot see: with
-// root not given Shows, a collection of Breaking Bad and Alien read as Alien
-// alone, and its delete would have said it held Alien - the only record of
-// what went. The lists are read whole: on Emby with no user, which lists
-// everything; on Jellyfin, which lists them only in a user's view, in the
-// view of an administrator who sees every library, and with none there a
-// list that cannot be read whole is refused rather than read short - and the
+// A collection's members and a playlist's entries were read in the first administrator's view, which leaves out what that account cannot see: with
+// root not given Shows, a collection of Breaking Bad and Alien read as Alien alone, and its delete would have said it held Alien - the only record of
+// what went. The lists are read whole: on Emby with no user, which lists everything; on Jellyfin, which lists them only in a user's view, in the view
+// of an administrator who sees every library, and with none there a list that cannot be read whole is refused rather than read short - and the
 // deletes that need it refused with it.
 func TestListsReadWholeWhenTheAdminIsNarrowed(t *testing.T) {
 	series, alien, arrival := findItem(t, "Shows", "Series", "Breaking Bad"), findItem(t, "Movies", "Movie", "Alien"), findItem(t, "Movies", "Movie", "Arrival")
@@ -758,8 +714,7 @@ func TestListsReadWholeWhenTheAdminIsNarrowed(t *testing.T) {
 		}
 	}
 
-	// alice made an administrator who sees every library: Jellyfin reads the
-	// lists in her view
+	// alice made an administrator who sees every library: Jellyfin reads the lists in her view
 	setPolicy(t, os.Getenv("EMBYFIN_TEST_USER_ID"), func(p map[string]any) {
 		p["IsAdministrator"] = true
 		p["EnableAllFolders"] = true
@@ -767,17 +722,13 @@ func TestListsReadWholeWhenTheAdminIsNarrowed(t *testing.T) {
 	whole("with alice an administrator who sees every library")
 }
 
-// A watched mark on Emby's Messy Movies changed all the films it stores -
-// thirteen, where its view shows eleven rows, a film's copies one row - and
-// the films elsewhere sharing their ids, the clean library's Alien among
-// them, while the answer said it reached the rows. The answer says how many
-// items are stored, and names the copies elsewhere. Jellyfin shows every
-// copy as its own row and keeps each one's state, and says neither.
+// A watched mark on Emby's Messy Movies changed all the films it stores - thirteen, where its view shows eleven rows, a film's copies one row - and
+// the films elsewhere sharing their ids, the clean library's Alien among them, while the answer said it reached the rows. The answer says how many
+// items are stored, and names the copies elsewhere. Jellyfin shows every copy as its own row and keeps each one's state, and says neither.
 func TestAWatchedMarkOnALibraryCountsWhatIsStored(t *testing.T) {
 	lib := acctest.Str(suite.Call(t, "library_get", map[string]any{"library": "Messy Movies"})["id"])
 	clean := findItem(t, "Movies", "Movie", "Alien")
-	// the library put back by its watched mark alone: Emby refuses a
-	// favourite on a library with a 500
+	// the library put back by its watched mark alone: Emby refuses a favourite on a library with a 500
 	suite.PutBack(t, "item_set_state", map[string]any{"id": lib, "user": "alice", "watched": false})
 	unmarkLater(t, "alice", clean)
 	suite.Call(t, "item_set_state", map[string]any{"id": lib, "user": "alice", "watched": false})
@@ -805,14 +756,10 @@ func TestAWatchedMarkOnALibraryCountsWhatIsStored(t *testing.T) {
 	}
 }
 
-// A watched mark on a series in the name of a user blocked from one of its
-// episodes by a tag reaches that episode too (seen on Emby 4.10 and 4.11 and
-// Jellyfin 12.1, both ways), where the answer had said a mark in her name
-// leaves what she cannot see; a mark on its season reaches it on Emby and
-// not on Jellyfin. On Emby, which answers the hidden episode in her name, it
-// is read before and after and answered as changed, with what it was in
-// was; Jellyfin answers it with a 404, and the answer says where its mark
-// can reach what her view leaves out and where it did not.
+// A watched mark on a series in the name of a user blocked from one of its episodes by a tag reaches that episode too (seen on Emby 4.10 and 4.11 and
+// Jellyfin 12.1, both ways), where the answer had said a mark in her name leaves what she cannot see; a mark on its season reaches it on Emby and not
+// on Jellyfin. On Emby, which answers the hidden episode in her name, it is read before and after and answered as changed, with what it was in was;
+// Jellyfin answers it with a 404, and the answer says where its mark can reach what her view leaves out and where it did not.
 func TestAMarkReachesWhatTheUserCannotSee(t *testing.T) {
 	series := findItem(t, "Shows", "Series", "Breaking Bad")
 	byNumber := map[int]string{}
@@ -860,8 +807,7 @@ func TestAMarkReachesWhatTheUserCannotSee(t *testing.T) {
 		t.Errorf("on Emby clearing Breaking Bad for alice: note %q, copies_changed %v, the hidden episode in was %v (played %v); want it read before as watched and after as not", note, changed, wasListed, wasPlayed)
 	}
 
-	// its first season marked in her name: Emby reaches the hidden episode
-	// and reads it back watched; Jellyfin leaves it, and says so
+	// its first season marked in her name: Emby reaches the hidden episode and reads it back watched; Jellyfin leaves it, and says so
 	season := ""
 	for _, s := range acctest.Rows(t, suite.Call(t, "show_seasons", map[string]any{"series_id": series})["seasons"], "seasons") {
 		if acctest.Num(t, s["season"], "season") == 1 {
@@ -882,8 +828,7 @@ func TestAMarkReachesWhatTheUserCannotSee(t *testing.T) {
 		t.Errorf("marking Breaking Bad's first season for alice on %s: note %q, the hidden episode in copies_changed %v (played %v)", backend, out["note"], named, played)
 	}
 
-	// the series' unwatch cleared the episode on both, and the season's mark
-	// set it again on Emby alone, which the answers said
+	// the series' unwatch cleared the episode on both, and the season's mark set it again on Emby alone, which the answers said
 	setPolicy(t, alice, func(p map[string]any) { p["BlockedTags"] = []any{} })
 	if watched, _ := stateOf(t, hidden, "alice"); watched == isJellyfin() {
 		t.Errorf("after Breaking Bad was cleared and its first season marked for alice on %s, its first episode, hidden from her then, is watched %v: want watched on Emby, whose season mark reaches it, and not on Jellyfin, whose series unwatch reached it and season mark did not", backend, watched)

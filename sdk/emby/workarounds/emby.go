@@ -9,18 +9,15 @@ import (
 	"github.com/katbyte/pandorest/openapi"
 )
 
-// The Emby document is the one Emby Server 4.10 serves itself at
-// /emby/openapi.json (swagger.emby.media still serves 4.1.1). What follows was
-// found by the acceptance suite's read sweep and bespoke tests against that
-// server.
+// The Emby document is the one Emby Server 4.10 serves itself at /emby/openapi.json (swagger.emby.media still serves 4.1.1). What follows was found
+// by the acceptance suite's read sweep and bespoke tests against that server.
 
 const emby = "emby"
 
 // queryResult is the model most of Emby's lists come in.
 const queryResult = "QueryResult_BaseItemDto"
 
-// What the GETs without a declared answer give: JSON of no declared shape, or
-// a file of a kind.
+// What the GETs without a declared answer give: JSON of no declared shape, or a file of a kind.
 var (
 	anyJSON  = pandorest.JSON()
 	image    = pandorest.File("image/*")
@@ -32,9 +29,8 @@ var (
 	playlist = pandorest.File("application/x-mpegURL")
 )
 
-// embyUndeclaredResponses declares what the GETs without a response schema
-// answer: JSON, the model the JSON decodes into, a file, or, for the one that
-// is a word or two, text read whole.
+// embyUndeclaredResponses declares what the GETs without a response schema answer: JSON, the model the JSON decodes into, a file, or, for the one
+// that is a word or two, text read whole.
 var embyUndeclaredResponses = pandorest.UndeclaredAnswers(pandorest.About{Name: "emby-undeclared-responses", Service: emby, Bug: "about 95 GETs declare a 200 with no content, so nothing says whether they answer JSON (and in what shape) or a file"}, map[string]pandorest.Answer{
 	// JSON
 	"GET /Auth/Keys":                          anyJSON,
@@ -180,8 +176,7 @@ var embyNextUpLegacy = pandorest.UndeclaredParameters(pandorest.About{Name: "emb
 
 type embyUndeclaredQuery struct{}
 
-// embyUndeclaredQueries are the GETs that answer 500 (a null reference, or a
-// lookup that finds nothing) until they are given a query parameter their
+// embyUndeclaredQueries are the GETs that answer 500 (a null reference, or a lookup that finds nothing) until they are given a query parameter their
 // document leaves out, and answer once it is there.
 var embyUndeclaredQueries = []struct {
 	target string
@@ -220,8 +215,7 @@ func (embyUndeclaredQuery) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// embyToneMapOptionsSchema is the tone mapping editor the server answers: the
-// visibility the document declares, under OptionsVisibility, beside the
+// embyToneMapOptionsSchema is the tone mapping editor the server answers: the visibility the document declares, under OptionsVisibility, beside the
 // settings and the editor's own text.
 const embyToneMapOptionsSchema = "Configuration.ToneMapping.ToneMapOptions"
 
@@ -391,8 +385,7 @@ func (embyCodecDisplayText) Apply(spec *openapi.Spec) error {
 	if p.Type != openapi.TypeArray || p.Items == nil || p.Items.RefName() != "ResolutionWithRate" {
 		return errors.New("LevelInformation.ResolutionRates is no longer a list of ResolutionWithRate")
 	}
-	// nothing refers to the two schemas once the text stands in for them,
-	// so they would be two models no operation answers
+	// nothing refers to the two schemas once the text stands in for them, so they would be two models no operation answers
 	for _, name := range []string{"BitRate", "ResolutionWithRate"} {
 		if spec.Components.Schemas[name] == nil {
 			return errors.New("schema " + name + " is gone")
@@ -450,7 +443,8 @@ func (embySavedSinceText) Apply(spec *openapi.Spec) error {
 }
 
 // embyJoinedLists are the lists Emby's document declares as one string each and says, in the parameter's own description, are several values joined
-// by commas. The SDK takes each as a list as well, under the same name with List after it, and joins it; the string stays for a caller that holds one.
+// by commas. The SDK takes each as a list as well, under the same name with List after it, and joins it; the string stays for a caller that holds
+// one.
 var embyJoinedLists = pandorest.JoinedLists(pandorest.About{Name: "emby-joined-lists", Service: emby, Bug: "21 query parameters (Fields, IncludeItemTypes, Filters, SortBy, Years and the rest) are declared one string each; the document's own description of each says it takes several values, comma delimited"}, map[string]pandorest.Joined{
 	"AnyProviderIdEquals": {Of: "string"},
 	"AudioCodecs":         {Of: "string"},

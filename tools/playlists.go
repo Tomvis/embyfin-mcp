@@ -66,8 +66,7 @@ func registerPlaylistTools(r *registry) {
 		if err != nil {
 			return nil, getOut{}, err
 		}
-		// the fingerprint is of every entry, which is what a change checks;
-		// a user's own view needs no whole read, only the fingerprint does
+		// the fingerprint is of every entry, which is what a change checks; a user's own view needs no whole read, only the fingerprint does
 		held, err := client.PlaylistHeld(ctx, pl.ID)
 		if in.User == "" {
 			if err != nil {
@@ -196,8 +195,7 @@ func registerPlaylistTools(r *registry) {
 		if err != nil {
 			return nil, editOut{}, err
 		}
-		// the appended items are checked before anything is changed, so a
-		// refusal changes nothing
+		// the appended items are checked before anything is changed, so a refusal changes nothing
 		if err := visibleToAll(ctx, client, user, in.AddItems); err != nil {
 			return nil, editOut{}, err
 		}
@@ -233,8 +231,7 @@ func registerPlaylistTools(r *registry) {
 			out.Changed = append(out.Changed, "took out "+membersSaid(gone))
 		}
 		if len(in.AddItems) > 0 {
-			// counted by what the playlist holds before and after, not by
-			// what was asked: the server may fold or drop an entry
+			// counted by what the playlist holds before and after, not by what was asked: the server may fold or drop an entry
 			before, rerr := client.PlaylistHeld(ctx, pl.ID)
 			if rerr != nil {
 				return nil, editOut{}, failed("reading the playlist before adding to it", rerr)
@@ -314,10 +311,8 @@ func registerPlaylistTools(r *registry) {
 	})
 }
 
-// visibleToAll checks that the user a playlist is changed for can see every
-// item going into it. Neither server does: Emby keeps the item in the
-// playlist where only an administrator sees it, and Jellyfin keeps it and
-// shows it to the restricted user, so a playlist was a way round the
+// visibleToAll checks that the user a playlist is changed for can see every item going into it. Neither server does: Emby keeps the item in the
+// playlist where only an administrator sees it, and Jellyfin keeps it and shows it to the restricted user, so a playlist was a way round the
 // libraries an account was given. item_set_state checks the same (visibleTo).
 func visibleToAll(ctx context.Context, client *embyfin.Client, user *embyfin.User, ids []string) error {
 	for _, id := range ids {

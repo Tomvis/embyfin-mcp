@@ -10,9 +10,8 @@ import (
 	spell "github.com/katbyte/go-kt/spelling"
 )
 
-// The report over values in other scripts: two spellings of one tag in
-// Cyrillic are one group, and two studios a Greek letter apart are never
-// one spelling to merge.
+// The report over values in other scripts: two spellings of one tag in Cyrillic are one group, and two studios a Greek letter apart are never one
+// spelling to merge.
 func TestSpellingReportAcrossScripts(t *testing.T) {
 	t.Parallel()
 
@@ -39,12 +38,9 @@ func TestSpellingReportAcrossScripts(t *testing.T) {
 	}
 }
 
-// Values a word apart are two things, and so are names a mark apart. "teenage
-// life" and "teenage love" were a near group, two edits in words too short
-// to tell a slip from another word; "Discovery" and "discovery+" one value
-// spelled two ways, and "Idea(L)" and "Ideal" too, because the fold drops
-// every mark. A plus, a bang or a bracket makes another name - a streaming
-// brand, a company - where case, spacing and a separator do not.
+// Values a word apart are two things, and so are names a mark apart. "teenage life" and "teenage love" were a near group, two edits in words too
+// short to tell a slip from another word; "Discovery" and "discovery+" one value spelled two ways, and "Idea(L)" and "Ideal" too, because the fold
+// drops every mark. A plus, a bang or a bracket makes another name - a streaming brand, a company - where case, spacing and a separator do not.
 func TestSpellingKeepsWordsAndMarksApart(t *testing.T) {
 	t.Parallel()
 
@@ -89,9 +85,8 @@ func TestSpellingKeepsWordsAndMarksApart(t *testing.T) {
 		slices.Sort(names)
 		studios = append(studios, append([]string{g.Kind}, names...))
 	}
-	// values only a mark apart are a near group to check, never one
-	// spelling; the brand and its own longer name are a pair as any two
-	// studios are, and the brand and the channel's name are not
+	// values only a mark apart are a near group to check, never one spelling; the brand and its own longer name are a pair as any two studios are,
+	// and the brand and the channel's name are not
 	slices.SortFunc(studios, func(a, b []string) int { return strings.Compare(strings.Join(a, "|"), strings.Join(b, "|")) })
 	want := [][]string{
 		{"contains", "Discovery+ Originals", "discovery+"},
@@ -123,12 +118,9 @@ func TestSpellingKeepsWordsAndMarksApart(t *testing.T) {
 	}
 }
 
-// A studio and a longer name it begins are a pair of their own. Joined into
-// clusters through the shorter name, "Warner Bros." made one group of Warner
-// Bros. Pictures and Warner Bros. Television, and metadata_rename would have
-// merged two companies into the most used on every item. Each pair is still
-// reported, as something to check, and says when the shorter name begins
-// others too.
+// A studio and a longer name it begins are a pair of their own. Joined into clusters through the shorter name, "Warner Bros." made one group of
+// Warner Bros. Pictures and Warner Bros. Television, and metadata_rename would have merged two companies into the most used on every item. Each pair
+// is still reported, as something to check, and says when the shorter name begins others too.
 func TestSpellingContainsPairsOnly(t *testing.T) {
 	t.Parallel()
 
@@ -185,10 +177,8 @@ func TestSpellingContainsPairsOnly(t *testing.T) {
 	}
 }
 
-// Album and artist names, as the tracks' tags carry them: an album spelled
-// two ways by one album artist is a group naming that artist, and the same
-// slip between two artists' albums is none, their albums never compared; an
-// artist's name with and without a leading "The" is one spelling, and two
+// Album and artist names, as the tracks' tags carry them: an album spelled two ways by one album artist is a group naming that artist, and the same
+// slip between two artists' albums is none, their albums never compared; an artist's name with and without a leading "The" is one spelling, and two
 // short names a letter apart ("Blur", "Blue") are two bands.
 func TestSpellingOfAlbumsAndArtists(t *testing.T) {
 	t.Parallel()
@@ -224,20 +214,16 @@ func TestSpellingOfAlbumsAndArtists(t *testing.T) {
 	}
 }
 
-// The album and artist names come off the tracks' tags, each spelling
-// counting the tracks that carry it; the album entries are never read. When
-// no track comes back with its album, album names are not compared and the
-// answer says so, rather than reading as nothing spelled two ways; artists
-// are compared either way. And metadata_rename refuses them, as names in the
-// files' tags.
+// The album and artist names come off the tracks' tags, each spelling counting the tracks that carry it; the album entries are never read. When no
+// track comes back with its album, album names are not compared and the answer says so, rather than reading as nothing spelled two ways; artists are
+// compared either way. And metadata_rename refuses them, as names in the files' tags.
 func TestSpellingReadsTheTracks(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		name   string
 		tracks []map[string]any
-		// albums is the album group's keep, "" for no album group, when
-		// the albums note must say none was compared
+		// albums is the album group's keep, "" for no album group, when the albums note must say none was compared
 		albums string
 	}{
 		{
@@ -303,8 +289,7 @@ func TestSpellingReadsTheTracks(t *testing.T) {
 	}
 }
 
-// A server with no library that can hold music is not read for album and
-// artist names: no track is asked for, and none is counted.
+// A server with no library that can hold music is not read for album and artist names: no track is asked for, and none is counted.
 func TestSpellingLeavesAFilmServersTracksAlone(t *testing.T) {
 	t.Parallel()
 
@@ -325,10 +310,8 @@ func TestSpellingLeavesAFilmServersTracksAlone(t *testing.T) {
 	}
 }
 
-// Numbered things are not one name typed two ways: an artist's second and
-// third albums of one name were reported as a spelling to merge, the numeral
-// that grew by an I read as a letter dropped. A real slip beside a numeral
-// is still one, and so is a numeral typed for a word that is no numeral.
+// Numbered things are not one name typed two ways: an artist's second and third albums of one name were reported as a spelling to merge, the numeral
+// that grew by an I read as a letter dropped. A real slip beside a numeral is still one, and so is a numeral typed for a word that is no numeral.
 func TestNumberedNamesAreNotSpellings(t *testing.T) {
 	t.Parallel()
 

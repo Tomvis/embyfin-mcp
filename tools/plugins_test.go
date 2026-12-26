@@ -25,7 +25,8 @@ type pluginServer struct {
 	// pending is the server saying a change waits for a restart, and landsAfter how many reads of its info an install takes to show
 	pending    bool
 	landsAfter int
-	// cannotRestart is a server that can only stop; awayFor is how many times it does not answer whether it is up after a restart, -1 for it never going away
+	// cannotRestart is a server that can only stop; awayFor is how many times it does not answer whether it is up after a restart, -1 for it never
+	// going away
 	cannotRestart bool
 	awayFor       int
 	away          int
@@ -237,8 +238,8 @@ func (s *pluginServer) tools(t *testing.T, opts Options) *mcp.ClientSession {
 	return hostRegistry(t, r)
 }
 
-// The catalogue is the plugins for a server, each with the version installed and the newest finished one this server can run; the server
-// itself, a withdrawn plugin and one for another program are left out, and an installed plugin the catalogue lacks is named.
+// The catalogue is the plugins for a server, each with the version installed and the newest finished one this server can run; the server itself, a
+// withdrawn plugin and one for another program are left out, and an installed plugin the catalogue lacks is named.
 func TestPluginCatalog(t *testing.T) {
 	t.Parallel()
 
@@ -292,8 +293,8 @@ func TestPluginCatalog(t *testing.T) {
 	}
 }
 
-// A plugin is installed only with deletes on, from the catalogue alone, at the newest version this server can run unless another is named, and
-// the answer says whether the server was seen to have it.
+// A plugin is installed only with deletes on, from the catalogue alone, at the newest version this server can run unless another is named, and the
+// answer says whether the server was seen to have it.
 func TestPluginInstall(t *testing.T) {
 	t.Parallel()
 
@@ -360,8 +361,8 @@ func TestPluginInstall(t *testing.T) {
 	}
 }
 
-// A plugin's settings are given with its credentials hidden, and changed one setting at a time: only a setting it has, to a value of the kind
-// it holds, with every other setting sent back as it came.
+// A plugin's settings are given with its credentials hidden, and changed one setting at a time: only a setting it has, to a value of the kind it
+// holds, with every other setting sent back as it came.
 func TestPluginSettings(t *testing.T) {
 	t.Parallel()
 
@@ -492,8 +493,8 @@ func TestPluginUninstall(t *testing.T) {
 	}
 }
 
-// Jellyfin lists a plugin once for each version it keeps. The one it runs is the plugin, a move down takes the newer version out, and an
-// uninstall takes them all.
+// Jellyfin lists a plugin once for each version it keeps. The one it runs is the plugin, a move down takes the newer version out, and an uninstall
+// takes them all.
 func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	t.Parallel()
 

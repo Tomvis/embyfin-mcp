@@ -15,9 +15,8 @@ import (
 	"time"
 )
 
-// bifFile builds a preview thumbnail file of frames thumbnails every ms
-// milliseconds, each a few bytes standing for its JPEG: the header, the
-// index with the entry that closes it, and the frames.
+// bifFile builds a preview thumbnail file of frames thumbnails every ms milliseconds, each a few bytes standing for its JPEG: the header, the index
+// with the entry that closes it, and the frames.
 func bifFile(frames, ms uint32) []byte {
 	const each = 5
 	b := make([]byte, bifHeader, bifHeader+bifIndexEntry*(frames+1)+each*frames)
@@ -35,9 +34,8 @@ func bifFile(frames, ms uint32) []byte {
 	return append(b, bytes.Repeat([]byte{0xff}, int(each*frames))...)
 }
 
-// previewServer answers one video's preview file the way Emby does: the
-// bytes asked for, the file's size beside them. whole makes it answer the
-// whole file to every request, as a server that does not read Range does.
+// previewServer answers one video's preview file the way Emby does: the bytes asked for, the file's size beside them. whole makes it answer the whole
+// file to every request, as a server that does not read Range does.
 type previewServer struct {
 	mu     sync.Mutex
 	file   []byte
@@ -94,10 +92,8 @@ func previewClient(t *testing.T, mux *http.ServeMux) *Client {
 	return c
 }
 
-// A video's preview thumbnails are read off the file's first 64 bytes and,
-// when it holds frames, the eight that close its index: sound, missing, or
-// what is wrong with it. Every shape here is one Emby 4.10.1 was seen to
-// answer for a file put in that state on disk.
+// A video's preview thumbnails are read off the file's first 64 bytes and, when it holds frames, the eight that close its index: sound, missing, or
+// what is wrong with it. Every shape here is one Emby 4.10.1 was seen to answer for a file put in that state on disk.
 func TestPreviewOfReadsTheFileItIsGiven(t *testing.T) {
 	t.Parallel()
 
@@ -153,9 +149,8 @@ func TestPreviewOfReadsTheFileItIsGiven(t *testing.T) {
 		if p.Sound() != (c.damage == "" && c.thumbnails > 0) || p.Missing() != (c.damage == "" && c.thumbnails == 0) {
 			t.Errorf("%s: sound %v, missing %v", c.name, p.Sound(), p.Missing())
 		}
-		// the header, and for a file that holds frames the entry that
-		// closes its index: never the frames, and always the width Emby
-		// names its files for
+		// the header, and for a file that holds frames the entry that closes its index: never the frames, and always the width Emby names its files
+		// for
 		if len(srv.ranges) != c.requests || srv.ranges[0] != "bytes=0-63" {
 			t.Errorf("%s: asked for %v, want %d requests beginning with the header", c.name, srv.ranges, c.requests)
 		}
@@ -172,8 +167,7 @@ func TestPreviewOfReadsTheFileItIsGiven(t *testing.T) {
 	}
 }
 
-// Jellyfin keeps trickplay tiles, which nothing here reads: both calls say
-// so and ask its server nothing.
+// Jellyfin keeps trickplay tiles, which nothing here reads: both calls say so and ask its server nothing.
 func TestPreviewsAreEmbysAlone(t *testing.T) {
 	t.Parallel()
 
@@ -189,18 +183,15 @@ func TestPreviewsAreEmbysAlone(t *testing.T) {
 	}
 }
 
-// Making a video's thumbnails again is the narrowest refresh that makes
-// them - full for metadata and replacing none, validation only for images,
-// the thumbnails to be replaced - and it is waited for: Emby makes the file
-// and then saves the item, so the save is the sign it is done. A refresh
-// that ran and left no file is told from one that never ran.
+// Making a video's thumbnails again is the narrowest refresh that makes them - full for metadata and replacing none, validation only for images, the
+// thumbnails to be replaced - and it is waited for: Emby makes the file and then saves the item, so the save is the sign it is done. A refresh that
+// ran and left no file is told from one that never ran.
 func TestRegeneratePreviewAsksNarrowlyAndWaits(t *testing.T) {
 	t.Parallel()
 
 	for _, c := range []struct {
 		name string
-		// makes is whether the refresh leaves a file, and runs whether it
-		// saves the item at all
+		// makes is whether the refresh leaves a file, and runs whether it saves the item at all
 		makes, runs bool
 	}{
 		{"a video Emby makes thumbnails for", true, true},

@@ -16,23 +16,17 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// audit_whitespace: spaces where a name should not have them. A double space,
-// a space at either end or before the extension, a space before a colon and
-// a tab or a non-breaking space all look like one ordinary space on screen,
-// and none of them is found by a search for the name as it reads. The design
-// is abs-mcp's audit_whitespace, so the two servers' audits read alike.
+// audit_whitespace: spaces where a name should not have them. A double space, a space at either end or before the extension, a space before a colon
+// and a tab or a non-breaking space all look like one ordinary space on screen, and none of them is found by a search for the name as it reads. The
+// design is abs-mcp's audit_whitespace, so the two servers' audits read alike.
 //
-// A double space in a folder or file name is often not a typo but the mark
-// of a character a renamer dropped: a colon ("Dune  Part Two" for "Dune:
-// Part Two"), or a word a title spells in asterisks. So every row carries the
-// item's own title beside the path, and what the title holds where the name
-// has the gap when the two line up: the fix may be putting it back rather
-// than closing the gap.
+// A double space in a folder or file name is often not a typo but the mark of a character a renamer dropped: a colon ("Dune Part Two" for "Dune: Part
+// Two"), or a word a title spells in asterisks. So every row carries the item's own title beside the path, and what the title holds where the name
+// has the gap when the two line up: the fix may be putting it back rather than closing the gap.
 
 var whitespaceWhereOrder = []string{"name", "sort_name", "original_title", "genre", "tag", "studio", "person", "folder", "file"}
 
-// whitespaceTypes are the items whose names and paths the audit reads: the
-// films, the shows down to their episodes, the music down to its tracks,
+// whitespaceTypes are the items whose names and paths the audit reads: the films, the shows down to their episodes, the music down to its tracks,
 // music videos, home videos and books. Photos are not read.
 const whitespaceTypes = "Movie,Series,Season,Episode,MusicArtist,MusicAlbum,Audio,MusicVideo,Video,Book,AudioBook"
 
@@ -50,19 +44,14 @@ var whitespaceFixes = map[string]string{
 	"file":           renamedOnDisk,
 }
 
-// nothingLeft is the fix for a name that is spaces and nothing else, or a
-// file's that is spaces and its extension: put right, nothing is left of it,
+// nothingLeft is the fix for a name that is spaces and nothing else, or a file's that is spaces and its extension: put right, nothing is left of it,
 // so there is no name to suggest and none to rename to.
 const nothingLeft = "nothing is left of this once its spaces are put right, so there is no name to suggest: it needs a name given to it, not its spaces tidied"
 
-// personFix is how to put a person's name right, which the two servers take
-// differently. Emby renames the person and every item keeps them (seen on
-// 4.10). Jellyfin 12.1 credits a person by name: a renamed one drops off
-// every item crediting them until the old name is put back, which is worse
-// than the space. There the name is put right at its source, the nfo, and
-// the item refreshed - which took the new name on a test server when TMDB
-// could be asked about the person, and kept the old credit when it could
-// not, so the fix says to check.
+// personFix is how to put a person's name right, which the two servers take differently. Emby renames the person and every item keeps them (seen on
+// 4.10). Jellyfin 12.1 credits a person by name: a renamed one drops off every item crediting them until the old name is put back, which is worse
+// than the space. There the name is put right at its source, the nfo, and the item refreshed - which took the new name on a test server when TMDB
+// could be asked about the person, and kept the old credit when it could not, so the fix says to check.
 func personFix(backend embyfin.Backend) string {
 	if backend == embyfin.Emby {
 		return "item_edit name= the suggested value, on the person's id (the row's id): every item crediting them keeps them under the new name"
@@ -71,12 +60,9 @@ func personFix(backend embyfin.Backend) string {
 	return "not item_edit: renaming a person on Jellyfin takes them off every item that credits them. Put the name right where it came from - the nfo beside an item crediting them - and item_refresh that item, then check the credit: a refresh does not always replace the name an item already credits"
 }
 
-// sortNameSet is an item's sort name as set by hand or by an nfo, "" when
-// the server made it from the name, and whether it was set. Jellyfin's
-// listing gives its own reading of a sort name - lowercased, its articles
-// and dashes dropped, two spaces left where an ampersand stood ("asterix
-// obelix: big fight") - and the one set as ForcedSortName, empty when none
-// was. Emby's gives the sort name as it stands, set or made from the name,
+// sortNameSet is an item's sort name as set by hand or by an nfo, "" when the server made it from the name, and whether it was set. Jellyfin's
+// listing gives its own reading of a sort name - lowercased, its articles and dashes dropped, two spaces left where an ampersand stood ("asterix
+// obelix: big fight") - and the one set as ForcedSortName, empty when none was. Emby's gives the sort name as it stands, set or made from the name,
 // and lists SortName among the locked fields of one set by an edit.
 func sortNameSet(it *embyfin.Item, backend embyfin.Backend) (sort string, set bool) {
 	settings := cmp.Or(it.Settings, &embyfin.ItemSettings{})
@@ -87,8 +73,7 @@ func sortNameSet(it *embyfin.Item, backend embyfin.Backend) (sort string, set bo
 	return settings.ForcedSortName, settings.ForcedSortName != ""
 }
 
-// mediaFile is a path's last segment when it names a file of the kinds the
-// servers hold as items. A film kept as a disc is held at its folder, so a
+// mediaFile is a path's last segment when it names a file of the kinds the servers hold as items. A film kept as a disc is held at its folder, so a
 // last segment that is none of these is read as a folder.
 var mediaFile = regexp.MustCompile(`(?i)\.(mkv|mp4|avi|m4v|ts|m2ts|mts|vob|ssif|mov|wmv|mpg|mpeg|m2v|flv|webm|ogm|divx|iso|strm|3gp|mp3|flac|m4a|m4b|aac|ogg|oga|opus|wav|wma|ape|alac|aiff|aif|dsf|dff|mka|wv|mpc|epub|pdf|mobi|azw3?|cbz|cbr|cb7|djvu|fb2)$`)
 
@@ -145,8 +130,7 @@ type whitespaceOut struct {
 	Findings []whitespaceRow  `json:"findings"       jsonschema:"by where (name, sort_name, original_title, genre, tag, studio, person, folder, file), then by problem; capped at limit"`
 	Note     string           `json:"note,omitempty" jsonschema:"set when the library was seen to change while it was read: items added or removed meanwhile may be missing, or listed though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. Empty when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
 	files    int              // how many files the file rows are of, which audit_all says
-	// changed is what the reads said of the library changing: what
-	// audit_all reports
+	// changed is what the reads said of the library changing: what audit_all reports
 	changed string
 }
 
@@ -159,8 +143,7 @@ type whitespaceSweep struct {
 	libraries []embyfin.LibraryPath // the libraries' own folders, whose names are no item's
 	person    string                // the fix for a person's name, on this server
 	versioned []string              // items held in several files, whose other files are read after
-	// how well the item named on a folder row stands for the folder: 2 held
-	// at the folder itself, 1 its file in it, 0 anything else under it
+	// how well the item named on a folder row stands for the folder: 2 held at the folder itself, 1 its file in it, 0 anything else under it
 	named   map[int]int
 	backend embyfin.Backend
 	people  int
@@ -173,8 +156,7 @@ func newWhitespaceSweep(want map[string]bool, libraries []embyfin.LibraryPath, b
 	}
 }
 
-// check reports each problem with one text on the row for item it at path,
-// but those in except. A shared text, key set, is reported once however many
+// check reports each problem with one text on the row for item it at path, but those in except. A shared text, key set, is reported once however many
 // items carry it.
 func (w *whitespaceSweep) check(it *embyfin.Item, where, text, key string, k whitespace.Text, at string, except ...string) {
 	if !w.want[where] {
@@ -211,19 +193,16 @@ func (w *whitespaceSweep) check(it *embyfin.Item, where, text, key string, k whi
 func (w *whitespaceSweep) add(it *embyfin.Item) {
 	w.scanned++
 	w.check(it, "name", it.Name, "", whitespace.Name, it.Path)
-	// a sort name set by hand is judged whole: it no longer follows the
-	// name, so putting the name right leaves it as it is. One Emby made from
-	// the name keeps the name's spaces, which the name's row says, and is
-	// judged for any the name has not; one Jellyfin made is its own reading
-	// of the name, with two spaces where it drops a dash, and not judged
+	// a sort name set by hand is judged whole: it no longer follows the name, so putting the name right leaves it as it is. One Emby made from the
+	// name keeps the name's spaces, which the name's row says, and is judged for any the name has not; one Jellyfin made is its own reading of the
+	// name, with two spaces where it drops a dash, and not judged
 	switch sort, set := sortNameSet(it, w.backend); {
 	case set:
 		w.check(it, "sort_name", sort, "", whitespace.Name, it.Path)
 	case sort != "" && w.backend == embyfin.Emby:
 		w.check(it, "sort_name", sort, "", whitespace.Name, it.Path, whitespace.Problems(it.Name, whitespace.Name)...)
 	}
-	// an original title the same as the name says nothing the name's row
-	// does not; one that differs is written in its own language
+	// an original title the same as the name says nothing the name's row does not; one that differs is written in its own language
 	if it.OriginalTitle != "" && it.OriginalTitle != it.Name {
 		w.check(it, "original_title", it.OriginalTitle, "", whitespace.Foreign, it.Path)
 	}
@@ -233,8 +212,7 @@ func (w *whitespaceSweep) add(it *embyfin.Item) {
 	}
 }
 
-// vocabulary reads the genres, tags and studios an item carries, each value
-// reported once with how many items carry it.
+// vocabulary reads the genres, tags and studios an item carries, each value reported once with how many items carry it.
 func (w *whitespaceSweep) vocabulary(it *embyfin.Item) {
 	for where, field := range map[string]string{"genre": fieldGenres, "tag": fieldTags, "studio": fieldStudios} {
 		for _, v := range valuesOf(field, it) {
@@ -243,10 +221,8 @@ func (w *whitespaceSweep) vocabulary(it *embyfin.Item) {
 	}
 }
 
-// peopleOf reads the server's list of people, one row a person, and reports
-// each name with a space out of place once, with how many items of the
-// library credit them - asked of the server for those names alone, and a
-// name no item of the library credits left out. Read off every item's full
+// peopleOf reads the server's list of people, one row a person, and reports each name with a space out of place once, with how many items of the
+// library credit them - asked of the server for those names alone, and a name no item of the library credits left out. Read off every item's full
 // cast instead, a page of ten thousand films was tens of megabytes.
 func (w *whitespaceSweep) peopleOf(ctx context.Context, client *embyfin.Client, parent string) error {
 	var named []embyfin.Item
@@ -282,16 +258,13 @@ func (w *whitespaceSweep) peopleOf(ctx context.Context, client *embyfin.Client, 
 	return nil
 }
 
-// path reads the folders of one of an item's paths, below the library's own
-// folder, and the file name when the path ends in one. own is false for the
-// other files of an item held in several (Jellyfin's versions), so the item
-// is counted once in a folder they share.
+// path reads the folders of one of an item's paths, below the library's own folder, and the file name when the path ends in one. own is false for the
+// other files of an item held in several (Jellyfin's versions), so the item is counted once in a folder they share.
 func (w *whitespaceSweep) path(it *embyfin.Item, p string, own bool) {
 	if p == "" || !mediapath.OnDisk(p) {
 		return
 	}
-	// one separator, for a server on Windows; of the same length, so the
-	// server's own spelling of a folder is cut from the same place
+	// one separator, for a server on Windows; of the same length, so the server's own spelling of a folder is cut from the same place
 	slashed := strings.ReplaceAll(p, `\`, "/")
 	start := 0
 	if lib, ok := inLibrary(p, w.libraries); ok {
@@ -318,8 +291,7 @@ func (w *whitespaceSweep) path(it *embyfin.Item, p string, own bool) {
 	}
 }
 
-// folder reports a folder's problems once, with how many items sit in it,
-// beside the item the folder was named for when one comes by: the series or
+// folder reports a folder's problems once, with how many items sit in it, beside the item the folder was named for when one comes by: the series or
 // the season held at the folder itself, or the film whose file is in it.
 func (w *whitespaceSweep) folder(it *embyfin.Item, name, full string, own bool) {
 	if !w.want["folder"] {
@@ -344,9 +316,8 @@ func (w *whitespaceSweep) folder(it *embyfin.Item, name, full string, own bool) 
 			})
 			w.named[at] = -1
 		}
-		// an item's other file counts it in a folder only when it is the
-		// first met there: most sit beside the item's own file, which
-		// counted it already
+		// an item's other file counts it in a folder only when it is the first met there: most sit beside the item's own file, which counted it
+		// already
 		if own || !seen {
 			w.rows[at].Items++
 		}
@@ -361,9 +332,8 @@ func (w *whitespaceSweep) folder(it *embyfin.Item, name, full string, own bool) 
 	}
 }
 
-// versions reads the other files of the items held in several, which a
-// listing names only the first of: Jellyfin's versions of one film. Emby
-// holds each version as an item of its own, which the sweep read already.
+// versions reads the other files of the items held in several, which a listing names only the first of: Jellyfin's versions of one film. Emby holds
+// each version as an item of its own, which the sweep read already.
 func (w *whitespaceSweep) versions(ctx context.Context, client *embyfin.Client) error {
 	for chunk := range slices.Chunk(w.versioned, idsPerRequest) {
 		read, err := client.ReadAll(ctx, embyfin.SearchOptions{IDs: strings.Join(chunk, ","), Fields: "Path,MediaSources"}, embyfin.ToAnswer, func(items []embyfin.Item) bool {
@@ -467,8 +437,7 @@ func whitespaceWanted(s string) (map[string]bool, error) {
 	return want, nil
 }
 
-// auditWhitespace sweeps a library, or every one, for spaces out of place:
-// every item's names and path, then the genres, tags, studios and people of
+// auditWhitespace sweeps a library, or every one, for spaces out of place: every item's names and path, then the genres, tags, studios and people of
 // the films, series and albums, as audit_spelling reads those.
 func auditWhitespace(ctx context.Context, client *embyfin.Client, in whitespaceIn) (whitespaceOut, error) {
 	limit := mcpregistry.LimitOr(in.Limit, 100)
@@ -486,8 +455,7 @@ func auditWhitespace(ctx context.Context, client *embyfin.Client, in whitespaceI
 	}
 	w := newWhitespaceSweep(want, libraries, client.Backend())
 
-	// Settings carries the sort name as set, where it differs from the one
-	// listed (see sortNameSet)
+	// Settings carries the sort name as set, where it differs from the one listed (see sortNameSet)
 	opts := embyfin.SearchOptions{IncludeItemTypes: whitespaceTypes, Fields: "Path,SortName,OriginalTitle,MediaSourceCount,Settings"}
 	if folder != nil {
 		opts.ParentID = folder.ItemID
@@ -505,8 +473,7 @@ func auditWhitespace(ctx context.Context, client *embyfin.Client, in whitespaceI
 		return whitespaceOut{}, err
 	}
 
-	// the genres, tags and studios as audit_spelling reads them: films and
-	// series, and albums where the library holds music
+	// the genres, tags and studios as audit_spelling reads them: films and series, and albums where the library holds music
 	types, applies := auditAllTypes(folder, vocabularyTypes, musicAlbum)
 	if applies && (want["genre"] || want["tag"] || want["studio"]) {
 		vocab := embyfin.SearchOptions{IncludeItemTypes: cmp.Or(types, vocabularyTypes), Fields: embyfin.FieldsVocabulary, ParentID: opts.ParentID}
@@ -542,8 +509,7 @@ func registerWhitespaceAudit(r *registry) {
 	})
 }
 
-// whitespaceAllRow is audit_all's audit_whitespace row: every place but the
-// file names, which are one row a file and problem and would bury the rest
+// whitespaceAllRow is audit_all's audit_whitespace row: every place but the file names, which are one row a file and problem and would bury the rest
 // in a library of episodes, and are counted in the note instead.
 func whitespaceAllRow(ctx context.Context, client *embyfin.Client, library string) (auditAllRow, error) {
 	out, err := auditWhitespace(ctx, client, whitespaceIn{Library: library, Limit: 1})

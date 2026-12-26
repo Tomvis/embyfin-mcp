@@ -12,10 +12,9 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// quality_compare against two copies of one film read off the server rather
-// than given: the clean 720p Arrival and the 360p rip in the messy library.
-// The facts have to arrive through the same fields from both backends - frame
-// rate and the audio track included - or the comparison is comparing guesses.
+// quality_compare against two copies of one film read off the server rather than given: the clean 720p Arrival and the 360p rip in the messy library.
+// The facts have to arrive through the same fields from both backends - frame rate and the audio track included - or the comparison is comparing
+// guesses.
 func TestQualityCompare(t *testing.T) {
 	clean := findItem(t, "Movies", "Movie", "Arrival")
 	rip := findItem(t, "Messy Movies", "Movie", "Arrival")
@@ -37,8 +36,7 @@ func TestQualityCompare(t *testing.T) {
 		if got := acctest.Num(t, facts["resolution_class"], "resolution_class"); got != class {
 			t.Errorf("%s: resolution_class = %d, want %d: %v", side, got, class, facts)
 		}
-		// the fixtures are encoded at 5 frames a second, so a 5 here is the
-		// server's own reading reaching the tool, not a default
+		// the fixtures are encoded at 5 frames a second, so a 5 here is the server's own reading reaching the tool, not a default
 		if fps := acctest.Decimal(t, facts["frame_rate"], "frame_rate"); fps < 4.9 || fps > 5.1 {
 			t.Errorf("%s: frame_rate = %v, want the fixture's 5", side, fps)
 		}
@@ -56,15 +54,13 @@ func TestQualityCompare(t *testing.T) {
 	if margin := acctest.Decimal(t, acctest.Object(t, out["policy_used"], "policy_used")["upgrade_margin"], "upgrade_margin"); margin != 1.6 {
 		t.Errorf("policy_used.upgrade_margin = %v, want the 1.6 default", margin)
 	}
-	// the clean copy's video rate, read off the server, is what the numbers
-	// below are made against
+	// the clean copy's video rate, read off the server, is what the numbers below are made against
 	rate := acctest.Num(t, sides["b"]["bitrate"], "bitrate")
 	if rate <= 0 || acctest.Str(sides["b"]["bitrate_from"]) != "the video stream, as the library read it" {
 		t.Fatalf("the clean copy's bitrate = %v from %v", sides["b"]["bitrate"], sides["b"]["bitrate_from"])
 	}
 
-	// a side given as numbers against one read off the server: a 60fps copy
-	// is bigger on every number and the answer still says what it is
+	// a side given as numbers against one read off the server: a 60fps copy is bigger on every number and the answer still says what it is
 	given := suite.Call(t, "quality_compare", map[string]any{
 		"a": map[string]any{"item_id": clean},
 		"b": map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": 5000000, "frame_rate": 60},
@@ -76,8 +72,7 @@ func TestQualityCompare(t *testing.T) {
 		t.Errorf("60fps against the fixture's 5 went unremarked: %v", given["caveats"])
 	}
 
-	// the audio bitrate arrives from the server too: the fixture's mono aac
-	// against a 448k ac3 of the same channel count is the case a codec name
+	// the audio bitrate arrives from the server too: the fixture's mono aac against a 448k ac3 of the same channel count is the case a codec name
 	// gets wrong, and it can only be called without the rate on both sides
 	sound := suite.Call(t, "quality_compare", map[string]any{
 		"a": map[string]any{"item_id": clean},
@@ -117,8 +112,7 @@ func TestQualityCompare(t *testing.T) {
 	}
 }
 
-// Two copies of one class are told apart by bitrate, the codec taken out of
-// it, and called better only past the margin. The caller's own margin and
+// Two copies of one class are told apart by bitrate, the codec taken out of it, and called better only past the margin. The caller's own margin and
 // codec prices are the ones used, and come back with the answer.
 func TestQualityComparePolicy(t *testing.T) {
 	clean := findItem(t, "Movies", "Movie", "Arrival")
@@ -140,8 +134,7 @@ func TestQualityComparePolicy(t *testing.T) {
 		return acctest.Str(out["verdict"]) + " by " + acctest.Str(out["decided_by"])
 	}
 
-	// a fifth more of the same codec: the same copy under the 1.6 default,
-	// and better once any difference counts
+	// a fifth more of the same codec: the same copy under the 1.6 default, and better once any difference counts
 	fifth := copyAt("h264", rate*6/5)
 	out := compare(fifth, nil)
 	if verdict(out) != "comparable by nothing" || acctest.Decimal(t, out["margin"], "margin") != 1.2 || acctest.Str(out["bitrate_basis"]) != "video" || acctest.Decimal(t, out["bitrate_ratio"], "bitrate_ratio") != 0.83 {
@@ -162,8 +155,7 @@ func TestQualityComparePolicy(t *testing.T) {
 		t.Errorf("half the rate = %s, margin %v", verdict(halved), halved["margin"])
 	}
 
-	// the same rate in HEVC is worth 1.7 of it in h264 by default, which
-	// clears the margin; priced at 1 by the caller, it is the same copy
+	// the same rate in HEVC is worth 1.7 of it in h264 by default, which clears the margin; priced at 1 by the caller, it is the same copy
 	hevc := copyAt("hevc", rate)
 	out = compare(hevc, nil)
 	if effective := acctest.Num(t, acctest.Object(t, out["b"], "b")["effective_bitrate"], "effective_bitrate"); verdict(out) != "b_better by bitrate" || effective < rate*17/10-1 || effective > rate*17/10+1 {
@@ -179,10 +171,8 @@ func TestQualityComparePolicy(t *testing.T) {
 	}
 }
 
-// What the numbers cannot settle is said rather than guessed: no rate on a
-// side, or rates that measure different things, is unknown; and a frame of
-// another shape, another dynamic range, a big frame starved of bits, or
-// whole files compared with their sound, is a caveat on the answer.
+// What the numbers cannot settle is said rather than guessed: no rate on a side, or rates that measure different things, is unknown; and a frame of
+// another shape, another dynamic range, a big frame starved of bits, or whole files compared with their sound, is a caveat on the answer.
 func TestQualityCompareCaveats(t *testing.T) {
 	clean := findItem(t, "Movies", "Movie", "Arrival")
 	caveats := func(out map[string]any) string {
@@ -211,20 +201,17 @@ func TestQualityCompareCaveats(t *testing.T) {
 	if acctest.Str(out["verdict"]) != "unknown" || out["decided_by"] != nil || out["margin"] != nil || !strings.Contains(strings.Join(acctest.Strs(t, out["reasons"], "reasons"), " "), "one copy has no bitrate and no size and runtime to work one out from") {
 		t.Errorf("a copy with no rate = %v", out)
 	}
-	// one side's video against the other's whole file, and no audio rates
-	// to take out of it
+	// one side's video against the other's whole file, and no audio rates to take out of it
 	out = compare(given(map[string]any{"bitrate": 1000000}), given(map[string]any{"size": 250000, "runtime_s": 1}))
 	if acctest.Str(out["verdict"]) != "unknown" || out["bitrate_basis"] != nil || !strings.Contains(caveats(out), "the two measure different things, so bitrate cannot settle this") {
 		t.Errorf("video against a whole file = %v", out)
 	}
-	// with every audio rate given, the whole file less its sound is its
-	// video, and the two are on one footing
+	// with every audio rate given, the whole file less its sound is its video, and the two are on one footing
 	out = compare(given(map[string]any{"bitrate": 1000000}), given(map[string]any{"size": 250000, "runtime_s": 1, "audio": []map[string]any{{"codec": "aac", "channels": 2, "bitrate": 128000}}}))
 	if b := acctest.Object(t, out["b"], "b"); acctest.Str(out["bitrate_basis"]) != "video" || acctest.Num(t, b["bitrate"], "bitrate") != 2000000-128000 || acctest.Str(b["bitrate_from"]) != "the whole file less its audio tracks" || acctest.Str(out["verdict"]) == "unknown" {
 		t.Errorf("a whole file with its audio rates = %v, b %v", out["verdict"], b)
 	}
-	// both whole files: compared so, and the sound one of them does not
-	// describe is said to be in the gap
+	// both whole files: compared so, and the sound one of them does not describe is said to be in the gap
 	out = compare(given(map[string]any{"size": 250000, "runtime_s": 1}), given(map[string]any{"size": 500000, "runtime_s": 1}))
 	if acctest.Str(out["verdict"]) != "b_better" || acctest.Str(out["decided_by"]) != "bitrate" || acctest.Str(out["bitrate_basis"]) != "whole_file" || !strings.Contains(caveats(out), "one copy's audio was not given") {
 		t.Errorf("two whole files = %v", out)
@@ -233,8 +220,7 @@ func TestQualityCompareCaveats(t *testing.T) {
 	if !strings.Contains(caveats(out), "the copies carry different audio (1 tracks, best aac 2ch, against 2 tracks, best ac3 6ch)") {
 		t.Errorf("two whole files with different sound = %v", caveats(out))
 	}
-	// the Japanese track only b has is reported beside the verdict, never
-	// in it
+	// the Japanese track only b has is reported beside the verdict, never in it
 	if audio := acctest.Object(t, out["audio"], "audio"); !strings.Contains(acctest.Str(audio["note"]), "only the b copy carries jpn") {
 		t.Errorf("audio = %v", audio)
 	}
@@ -244,16 +230,13 @@ func TestQualityCompareCaveats(t *testing.T) {
 	if !strings.Contains(caveats(out), "the copies claim different HDR formats (sdr against hdr10)") {
 		t.Errorf("SDR against HDR10 = %v", caveats(out))
 	}
-	// a 4:3 frame is not a smaller 16:9 one: the same class by its height,
-	// and a different shape
+	// a 4:3 frame is not a smaller 16:9 one: the same class by its height, and a different shape
 	out = compare(item, map[string]any{"width": 960, "height": 720, "aspect_ratio": "4:3", "video_codec": "h264", "bitrate": rate})
 	if b := acctest.Object(t, out["b"], "b"); acctest.Num(t, b["resolution_class"], "resolution_class") != 720 || acctest.Decimal(t, b["aspect"], "aspect") != 1.33 || !strings.Contains(caveats(out), "the frames are different shapes (1.78 against 1.33)") {
 		t.Errorf("4:3 against 16:9 = %v, b %v", caveats(out), b)
 	}
-	// a bigger frame on under half the bits a pixel still wins on class, and
-	// the answer says what that hides - however few the bits: the fixture's
-	// still frame runs a few kilobits a second, and bits per pixel rounded
-	// to two places once read it and a fifth of it both as 0
+	// a bigger frame on under half the bits a pixel still wins on class, and the answer says what that hides - however few the bits: the fixture's
+	// still frame runs a few kilobits a second, and bits per pixel rounded to two places once read it and a fifth of it both as 0
 	out = compare(item, map[string]any{"width": 1920, "height": 1080, "video_codec": "h264", "bitrate": rate / 5})
 	if acctest.Str(out["verdict"]) != "b_better" || acctest.Str(out["decided_by"]) != "resolution" || !strings.Contains(caveats(out), "the larger frame is the more thinly encoded one") {
 		t.Errorf("a starved 1080p = %v by %v: %v", out["verdict"], out["decided_by"], caveats(out))
@@ -264,10 +247,8 @@ func TestQualityCompareCaveats(t *testing.T) {
 	}
 }
 
-// Every fact a side can be given by hand is taken, and comes back as the
-// side's facts: the same 720p picture as the clean copy, described in full,
-// is the same class, so bitrate decides it, and near enough the clean
-// copy's rate it is the same copy.
+// Every fact a side can be given by hand is taken, and comes back as the side's facts: the same 720p picture as the clean copy, described in full, is
+// the same class, so bitrate decides it, and near enough the clean copy's rate it is the same copy.
 func TestQualityCompareGivenInFull(t *testing.T) {
 	clean := findItem(t, "Movies", "Movie", "Arrival")
 	described := suite.Call(t, "quality_compare", map[string]any{
@@ -296,12 +277,9 @@ func TestQualityCompareGivenInFull(t *testing.T) {
 	}
 }
 
-// The messy Blade Runner is held twice: a 1080p file at 24 frames a second,
-// and what an AI upscaler makes of it - 2160p at 60, HEVC 10-bit, tagged as
-// HDR10. The rows say what each is, read off the files, and quality_compare
-// between the two real items says the bigger one is bigger and what it
-// cannot say for it: that sixty frames on a film were interpolated, and that
-// the HDR is a claim the source does not back.
+// The messy Blade Runner is held twice: a 1080p file at 24 frames a second, and what an AI upscaler makes of it - 2160p at 60, HEVC 10-bit, tagged as
+// HDR10. The rows say what each is, read off the files, and quality_compare between the two real items says the bigger one is bigger and what it
+// cannot say for it: that sixty frames on a film were interpolated, and that the HDR is a claim the source does not back.
 func TestAnAIUpscaleBesideItsSource(t *testing.T) {
 	id := itemsTitled(t, "Messy Movies", "Movie", "Blade Runner")[0]
 	versions := map[int]map[string]any{}
@@ -348,12 +326,9 @@ func TestAnAIUpscaleBesideItsSource(t *testing.T) {
 	}
 }
 
-// The messy Severance's second episode is a DVD rip kept anamorphic: 720x480
-// with the 16:9 it is shown at stated in its stream. Its row says so, and
-// shows at 853 wide; quality_compare reads its shape as stated, so against
-// the 16:9 episode beside it the two are the same shape (by its frame, 720x480 is
-// 3:2 and it was not), and against a 4:3 picture of the same frame size it
-// is not.
+// The messy Severance's second episode is a DVD rip kept anamorphic: 720x480 with the 16:9 it is shown at stated in its stream. Its row says so, and
+// shows at 853 wide; quality_compare reads its shape as stated, so against the 16:9 episode beside it the two are the same shape (by its frame,
+// 720x480 is 3:2 and it was not), and against a 4:3 picture of the same frame size it is not.
 func TestAnAnamorphicDVDRip(t *testing.T) {
 	messy := findItem(t, "Messy Shows", "Series", "Severance")
 	byEpisode := map[int]map[string]any{}
@@ -393,12 +368,9 @@ func TestAnAnamorphicDVDRip(t *testing.T) {
 	}
 }
 
-// A picture's class is read by its width as much as its height: a scope
-// encode is 1920x800 or 1280x536, a 4:3 one 960x720, and each is a 1080p or
-// a 720p picture however few lines it has; a scope DVD cropped to 720x304 is
-// 405 lines' worth, and below the audit's 720. The four frames, made outside
-// the libraries, are staged as the messy Severance's second season, each
-// with an nfo naming it the episode it stands in for, and taken away again.
+// A picture's class is read by its width as much as its height: a scope encode is 1920x800 or 1280x536, a 4:3 one 960x720, and each is a 1080p or a
+// 720p picture however few lines it has; a scope DVD cropped to 720x304 is 405 lines' worth, and below the audit's 720. The four frames, made outside
+// the libraries, are staged as the messy Severance's second season, each with an nfo naming it the episode it stands in for, and taken away again.
 func TestResolutionClassesByWidth(t *testing.T) {
 	season := "messy-shows/Severance/Season 02/"
 	frames := []struct {
@@ -445,8 +417,7 @@ func TestResolutionClassesByWidth(t *testing.T) {
 	if caveats := strings.Join(acctest.Texts(out["caveats"]), " | "); !strings.Contains(caveats, "the frames are different shapes") || acctest.Str(out["decided_by"]) == "resolution" {
 		t.Errorf("1280x536 against 960x720 = %v by %v, caveats %s: want one class and the shapes told apart", out["verdict"], out["decided_by"], caveats)
 	}
-	// and the anamorphic DVD rip in season one against the 4:3 picture: its
-	// stated 16:9 against 4:3, and 480 lines against 720
+	// and the anamorphic DVD rip in season one against the 4:3 picture: its stated 16:9 against 4:3, and 480 lines against 720
 	var rip string
 	for _, e := range acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": messy, "season": 1})["episodes"], "episodes") {
 		if acctest.Num(t, e["episode"], "episode") == 2 {

@@ -10,8 +10,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/zservices"
 )
 
-// Every workaround fixes a bug that is in its vendored document, and fails
-// once the bug is gone.
+// Every workaround fixes a bug that is in its vendored document, and fails once the bug is gone.
 func TestWorkarounds(t *testing.T) {
 	t.Parallel()
 

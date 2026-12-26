@@ -30,8 +30,7 @@ const (
 	testCuration = "curation"
 )
 
-// load drives the real flag wiring against a temporary home and working
-// directory.
+// load drives the real flag wiring against a temporary home and working directory.
 func load(t *testing.T, home, wd string) *FlagData {
 	t.Helper()
 
@@ -84,9 +83,8 @@ func write(t *testing.T, dir, body string) {
 // on is how a boolean is switched on from the environment.
 const on = "true"
 
-// A .embyfin-mcp in the working directory is documented as per-project
-// settings, which it only is if it is found before the one in $HOME. viper
-// reads the first file it finds.
+// A .embyfin-mcp in the working directory is documented as per-project settings, which it only is if it is found before the one in $HOME. viper reads
+// the first file it finds.
 //
 //nolint:paralleltest // viper is global state; these mutate it
 func TestConfigFilePrecedence(t *testing.T) {
@@ -114,8 +112,7 @@ func TestConfigFilePrecedence(t *testing.T) {
 	})
 }
 
-// The environment beats a config file, so a container can override what is
-// baked into an image.
+// The environment beats a config file, so a container can override what is baked into an image.
 func TestEnvironmentOverridesConfigFile(t *testing.T) {
 	home := t.TempDir()
 	write(t, home, "SERVER=http://from-home\nTOKEN=from-home\n")
@@ -132,10 +129,8 @@ func TestEnvironmentOverridesConfigFile(t *testing.T) {
 	}
 }
 
-// A config file names a setting the way the environment does, less the
-// prefix: TMDB_TOKEN for --tmdb-token. viper matched a file's keys against
-// the flags' own spelling, so every two-word setting in a file was ignored
-// without a word.
+// A config file names a setting the way the environment does, less the prefix: TMDB_TOKEN for --tmdb-token. viper matched a file's keys against the
+// flags' own spelling, so every two-word setting in a file was ignored without a word.
 func TestConfigFileTwoWordKeys(t *testing.T) {
 	home := t.TempDir()
 	write(t, home, "SERVER=http://from-home\nTMDB_TOKEN=from-home\nREAD_ONLY=true\nDENY_TOOLS=item_delete\n")
@@ -152,8 +147,8 @@ func TestConfigFileTwoWordKeys(t *testing.T) {
 	}
 }
 
-// TMDB calls its credential a read access token, so the setting is named for
-// that; its older name still works, and the new one wins where both are set.
+// TMDB calls its credential a read access token, so the setting is named for that; its older name still works, and the new one wins where both are
+// set.
 func TestTMDBTokenAndItsOlderName(t *testing.T) {
 	home := t.TempDir()
 
@@ -166,8 +161,7 @@ func TestTMDBTokenAndItsOlderName(t *testing.T) {
 		t.Errorf("both = %q, want the token", got)
 	}
 
-	// the two names are one setting: a flag or the environment under either
-	// name beats the file under the other, as it would under the same name
+	// the two names are one setting: a flag or the environment under either name beats the file under the other, as it would under the same name
 	write(t, home, "TMDB_TOKEN=from-file\n")
 	t.Setenv("EMBYFIN_TMDB_KEY", "from-env-key")
 	if got := toolOptions(t, load(t, home, t.TempDir())).TMDBKey; got != "from-env-key" {
@@ -181,8 +175,7 @@ func TestTMDBTokenAndItsOlderName(t *testing.T) {
 	}
 }
 
-// Every documented EMBYFIN_* variable has to actually reach its field; a
-// typo in the binding map is invisible until someone sets the variable and
+// Every documented EMBYFIN_* variable has to actually reach its field; a typo in the binding map is invisible until someone sets the variable and
 // nothing happens.
 //
 //nolint:paralleltest // viper is global state; these mutate it
@@ -218,8 +211,7 @@ func TestEnvironmentBindings(t *testing.T) {
 	}
 }
 
-// NewClient is where a missing server, token or a bad backend is caught,
-// before anything tries to talk to the media server.
+// NewClient is where a missing server, token or a bad backend is caught, before anything tries to talk to the media server.
 func TestNewClientValidation(t *testing.T) {
 	t.Parallel()
 
@@ -248,10 +240,8 @@ func TestNewClientValidation(t *testing.T) {
 	}
 }
 
-// --config names the settings file to read, and it is read in place of the
-// usual ones: nothing of a .embyfin-mcp in the working directory or in $HOME
-// reaches an instance told to read another, which is how two instances serve
-// two servers. The environment can name it too, a flag beats that, and a
+// --config names the settings file to read, and it is read in place of the usual ones: nothing of a .embyfin-mcp in the working directory or in $HOME
+// reaches an instance told to read another, which is how two instances serve two servers. The environment can name it too, a flag beats that, and a
 // leading ~/ is the home directory.
 func TestConfigFlagReadsThatFileAndNoOther(t *testing.T) {
 	home, wd := t.TempDir(), t.TempDir()
@@ -266,8 +256,7 @@ func TestConfigFlagReadsThatFileAndNoOther(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// with no file named, the usual ones are read as before: the first
-	// found, which is the working directory's
+	// with no file named, the usual ones are read as before: the first found, which is the working directory's
 	if f := load(t, home, wd); !slices.Equal(f.Toolsets, []string{testCuration}) || f.Server != "" {
 		t.Errorf("with no file named: %+v", f)
 	}
@@ -298,9 +287,8 @@ func TestConfigFlagReadsThatFileAndNoOther(t *testing.T) {
 	}
 }
 
-// A settings file that was named and is not there is an error, not a run
-// with no settings: an instance meant for one server would otherwise come
-// up with nothing, or be given another's by the environment.
+// A settings file that was named and is not there is an error, not a run with no settings: an instance meant for one server would otherwise come up
+// with nothing, or be given another's by the environment.
 func TestConfigFlagNamingNoFileIsAnError(t *testing.T) {
 	home := t.TempDir()
 	viper.Reset()
@@ -320,8 +308,8 @@ func TestConfigFlagNamingNoFileIsAnError(t *testing.T) {
 	}
 }
 
-// A server on https with a certificate of its own is reached when that certificate's fingerprint is given, and refused when another is, or
-// none, or one that does not read.
+// A server on https with a certificate of its own is reached when that certificate's fingerprint is given, and refused when another is, or none, or
+// one that does not read.
 func TestNewClientTrustsACertificateByItsFingerprint(t *testing.T) {
 	t.Parallel()
 

@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// What each server writes of itself as it starts, in the shapes Emby 4.10
-// and Jellyfin 12.2 write it; the values are made up.
+// What each server writes of itself as it starts, in the shapes Emby 4.10 and Jellyfin 12.2 write it; the values are made up.
 const (
 	embyStart     = "2026-01-05 08:00:00.081 Info Main: Application path: /system/EmbyServer.dll\n2026-01-05 08:00:00.201 Info Main: Emby Server 4.10.1.0\n\tCommand line: /system/EmbyServer.dll -programdata /config\n\tOperating system: Linux version 6.1 (...)\n\tOS/Process: x64/arm64\n\tFramework: .NET 8.0.1\n\tRuntime: system/System.Private.CoreLib.dll\n\tProcessor count: 16\n\tData path: /config\n\tApplication path: /system\n2026-01-05 08:00:00.202 Info Main: Logs path: /config/logs\n2026-01-05 08:00:00.203 Info Main: Cache path: /config/cache\n2026-01-05 08:00:00.204 Info Main: Internal metadata path: /config/metadata\n2026-01-05 08:00:00.300 Info App: Processor count: 99\n"
 	jellyfinStart = `[2026-01-05 08:00:00.335 -07:00] [INF] [5] Main: Jellyfin version: "12.2.0"
@@ -20,9 +19,8 @@ const (
 `
 )
 
-// The top of a log a server began at a start says what its API does not:
-// how many processors it counted, what it runs on, where it keeps things,
-// and when it started. A log begun at midnight says none of it.
+// The top of a log a server began at a start says what its API does not: how many processors it counted, what it runs on, where it keeps things, and
+// when it started. A log begun at midnight says none of it.
 func TestReadStartup(t *testing.T) {
 	t.Parallel()
 

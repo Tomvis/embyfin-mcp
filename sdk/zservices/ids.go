@@ -3,8 +3,8 @@ package zservices
 import "github.com/katbyte/pandorest/config"
 
 // embyIDs are the kinds of id the Emby SDK tells apart, so that a user's id where an item's goes does not compile. Each is the kind of the record Of
-// names; a playlist entry's has no record of its own, so Base says it is text. Emby's document calls most of an item's ids plain Id in the path, so In
-// lists every such place, Joined names the parameters that take several ids in one comma-joined value, and Except lists the few places where the
+// names; a playlist entry's has no record of its own, so Base says it is text. Emby's document calls most of an item's ids plain Id in the path, so
+// In lists every such place, Joined names the parameters that take several ids in one comma-joined value, and Except lists the few places where the
 // document declares one of the names as a number.
 var embyIDs = []config.ID{
 	{

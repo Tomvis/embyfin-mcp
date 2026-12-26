@@ -18,8 +18,7 @@ type RemoteSubtitle struct {
 	Comment                    string  `json:"Comment,omitempty"`
 }
 
-// SearchSubtitles lists remote subtitle candidates for an item in the given
-// language (three-letter code, e.g. eng).
+// SearchSubtitles lists remote subtitle candidates for an item in the given language (three-letter code, e.g. eng).
 func (c *Client) SearchSubtitles(ctx context.Context, itemID, language string) ([]RemoteSubtitle, error) {
 	if c.isEmby() {
 		res, err := c.emby.Subtitle.GetItemsByIdRemoteSearchSubtitlesByLanguage(ctx, emby.ItemID(itemID), language, emby.GetItemsByIdRemoteSearchSubtitlesByLanguageOptions{})

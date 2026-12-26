@@ -11,14 +11,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// subtitlePolls is how many times item_subtitle_download reads the item back
-// for the subtitle it asked for, a settle interval apart: ten seconds. The
-// server saves the file and then queues a refresh of the item that finds it,
-// so the subtitle shows a moment after the call returns rather than with it.
+// subtitlePolls is how many times item_subtitle_download reads the item back for the subtitle it asked for, a settle interval apart: ten seconds. The
+// server saves the file and then queues a refresh of the item that finds it, so the subtitle shows a moment after the call returns rather than with
+// it.
 const subtitlePolls = 40
 
-// subtitleStreams counts the subtitle streams an item's files carry, embedded
-// and beside the file alike.
+// subtitleStreams counts the subtitle streams an item's files carry, embedded and beside the file alike.
 func subtitleStreams(it *embyfin.Item) int {
 	n := 0
 	for _, src := range it.MediaSources {
@@ -32,8 +30,7 @@ func subtitleStreams(it *embyfin.Item) int {
 	return n
 }
 
-// subtitleFile is a subtitle's file name, as a server writes one beside the
-// media it is for.
+// subtitleFile is a subtitle's file name, as a server writes one beside the media it is for.
 var subtitleFile = regexp.MustCompile(`(?i)\.(srt|ass|ssa|vtt|sub|sup|smi|idx|ttml)$`)
 
 // subtitlesBeside lists the subtitle files in a folder, by path.
@@ -53,11 +50,9 @@ func subtitlesBeside(ctx context.Context, client *embyfin.Client, dir string) ([
 	return out, nil
 }
 
-// subtitleArrived reads an item and its folder back until the item carries
-// more subtitle streams than it did before a download, or a subtitle file
-// the folder did not hold is there, or subtitlePolls reads have found
-// neither. It answers the files new beside the media, and whether a new
-// stream was seen.
+// subtitleArrived reads an item and its folder back until the item carries more subtitle streams than it did before a download, or a subtitle file
+// the folder did not hold is there, or subtitlePolls reads have found neither. It answers the files new beside the media, and whether a new stream
+// was seen.
 func subtitleArrived(ctx context.Context, r *registry, it *embyfin.Item, dir string, streams int, files []string) (written []string, arrived bool, err error) {
 	for range subtitlePolls {
 		if err := r.pause(ctx); err != nil {
@@ -107,9 +102,8 @@ func registerSubtitleTools(r *registry) {
 		if lang == "" {
 			lang = "eng"
 		}
-		// an id no item has: Emby answers the search with a bare 500 and
-		// Jellyfin with a 404, neither of which says the id is wrong. A
-		// version's own id is an item's, which the search answers for
+		// an id no item has: Emby answers the search with a bare 500 and Jellyfin with a 404, neither of which says the id is wrong. A version's own
+		// id is an item's, which the search answers for
 		if _, _, err := client.ItemByIDOrVersion(ctx, in.ID); err != nil {
 			return nil, searchOut{}, err
 		}
@@ -167,10 +161,8 @@ func registerSubtitleTools(r *registry) {
 			return nil, downloadOut{}, err
 		}
 
-		// the server's answer is not the subtitle: Jellyfin answers an id
-		// that names nothing with the same empty success as a real download,
-		// so the item and its folder are read back for a subtitle they did
-		// not have before
+		// the server's answer is not the subtitle: Jellyfin answers an id that names nothing with the same empty success as a real download, so the
+		// item and its folder are read back for a subtitle they did not have before
 		written, arrived, err := subtitleArrived(ctx, r, it, dir, streams, files)
 		if err != nil {
 			return nil, downloadOut{}, fmt.Errorf("the download of %s was sent, and may have written a subtitle file beside %s, but reading it back failed: %w", in.SubtitleID, it.Name, err)

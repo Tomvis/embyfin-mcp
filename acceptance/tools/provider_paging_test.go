@@ -10,14 +10,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// audit_provider walked a page at a time at its smallest, one lookup a call,
-// through next_offset to the end: every messy film is scanned exactly once,
-// and every one TMDB has a runtime for is asked about exactly once. Films
-// sharing a sort name are what broke it: a server's sort by name leaves them
-// in either order from one read to the next, which asked about one twice and
-// the other never. A film is seen asked about by its finding, so two copies
-// of Aliens are staged, one title and so one sort name, each cut to five
-// seconds of TMDB's 137 minutes, beside the messy Arrival cut short.
+// audit_provider walked a page at a time at its smallest, one lookup a call, through next_offset to the end: every messy film is scanned exactly
+// once, and every one TMDB has a runtime for is asked about exactly once. Films sharing a sort name are what broke it: a server's sort by name leaves
+// them in either order from one read to the next, which asked about one twice and the other never. A film is seen asked about by its finding, so two
+// copies of Aliens are staged, one title and so one sort name, each cut to five seconds of TMDB's 137 minutes, beside the messy Arrival cut short.
 func TestAuditProviderWalksEveryFilmOnce(t *testing.T) {
 	needsTMDBCassette(t)
 	if testenv.DataDir() == "" {

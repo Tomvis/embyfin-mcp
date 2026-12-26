@@ -35,16 +35,14 @@ func findings(t *testing.T, out map[string]any) []string {
 	return names
 }
 
-// audit_missing_metadata is one audit of three problems, and in audit_all a
-// row a problem: these name its rows the way rowKey does.
+// audit_missing_metadata is one audit of three problems, and in audit_all a row a problem: these name its rows the way rowKey does.
 const (
 	rowProvider = "audit_missing_metadata:provider_id"
 	rowPoster   = "audit_missing_metadata:poster"
 	rowOverview = "audit_missing_metadata:overview"
 )
 
-// rowKey names one of audit_all's rows: the audit, and for
-// audit_missing_metadata the problem the row counts after a colon.
+// rowKey names one of audit_all's rows: the audit, and for audit_missing_metadata the problem the row counts after a colon.
 func rowKey(row map[string]any) string {
 	if p := acctest.Str(row["problems"]); p != "" {
 		return acctest.Str(row["audit"]) + ":" + p
@@ -53,11 +51,9 @@ func rowKey(row map[string]any) string {
 	return acctest.Str(row["audit"])
 }
 
-// rowArgs are the arguments that ask an audit for the count one of
-// audit_all's rows holds: the ones given, and what the row says it was
-// counted over - its types (albums beside films and series, across the
-// server), its places (audit_whitespace's, without the file names) and its
-// problem (audit_missing_metadata's).
+// rowArgs are the arguments that ask an audit for the count one of audit_all's rows holds: the ones given, and what the row says it was counted
+// over - its types (albums beside films and series, across the server), its places (audit_whitespace's, without the file names) and its problem
+// (audit_missing_metadata's).
 func rowArgs(row, args map[string]any) map[string]any {
 	own := map[string]any{}
 	maps.Copy(own, args)
@@ -70,8 +66,7 @@ func rowArgs(row, args map[string]any) map[string]any {
 	return own
 }
 
-// missing calls audit_missing_metadata for one of its problems, the way the
-// three audits it replaced were called.
+// missing calls audit_missing_metadata for one of its problems, the way the three audits it replaced were called.
 func missing(t *testing.T, problem string, args map[string]any) map[string]any {
 	t.Helper()
 
@@ -83,41 +78,34 @@ func missing(t *testing.T, problem string, args map[string]any) map[string]any {
 
 var yearSuffix = regexp.MustCompile(`\s*\((19|20)\d\d\)$`)
 
-// title strips the "(1997)" a server keeps on the name of a film it could
-// not match: Emby parses the year out of a bare folder name, Jellyfin
-// leaves it in, and the tests do not care which.
+// title strips the "(1997)" a server keeps on the name of a film it could not match: Emby parses the year out of a bare folder name, Jellyfin leaves
+// it in, and the tests do not care which.
 func title(name string) string {
 	return yearSuffix.ReplaceAllString(name, "")
 }
 
-// The clean libraries are clean: every audit that sweeps the library leaves
-// them alone, but for the two defects the show library carries on purpose.
-// Neither server records an episode it has no file for, so the show
-// library's episodes are its files and nothing else (TestLibraryExport).
+// The clean libraries are clean: every audit that sweeps the library leaves them alone, but for the two defects the show library carries on purpose.
+// Neither server records an episode it has no file for, so the show library's episodes are its files and nothing else (TestLibraryExport).
 func TestAuditsLeaveTheCleanLibrariesAlone(t *testing.T) {
 	type expect struct {
 		// what the audit finds in each library
 		movies, shows int
-		// the audits of series and episodes have nothing to sweep in a film
-		// library, so it scanning nothing there is right rather than a sweep
-		// that failed
+		// the audits of series and episodes have nothing to sweep in a film library, so it scanning nothing there is right rather than a sweep that
+		// failed
 		seriesOnly bool
 	}
 	for audit, want := range map[string]expect{
-		// every clean film and series is matched, has a plot and carries a
-		// poster.jpg
+		// every clean film and series is matched, has a plot and carries a poster.jpg
 		"audit_missing_metadata": {},
 		// the show library's episodes are a file each
 		"audit_multiple_versions": {},
-		// The Expanse S01E02's file is named for S01E01, which
-		// TestAuditFilePathShows reads
+		// The Expanse S01E02's file is named for S01E01, which TestAuditFilePathShows reads
 		"audit_file_path":    {shows: 1},
 		"audit_duplicates":   {},
 		"audit_disc_folders": {},
 		"audit_quality":      {},
 		"audit_spelling":     {},
-		// Breaking Bad holds one title on two episodes, which
-		// TestAuditDuplicateEpisodes reads
+		// Breaking Bad holds one title on two episodes, which TestAuditDuplicateEpisodes reads
 		"audit_duplicate_episodes": {shows: 1, seriesOnly: true},
 		"audit_missing_episodes":   {seriesOnly: true},
 		"audit_whitespace":         {},
@@ -136,8 +124,7 @@ func TestAuditsLeaveTheCleanLibrariesAlone(t *testing.T) {
 			}
 		}
 	}
-	// every film and episode runs TMDB's length for it, a length a film or
-	// an episode can have: the runtime audit names none of them
+	// every film and episode runs TMDB's length for it, a length a film or an episode can have: the runtime audit names none of them
 	for _, lib := range []string{"Movies", "Shows"} {
 		if got, want := findingIDs(t, suite.Call(t, "audit_runtime", map[string]any{"library": lib, "limit": 1000})), brokenRuntimes(t, lib); len(got) != 0 || len(want) != 0 {
 			t.Errorf("audit_runtime on %s named %v, and the server's runtimes say %v: want none", lib, got, want)
@@ -156,10 +143,8 @@ func TestAuditsLeaveTheCleanLibrariesAlone(t *testing.T) {
 	}
 }
 
-// unmatchedShows are the messy series no nfo names: Star Trek The Next
-// Generation has none, the A Knight of the Seven Kingdoms pair have none, and
-// Andor's and Deep Space Nine's name no id. Both servers keep the double space
-// in the second Knight folder's name. Sorted, as findings are.
+// unmatchedShows are the messy series no nfo names: Star Trek The Next Generation has none, the A Knight of the Seven Kingdoms pair have none, and
+// Andor's and Deep Space Nine's name no id. Both servers keep the double space in the second Knight folder's name. Sorted, as findings are.
 var unmatchedShows = []string{"A Knight of the Seven  kingdoms", "A Knight of the Seven Kingdoms", "Andor", "Star Trek The Next Generation", "Star Trek: Deep Space Nine"}
 
 func TestAuditMissingMetadataProvider(t *testing.T) {
@@ -193,9 +178,8 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 		t.Errorf("limit 1 = %d findings of %v", n, out["total_findings"])
 	}
 
-	// missing names the providers to look for. The messy films' sidecars
-	// carry TMDB and IMDB ids and never a TVDB one, so every film lacks
-	// TVDB, and each lists the ids it does have
+	// missing names the providers to look for. The messy films' sidecars carry TMDB and IMDB ids and never a TVDB one, so every film lacks TVDB, and
+	// each lists the ids it does have
 	out = missing(t, "provider_id", map[string]any{"library": "Messy Movies", "missing": "tvdb"})
 	if n := acctest.Num(t, out["total_findings"], "total_findings"); n != messyMovies() {
 		t.Errorf("missing tvdb = %d, want every messy film (%d): %v", n, messyMovies(), out["findings"])
@@ -212,14 +196,12 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 			t.Errorf("a film matched on TMDB does not say so: %v", f)
 		}
 	}
-	// TMDB alone finds the films matched nowhere, and the one matched on its
-	// IMDb id alone
+	// TMDB alone finds the films matched nowhere, and the one matched on its IMDb id alone
 	out = missing(t, "provider_id", map[string]any{"library": "Messy Movies", "missing": "tmdb"})
 	if got, want := findings(t, out), acctest.Sorted(append([]string{"Memento"}, messyUnmatched...)); !slices.Equal(got, want) {
 		t.Errorf("missing tmdb = %v, want %v", got, want)
 	}
-	// two providers named is an item holding neither: Memento's IMDb id
-	// takes it off the list, and the films matched nowhere stay
+	// two providers named is an item holding neither: Memento's IMDb id takes it off the list, and the films matched nowhere stay
 	out = missing(t, "provider_id", map[string]any{"library": "Messy Movies", "missing": "tmdb, IMDB"})
 	if got := findings(t, out); !slices.Equal(got, messyUnmatched) {
 		t.Errorf("missing tmdb and imdb = %v, want %v", got, messyUnmatched)
@@ -229,10 +211,8 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 			t.Errorf("a film matched nowhere = %v", f)
 		}
 	}
-	// the anime providers: only .hack//Liminality carries an AniDB id, and
-	// nothing a MyAnimeList one, so every other series is listed with the
-	// ids it does have, in the order they are named - the Asterix series the
-	// film's two
+	// the anime providers: only .hack//Liminality carries an AniDB id, and nothing a MyAnimeList one, so every other series is listed with the ids it
+	// does have, in the order they are named - the Asterix series the film's two
 	has := map[string]string{
 		"Severance":                       "tmdb:95396 imdb:tt11280740 tvdb:371980",
 		"The Wire":                        "tmdb:1438 imdb:tt0306414 tvdb:79126",
@@ -261,8 +241,7 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 			t.Errorf(".hack//Liminality = %v", f)
 		}
 	}
-	// the messy episodes' sidecars name no ids at all, so each is an episode
-	// matched nowhere; the clean show library's were all matched
+	// the messy episodes' sidecars name no ids at all, so each is an episode matched nowhere; the clean show library's were all matched
 	out = missing(t, "provider_id", map[string]any{"library": "Messy Shows", "types": "Episode"})
 	if n, scanned := acctest.Num(t, out["total_findings"], "total_findings"), acctest.Num(t, out["items_scanned"], "items_scanned"); n != messyEpisodes() || scanned != messyEpisodes() {
 		t.Errorf("messy episodes matched nowhere = %d of %d, want all %d", n, scanned, messyEpisodes())
@@ -283,9 +262,8 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 		t.Errorf("a misspelled problem = %s", msg)
 	}
 
-	// ignore leaves a library out by its folder, before its items are
-	// counted: without the messy show library its unmatched shows go, and
-	// its series come off the count
+	// ignore leaves a library out by its folder, before its items are counted: without the messy show library its unmatched shows go, and its series
+	// come off the count
 	all := missing(t, "provider_id", nil)
 	out = missing(t, "provider_id", map[string]any{"ignore": []any{"messy shows"}})
 	if got := findings(t, out); !slices.Equal(got, messyUnmatched) {
@@ -299,11 +277,9 @@ func TestAuditMissingMetadataProvider(t *testing.T) {
 	}
 }
 
-// Asked for nothing in particular, audit_missing_metadata looks for all
-// three problems at once: an item is one finding naming each it has, the
-// count is of items, and by_problem counts each problem. The messy films
-// matched nowhere have all three, Arrival a poster and a plot to find, and
-// Moon a poster alone.
+// Asked for nothing in particular, audit_missing_metadata looks for all three problems at once: an item is one finding naming each it has, the count
+// is of items, and by_problem counts each problem. The messy films matched nowhere have all three, Arrival a poster and a plot to find, and Moon a
+// poster alone.
 func TestAuditMissingMetadataProblems(t *testing.T) {
 	out := suite.Call(t, "audit_missing_metadata", map[string]any{"library": "Messy Movies"})
 	if got := findings(t, out); !slices.Equal(got, messyPosterless) || acctest.Num(t, out["total_findings"], "total_findings") != len(messyPosterless) {
@@ -343,12 +319,10 @@ func TestAuditMissingMetadataProblems(t *testing.T) {
 	}
 }
 
-// The films with no plot and no poster: Arrival's nfo has ids and nothing
-// else, and the three no nfo names at all.
+// The films with no plot and no poster: Arrival's nfo has ids and nothing else, and the three no nfo names at all.
 var messyBare = acctest.Sorted(append([]string{"Arrival"}, messyUnmatched...))
 
-// The films with no poster: those, and Moon, the DVD kept whole, whose nfo
-// has its plot and nothing beside it is a poster.
+// The films with no poster: those, and Moon, the DVD kept whole, whose nfo has its plot and nothing beside it is a poster.
 var messyPosterless = acctest.Sorted(append([]string{"Moon"}, messyBare...))
 
 func TestAuditMissingOverview(t *testing.T) {
@@ -366,9 +340,8 @@ func TestAuditMissingOverview(t *testing.T) {
 	if got, want := findings(t, out), []string{"A Knight of the Seven  kingdoms", "A Knight of the Seven Kingdoms", "Star Trek The Next Generation"}; !slices.Equal(got, want) {
 		t.Errorf("series with no overview = %v, want %v", got, want)
 	}
-	// and the episodes with no nfo beside them: the Knight pair, named by
-	// the server after their files, and on Emby the featurette it takes for
-	// an episode. Every other messy episode's nfo has a plot
+	// and the episodes with no nfo beside them: the Knight pair, named by the server after their files, and on Emby the featurette it takes for an
+	// episode. Every other messy episode's nfo has a plot
 	want := []string{"A Knight of the Seven Kingdoms S01E01", "A Knight of the Seven Kingdoms S01E02"}
 	if !isJellyfin() {
 		want = append(want, "Featurette")
@@ -378,8 +351,7 @@ func TestAuditMissingOverview(t *testing.T) {
 		t.Errorf("episodes with no overview = %v of %v scanned, want %v of %d", got, out["items_scanned"], want, messyEpisodes())
 	}
 
-	// an overview of nothing but spaces is no overview: Jellyfin keeps one
-	// as it was sent, Emby keeps none, and the audit reads both alike
+	// an overview of nothing but spaces is no overview: Jellyfin keeps one as it was sent, Emby keeps none, and the audit reads both alike
 	dune := findItem(t, "Messy Movies", "Movie", "Dune")
 	plot := acctest.Str(suite.Call(t, "item_get", map[string]any{"id": dune})["overview"])
 	if plot == "" {
@@ -402,14 +374,12 @@ func TestAuditMissingPoster(t *testing.T) {
 			t.Errorf("finding = %v", f)
 		}
 	}
-	// no messy series has a poster.jpg, and with the fetchers off nothing
-	// gave it one
+	// no messy series has a poster.jpg, and with the fetchers off nothing gave it one
 	out = missing(t, "poster", map[string]any{"library": "Messy Shows"})
 	if got, want := findings(t, out), acctest.Sorted(append([]string{".hack//Liminality", ".hack//SIGN", "Severance", "The Wire", "The Wire", "Red Dwarf", "Asterix & Obelix: The Big Fight"}, unmatchedShows...)); !slices.Equal(got, want) || len(want) != messySeries {
 		t.Errorf("series with no poster = %v, want every one of the %d: %v", got, messySeries, want)
 	}
-	// nor any messy episode an image, where the clean show library's were
-	// all given one
+	// nor any messy episode an image, where the clean show library's were all given one
 	out = missing(t, "poster", map[string]any{"library": "Messy Shows", "types": "Episode"})
 	if n := acctest.Num(t, out["total_findings"], "total_findings"); n != messyEpisodes() || acctest.Num(t, out["items_scanned"], "items_scanned") != messyEpisodes() {
 		t.Errorf("messy episodes with no image = %d of %v, want all %d", n, out["items_scanned"], messyEpisodes())
@@ -420,12 +390,9 @@ func TestAuditMissingPoster(t *testing.T) {
 	}
 }
 
-// The messy Dune's folder says (2021) and its nfo 1984, and Stargate's file
-// is held as Stargate: Continuum of 2008; every other messy film's folder
-// names it as the server does, edition words after the year included
-// ("Alien (1979) Directors Cut" is Alien). The loose DVD's file is
-// VTS_01_1.VOB, which names no film: a disc's files are read by the folder
-// above them, and that names the film the server holds.
+// The messy Dune's folder says (2021) and its nfo 1984, and Stargate's file is held as Stargate: Continuum of 2008; every other messy film's folder
+// names it as the server does, edition words after the year included ("Alien (1979) Directors Cut" is Alien). The loose DVD's file is VTS_01_1.VOB,
+// which names no film: a disc's files are read by the folder above them, and that names the film the server holds.
 func TestAuditFilePath(t *testing.T) {
 	out := suite.Call(t, "audit_file_path", map[string]any{"library": "Messy Movies"})
 	if got := findings(t, out); !slices.Equal(got, []string{"Dune", "Stargate: Continuum"}) {
@@ -466,15 +433,11 @@ func TestAuditFilePath(t *testing.T) {
 	}
 }
 
-// Andor's files and nfos disagree the ways a bulk import leaves them, and
-// each is the check that says so. A file named without an episode marker
+// Andor's files and nfos disagree the ways a bulk import leaves them, and each is the check that says so. A file named without an episode marker
 // (07 - Announcement) claims no series, and is left alone.
 //
-// The run is where the servers differ: the nfo beside Andor S01E02E03.mp4
-// ends the run at episode 2, which Jellyfin reads over the
-// file name, so it holds E02 alone and the file's E03 reads as missing; Emby
-// takes the run from the file name and holds E02-E03, which the file agrees
-// with.
+// The run is where the servers differ: the nfo beside Andor S01E02E03.mp4 ends the run at episode 2, which Jellyfin reads over the file name, so it
+// holds E02 alone and the file's E03 reads as missing; Emby takes the run from the file name and holds E02-E03, which the file agrees with.
 func TestAuditFilePathSeriesSeasonAndEpisode(t *testing.T) {
 	out := suite.Call(t, "audit_file_path", map[string]any{"library": "Messy Shows"})
 	got := map[string][]string{}
@@ -517,10 +480,8 @@ func TestAuditFilePathSeriesSeasonAndEpisode(t *testing.T) {
 			t.Errorf("checks=%s found %d, want %d", check, got, n)
 		}
 	}
-	// the plainest first: a number or the series disagreeing, then titles,
-	// then years. Across every library that is Andor's rows, then The
-	// Expanse's file named for another episode and Stargate held as another
-	// film, then the messy Dune's year, and a limit keeps the first of them
+	// the plainest first: a number or the series disagreeing, then titles, then years. Across every library that is Andor's rows, then The Expanse's
+	// file named for another episode and Stargate held as another film, then the messy Dune's year, and a limit keeps the first of them
 	all := suite.Call(t, "audit_file_path", nil)
 	inOrder := acctest.Rows(t, all["findings"], "findings")
 	order := make([]string, 0, len(inOrder))
@@ -557,11 +518,9 @@ func TestAuditFilePathSeriesSeasonAndEpisode(t *testing.T) {
 	}
 }
 
-// Separate entries for one title, as the servers show them: two files a
-// server shows as one film's versions are audit_multiple_versions', not two
-// entries. Jellyfin holds the two messy Aliens (two folders, one TMDB id) as
-// two films; Emby shows them as one film's versions, so in the messy library
-// it has no duplicates at all.
+// Separate entries for one title, as the servers show them: two files a server shows as one film's versions are audit_multiple_versions', not two
+// entries. Jellyfin holds the two messy Aliens (two folders, one TMDB id) as two films; Emby shows them as one film's versions, so in the messy
+// library it has no duplicates at all.
 func TestAuditDuplicates(t *testing.T) {
 	out := suite.Call(t, "audit_duplicates", map[string]any{"library": "Messy Movies"})
 	groups := acctest.RowsOfAny(out["groups"])
@@ -569,8 +528,7 @@ func TestAuditDuplicates(t *testing.T) {
 		if acctest.Num(t, out["total_findings"], "total_findings") != 0 || len(groups) != 0 {
 			t.Errorf("duplicates in the messy library on Emby = %v, want none", out)
 		}
-		// what Emby shows: the eleven folders' films, both Aliens as one
-		// and both Blade Runner files as one
+		// what Emby shows: the eleven folders' films, both Aliens as one and both Blade Runner files as one
 		if n := acctest.Num(t, out["items_scanned"], "items_scanned"); n != messyMovies()-2 {
 			t.Errorf("items_scanned = %d, want the %d films Emby shows", n, messyMovies()-2)
 		}
@@ -596,8 +554,7 @@ func TestAuditDuplicates(t *testing.T) {
 		}
 	}
 
-	// across libraries the clean copies join, and a limit caps the groups
-	// returned but not the count: Alien, Arrival and Blade Runner are each in
+	// across libraries the clean copies join, and a limit caps the groups returned but not the count: Alien, Arrival and Blade Runner are each in
 	// both film libraries, and Alien sorts first
 	out = suite.Call(t, "audit_duplicates", map[string]any{"types": "Movie", "limit": 1})
 	groups = acctest.RowsOfAny(out["groups"])
@@ -620,10 +577,8 @@ func TestAuditDuplicates(t *testing.T) {
 		t.Errorf("Movies has duplicates: %v", out)
 	}
 
-	// across every kind, the series held twice, and an IMDb id joining the
-	// film that holds Breaking Bad's to Breaking Bad: an IMDb id names one
-	// title whatever its kind, where a TMDB or TVDB number is a film's in one
-	// list and a series' in another, and only joins its own kind
+	// across every kind, the series held twice, and an IMDb id joining the film that holds Breaking Bad's to Breaking Bad: an IMDb id names one title
+	// whatever its kind, where a TMDB or TVDB number is a film's in one list and a series' in another, and only joins its own kind
 	all := acctest.RowsOfAny(suite.Call(t, "audit_duplicates", nil)["groups"])
 	got := make([]string, 0, len(all))
 	for _, g := range all {
@@ -651,29 +606,20 @@ func TestAuditDuplicates(t *testing.T) {
 	}
 }
 
-// On Emby the items an administrator's view leaves out are placed with the
-// item they are versions of by the key Emby merges them by, rather than each
-// read on its own: the view names no version, and only the single read of an
-// item does, which on a library of 20,244 films held 901 in two files was 901
-// reads. Every placing agrees with what those single reads say, film for film
-// and episode for episode:
+// On Emby the items an administrator's view leaves out are placed with the item they are versions of by the key Emby merges them by, rather than each
+// read on its own: the view names no version, and only the single read of an item does, which on a library of 20,244 films held 901 in two files was
+// 901 reads. Every placing agrees with what those single reads say, film for film and episode for episode:
 //
 //   - a TMDB id shared across folders merges (the two Aliens);
-//   - an IMDb id merges where neither film has a TMDB id (Memento, and a copy
-//     holding its IMDb id alone);
-//   - an IMDb id shared under a TMDB id of its own does not (The Thirteenth
-//     Floor, holding Interstellar's IMDb id beside TMDB 1090);
-//   - a second file in a film's folder merges, ids or none (Arrival, Dune and
-//     Memento held twice, and the unmatched Princess Mononoke);
-//   - a site shared merges nothing: Princess Mononoke's second file and the
-//     unmatched もののけ姫 given one Facebook account are placed by their key,
-//     not the account;
-//   - an episode's number under two folders of one show merges (The Wire's
-//     second episode), as does a second file of one (Severance's first);
-//     two episodes of different numbers sharing a TVDB id do not.
+//   - an IMDb id merges where neither film has a TMDB id (Memento, and a copy holding its IMDb id alone);
+//   - an IMDb id shared under a TMDB id of its own does not (The Thirteenth Floor, holding Interstellar's IMDb id beside TMDB 1090);
+//   - a second file in a film's folder merges, ids or none (Arrival, Dune and Memento held twice, and the unmatched Princess Mononoke);
+//   - a site shared merges nothing: Princess Mononoke's second file and the unmatched もののけ姫 given one Facebook account are placed by their key, not
+//     the account;
+//   - an episode's number under two folders of one show merges (The Wire's second episode), as does a second file of one (Severance's first); two
+//     episodes of different numbers sharing a TVDB id do not.
 //
-// Which item of a group the view lists follows the order asked for, so groups
-// are matched by their files, not their ids.
+// Which item of a group the view lists follows the order asked for, so groups are matched by their files, not their ids.
 func TestEmbyVersionsArePlacedAsItsSingleReadsSay(t *testing.T) {
 	if isJellyfin() {
 		t.Skip("Jellyfin stores its versions: nothing is placed")
@@ -748,8 +694,7 @@ func TestEmbyVersionsArePlacedAsItsSingleReadsSay(t *testing.T) {
 		return len(itemsTitledEpisodes(t.Context(), t, client, messyShows, "Severance")) == severance+3
 	})
 
-	// a Facebook account on Princess Mononoke's second file and on もののけ姫,
-	// which a match on every provider id took for one film
+	// a Facebook account on Princess Mononoke's second file and on もののけ姫, which a match on every provider id took for one film
 	admin, err := client.ResolveUser(t.Context(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -782,8 +727,7 @@ func TestEmbyVersionsArePlacedAsItsSingleReadsSay(t *testing.T) {
 		library, types string
 		groups         int
 	}{
-		// Alien, Blade Runner, Arrival, Dune, Memento (with its copy and
-		// its second file) and Princess Mononoke
+		// Alien, Blade Runner, Arrival, Dune, Memento (with its copy and its second file) and Princess Mononoke
 		{"Messy Movies", "Movie", 6},
 		// The Wire's second episode and Severance's first
 		{"Messy Shows", "Episode", 2},
@@ -851,10 +795,8 @@ func itemsTitledEpisodes(ctx context.Context, t *testing.T, client *embyfin.Clie
 	return paths
 }
 
-// Emby also shows the two messy Aliens, in two folders and sharing a TMDB id,
-// as one. Jellyfin stores its merge (a sweep holds one Blade Runner with two
-// files); Emby stores each file as an item and merges them only in what it
-// shows people, which is what the audit reads there.
+// Emby also shows the two messy Aliens, in two folders and sharing a TMDB id, as one. Jellyfin stores its merge (a sweep holds one Blade Runner with
+// two files); Emby stores each file as an item and merges them only in what it shows people, which is what the audit reads there.
 func TestAuditMultipleVersions(t *testing.T) {
 	out := suite.Call(t, "audit_multiple_versions", map[string]any{"library": "Messy Movies"})
 	want := []string{"Blade Runner"}
@@ -891,13 +833,10 @@ func TestAuditMultipleVersions(t *testing.T) {
 	}
 }
 
-// audit_runtime names only a length no film or episode can have: under two
-// minutes, or twelve hours or more. The fixtures run seconds, so it names most
-// of them, which is what they are; .hack//Liminality's three-minute episodes
-// are the ones it has to leave alone, and Deep Space Nine's season 3 file,
-// claiming twelve hours for a second of video, comes first as the broken
-// duration it is. The expected findings are worked out from the server's own
-// runtimes (brokenRuntimes), not from a count written down.
+// audit_runtime names only a length no film or episode can have: under two minutes, or twelve hours or more. The fixtures run seconds, so it names
+// most of them, which is what they are; .hack//Liminality's three-minute episodes are the ones it has to leave alone, and Deep Space Nine's season 3
+// file, claiming twelve hours for a second of video, comes first as the broken duration it is. The expected findings are worked out from the server's
+// own runtimes (brokenRuntimes), not from a count written down.
 func TestAuditRuntime(t *testing.T) {
 	out := suite.Call(t, "audit_runtime", map[string]any{"library": "Messy Shows", "limit": 1000})
 	if got := acctest.Num(t, out["items_scanned"], "items_scanned"); got != messyEpisodeFiles {
@@ -938,12 +877,9 @@ func TestAuditRuntime(t *testing.T) {
 	}
 }
 
-// brokenRuntimes is what audit_runtime should name in a library, sorted by
-// id: every film and episode with a file whose runtime the server holds is
-// under two minutes or twelve hours or more, the extras a server takes for
-// episodes left out. It is read from the server's own runtimes, item by item:
-// on Emby every version of a film is an item of its own, judged on its own,
-// where Jellyfin folds a second file into one item, judged once.
+// brokenRuntimes is what audit_runtime should name in a library, sorted by id: every film and episode with a file whose runtime the server holds is
+// under two minutes or twelve hours or more, the extras a server takes for episodes left out. It is read from the server's own runtimes, item by
+// item: on Emby every version of a film is an item of its own, judged on its own, where Jellyfin folds a second file into one item, judged once.
 func brokenRuntimes(t *testing.T, library string) []string {
 	t.Helper()
 
@@ -985,21 +921,16 @@ func findingIDs(t *testing.T, out map[string]any) []string {
 	return acctest.Sorted(ids)
 }
 
-// Movie runtimes come from TMDB, through the provider proxy. The messy
-// films run TMDB's lengths but two: Arrival, cut short at 40 minutes of
-// TMDB's 116, a copy no length a film cannot have gives away, which only a
-// provider's fact for the film can; and Stargate's 121 minutes, held as
-// Stargate: Continuum, which TMDB says runs 98.
+// Movie runtimes come from TMDB, through the provider proxy. The messy films run TMDB's lengths but two: Arrival, cut short at 40 minutes of TMDB's
+// 116, a copy no length a film cannot have gives away, which only a provider's fact for the film can; and Stargate's 121 minutes, held as Stargate:
+// Continuum, which TMDB says runs 98.
 func TestAuditProviderRuntime(t *testing.T) {
 	needsTMDBCassette(t)
 	out := suite.Call(t, "audit_provider", map[string]any{"library": "Messy Movies", "checks": "runtime"})
 	got := findings(t, out)
-	// the films passed over are passed over for what they hold: Princess
-	// Mononoke and the loose and Blu-ray discs no id at all, Memento an IMDb
-	// id and no TMDB one to read a runtime by, and the Despecialized Edition
-	// a TMDB id TMDB has no film for. The DVD kept whole runs as long as the
-	// server read it: a second on Jellyfin, which reads the disc's one-second
-	// title, and not at all on Emby, which does not, so there it has no
+	// the films passed over are passed over for what they hold: Princess Mononoke and the loose and Blu-ray discs no id at all, Memento an IMDb id
+	// and no TMDB one to read a runtime by, and the Despecialized Edition a TMDB id TMDB has no film for. The DVD kept whole runs as long as the
+	// server read it: a second on Jellyfin, which reads the disc's one-second title, and not at all on Emby, which does not, so there it has no
 	// runtime to hold to TMDB's
 	want := []string{"Arrival", "Stargate: Continuum"}
 	if isJellyfin() {
@@ -1020,8 +951,7 @@ func TestAuditProviderRuntime(t *testing.T) {
 		}
 	}
 
-	// paging: one lookup per call, continued from next_offset, finds what
-	// the whole sweep found
+	// paging: one lookup per call, continued from next_offset, finds what the whole sweep found
 	var paged []string
 	for offset, calls := any(nil), 0; ; calls++ {
 		if calls > messyMovies() {
@@ -1043,8 +973,7 @@ func TestAuditProviderRuntime(t *testing.T) {
 	if !slices.Equal(paged, want) {
 		t.Errorf("one lookup a call found %v, want %v", paged, want)
 	}
-	// tolerance: Arrival is 65% off, which a tolerance of 65 lets by and one
-	// of 64 does not
+	// tolerance: Arrival is 65% off, which a tolerance of 65 lets by and one of 64 does not
 	tolerant := func(pct int) []string {
 		return findings(t, suite.Call(t, "audit_provider", map[string]any{"library": "Messy Movies", "checks": "runtime", "tolerance_percent": pct}))
 	}
@@ -1060,8 +989,7 @@ func TestAuditProviderRuntime(t *testing.T) {
 	}
 }
 
-// Every clean film runs TMDB's length for it, a still frame joined end to
-// end so a two-hour film costs a few megabytes: Limitless's 106 minutes read
+// Every clean film runs TMDB's length for it, a still frame joined end to end so a two-hour film costs a few megabytes: Limitless's 106 minutes read
 // back to the second, and the runtime check leaves every film alone.
 func TestAFilmRunningItsRealLength(t *testing.T) {
 	needsTMDBCassette(t)
@@ -1075,17 +1003,15 @@ func TestAFilmRunningItsRealLength(t *testing.T) {
 	}
 }
 
-// needsTMDBCassette skips a TMDB-backed test when it cannot run: a
-// recording needs a real TMDB key, and a replay needs the recording to have
-// been made (make record with EMBYFIN_TMDB_TOKEN set).
+// needsTMDBCassette skips a TMDB-backed test when it cannot run: a recording needs a real TMDB key, and a replay needs the recording to have been
+// made (make record with EMBYFIN_TMDB_TOKEN set).
 func needsTMDBCassette(t *testing.T) {
 	t.Helper()
 
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/movie/348")
 }
 
-// needsTMDBRecording skips unless the TMDB request named can be answered:
-// live while recording with a key, else from the cassette.
+// needsTMDBRecording skips unless the TMDB request named can be answered: live while recording with a key, else from the cassette.
 func needsTMDBRecording(t *testing.T, key string) {
 	t.Helper()
 
@@ -1101,11 +1027,9 @@ func needsTMDBRecording(t *testing.T, key string) {
 	}
 }
 
-// audit_all is the overview: one row per audit with the counts the audits
-// themselves report, across the whole server. Every audit has a row: the
-// ones that need more than the server (a language, TMDB, the Anime-Lists
-// file) and the server-wide orphans check when a library is given are
-// rows marked skipped, with why.
+// audit_all is the overview: one row per audit with the counts the audits themselves report, across the whole server. Every audit has a row: the ones
+// that need more than the server (a language, TMDB, the Anime-Lists file) and the server-wide orphans check when a library is given are rows marked
+// skipped, with why.
 func TestAuditAll(t *testing.T) {
 	out := suite.Call(t, "audit_all", map[string]any{"library": "Messy Movies"})
 	counts := map[string]int{}
@@ -1124,9 +1048,8 @@ func TestAuditAll(t *testing.T) {
 		"audit_duplicate_episodes": 0,
 		"audit_disc_folders":       1,
 		"audit_runtime":            len(brokenRuntimes(t, "Messy Movies")),
-		// every film but the Blade Runner cuts and the discs kept whole,
-		// which Emby never probes and so does not judge; Jellyfin reads the
-		// DVD, and it is a 480p MPEG-2 one
+		// every film but the Blade Runner cuts and the discs kept whole, which Emby never probes and so does not judge; Jellyfin reads the DVD, and
+		// it is a 480p MPEG-2 one
 		"audit_quality":          11,
 		"audit_missing_episodes": 0,
 		// the Despecialized Edition's Science-Fiction
@@ -1134,8 +1057,7 @@ func TestAuditAll(t *testing.T) {
 		"audit_whitespace": 0,
 	}
 	if !isJellyfin() {
-		// Emby shows the two messy Aliens, sharing a TMDB id, as one film's
-		// versions as well, which leaves no duplicates in the library
+		// Emby shows the two messy Aliens, sharing a TMDB id, as one film's versions as well, which leaves no duplicates in the library
 		want["audit_multiple_versions"], want["audit_duplicates"] = 2, 0
 		want["audit_quality"] = 9 // and judges them as one film, and the DVD not at all
 	}
@@ -1144,14 +1066,11 @@ func TestAuditAll(t *testing.T) {
 			t.Errorf("%s = %d, want %d", audit, counts[audit], n)
 		}
 	}
-	// what nobody has watched depends on what the other tests played, so
-	// its row is checked for being there rather than for its count
+	// what nobody has watched depends on what the other tests played, so its row is checked for being there rather than for its count
 	if _, ok := counts["audit_unwatched"]; !ok {
 		t.Error("no audit_unwatched row")
 	}
-	// exactly these are skipped, and nothing else: a skipped row reads 0,
-	// so an audit marked skipped by mistake would pass for one finding
-	// nothing
+	// exactly these are skipped, and nothing else: a skipped row reads 0, so an audit marked skipped by mistake would pass for one finding nothing
 	skippedIn := func(out map[string]any) []string {
 		var names []string
 		for _, row := range acctest.Rows(t, out["audits"], "audits") {
@@ -1189,18 +1108,15 @@ func TestAuditAll(t *testing.T) {
 	if acctest.Num(t, out["total_findings"], "total_findings") != total {
 		t.Errorf("total_findings = %v, want %d", out["total_findings"], total)
 	}
-	// across the server, the orphans check runs and the four it does not
-	// run itself are all that is skipped: the three that need more than the
+	// across the server, the orphans check runs and the four it does not run itself are all that is skipped: the three that need more than the
 	// server, and the one that asks it about every video
 	whole := suite.Call(t, "audit_all", nil)
 	if got, want := skippedIn(whole), []string{"audit_anime_ids", "audit_language", "audit_previews", "audit_provider"}; !slices.Equal(got, want) {
 		t.Errorf("skipped across the server = %v, want %v", got, want)
 	}
 
-	// the clean libraries are clean, but for the show library's file named
-	// for another episode and its title held twice, and the runtimes of the
-	// fixtures, seconds long, which no film or episode runs
-	// (TestAuditsLeaveTheCleanLibrariesAlone)
+	// the clean libraries are clean, but for the show library's file named for another episode and its title held twice, and the runtimes of the
+	// fixtures, seconds long, which no film or episode runs (TestAuditsLeaveTheCleanLibrariesAlone)
 	clean := suite.Call(t, "audit_all", map[string]any{"library": "Movies"})
 	if n, want := acctest.Num(t, clean["total_findings"], "total_findings"), len(brokenRuntimes(t, "Movies")); n != want {
 		t.Errorf("Movies total_findings = %d, want the %d runtimes: %v", n, want, clean["audits"])
@@ -1208,8 +1124,7 @@ func TestAuditAll(t *testing.T) {
 	if n, want := acctest.Num(t, suite.Call(t, "audit_all", map[string]any{"library": "Shows"})["total_findings"], "total_findings"), 2+len(brokenRuntimes(t, "Shows")); n != want {
 		t.Errorf("Shows total_findings = %d, want %d: The Expanse's path, Breaking Bad's repeated title and the runtimes", n, want)
 	}
-	// and each clean row is the audit's own count, which TestAuditAllMatchesEachAudit
-	// checks for the other libraries
+	// and each clean row is the audit's own count, which TestAuditAllMatchesEachAudit checks for the other libraries
 	for _, row := range acctest.Rows(t, clean["audits"], "audits") {
 		name := rowKey(row)
 		if acctest.BoolOf(row["skipped"]) {
@@ -1221,13 +1136,10 @@ func TestAuditAll(t *testing.T) {
 		}
 	}
 
-	// A music library is read for what applies to music: its albums' covers
-	// - Thundercolor has none, and on Emby none of the albums has one, as
-	// they have no folder of their own (TestAuditMusicMissingPoster) - and
-	// the spellings of their genres, SirensCeol's Electronica beside the
-	// Electronic of the rest (TestAuditMusicSpelling). Every audit of films,
-	// series or episodes is a row saying it has nothing there to read, not a
-	// 0 that reads as a clean library.
+	// A music library is read for what applies to music: its albums' covers - Thundercolor has none, and on Emby none of the albums has one, as they
+	// have no folder of their own (TestAuditMusicMissingPoster) - and the spellings of their genres, SirensCeol's Electronica beside the Electronic
+	// of the rest (TestAuditMusicSpelling). Every audit of films, series or episodes is a row saying it has nothing there to read, not a 0 that reads
+	// as a clean library.
 	covers := 1
 	if !isJellyfin() {
 		covers = musicAlbums()
@@ -1243,8 +1155,7 @@ func TestAuditAll(t *testing.T) {
 			continue
 		}
 		ran[name] = true
-		// the spaces in the artists', albums' and tracks' names and folders,
-		// of which there are none out of place
+		// the spaces in the artists', albums' and tracks' names and folders, of which there are none out of place
 		if name == "audit_whitespace" {
 			own := suite.Call(t, name, map[string]any{"library": "Music"})
 			if items := artists() + musicAlbums() + songs(); acctest.Num(t, row["findings"], "findings") != 0 || acctest.Num(t, row["items_scanned"], "items_scanned") != items || acctest.Num(t, own["total_findings"], name) != 0 || acctest.Num(t, own["items_scanned"], name) != items {
@@ -1253,8 +1164,7 @@ func TestAuditAll(t *testing.T) {
 
 			continue
 		}
-		// the spellings: the genre, and in the tracks' tags an album and an
-		// artist each written two ways
+		// the spellings: the genre, and in the tracks' tags an album and an artist each written two ways
 		want, applies := map[string]int{rowPoster: covers, "audit_spelling": 3}[name]
 		switch {
 		case !applies:
@@ -1292,8 +1202,7 @@ func TestAuditAll(t *testing.T) {
 	if isJellyfin() {
 		pathRows = 4 // and the run Jellyfin reads from the nfo
 	}
-	// The Wire's second episode, one copy in each of its folders, is one
-	// episode's two versions to Emby, which shows them so
+	// The Wire's second episode, one copy in each of its folders, is one episode's two versions to Emby, which shows them so
 	twice := 0
 	if !isJellyfin() {
 		twice = 1
@@ -1339,10 +1248,8 @@ func TestAuditFamilyIsComplete(t *testing.T) {
 	}
 }
 
-// audit_language against files whose streams the servers probed: the messy
-// Princess Mononoke carries Japanese audio and then English, the messy
-// Despecialized Edition German alone, tagged ger, The Thirteenth Floor an
-// English subtitle beside it, and every other fixture an audio track with no
+// audit_language against files whose streams the servers probed: the messy Princess Mononoke carries Japanese audio and then English, the messy
+// Despecialized Edition German alone, tagged ger, The Thirteenth Floor an English subtitle beside it, and every other fixture an audio track with no
 // language tag - which is what most real rips carry too.
 func TestAuditLanguage(t *testing.T) {
 	names := func(out map[string]any) []string {
@@ -1354,16 +1261,14 @@ func TestAuditLanguage(t *testing.T) {
 
 		return got
 	}
-	// the films the servers hold no audio track for: the Blu-ray kept whole,
-	// which neither probes, and on Emby the DVD kept whole, which it does not
+	// the films the servers hold no audio track for: the Blu-ray kept whole, which neither probes, and on Emby the DVD kept whole, which it does not
 	// probe either
 	noTrack := 2
 	if isJellyfin() {
 		noTrack = 1
 	}
 
-	// any track counts: Princess Mononoke's English is its second, and it has
-	// Japanese audio and English audio alike
+	// any track counts: Princess Mononoke's English is its second, and it has Japanese audio and English audio alike
 	for _, language := range []string{"ja", "eng"} {
 		out := suite.Call(t, "audit_language", map[string]any{"language": language, "library": "Messy Movies"})
 		f := acctest.Rows(t, out["findings"], "findings")
@@ -1371,8 +1276,7 @@ func TestAuditLanguage(t *testing.T) {
 			t.Errorf("%s audio = %v, want Princess Mononoke's two tracks", language, f)
 		}
 	}
-	// German is ger in one file and deu in the next, and the audit reads the
-	// two as one language whichever is asked for
+	// German is ger in one file and deu in the next, and the audit reads the two as one language whichever is asked for
 	for _, language := range []string{"deu", "ger", "de"} {
 		out := suite.Call(t, "audit_language", map[string]any{"language": language, "library": "Messy Movies"})
 		f := acctest.Rows(t, out["findings"], "findings")
@@ -1380,10 +1284,8 @@ func TestAuditLanguage(t *testing.T) {
 			t.Errorf("%s audio = %v, want the Despecialized Edition's German track", language, f)
 		}
 	}
-	// and that film is the one the messy library cannot be watched in, or
-	// heard, in English: its one track is tagged, and tagged something else.
-	// Princess Mononoke's English is no longer "no audio" for being second;
-	// the rest carry untagged audio, which may be English, and the discs kept
+	// and that film is the one the messy library cannot be watched in, or heard, in English: its one track is tagged, and tagged something else.
+	// Princess Mononoke's English is no longer "no audio" for being second; the rest carry untagged audio, which may be English, and the discs kept
 	// whole no audio track the server knows of
 	for _, find := range []string{"no_audio", "unwatchable"} {
 		out := suite.Call(t, "audit_language", map[string]any{"language": "eng", "find": find, "library": "Messy Movies"})
@@ -1397,8 +1299,7 @@ func TestAuditLanguage(t *testing.T) {
 			t.Errorf("%s in English: untagged %v and no_audio_track %v of %d scanned, want all but the two tagged and the %d with none, and %d", find, out["untagged"], out["no_audio_track"], scanned, noTrack, noTrack)
 		}
 	}
-	// episodes are swept too, and every messy one is untagged: nothing to
-	// report, and each counted
+	// episodes are swept too, and every messy one is untagged: nothing to report, and each counted
 	out := suite.Call(t, "audit_language", map[string]any{"language": "eng", "find": "unwatchable", "library": "Messy Shows"})
 	if acctest.Num(t, out["total_findings"], "total_findings") != 0 || acctest.Num(t, out["items_scanned"], "items_scanned") != messyEpisodesShown() || acctest.Num(t, out["untagged"], "untagged") != messyEpisodesShown() {
 		t.Errorf("the messy episodes = %v, want all %d scanned and untagged", out, messyEpisodesShown())
@@ -1408,10 +1309,8 @@ func TestAuditLanguage(t *testing.T) {
 		t.Errorf("types=Series = %v, want nothing judged", out)
 	}
 
-	// lacking Japanese: the German film, whose one track is tagged and not
-	// Japanese; the rest carry untagged audio, which may be Japanese, and the
-	// discs kept whole none the server knows of, each counted apart rather
-	// than judged
+	// lacking Japanese: the German film, whose one track is tagged and not Japanese; the rest carry untagged audio, which may be Japanese, and the
+	// discs kept whole none the server knows of, each counted apart rather than judged
 	lacking := suite.Call(t, "audit_language", map[string]any{"language": "jpn", "find": "no_audio", "library": "Messy Movies"})
 	scanned := acctest.Num(t, lacking["items_scanned"], "items_scanned")
 	if got := names(lacking); !slices.Equal(got, []string{despecialized}) || scanned != messyMoviesShown() {
@@ -1425,14 +1324,12 @@ func TestAuditLanguage(t *testing.T) {
 	if got := names(suite.Call(t, "audit_language", map[string]any{"language": "eng", "find": "subtitles", "library": "Movies"})); !slices.Equal(got, []string{"The Thirteenth Floor"}) {
 		t.Errorf("english subtitles = %v, want [The Thirteenth Floor]", got)
 	}
-	// the films alone are the whole library (a limit is read where there
-	// are two to cap, TestAuditLanguageStaged)
+	// the films alone are the whole library (a limit is read where there are two to cap, TestAuditLanguageStaged)
 	if films := suite.Call(t, "audit_language", map[string]any{"language": "eng", "find": "subtitles", "library": "Movies", "types": "Movie"}); !slices.Equal(names(films), []string{"The Thirteenth Floor"}) || acctest.Num(t, films["items_scanned"], "items_scanned") != len(movies) {
 		t.Errorf("types Movie = %v of %v", names(films), films["items_scanned"])
 	}
 
-	// and it is what makes that film watchable in English when nothing else
-	// in the library can be judged
+	// and it is what makes that film watchable in English when nothing else in the library can be judged
 	unwatchable := suite.Call(t, "audit_language", map[string]any{"language": "eng", "find": "unwatchable", "library": "Movies"})
 	scanned = acctest.Num(t, unwatchable["items_scanned"], "items_scanned")
 	if n := acctest.Num(t, unwatchable["total_findings"], "total_findings"); n != 0 {
@@ -1445,8 +1342,7 @@ func TestAuditLanguage(t *testing.T) {
 	if msg := suite.CallErr(t, "audit_language", map[string]any{"language": "eng", "find": "sideways"}); !strings.Contains(msg, "find must be") {
 		t.Errorf("a bad find: %s", msg)
 	}
-	// no language, or the tag that means none, is refused rather than
-	// answered: every item would lack it
+	// no language, or the tag that means none, is refused rather than answered: every item would lack it
 	for language, want := range map[string]string{"": "language is required", " ": "language is required", "und": "und means no language", "UND": "und means no language"} {
 		if msg := suite.CallErr(t, "audit_language", map[string]any{"language": language}); !strings.Contains(msg, want) {
 			t.Errorf("language %q: %s", language, msg)

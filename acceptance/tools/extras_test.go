@@ -10,16 +10,12 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// What goes with a film or a show and is not a copy of it: the messy
-// Interstellar's trailer beside it (-trailer) and its Trailers and Extras
-// folders, and a featurette in the messy Severance's season-one Extras
-// folder. Each is a 360p file, so an audit that took one for a film or an
-// episode would have something to say about it.
+// What goes with a film or a show and is not a copy of it: the messy Interstellar's trailer beside it (-trailer) and its Trailers and Extras folders,
+// and a featurette in the messy Severance's season-one Extras folder. Each is a 360p file, so an audit that took one for a film or an episode would
+// have something to say about it.
 //
-// Neither server holds the film's extras as films or as versions of it. The
-// season's featurette is where they part: Jellyfin keeps it as the season's
-// extra, and Emby 4.10 reads it as an episode of the show with no number -
-// which the audits that judge episodes leave alone.
+// Neither server holds the film's extras as films or as versions of it. The season's featurette is where they part: Jellyfin keeps it as the season's
+// extra, and Emby 4.10 reads it as an episode of the show with no number - which the audits that judge episodes leave alone.
 func TestExtrasAreNeitherCopiesNorEpisodes(t *testing.T) {
 	isExtra := func(path string) bool {
 		return strings.Contains(path, "/Extras/") || strings.Contains(path, "/Trailers/") || strings.Contains(path, "-trailer")
@@ -58,8 +54,7 @@ func TestExtrasAreNeitherCopiesNorEpisodes(t *testing.T) {
 		switch {
 		case isJellyfin() && asEpisode != nil:
 			t.Errorf("Jellyfin holds the season's featurette as an episode: %v", asEpisode)
-		// Emby files it in season 0 though it sits in season one's folder, and
-		// gives it no number: episode null, not 0
+		// Emby files it in season 0 though it sits in season one's folder, and gives it no number: episode null, not 0
 		case !isJellyfin() && (asEpisode == nil || acctest.Str(asEpisode["series"]) != "Severance" || asEpisode["episode"] != nil || asEpisode["season"] == nil || acctest.NumOr0(asEpisode["season"]) != 0):
 			t.Errorf("Emby holds the season's featurette as %v, want an episode of Severance in season 0 with no number", asEpisode)
 		}
@@ -68,9 +63,8 @@ func TestExtrasAreNeitherCopiesNorEpisodes(t *testing.T) {
 			if strings.Contains(fmt.Sprint(out), "Featurette") {
 				t.Errorf("%s names the featurette: %v", audit, out)
 			}
-			// what each sweeps: the episode files, and on Emby, which shows
-			// The Wire's two copies of one episode as one, one fewer where
-			// the audit reads the library as people are shown it
+			// what each sweeps: the episode files, and on Emby, which shows The Wire's two copies of one episode as one, one fewer where the audit
+			// reads the library as people are shown it
 			want := messyEpisodeFiles
 			if audit != "audit_runtime" {
 				want = messyEpisodesJudged()

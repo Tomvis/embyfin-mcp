@@ -17,19 +17,14 @@ type Claim struct {
 	Title   string  // the title it names
 	Year    int     // the year it names
 	Score   float64 // how close the title is to the nearest of the item's names
-	// Whole is the segment's title read whole when words follow its (year),
-	// "" when none do (see WholeTitle), and Before the words before the year
+	// Whole is the segment's title read whole when words follow its (year), "" when none do (see WholeTitle), and Before the words before the year
 	Whole, Before string
 }
 
-// Terms are what TMDB is asked by for a claim's title, in turn. The title
-// read whole comes first when words follow the year and the words before it
-// are none of the item's titles - the franchise word of "Batman (2016)
-// Unlimited", which finds whichever film the item is matched to - and the
-// title read after it, asked only when the whole title finds nothing
-// ("Mononoke-hime (1997) Remastered"). When the words before the year are
-// one of the item's titles ("Alien (1979) Directors Cut" held as Alien), the
-// words after it are an edition's, and the title read is asked alone.
+// Terms are what TMDB is asked by for a claim's title, in turn. The title read whole comes first when words follow the year and the words before it
+// are none of the item's titles - the franchise word of "Batman (2016) Unlimited", which finds whichever film the item is matched to - and the title
+// read after it, asked only when the whole title finds nothing ("Mononoke-hime (1997) Remastered"). When the words before the year are one of the
+// item's titles ("Alien (1979) Directors Cut" held as Alien), the words after it are an edition's, and the title read is asked alone.
 func (c Claim) Terms(held []string) []string {
 	if c.Whole == "" || slices.ContainsFunc(held, func(h string) bool { return Like(c.Before, h) }) {
 		return []string{c.Title}
@@ -38,8 +33,7 @@ func (c Claim) Terms(held []string) []string {
 	return []string{c.Whole, c.Title}
 }
 
-// After is the words after a claim's year, "" when none follow it but an
-// encode's.
+// After is the words after a claim's year, "" when none follow it but an encode's.
 func (c Claim) After() string {
 	if c.Whole == "" {
 		return ""
@@ -48,8 +42,7 @@ func (c Claim) After() string {
 	return strings.TrimSpace(strings.TrimPrefix(c.Whole, c.Before))
 }
 
-// Named is the title a claim names, to quote: the title read whole when the
-// words before the year are none the item goes by, as TMDB was asked by it.
+// Named is the title a claim names, to quote: the title read whole when the words before the year are none the item goes by, as TMDB was asked by it.
 func (c Claim) Named(held []string) string {
 	if terms := c.Terms(held); len(terms) > 1 {
 		return terms[0]
@@ -58,15 +51,11 @@ func (c Claim) Named(held []string) string {
 	return cmp.Or(c.Title, c.Segment)
 }
 
-// WholeTitle is a segment's title read whole when words follow its (year):
-// "Zzyzx (2016) Unlimited - Mechs" names "Zzyzx Unlimited - Mechs", where the
-// title before the year alone is a word a dozen films begin with, and TMDB's
-// search by it finds whichever film the item is matched to among them. ""
-// when nothing follows the year but a renamer's or a release's own words: a
-// tag in brackets or braces ("[Bluray-1080p]", "{edition-Directors Cut}"), a
-// release group after a hyphen ("-GROUP"), and the encode's, source's and
-// sound's words, read part by part across a hyphen or a plus ("Bluray-1080p",
-// "Remux-2160p", "HDR10+", "IMAX", "Proper").
+// WholeTitle is a segment's title read whole when words follow its (year): "Zzyzx (2016) Unlimited - Mechs" names "Zzyzx Unlimited - Mechs", where
+// the title before the year alone is a word a dozen films begin with, and TMDB's search by it finds whichever film the item is matched to among them.
+// "" when nothing follows the year but a renamer's or a release's own words: a tag in brackets or braces ("[Bluray-1080p]", "{edition-Directors
+// Cut}"), a release group after a hyphen ("-GROUP"), and the encode's, source's and sound's words, read part by part across a hyphen or a plus
+// ("Bluray-1080p", "Remux-2160p", "HDR10+", "IMAX", "Proper").
 func WholeTitle(segment string) string {
 	whole, _ := YearParts(segment)
 
@@ -98,31 +87,24 @@ func YearParts(segment string) (whole, before string) {
 	return strings.TrimSpace(before + " " + rest), before
 }
 
-// bracketedTag is a tag a renamer writes in brackets after a film's year:
-// "[1080p]", "{imdb-tt0078748}", "{edition-Director's Cut}".
+// bracketedTag is a tag a renamer writes in brackets after a film's year: "[1080p]", "{imdb-tt0078748}", "{edition-Director's Cut}".
 var bracketedTag = regexp.MustCompile(`\[[^\]]*\]|\{[^}]*\}`)
 
-// releaseGroup is the group a release name ends with after a hyphen, the
-// hyphen against it: "[x264]-FraMeSToR", "x264-GROUP". "- Aliens", the hyphen
+// releaseGroup is the group a release name ends with after a hyphen, the hyphen against it: "[x264]-FraMeSToR", "x264-GROUP". "- Aliens", the hyphen
 // set apart, is a title.
 var releaseGroup = regexp.MustCompile(`(?:^|\s)-[^\s-]+\s*$`)
 
-// ReleaseWord says whether a word after a film's year is a release's rather
-// than a title's: an encode's, a source's or a sound's word (releaseJunk), an
-// HDR, IMAX, 3D, language or dub tag, a stacked file's part written without a
-// space ("cd1", "part1", "disc2") or a disc's ("Disc 2"), or an extra's
-// ("Sample", "Trailer"), read part by part across a hyphen or a plus -
-// "Bluray-1080p", "WEBDL-1080p", "Remux-2160p", "DTS-HD", "HDR10+",
-// "German-DL", "x264-GROUP". "Part 2", the number set apart, is a title's:
-// it can name a sequel.
+// ReleaseWord says whether a word after a film's year is a release's rather than a title's: an encode's, a source's or a sound's word (releaseJunk),
+// an HDR, IMAX, 3D, language or dub tag, a stacked file's part written without a space ("cd1", "part1", "disc2") or a disc's ("Disc 2"), or an
+// extra's ("Sample", "Trailer"), read part by part across a hyphen or a plus - "Bluray-1080p", "WEBDL-1080p", "Remux-2160p", "DTS-HD", "HDR10+",
+// "German-DL", "x264-GROUP". "Part 2", the number set apart, is a title's: it can name a sequel.
 func ReleaseWord(w string) bool {
 	parts := strings.FieldsFunc(strings.ToLower(strings.Trim(w, "()[]")), func(r rune) bool { return r == '-' || r == '+' })
 
 	return slices.ContainsFunc(parts, func(p string) bool { return releaseJunk[p] || releaseTags[p] || stackedPart.MatchString(p) })
 }
 
-// releaseTags are a release's words releaseJunk leaves out, as they end no
-// episode's title in a release name: picture, presentation, 3D, language and
+// releaseTags are a release's words releaseJunk leaves out, as they end no episode's title in a release name: picture, presentation, 3D, language and
 // dub tags, a disc's number, and an extra's word.
 var releaseTags = map[string]bool{
 	"imax": true, "hdr10plus": true, "dovi": true, "hlg": true, "rerip": true, "hybrid": true,
@@ -135,12 +117,10 @@ var releaseTags = map[string]bool{
 	"sample": true, "trailer": true, "teaser": true, "featurette": true,
 }
 
-// stackedPart is a stacked file's part written without a space: "cd1",
-// "pt2", "part1", "disc1", "disk2", "dvd1".
+// stackedPart is a stacked file's part written without a space: "cd1", "pt2", "part1", "disc1", "disk2", "dvd1".
 var stackedPart = regexp.MustCompile(`^(?:cd|pt|part|disc|disk|dvd)\d+$`)
 
-// SegmentYear is the year a file or folder name gives, 0 for none: a
-// (bracketed) one, else the last bare one.
+// SegmentYear is the year a file or folder name gives, 0 for none: a (bracketed) one, else the last bare one.
 func SegmentYear(name string) int {
 	// four digits either way, as the patterns read them: a number
 	digits := ""
@@ -156,12 +136,9 @@ func SegmentYear(name string) int {
 	return 0
 }
 
-// ClaimOf reads what a film's path claims it is: the file's own name when it
-// gives a year - "Title (Year)", or a scene name's bare year - else the folder
-// holding it when that is named "Title (Year)". A disc's stream names nothing,
-// so for one it is the folder named for the disc. A name with no year
-// ("movie.mkv", a collection's folder of several) claims too little to hold
-// against a film, and false comes back.
+// ClaimOf reads what a film's path claims it is: the file's own name when it gives a year - "Title (Year)", or a scene name's bare year - else the
+// folder holding it when that is named "Title (Year)". A disc's stream names nothing, so for one it is the folder named for the disc. A name with no
+// year ("movie.mkv", a collection's folder of several) claims too little to hold against a film, and false comes back.
 func ClaimOf(path string, held []string) (Claim, bool) {
 	file := TitledPath(path)
 	p := file
@@ -189,16 +166,14 @@ func ClaimOf(path string, held []string) (Claim, bool) {
 	return claim, true
 }
 
-// Like says whether two titles are one, as the path audit's title check
-// judges it (SameTitle): the same title written another way, never one with
-// a number, a part or words the other lacks.
+// Like says whether two titles are one, as the path audit's title check judges it (SameTitle): the same title written another way, never one with a
+// number, a part or words the other lacks.
 func Like(a, b string) bool {
 	return b != "" && SameTitle(a, b)
 }
 
-// TitledPath is the part of a path a film's or a series' title is read from,
-// as TitleFromPath reads it: its file or folder, or the folder a disc's files
-// sit in.
+// TitledPath is the part of a path a film's or a series' title is read from, as TitleFromPath reads it: its file or folder, or the folder a disc's
+// files sit in.
 func TitledPath(path string) string {
 	for {
 		base := FileExtension.ReplaceAllString(mediapath.Base(path), "")
@@ -209,8 +184,7 @@ func TitledPath(path string) string {
 	}
 }
 
-// SearchTerms are what TMDB is asked by for the title a path claims (see
-// Claim.terms), read the title given when the path claims no year.
+// SearchTerms are what TMDB is asked by for the title a path claims (see Claim.terms), read the title given when the path claims no year.
 func SearchTerms(path string, held []string, read string) []string {
 	claim, ok := ClaimOf(path, held)
 	if !ok {

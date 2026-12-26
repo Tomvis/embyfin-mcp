@@ -7,11 +7,9 @@ import (
 	"testing"
 )
 
-// optionLibraries is three made-up libraries as Emby lists them: two of
-// films that differ in two settings and in what fetches a film's metadata,
-// the second with a language set where the others have none, and one of
-// shows. The first holds what a real one can and no answer may: the account
-// its folder's share is reached with.
+// optionLibraries is three made-up libraries as Emby lists them: two of films that differ in two settings and in what fetches a film's metadata, the
+// second with a language set where the others have none, and one of shows. The first holds what a real one can and no answer may: the account its
+// folder's share is reached with.
 func optionLibraries() []map[string]any {
 	films := func(name, id string, saveLocal bool, interval int, fetchers []string) map[string]any {
 		return map[string]any{"Name": name, "ItemId": id, "CollectionType": "movies", "LibraryOptions": map[string]any{
@@ -62,12 +60,9 @@ func optionRows(t *testing.T, out map[string]any) (names []string, by map[string
 	return names, by
 }
 
-// Every setting the server sends is a row: one value where the libraries
-// agree, each library's where they differ, the differing ones first. A
-// library with no value for a setting another has differs from it. What is
-// kept for a kind of item is named by the kind, and had only by the
-// libraries of that kind. A share's account, a library's folders and its
-// kind are not settings and are not given.
+// Every setting the server sends is a row: one value where the libraries agree, each library's where they differ, the differing ones first. A library
+// with no value for a setting another has differs from it. What is kept for a kind of item is named by the kind, and had only by the libraries of
+// that kind. A share's account, a library's folders and its kind are not settings and are not given.
 func TestLibraryOptionsSideBySide(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +112,7 @@ func TestLibraryOptionsSideBySide(t *testing.T) {
 	}
 }
 
-// The table is narrowed to the libraries and the settings asked for, and to
-// the ones that differ; differ_from says which settings each other library
+// The table is narrowed to the libraries and the settings asked for, and to the ones that differ; differ_from says which settings each other library
 // has differently from one, of those both have.
 func TestLibraryOptionsNarrowed(t *testing.T) {
 	t.Parallel()
@@ -140,7 +134,8 @@ func TestLibraryOptionsNarrowed(t *testing.T) {
 		t.Errorf("two libraries, two kinds of setting = %v", out["options"])
 	}
 
-	// held against one: the others by what they have differently, a value where it has none included, and a library of another kind by the settings both could have
+	// held against one: the others by what they have differently, a value where it has none included, and a library of another kind by the settings
+	// both could have
 	out = mustCall(t, cs, "library_options", map[string]any{"differ_from": "Zzyzx Films", "differing": true})
 	differ := object(t, out["differ_from"], "differ_from")
 	others := objects(t, differ["others"], "others")
@@ -171,10 +166,8 @@ func TestLibraryOptionsNarrowed(t *testing.T) {
 	}
 }
 
-// Jellyfin lists its libraries at another address and as a plain list, and
-// its settings are read the same way. A library of films with no fetchers
-// listed for a film uses the server's own, which is not what one with a list
-// does: the two differ, and a library of shows is not held against either.
+// Jellyfin lists its libraries at another address and as a plain list, and its settings are read the same way. A library of films with no fetchers
+// listed for a film uses the server's own, which is not what one with a list does: the two differ, and a library of shows is not held against either.
 func TestLibraryOptionsOnJellyfin(t *testing.T) {
 	t.Parallel()
 

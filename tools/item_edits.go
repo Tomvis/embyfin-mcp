@@ -11,8 +11,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fullItemNames reads a name list off a full item map, whichever way the
-// server spells it: plain strings (Genres, Jellyfin's Tags) or named records
+// fullItemNames reads a name list off a full item map, whichever way the server spells it: plain strings (Genres, Jellyfin's Tags) or named records
 // (Studios, Emby's TagItems and GenreItems).
 func fullItemNames(full map[string]any, key string) []string {
 	raw, ok := full[key].([]any)
@@ -34,8 +33,7 @@ func fullItemNames(full map[string]any, key string) []string {
 	return out
 }
 
-// vocabularyOf reads one of the vocabulary fields off a full item map. Emby
-// keeps tags only as TagItems (Tags is null); Jellyfin only as Tags.
+// vocabularyOf reads one of the vocabulary fields off a full item map. Emby keeps tags only as TagItems (Tags is null); Jellyfin only as Tags.
 func vocabularyOf(full map[string]any, field string) []string {
 	switch field {
 	case fieldGenres:
@@ -52,9 +50,8 @@ func vocabularyOf(full map[string]any, field string) []string {
 	return nil
 }
 
-// setVocabulary writes a vocabulary field onto a full item map in every
-// spelling a server reads: Jellyfin the plain Genres and Tags lists, Emby
-// the named GenreItems and TagItems; studios are named records on both.
+// setVocabulary writes a vocabulary field onto a full item map in every spelling a server reads: Jellyfin the plain Genres and Tags lists, Emby the
+// named GenreItems and TagItems; studios are named records on both.
 func setVocabulary(full map[string]any, field string, values []string) {
 	if values == nil {
 		values = []string{}
@@ -69,8 +66,7 @@ func setVocabulary(full map[string]any, field string, values []string) {
 	}
 }
 
-// listEdit is a change to one name list: a replacement, or names added and
-// removed, compared case-insensitively (both servers fold a second spelling
+// listEdit is a change to one name list: a replacement, or names added and removed, compared case-insensitively (both servers fold a second spelling
 // that differs only in case into the first).
 type listEdit struct {
 	replace      []string
@@ -106,11 +102,9 @@ func (e listEdit) apply(current []string) []string {
 	})
 }
 
-// setSortName sets the name an item sorts by. Emby works the sort name out
-// from the name again whenever the item is saved unless the field is locked,
-// so without the lock the edit was answered and never kept (seen live on Emby
-// 4.10). Jellyfin keeps a forced sort name as it is, and has no such lock:
-// it refuses an update naming one.
+// setSortName sets the name an item sorts by. Emby works the sort name out from the name again whenever the item is saved unless the field is locked,
+// so without the lock the edit was answered and never kept (seen live on Emby 4.10). Jellyfin keeps a forced sort name as it is, and has no such
+// lock: it refuses an update naming one.
 func setSortName(full map[string]any, name string, emby bool) {
 	full["SortName"], full["ForcedSortName"] = name, name
 	var locked []any
@@ -131,8 +125,8 @@ func fieldText(full map[string]any, key string) string {
 	return ""
 }
 
-// sortNameOf is the name an item sorts by as set: the forced one when there
-// is one (Jellyfin lowercases the sort name it works out), else the sort name.
+// sortNameOf is the name an item sorts by as set: the forced one when there is one (Jellyfin lowercases the sort name it works out), else the sort
+// name.
 func sortNameOf(full map[string]any) string {
 	if forced := fieldText(full, "ForcedSortName"); forced != "" {
 		return forced
@@ -141,18 +135,15 @@ func sortNameOf(full map[string]any) string {
 	return fieldText(full, "SortName")
 }
 
-// wasOnce records what a field was before an edit, the first time it is
-// read: an edit sent again reads the item again.
+// wasOnce records what a field was before an edit, the first time it is read: an edit sent again reads the item again.
 func wasOnce(was map[string]string, field, value string) {
 	if _, seen := was[field]; !seen {
 		was[field] = value
 	}
 }
 
-// editHeld reads an item back after an edit until four reads in a row, a
-// settle interval apart, show it, and says whether they did: a refresh the
-// server queued before the edit - the one a new collection gets, a scan's -
-// saves the item over it a moment after the edit is answered.
+// editHeld reads an item back after an edit until four reads in a row, a settle interval apart, show it, and says whether they did: a refresh the
+// server queued before the edit - the one a new collection gets, a scan's - saves the item over it a moment after the edit is answered.
 func (r *registry) editHeld(ctx context.Context, userID, id string, holds func(full map[string]any) bool) (bool, error) {
 	for range 4 {
 		full, err := r.client.FullItem(ctx, userID, id)
@@ -314,15 +305,12 @@ func registerItemEditTools(r *registry) {
 	})
 }
 
-// nfoKinds are the items a library that saves nfos writes one for when an
-// edit saves them: a song's edit wrote none on Jellyfin (seen on 12.1), and
-// a collection is kept in the server's own folder, not beside any media.
+// nfoKinds are the items a library that saves nfos writes one for when an edit saves them: a song's edit wrote none on Jellyfin (seen on 12.1), and a
+// collection is kept in the server's own folder, not beside any media.
 var nfoKinds = map[string]bool{typeMovie: true, "Series": true, "Season": true, typeEpisode: true}
 
-// partlyDone is the error for a change made item by item that failed part
-// way: the ones already changed, by id and name, so the caller knows the
-// state the items are in (the answer that would have listed them is lost with
-// the error), and that the same call again finishes it.
+// partlyDone is the error for a change made item by item that failed part way: the ones already changed, by id and name, so the caller knows the
+// state the items are in (the answer that would have listed them is lost with the error), and that the same call again finishes it.
 func partlyDone(failedID string, err error, done []memberRow, asked int) error {
 	if len(done) == 0 {
 		return fmt.Errorf("%s: %w; nothing was changed", failedID, err)
@@ -344,17 +332,15 @@ func itemName(full map[string]any) string {
 	return ""
 }
 
-// The servers count time in 100ns ticks. Every duration and position a tool
-// takes or answers with is in seconds, so a runtime and a resume point on the
-// same row can be divided without a conversion.
+// The servers count time in 100ns ticks. Every duration and position a tool takes or answers with is in seconds, so a runtime and a resume point on
+// the same row can be divided without a conversion.
 const (
 	ticksPerSecond = 10_000_000
 	ticksPerMinute = 60 * ticksPerSecond
 )
 
-// progressOf describes a user's place in an item: the minutes in, and the
-// percent through it (capped: a position past a file's probed runtime is
-// the server's to keep, not a percent above a hundred).
+// progressOf describes a user's place in an item: the minutes in, and the percent through it (capped: a position past a file's probed runtime is the
+// server's to keep, not a percent above a hundred).
 func progressOf(it *embyfin.Item) (seconds, percent int) {
 	if it.UserData == nil {
 		return 0, 0

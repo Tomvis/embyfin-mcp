@@ -12,8 +12,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/animelist"
 )
 
-// An invented list in Anime-Lists' shape: a series, the OVA and the film
-// TVDB and TMDB fold into its specials, an OVA folded into a series the
+// An invented list in Anime-Lists' shape: a series, the OVA and the film TVDB and TMDB fold into its specials, an OVA folded into a series the
 // library does not hold, and a special a library matched as the whole show.
 const animeListXML = `<anime-list>
   <anime anidbid="9101" tvdbid="71001" defaulttvdbseason="1" episodeoffset="" tmdbtv="81001" tmdbseason="1" tmdboffset="">
@@ -83,8 +82,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 		{"Id": "sp3", "Name": "OVA Part 1", "IndexNumber": 3, "ParentIndexNumber": 0, "Path": "/m/a/S00E03.mkv", "RunTimeTicks": minutes(30)},
 		{"Id": "sp4", "Name": "OVA Part 2", "IndexNumber": 4, "ParentIndexNumber": 0, "Path": "/m/a/S00E04.mkv", "RunTimeTicks": minutes(30)},
 		{"Id": "sp5", "Name": "The Movie", "IndexNumber": 5, "ParentIndexNumber": 0, "Path": "/m/a/S00E05.mkv", "RunTimeTicks": minutes(90)},
-		// the show's own picture drama, right after the film: the list gives
-		// it to the show, so the film does not run on into it
+		// the show's own picture drama, right after the film: the list gives it to the show, so the film does not run on into it
 		{"Id": "sp6", "Name": "Picture Drama", "IndexNumber": 6, "ParentIndexNumber": 0, "Path": "/m/a/S00E06.mkv", "RunTimeTicks": minutes(7)},
 		// a special the server lists but the library has no file for
 		{"Id": "sp7", "Name": "Lost Special", "IndexNumber": 7, "ParentIndexNumber": 0, "LocationType": "Virtual"},
@@ -115,8 +113,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 		t.Fatalf("out = %v", out)
 	}
 
-	// a special matched as the whole show: its TMDB id and its AniDB id
-	// cannot both be right
+	// a special matched as the whole show: its TMDB id and its AniDB id cannot both be right
 	disagree := objects(t, out["ids_disagree"], "ids_disagree")
 	if len(disagree) != 1 || text(disagree[0]["id"]) != "d" || !strings.Contains(text(disagree[0]["detail"]), "tv 83001") || text(disagree[0]["anidb"]) != "AniDB 9105 Zzyzx Tokubetsu-hen" {
 		t.Errorf("ids_disagree = %v", disagree)
@@ -128,8 +125,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 		t.Errorf("kept_separate = %v", separate)
 	}
 
-	// the OVA sits at specials 3 and 4, the film at 5; an opening at 3 and a
-	// special with no file are not them
+	// the OVA sits at specials 3 and 4, the film at 5; an opening at 3 and a special with no file are not them
 	split := objects(t, out["split_out"], "split_out")
 	if len(split) != 2 || number(t, out["total_split_out"], "total_split_out") != 2 {
 		t.Fatalf("split_out = %v", split)
@@ -145,8 +141,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 	if strings.Join(ids, ",") != "sp3,sp4" {
 		t.Errorf("the OVA is specials %v, want sp3 and sp4", ids)
 	}
-	// the film is also held as its own series: the library has it twice.
-	// The list gives only where it starts, and the specials after it are the
+	// the film is also held as its own series: the library has it twice. The list gives only where it starts, and the specials after it are the
 	// show's own
 	if text(film["where"]) != "TVDB specials from 5" || text(film["held_also"]) != "c" || len(objects(t, film["specials"], "specials")) != 1 {
 		t.Errorf("the film = %v", film)
@@ -166,9 +161,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 	}
 }
 
-// Where the list says only where an entry starts, it has to be the only
-// entry starting there, and not at a special the list gives to something
-// else.
+// Where the list says only where an entry starts, it has to be the only entry starting there, and not at a special the list gives to something else.
 func TestPlaceIn(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +188,7 @@ func TestPlaceIn(t *testing.T) {
 	if _, ok := placeIn(list, list.Entry("9204"), "74001", ""); ok {
 		t.Error("placed on a special the list gives to the show")
 	}
-	// the film runs from 5 over the specials held, up to where the next
-	// entry starts
+	// the film runs from 5 over the specials held, up to where the next entry starts
 	place, ok := placeIn(list, list.Entry("9205"), "74001", "")
 	if !ok || place.where != "TVDB specials from 5" {
 		t.Fatalf("the film = %+v, %v", place, ok)

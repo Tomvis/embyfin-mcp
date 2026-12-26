@@ -164,8 +164,8 @@ func TestTheQuestionAPersonIsAsked(t *testing.T) {
 	}
 }
 
-// A write tool that deletes on some calls only refuses such a call before the person is asked when deletes are off, and when they are on says
-// what is at stake in that very call.
+// A write tool that deletes on some calls only refuses such a call before the person is asked when deletes are off, and when they are on says what is
+// at stake in that very call.
 func TestACallThatCannotRunIsNotAskedAbout(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +224,8 @@ func TestACallThatCannotRunIsNotAskedAbout(t *testing.T) {
 	}
 }
 
-// The tools that take confirm are the ones known to change nothing without it: the registry is told so (Config.Confirm), and runs such a call
-// without asking the person. A new tool with a confirm argument has to honour it the same way before it is added here.
+// The tools that take confirm are the ones known to change nothing without it: the registry is told so (Config.Confirm), and runs such a call without
+// asking the person. A new tool with a confirm argument has to honour it the same way before it is added here.
 func TestTheToolsThatTakeConfirm(t *testing.T) {
 	t.Parallel()
 

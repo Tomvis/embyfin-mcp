@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Audits against a shape staged for them and taken away again: a file cut
-// short, which the server cannot read, and a show's folder copied under its
+// Audits against a shape staged for them and taken away again: a file cut short, which the server cannot read, and a show's folder copied under its
 // name with the year added. And the one audit held to the clean fixtures.
 
 // fixtureVideo reads one of the files .scripts/testenv.sh made.
@@ -31,9 +30,8 @@ func fixtureVideo(t *testing.T, parts ...string) []byte {
 	return raw
 }
 
-// The fixtures were probed at their scan and never rewritten, and are all
-// 720p, so the audit proves its sweep: every one of Shows' episodes
-// counted, nothing reported.
+// The fixtures were probed at their scan and never rewritten, and are all 720p, so the audit proves its sweep: every one of Shows' episodes counted,
+// nothing reported.
 func TestAuditQualityTrustsTheFixtures(t *testing.T) {
 	out := suite.Call(t, "audit_quality", map[string]any{"library": "Shows"})
 	if n := acctest.Num(t, out["items_scanned"], "items_scanned"); n != showEpisodes() {
@@ -50,12 +48,9 @@ func TestAuditQualityTrustsTheFixtures(t *testing.T) {
 	}
 }
 
-// A file cut short in the copying - the first few kilobytes of an episode -
-// is an episode the server holds and cannot read: audit_quality lists it
-// among the files it could not judge, and not among its findings, since
-// nothing about its picture is known. Staged in the messy Severance as its
-// sixth episode. Jellyfin gives the cut file its size and no streams, and
-// Emby neither, so a size is not taken for a probe.
+// A file cut short in the copying - the first few kilobytes of an episode - is an episode the server holds and cannot read: audit_quality lists it
+// among the files it could not judge, and not among its findings, since nothing about its picture is known. Staged in the messy Severance as its
+// sixth episode. Jellyfin gives the cut file its size and no streams, and Emby neither, so a size is not taken for a probe.
 func TestAuditQualityCannotReadATruncatedFile(t *testing.T) {
 	sev := findItem(t, "Messy Shows", "Series", "Severance")
 	file := filepath.Join(testenv.DataDir(), "messy-shows", "Severance", "Season 01", "Severance S01E06.mp4")
@@ -94,10 +89,8 @@ func TestAuditQualityCannotReadATruncatedFile(t *testing.T) {
 	}
 }
 
-// A show's folder copied under its name with the year added, the rename a
-// tidy-up leaves half done: two folders the name-folding audit keeps apart,
-// since a year is more than spelling, and the ids audit puts together, since
-// both carry Severance's ids. And both servers list both folders' episodes
+// A show's folder copied under its name with the year added, the rename a tidy-up leaves half done: two folders the name-folding audit keeps apart,
+// since a year is more than spelling, and the ids audit puts together, since both carry Severance's ids. And both servers list both folders' episodes
 // under either entry.
 func TestAFolderRenamedWithAYear(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -142,11 +135,9 @@ func TestAFolderRenamedWithAYear(t *testing.T) {
 		t.Fatalf("audit_duplicates groups the series at %v, want %v", paths, want)
 	}
 
-	// what each entry holds: both servers key a show's episodes by the
-	// show's ids, so either entry lists both folders' six - a lookup by one
-	// entry can answer with the other's file, and show_episodes_exist names
-	// the other entry for it. Emby lists each folder's season featurette
-	// among them, which it takes for an episode
+	// what each entry holds: both servers key a show's episodes by the show's ids, so either entry lists both folders' six - a lookup by one entry
+	// can answer with the other's file, and show_episodes_exist names the other entry for it. Emby lists each folder's season featurette among them,
+	// which it takes for an episode
 	want := 6
 	if !isJellyfin() {
 		want = 8

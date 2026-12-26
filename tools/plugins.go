@@ -22,8 +22,8 @@ const (
 	versionsShown  = 15
 	// settingHidden stands for the value of a plugin setting whose name reads as a credential's
 	settingHidden = "(hidden)"
-	// installChecks is how many times plugin_install looks for the plugin to land before it answers, and restartChecks how many times
-	// server_restart looks for the server to go and to come back, each a settle interval apart
+	// installChecks is how many times plugin_install looks for the plugin to land before it answers, and restartChecks how many times server_restart
+	// looks for the server to go and to come back, each a settle interval apart
 	installChecks = 40
 	restartChecks = 480
 	// installLogLines is how much of the server's log is read for an install it gave up on
@@ -32,8 +32,8 @@ const (
 	pluginAwaitsRestart = "Restart"
 )
 
-// pluginSecret says whether a plugin's setting holds a credential, by its name: a plugin keeps its passwords, keys and pins among its settings,
-// and names them its own way.
+// pluginSecret says whether a plugin's setting holds a credential, by its name: a plugin keeps its passwords, keys and pins among its settings, and
+// names them its own way.
 func pluginSecret(name string) bool {
 	if at := strings.LastIndex(name, "."); at >= 0 {
 		name = name[at+1:]
@@ -43,8 +43,8 @@ func pluginSecret(name string) bool {
 	return httpc.SecretName(name) || slices.ContainsFunc([]string{"key", "pin", "pwd", "auth", "credential", "credentials"}, func(end string) bool { return strings.HasSuffix(lower, end) })
 }
 
-// pluginSettings is a plugin's settings as they are answered: a value whose name reads as a credential's is hidden, and an address loses its
-// sign-in and its query. hidden names what was hidden, by the way to it.
+// pluginSettings is a plugin's settings as they are answered: a value whose name reads as a credential's is hidden, and an address loses its sign-in
+// and its query. hidden names what was hidden, by the way to it.
 func pluginSettings(doc map[string]any) (shown map[string]any, hidden []string) {
 	var blank func(name string, v any) any
 	blank = func(name string, v any) any {
@@ -368,8 +368,8 @@ func noSettings(p *embyfin.Plugin, err error) error {
 	return fmt.Errorf("%s keeps no settings file with the server, so its settings cannot be read or changed here: it has none, or keeps them its own way and they are changed in the server's dashboard", p.Name)
 }
 
-// failedInstall is the newest install the server's own log says failed: the line that says so, which carries its time, and the reason under it.
-// Only the log tells: a server takes an install, fails it in the background and says nothing anywhere else. Both are "" when the log has none.
+// failedInstall is the newest install the server's own log says failed: the line that says so, which carries its time, and the reason under it. Only
+// the log tells: a server takes an install, fails it in the background and says nothing anywhere else. Both are "" when the log has none.
 func (r *registry) failedInstall(ctx context.Context) (line, reason string) {
 	files, err := r.client.LogFiles(ctx)
 	if err != nil || len(files) == 0 {

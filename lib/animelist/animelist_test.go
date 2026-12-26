@@ -15,8 +15,7 @@ import (
 	"time"
 )
 
-// A list in the shape Anime-Lists publishes, with invented ids: one series,
-// the OVA and the film TVDB and TMDB fold into its specials, and an entry
+// A list in the shape Anime-Lists publishes, with invented ids: one series, the OVA and the film TVDB and TMDB fold into its specials, and an entry
 // with a place of its own.
 const sample = `<?xml version="1.0" encoding="utf-8"?>
 <anime-list>
@@ -64,8 +63,7 @@ func TestParse(t *testing.T) {
 	if tvdb, tmdb := l.Entry("9001").Specials(); tvdb != "" || tmdb != "" {
 		t.Errorf("the series is held as specials of %q, %q", tvdb, tmdb)
 	}
-	// the OVA is, on both, and its episodes map to TVDB's specials one by
-	// one: one of them is two of TVDB's, and one TVDB does not have
+	// the OVA is, on both, and its episodes map to TVDB's specials one by one: one of them is two of TVDB's, and one TVDB does not have
 	ova := l.Entry("9002")
 	if tvdb, tmdb := ova.Specials(); tvdb != "70001" || tmdb != "80001" {
 		t.Errorf("the OVA is held as specials of %q, %q", tvdb, tmdb)
@@ -104,8 +102,7 @@ func TestParse(t *testing.T) {
 		t.Errorf("TMDB 80001's specials hold %d entries", n)
 	}
 
-	// the show's own specials and the OVA's take numbers; the film's, given
-	// only by where it starts, do not
+	// the show's own specials and the OVA's take numbers; the film's, given only by where it starts, do not
 	for n, want := range map[int]bool{1: true, 2: true, 3: false, 5: true, 7: true, 8: false} {
 		if got := l.Claimed("tvdb", "70001", n); got != want {
 			t.Errorf("TVDB 70001 special %d claimed = %v, want %v", n, got, want)
@@ -123,8 +120,7 @@ func TestParse(t *testing.T) {
 	if _, err := Parse(strings.NewReader("<anime-list><anime")); err == nil {
 		t.Error("a broken list read without complaint")
 	}
-	// a number the list writes that is not one is an error naming the
-	// entry: read as 0 it would drop an episode, or place an entry, unsaid
+	// a number the list writes that is not one is an error naming the entry: read as 0 it would drop an episode, or place an entry, unsaid
 	for _, bad := range []string{
 		`<anime-list><anime anidbid="1" tvdbid="2" episodeoffset="x"><name>A</name></anime></anime-list>`,
 		`<anime-list><anime anidbid="1" tvdbid="2" tmdboffset="1.5"><name>A</name></anime></anime-list>`,
@@ -157,8 +153,7 @@ func TestLoaderReadsAFile(t *testing.T) {
 	}
 }
 
-// The list is megabytes and changes a few times a week: it is fetched once
-// a day, and an old copy stands in when a new one cannot be fetched.
+// The list is megabytes and changes a few times a week: it is fetched once a day, and an old copy stands in when a new one cannot be fetched.
 func TestLoaderKeepsTheListForADay(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +185,7 @@ func TestLoaderKeepsTheListForADay(t *testing.T) {
 		t.Errorf("fetched %d times in an hour, want once", n)
 	}
 
-	// a day on, it is fetched again; the source failing leaves the old copy,
-	// which says it is one, from when, and why
+	// a day on, it is fetched again; the source failing leaves the old copy, which says it is one, from when, and why
 	now = now.Add(25 * time.Hour)
 	failing.Store(true)
 	var stale *StaleError
@@ -228,8 +222,7 @@ func (c *clock) add(d time.Duration) {
 	c.at = c.at.Add(d)
 }
 
-// A read that fails is remembered: until a retry is due, calls answer the
-// list read before at once rather than each waiting on the source again (a
+// A read that fails is remembered: until a retry is due, calls answer the list read before at once rather than each waiting on the source again (a
 // minute apiece when it hangs).
 func TestLoaderBacksOffAfterAFailedRead(t *testing.T) {
 	t.Parallel()
@@ -284,8 +277,7 @@ func TestLoaderBacksOffAfterAFailedRead(t *testing.T) {
 	load(4, false)
 }
 
-// While a list already held is read again, calls meanwhile answer it rather
-// than queue behind the read.
+// While a list already held is read again, calls meanwhile answer it rather than queue behind the read.
 func TestLoaderServesTheOldListDuringARead(t *testing.T) {
 	t.Parallel()
 

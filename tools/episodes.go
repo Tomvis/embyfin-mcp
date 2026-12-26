@@ -16,17 +16,12 @@ import (
 
 // Reading episodes in bulk, and asking after one.
 //
-// A client comparing an outside folder against the library needs every
-// episode it holds and the facts that decide whether a copy is worth
-// replacing, and it needs them without a call per series: a library of a
-// few hundred thousand episode files across thousands of series is not
-// readable one series at a time. So the quality facts are spelled out as
-// numbers on the row itself - width, height, bitrate, size - rather than
-// left to a second read per item or to a string a client would have to
-// parse back.
+// A client comparing an outside folder against the library needs every episode it holds and the facts that decide whether a copy is worth replacing,
+// and it needs them without a call per series: a library of a few hundred thousand episode files across thousands of series is not readable one
+// series at a time. So the quality facts are spelled out as numbers on the row itself - width, height, bitrate, size - rather than left to a second
+// read per item or to a string a client would have to parse back.
 
-// numberText is a season or episode number as an episode's code writes it,
-// two digits, or ?? when the server holds none: an unnumbered episode is not
+// numberText is a season or episode number as an episode's code writes it, two digits, or ?? when the server holds none: an unnumbered episode is not
 // a special and not episode 0.
 func numberText(n *int) string {
 	if n == nil {
@@ -36,14 +31,12 @@ func numberText(n *int) string {
 	return fmt.Sprintf("%02d", *n)
 }
 
-// episodeCode names an episode by its numbers, S01E02, with ?? for a number
-// the server does not hold.
+// episodeCode names an episode by its numbers, S01E02, with ?? for a number the server does not hold.
 func episodeCode(it *embyfin.Item) string {
 	return "S" + numberText(it.ParentIndexNumber) + "E" + numberText(it.IndexNumber)
 }
 
-// runCode is episodeCode with the last episode of a file holding several:
-// S01E02E03.
+// runCode is episodeCode with the last episode of a file holding several: S01E02E03.
 func runCode(it *embyfin.Item) string {
 	code := episodeCode(it)
 	if it.IndexNumber != nil && it.IndexNumberEnd > *it.IndexNumber {
@@ -53,15 +46,13 @@ func runCode(it *embyfin.Item) string {
 	return code
 }
 
-// numbered says whether the server holds both an episode's season and its
-// number, which is what matching it to a season and episode asked after
+// numbered says whether the server holds both an episode's season and its number, which is what matching it to a season and episode asked after
 // needs: one without either answers for no number at all.
 func numbered(it *embyfin.Item) bool {
 	return it.ParentIndexNumber != nil && it.IndexNumber != nil
 }
 
-// compareNumbers orders two season or episode numbers, one the server does
-// not hold after every one it does.
+// compareNumbers orders two season or episode numbers, one the server does not hold after every one it does.
 func compareNumbers(a, b *int) int {
 	switch {
 	case a == nil && b == nil:
@@ -75,8 +66,7 @@ func compareNumbers(a, b *int) int {
 	return cmp.Compare(*a, *b)
 }
 
-// episodeSpan is the episode numbers a numbered file holds: its own, through
-// its last when it holds several. An unnumbered one holds none.
+// episodeSpan is the episode numbers a numbered file holds: its own, through its last when it holds several. An unnumbered one holds none.
 func episodeSpan(it *embyfin.Item) []int {
 	if it.IndexNumber == nil {
 		return nil
@@ -101,12 +91,10 @@ type episodeRow struct {
 	Title      string `json:"title,omitempty"`
 	Path       string `json:"path,omitempty"        jsonschema:"the file the row's facts are read from; absent when quality is off, and when the server knows of the episode but holds no file. An episode held in more than one file lists every one in versions"`
 	Missing    bool   `json:"missing,omitempty"     jsonschema:"true when the server knows of the episode but holds no file for it"`
-	// Jellyfin folds a second file of one episode in one folder into the
-	// episode, and no item query lists it on its own: read by path alone,
-	// that file is not in the library at all
+	// Jellyfin folds a second file of one episode in one folder into the episode, and no item query lists it on its own: read by path alone, that
+	// file is not in the library at all
 	Versions []versionRow `json:"versions,omitempty" jsonschema:"every file the episode is held in, when more than one, each with its own id, path and facts: Jellyfin folds a second file of one episode in one folder into the episode as a version and lists it nowhere else, so a folder compared against path alone misses it. Deleting the episode deletes every one"`
-	// A file written over an existing path keeps the item's id and its
-	// date_created, so a library read sorted by what was added cannot see it.
+	// A file written over an existing path keeps the item's id and its date_created, so a library read sorted by what was added cannot see it.
 	// file_modified is the only field that moves, and only Emby has it.
 	DateCreated  string `json:"date_created,omitempty"  jsonschema:"when the item was added to the library; unchanged when a file is written over an existing path"`
 	FileModified string `json:"file_modified,omitempty" jsonschema:"when the file itself last changed (Emby only; Jellyfin's item carries no such field). This is what moves when a download overwrites a path in place"`
@@ -115,12 +103,9 @@ type episodeRow struct {
 	qualityFacts
 }
 
-// episodeFacts is the row for one episode. quality false leaves out
-// everything a comparison does not need to place the file - the facts and
-// the path, which is the longest field of all - and keeps what names the
-// episode. That is most of the bytes when a page holds hundreds of rows,
-// and all of them when a caller is reading a library of a quarter of a
-// million episodes to reconcile it against a folder.
+// episodeFacts is the row for one episode. quality false leaves out everything a comparison does not need to place the file - the facts and the path,
+// which is the longest field of all - and keeps what names the episode. That is most of the bytes when a page holds hundreds of rows, and all of them
+// when a caller is reading a library of a quarter of a million episodes to reconcile it against a folder.
 func episodeFacts(it *embyfin.Item, quality bool, keep map[string]bool) episodeRow {
 	row := episodeRow{
 		ID:       it.ID,
@@ -161,19 +146,16 @@ func episodeFacts(it *embyfin.Item, quality bool, keep map[string]bool) episodeR
 	return row
 }
 
-// qualityFacts are the numbers that decide whether one copy of an episode
-// beats another. Two tools answer with them - the bulk read, and the exists
-// check asked trash-or-upgrade about its hits - so which file speaks for an
-// item is decided here rather than twice.
+// qualityFacts are the numbers that decide whether one copy of an episode beats another. Two tools answer with them - the bulk read, and the exists
+// check asked trash-or-upgrade about its hits - so which file speaks for an item is decided here rather than twice.
 type qualityFacts struct {
 	Container string `json:"container,omitempty"`
 	Size      int64  `json:"size,omitempty"      jsonschema:"file size in bytes"`
 	Bitrate   int64  `json:"bitrate,omitempty"   jsonschema:"video bitrate in bits per second, falling back to the file's overall bitrate"`
 	Width     int    `json:"width,omitempty"`
 	Height    int    `json:"height,omitempty"`
-	// the stored frame is not always the shape the picture is shown at:
-	// a DVD rip is 720x480 or 720x576 whether it is 4:3 or an anamorphic
-	// 16:9, and only the ratio the file states tells which
+	// the stored frame is not always the shape the picture is shown at: a DVD rip is 720x480 or 720x576 whether it is 4:3 or an anamorphic 16:9, and
+	// only the ratio the file states tells which
 	AspectRatio  string       `json:"aspect_ratio,omitempty"  jsonschema:"the shape the picture is shown at, as the file states it (16:9, 4:3, or 1.78:1 as a decimal against 1); absent when the file does not say, which on a DVD-sized frame means the shape is not known"`
 	DisplayWidth int          `json:"display_width,omitempty" jsonschema:"the width the picture is shown at when that differs from width: an anamorphic 720x480 16:9 DVD shows at 853x480"`
 	VideoCodec   string       `json:"video_codec,omitempty"`
@@ -185,17 +167,13 @@ type qualityFacts struct {
 
 // audioTrack is one audio track, in fields rather than in a sentence.
 //
-// It used to be the string "eng eac3 6ch", which every caller had to parse
-// back, and parsing it is a trap: the second word is the codec only when the
-// track has a language, and "a short lowercase token is a language" swallows
-// aac and dts. Both of those were real caller bugs, an hour apart.
+// It used to be the string "eng eac3 6ch", which every caller had to parse back, and parsing it is a trap: the second word is the codec only when the
+// track has a language, and "a short lowercase token is a language" swallows aac and dts. Both of those were real caller bugs, an hour apart.
 //
-// The bitrate is the field the string never carried, and without it the codec
-// name is the only thing to compare on - which is not a quality claim. E-AC-3
-// is the more efficient codec, and an E-AC-3 track at 192k is still worse
-// than the AC-3 disc track it would replace.
-// audioTrackOf reads one audio stream. Every tool that reports audio reports
-// it through here, so a track reads the same from item_get as from an
+// The bitrate is the field the string never carried, and without it the codec name is the only thing to compare on - which is not a quality claim.
+// E-AC-3 is the more efficient codec, and an E-AC-3 track at 192k is still worse than the AC-3 disc track it would replace.
+//
+// audioTrackOf reads one audio stream. Every tool that reports audio reports it through here, so a track reads the same from item_get as from an
 // episode row.
 func audioTrackOf(st *embyfin.MediaStream) audioTrack {
 	return audioTrack{
@@ -213,21 +191,17 @@ type audioTrack struct {
 	Bitrate  int64  `json:"bitrate,omitempty"  jsonschema:"bits per second, when known"`
 }
 
-// factNames are the facts a caller can ask for by name, so a reconcile that
-// compares on resolution and bitrate does not also pay for a subtitle list.
-// On a series dubbed into thirty languages the subtitle and audio lists are
-// most of the row, and the path is most of the rest; across thousands of
+// factNames are the facts a caller can ask for by name, so a reconcile that compares on resolution and bitrate does not also pay for a subtitle list.
+// On a series dubbed into thirty languages the subtitle and audio lists are most of the row, and the path is most of the rest; across thousands of
 // episodes that is megabytes of answer nobody reads.
 var factNames = []string{"path", "date_created", "file_modified", "runtime_s", "container", "size", "bitrate", "width", "height", "aspect_ratio", "display_width", "video_codec", "frame_rate", "hdr", "audio", "subtitles"}
 
-// mediaFacts are the ones that need the server's media sources, which is the
-// expensive half of an episode read: asked for none of them, we do not ask.
+// mediaFacts are the ones that need the server's media sources, which is the expensive half of an episode read: asked for none of them, we do not
+// ask.
 var mediaFacts = []string{"container", "size", "bitrate", "width", "height", "aspect_ratio", "display_width", "video_codec", "frame_rate", "hdr", "audio", "subtitles"}
 
-// keptFacts reads the fields a caller asked for. Nil means all of them. An
-// unknown name is refused rather than ignored: a typo that silently dropped
-// the field a trash-or-upgrade decision turns on is the worst way to be
-// wrong, because the answer still looks like an answer.
+// keptFacts reads the fields a caller asked for. Nil means all of them. An unknown name is refused rather than ignored: a typo that silently dropped
+// the field a trash-or-upgrade decision turns on is the worst way to be wrong, because the answer still looks like an answer.
 func keptFacts(fields []string) (map[string]bool, error) {
 	if len(fields) == 0 {
 		return nil, nil
@@ -245,8 +219,7 @@ func keptFacts(fields []string) (map[string]bool, error) {
 	return keep, nil
 }
 
-// needsMediaSources says whether anything asked for has to be read off the
-// file rather than off the episode record.
+// needsMediaSources says whether anything asked for has to be read off the file rather than off the episode record.
 func needsMediaSources(keep map[string]bool) bool {
 	if keep == nil {
 		return true
@@ -255,8 +228,7 @@ func needsMediaSources(keep map[string]bool) bool {
 	return slices.ContainsFunc(mediaFacts, func(f string) bool { return keep[f] })
 }
 
-// keepOnly drops every fact the caller did not ask for. A nil set keeps all
-// of them.
+// keepOnly drops every fact the caller did not ask for. A nil set keeps all of them.
 func (q *qualityFacts) keepOnly(keep map[string]bool) {
 	if keep == nil {
 		return
@@ -308,10 +280,8 @@ func pathQuality(it *embyfin.Item) qualityFacts {
 	return qualityFacts{}
 }
 
-// versionRows lists every file an item is held in, each with its own facts
-// and kept to the facts a caller asked for, when there is more than one:
-// Jellyfin folds a second file of a film or an episode in one folder into
-// the item as a version, and no item query lists that file on its own.
+// versionRows lists every file an item is held in, each with its own facts and kept to the facts a caller asked for, when there is more than one:
+// Jellyfin folds a second file of a film or an episode in one folder into the item as a version, and no item query lists that file on its own.
 func versionRows(it *embyfin.Item, keep map[string]bool) []versionRow {
 	if len(it.MediaSources) < 2 {
 		return nil
@@ -335,8 +305,7 @@ func versionRows(it *embyfin.Item, keep map[string]bool) []versionRow {
 	return out
 }
 
-// qualityOf reads the facts off the best file behind an item: a 4K copy
-// beside a DVD rip is what the library can play, the same rule audit_quality
+// qualityOf reads the facts off the best file behind an item: a 4K copy beside a DVD rip is what the library can play, the same rule audit_quality
 // judges by. An item the server holds no file for has none of them.
 func qualityOf(it *embyfin.Item) qualityFacts {
 	best := it.BestSource()
@@ -347,8 +316,7 @@ func qualityOf(it *embyfin.Item) qualityFacts {
 	return sourceQuality(best)
 }
 
-// qualityAt reads the facts off the file at a path rather than off the best
-// of an item's versions: what writing to that path would replace. An item
+// qualityAt reads the facts off the file at a path rather than off the best of an item's versions: what writing to that path would replace. An item
 // whose versions do not list the path falls back to its best file.
 func qualityAt(it *embyfin.Item, path string) qualityFacts {
 	if src := it.SourceAt(path); src != nil {
@@ -380,8 +348,7 @@ func sourceQuality(best *embyfin.MediaSource) qualityFacts {
 			if lang == "" {
 				lang = "und"
 			}
-			// a forced track carries only the lines in another language than
-			// the audio's, which is not subtitles to follow by
+			// a forced track carries only the lines in another language than the audio's, which is not subtitles to follow by
 			switch {
 			case st.IsForced && st.IsExternal:
 				lang += " (forced, external)"
@@ -397,29 +364,23 @@ func sourceQuality(best *embyfin.MediaSource) qualityFacts {
 	return q
 }
 
-// How many episodes a bulk read answers with by default, and the most it
-// will: a sweep is read in pages rather than in one answer no client can
-// hold, and the servers' own item query pages at a thousand.
+// How many episodes a bulk read answers with by default, and the most it will: a sweep is read in pages rather than in one answer no client can hold,
+// and the servers' own item query pages at a thousand.
 const (
 	episodePage    = 500
 	episodePageMax = 1000
 )
 
-// episodeSweepSort is the order a bulk read answers in: by series, then by
-// season and episode within it. It has to be total and stable, or a page
-// boundary would drop or repeat rows between calls, so it ends in when each
-// was added: a show held twice has two of every episode, alike in every key
+// episodeSweepSort is the order a bulk read answers in: by series, then by season and episode within it. It has to be total and stable, or a page
+// boundary would drop or repeat rows between calls, so it ends in when each was added: a show held twice has two of every episode, alike in every key
 // before that. Neither server sorts by anything that tells every item apart.
 const episodeSweepSort = "SeriesSortName,ParentIndexNumber,IndexNumber,SortName,DateCreated"
 
 // Asking whether the library holds particular episodes.
 //
-// A client reconciling an outside folder asks this once per series it found
-// there, and a folder of thousands of releases spans hundreds of series. So
-// the tool takes a batch of series as readily as one, and a series that
-// cannot be resolved fails on its own row rather than taking the other
-// thirty-four down with it: half an answer for a reconcile is worth far
-// more than an error.
+// A client reconciling an outside folder asks this once per series it found there, and a folder of thousands of releases spans hundreds of series. So
+// the tool takes a batch of series as readily as one, and a series that cannot be resolved fails on its own row rather than taking the other
+// thirty-four down with it: half an answer for a reconcile is worth far more than an error.
 
 // existsPair is one season and episode number asked after.
 type existsPair struct {
@@ -427,8 +388,7 @@ type existsPair struct {
 	Episode int `json:"episode"`
 }
 
-// existsQuery is one series' worth of a batch: which series, and which of
-// its episodes to answer for.
+// existsQuery is one series' worth of a batch: which series, and which of its episodes to answer for.
 type existsQuery struct {
 	SeriesID string       `json:"series_id,omitempty" jsonschema:"series item id"`
 	Series   string       `json:"series,omitempty"    jsonschema:"series name, when there is no id"`
@@ -447,18 +407,14 @@ type existsRow struct {
 	Path    string `json:"path,omitempty"`
 	File    string `json:"covered_by,omitempty" jsonschema:"set when the episode is covered by a file holding several, e.g. S01E01E02"`
 
-	// only with quality, and only on a row the library holds a file for: a
-	// miss has nothing to say about a file that is not there, and a batch is
+	// only with quality, and only on a row the library holds a file for: a miss has nothing to say about a file that is not there, and a batch is
 	// mostly misses
 	RuntimeS int `json:"runtime_s,omitempty" jsonschema:"runtime in seconds"`
 	qualityFacts
 
-	// the episode held more than once: two entries for one show (both
-	// servers answer either with the other's episodes when they share their
-	// ids), or one episode filed twice. The row speaks for the asked entry's
-	// own copy, or the first, and the rest are named here rather than
-	// dropped: which of two copies was read used to depend on the order the
-	// server answered in, and the other went unseen
+	// the episode held more than once: two entries for one show (both servers answer either with the other's episodes when they share their ids), or
+	// one episode filed twice. The row speaks for the asked entry's own copy, or the first, and the rest are named here rather than dropped: which of
+	// two copies was read used to depend on the order the server answered in, and the other went unseen
 	OtherCopies []heldCopy `json:"other_copies,omitempty" jsonschema:"the episode's other files, when the library holds it more than once (a show split across two entries, or one episode filed twice): each by id and path, with its facts when quality was asked for, so which copy is the better is plain. The row itself answers for the asked entry's own copy, or the first"`
 }
 
@@ -467,8 +423,7 @@ type heldCopy struct {
 	ID       string `json:"id"`
 	SeriesID string `json:"series_id,omitempty" jsonschema:"the entry this copy belongs to"`
 	Path     string `json:"path,omitempty"`
-	// a version is no entry of its own: deleting the episode it is folded
-	// into deletes it too
+	// a version is no entry of its own: deleting the episode it is folded into deletes it too
 	VersionOf string `json:"version_of,omitempty" jsonschema:"set when this file is a version the server folds into the episode with this id (Jellyfin holds a second file of one episode in one folder that way): the two are one item, and deleting that item deletes both files"`
 	qualityFacts
 }
@@ -486,21 +441,16 @@ type existsGroup struct {
 	Error    string           `json:"error,omitempty"             jsonschema:"why this series could not be answered for: nothing matched the name, or more than one thing did. Episodes is then empty and absent is 0 - which is NOT the same as the library holding none of them. The rest of the batch is answered regardless"`
 }
 
-// existsBatchMax is how many series one call will answer for. A batch is one
-// server read per season per series, so an unbounded one is a request that
+// existsBatchMax is how many series one call will answer for. A batch is one server read per season per series, so an unbounded one is a request that
 // never returns; a refusal that names the limit is a caller that pages.
 const existsBatchMax = 50
 
-// episodesHeld reads the episodes a series holds, keyed by season and
-// episode number, every copy of each in the order the server gave them. A
-// file holding several (S01E01E02) is keyed under each of them, because each
-// of those episodes is one the library has. A file the server holds no
-// season or episode number for is keyed under none, and comes back in
-// unnumbered: it may be any of the episodes asked after. whole says the
-// reads covered every season, and so every unnumbered file.
+// episodesHeld reads the episodes a series holds, keyed by season and episode number, every copy of each in the order the server gave them. A file
+// holding several (S01E01E02) is keyed under each of them, because each of those episodes is one the library has. A file the server holds no season
+// or episode number for is keyed under none, and comes back in unnumbered: it may be any of the episodes asked after. whole says the reads covered
+// every season, and so every unnumbered file.
 func episodesHeld(ctx context.Context, client *embyfin.Client, seriesID string, seasons []int, fields string) (held map[[2]int][]*embyfin.Item, unnumbered []*embyfin.Item, whole bool, err error) {
-	// one read per season is cheaper than the whole series until enough
-	// seasons are asked about that the whole series is the cheaper read
+	// one read per season is cheaper than the whole series until enough seasons are asked about that the whole series is the cheaper read
 	queries := seasons
 	if len(seasons) > 3 {
 		queries = []int{0}
@@ -542,8 +492,7 @@ func episodesHeld(ctx context.Context, client *embyfin.Client, seriesID string, 
 	return held, unnumbered, whole, nil
 }
 
-// unnumberedFiles are the files of a series the server holds no season or
-// episode number for, read across the whole series.
+// unnumberedFiles are the files of a series the server holds no season or episode number for, read across the whole series.
 func unnumberedFiles(ctx context.Context, client *embyfin.Client, seriesID string) ([]*embyfin.Item, error) {
 	episodes, err := client.Episodes(ctx, seriesID, embyfin.EpisodeOptions{Fields: "Path"})
 	if err != nil {
@@ -559,9 +508,8 @@ func unnumberedFiles(ctx context.Context, client *embyfin.Client, seriesID strin
 	return out, nil
 }
 
-// unnumberedShown is how many of a show's unnumbered files an answer names:
-// a daily show held without numbers is thousands of them, and the count says
-// the rest.
+// unnumberedShown is how many of a show's unnumbered files an answer names: a daily show held without numbers is thousands of them, and the count
+// says the rest.
 const unnumberedShown = 10
 
 // someOf is the first unnumberedShown paths, and how many more there are.
@@ -583,14 +531,12 @@ func pathsOf(items []*embyfin.Item) []string {
 	return out
 }
 
-// unnumberedWarning is what an absence is worth beside files the server
-// holds no numbers for: any of them may be the episode.
+// unnumberedWarning is what an absence is worth beside files the server holds no numbers for: any of them may be the episode.
 func unnumberedWarning(files []*embyfin.Item) string {
 	return fmt.Sprintf("the show also holds %d file(s) the server has no season or episode number for (%s): any of them may be an episode read as absent here, so an absence is not proof the library lacks it", len(files), someOf(pathsOf(files)))
 }
 
-// otherFiles are the copies an episode is held in beyond the one a row
-// answers for: every other entry's episode, and every version folded into
+// otherFiles are the copies an episode is held in beyond the one a row answers for: every other entry's episode, and every version folded into
 // either, each file once.
 func otherFiles(answer *embyfin.Item, others []*embyfin.Item, quality bool, keep map[string]bool) []heldCopy {
 	var out []heldCopy
@@ -628,10 +574,8 @@ func otherFiles(answer *embyfin.Item, others []*embyfin.Item, quality bool, keep
 	return out
 }
 
-// answeringCopy picks the copy of an episode a row answers for, and the
-// others: one with a file before a record of one without, the asked entry's
-// own before another entry's, and otherwise the first the server gave. A
-// record is no copy, so it is not listed beside a file.
+// answeringCopy picks the copy of an episode a row answers for, and the others: one with a file before a record of one without, the asked entry's own
+// before another entry's, and otherwise the first the server gave. A record is no copy, so it is not listed beside a file.
 func answeringCopy(copies []*embyfin.Item, seriesID string) (answer *embyfin.Item, others []*embyfin.Item) {
 	rank := func(e *embyfin.Item) int {
 		r := 0
@@ -660,9 +604,8 @@ func answeringCopy(copies []*embyfin.Item, seriesID string) (answer *embyfin.Ite
 	return answer, others
 }
 
-// existsAnswer answers one series' query. The error it returns is the
-// caller's to decide about: a single-series call fails on it, a batch puts it
-// on the row and carries on with the rest.
+// existsAnswer answers one series' query. The error it returns is the caller's to decide about: a single-series call fails on it, a batch puts it on
+// the row and carries on with the rest.
 func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool, keep map[string]bool) (existsGroup, error) {
 	series, match, err := resolveSeriesMatch(ctx, r, q.SeriesID, q.Series, q.Library)
 	if err != nil {
@@ -697,8 +640,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 			}
 			if quality && row.Exists {
 				row.RuntimeS = int(e.RunTimeTicks / ticksPerSecond)
-				// the facts of the file the row names, not of the best of
-				// its versions: the others are named beside it
+				// the facts of the file the row names, not of the best of its versions: the others are named beside it
 				row.qualityFacts = pathQuality(e)
 				if keep != nil {
 					if !keep["path"] {
@@ -720,9 +662,8 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 		out.Episodes = append(out.Episodes, row)
 	}
 
-	// a file the server holds no numbers for may be any episode read as
-	// absent: say so, reading the whole show for them when the reads above
-	// covered only some of its seasons
+	// a file the server holds no numbers for may be any episode read as absent: say so, reading the whole show for them when the reads above covered
+	// only some of its seasons
 	if out.Absent > 0 {
 		if !whole {
 			if unnumbered, err = unnumberedFiles(ctx, r.client, series.ID); err != nil {
@@ -734,10 +675,8 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 		}
 	}
 
-	// a show held twice is worth saying whether or not this call found a gap:
-	// the episodes may be split across the entries, and where they are not,
-	// the two entries are often the same episodes at different quality, so
-	// the one asked may not be the one to compare against
+	// a show held twice is worth saying whether or not this call found a gap: the episodes may be split across the entries, and where they are not,
+	// the two entries are often the same episodes at different quality, so the one asked may not be the one to compare against
 	others, anime, oerr := r.otherEntriesFor(ctx, series)
 	if oerr != nil {
 		// not checked is not "held once": say so, or an absence reads as proof
@@ -760,8 +699,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 	if len(others) > 0 && out.Absent > 0 {
 		warnings = append(warnings, fmt.Sprintf("the library holds %q under %d entries and the episodes are split across them (also %s): an absence above is not proof the library lacks the episode - ask the other entry as well, and audit_duplicates lists every show in this state", series.Name, len(others)+1, where(others)))
 	}
-	// an anime entry kept apart by its AniDB id is not this show, but the
-	// provider's numbering may put one of this show's episodes in it
+	// an anime entry kept apart by its AniDB id is not this show, but the provider's numbering may put one of this show's episodes in it
 	for i := range anime {
 		it := &anime[i]
 		out.Anime = append(out.Anime, it.ID)
@@ -781,10 +719,8 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 	return out, nil
 }
 
-// entriesWarning is what library_episodes says about the show it read: the
-// show's other entries, which hold episodes this read of one entry does not,
-// and, when one season was asked for, the files the show holds with no
-// season number, which no season's list includes.
+// entriesWarning is what library_episodes says about the show it read: the show's other entries, which hold episodes this read of one entry does not,
+// and, when one season was asked for, the files the show holds with no season number, which no season's list includes.
 func entriesWarning(ctx context.Context, r *registry, series *embyfin.Item, season *int) (others []string, warning string, err error) {
 	entries, _, oerr := r.otherEntriesFor(ctx, series)
 	switch {
@@ -835,9 +771,8 @@ func registerEpisodeTools(r *registry) {
 		Total    int              `json:"total"               jsonschema:"episodes matching across every page: each episode once however many files it is held in on Jellyfin, which folds a second file of one episode in one folder into it (versions lists them); each file on Emby, which holds every file as an episode of its own"`
 		Offset   int              `json:"offset"              jsonschema:"where this page starts"`
 		Episodes []episodeRow     `json:"episodes"            jsonschema:"ordered by series, then season, then episode, so pages line up across calls"`
-		// both servers answer show_episodes_exist and show_missing with
-		// every entry sharing the show's ids, and an item read by its parent
-		// with this entry's alone: half a split show read as the whole
+		// both servers answer show_episodes_exist and show_missing with every entry sharing the show's ids, and an item read by its parent with this
+		// entry's alone: half a split show read as the whole
 		Others  []string `json:"duplicate_entries,omitempty" jsonschema:"other library entries for this same show, by id, when the call was scoped to one: this answer is the asked entry's episodes alone, and the show's other episodes may be held under these"`
 		Warning string   `json:"warning,omitempty"           jsonschema:"set when the show is held under more than one entry, or whether it is could not be checked, and when a season was asked for and the show holds files the server has no season number for, which no season's list includes: this page is then not every episode of the show, or of the season"`
 	}
@@ -867,8 +802,7 @@ func registerEpisodeTools(r *registry) {
 			Fields:            "Path,MediaSources,DateCreated,DateModified",
 		}
 		if !quality || !needsMediaSources(keep) {
-			// how many files an item is held in, so the paths of the ones
-			// folded into it are read back even when no fact is asked for
+			// how many files an item is held in, so the paths of the ones folded into it are read back even when no fact is asked for
 			opts.Fields = "Path,DateCreated,DateModified," + embyfin.FieldVersionCount
 		}
 
@@ -974,8 +908,7 @@ func registerEpisodeTools(r *registry) {
 			return nil, existsOut{}, fmt.Errorf("%d series in one call is more than the %d this answers for: ask in pages", len(batch), existsBatchMax)
 		}
 
-		// a bad pair is the caller's mistake rather than a fact about the
-		// library, so it stops the call instead of riding along as a row
+		// a bad pair is the caller's mistake rather than a fact about the library, so it stops the call instead of riding along as a row
 		for _, q := range batch {
 			if len(q.Episodes) == 0 {
 				return nil, existsOut{}, errors.New("at least one season and episode pair is required")

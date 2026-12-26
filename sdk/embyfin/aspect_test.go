@@ -5,10 +5,8 @@ import (
 	"testing"
 )
 
-// The stored frame is not the picture's shape: a DVD rip is 720x480 or
-// 720x576 whether it is 4:3 or an anamorphic 16:9, and only the ratio the
-// file states tells which. DisplayWidth is what that ratio makes of the
-// height, and nothing when the frame already has that shape.
+// The stored frame is not the picture's shape: a DVD rip is 720x480 or 720x576 whether it is 4:3 or an anamorphic 16:9, and only the ratio the file
+// states tells which. DisplayWidth is what that ratio makes of the height, and nothing when the frame already has that shape.
 func TestDisplayWidth(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +47,7 @@ func TestDisplayWidth(t *testing.T) {
 	}
 }
 
-// Both servers state the ratio on the video stream, and the account's
-// playback preferences on its configuration; both reach the neutral types.
+// Both servers state the ratio on the video stream, and the account's playback preferences on its configuration; both reach the neutral types.
 func TestAspectRatioAndPreferencesAreMapped(t *testing.T) {
 	t.Parallel()
 

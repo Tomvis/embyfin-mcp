@@ -16,8 +16,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-// The endpoints that make the server ask a provider: remote images, remote
-// search and identify. They run on the movie library, the one with the
+// The endpoints that make the server ask a provider: remote images, remote search and identify. They run on the movie library, the one with the
 // fetchers on, and their traffic is what the cassettes hold.
 
 func TestJFRemoteImages(t *testing.T) {
@@ -36,8 +35,7 @@ func TestJFRemoteImages(t *testing.T) {
 		t.Fatalf("GetRemoteImages(Primary) for %s = %+v", sdkacc.Alien, res)
 	}
 	img := res.Images[0]
-	// (the TMDB plugin reports no dimensions for posters; the url, provider
-	// and rating are what it fills in)
+	// (the TMDB plugin reports no dimensions for posters; the url, provider and rating are what it fills in)
 	if img.Url == "" || img.ProviderName == "" || img.Type != jf.ImageTypePrimary || img.CommunityRating == 0 || img.Language == "" {
 		t.Errorf("remote image = %+v", img)
 	}
@@ -63,13 +61,11 @@ func TestJFRemoteImages(t *testing.T) {
 		t.Fatalf("before the download the Primary image is %+v, want the fixture's 200x300 poster.jpg", before)
 	}
 
-	// download it as the item's poster; the proxy substitutes a placeholder
-	// for the bytes (a 2x2 jpeg), which is still an image the server can size
+	// download it as the item's poster; the proxy substitutes a placeholder for the bytes (a 2x2 jpeg), which is still an image the server can size
 	if _, err := jfc.RemoteImage.DownloadRemoteImage(ctx, id, jf.DownloadRemoteImageOptions{Type: jf.ImageTypePrimary, ImageUrl: img.Url}); err != nil {
 		t.Fatal(err)
 	}
-	// the new poster is saved in the server's own metadata (the library does
-	// not save artwork beside the media), and the poster.jpg it replaces is
+	// the new poster is saved in the server's own metadata (the library does not save artwork beside the media), and the poster.jpg it replaces is
 	// left in the film's folder (where Emby deletes it)
 	after := primary()
 	if after.Path == before.Path || !strings.HasPrefix(after.Path, "/config/metadata/") || (after.Width == before.Width && after.Height == before.Height) {
@@ -100,8 +96,7 @@ func TestJFRemoteSearch(t *testing.T) {
 		t.Errorf("remote search result = %+v", hit)
 	}
 
-	// applying the match the item already has is a safe identify: the item
-	// keeps its ids and gets a refresh
+	// applying the match the item already has is a safe identify: the item keeps its ids and gets a refresh
 	if _, err := jfc.ItemLookup.ApplySearchCriteria(ctx, movie.Id, hit, false); err != nil {
 		t.Fatal(err)
 	}
@@ -123,8 +118,7 @@ func TestJFRemoteSearch(t *testing.T) {
 	}
 }
 
-// Remote subtitle search: the container has no subtitle provider, so the
-// call has nothing to return, and what matters is that the empty answer
+// Remote subtitle search: the container has no subtitle provider, so the call has nothing to return, and what matters is that the empty answer
 // decodes rather than errors.
 //
 

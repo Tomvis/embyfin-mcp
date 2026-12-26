@@ -106,8 +106,7 @@ func TestEmbyPlayedAndResume(t *testing.T) {
 		t.Errorf("resume items = %+v", res)
 	}
 
-	// the user data update takes the position and the played flag from the
-	// post, a missing one as zero and false, and leaves the favourite alone
+	// the user data update takes the position and the played flag from the post, a missing one as zero and false, and leaves the favourite alone
 	if _, err := embyc.Playstate.PostUsersByUserIdPlayedItemsById(ctx, adminID, id); err != nil {
 		t.Fatal(err)
 	}

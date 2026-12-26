@@ -14,12 +14,9 @@ import (
 	mediaacc "github.com/katbyte/embyfin-mcp/lib/acceptance"
 )
 
-// The Music library is what the audio side of the tools has to work with:
-// four artists, five albums, twenty tagged one-second tracks, the fetchers
-// off so the id3 tags are all either server knows. It carries two defects of
-// its own - an album with no cover art, and a genre spelled two ways - so the
-// audits can be pointed at music and find something true, and the tags carry
-// more (TestMusicTagDefects).
+// The Music library is what the audio side of the tools has to work with: four artists, five albums, twenty tagged one-second tracks, the fetchers
+// off so the id3 tags are all either server knows. It carries two defects of its own - an album with no cover art, and a genre spelled two ways - so
+// the audits can be pointed at music and find something true, and the tags carry more (TestMusicTagDefects).
 
 func TestMusicLibrary(t *testing.T) {
 	out := suite.Call(t, "library_get", map[string]any{"library": "Music"})
@@ -38,8 +35,7 @@ func TestMusicLibrary(t *testing.T) {
 	}
 }
 
-// A music library is browsed by its own kind: library_items returns albums
-// where a movie library returns films, and the tags are what they are named
+// A music library is browsed by its own kind: library_items returns albums where a movie library returns films, and the tags are what they are named
 // and dated by.
 func TestMusicItems(t *testing.T) {
 	out := suite.Call(t, "library_items", map[string]any{"library": "Music", "sort": "name", "limit": 50})
@@ -107,9 +103,8 @@ func TestMusicFilters(t *testing.T) {
 	}
 }
 
-// item_instant_mix is the one tool that exists only for music: seeded from a
-// song, an album, an artist, a genre or a playlist of songs, it must answer
-// with tracks, no more of them than the limit.
+// item_instant_mix is the one tool that exists only for music: seeded from a song, an album, an artist, a genre or a playlist of songs, it must
+// answer with tracks, no more of them than the limit.
 func TestMusicInstantMix(t *testing.T) {
 	var genre string
 	for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Music", "types": "MusicGenre"})["items"], "items") {
@@ -126,8 +121,7 @@ func TestMusicInstantMix(t *testing.T) {
 		{"artist", findItem(t, "Music", "MusicArtist", "Battle Tapes")},
 		{"genre", genre},
 	}
-	// Emby mixes nothing from a playlist asked the way the tool asks
-	// (TestKnownBugPlaylistMixOnEmby)
+	// Emby mixes nothing from a playlist asked the way the tool asks (TestKnownBugPlaylistMixOnEmby)
 	if isJellyfin() {
 		seeds = append(seeds, struct{ kind, id string }{"playlist", songPlaylist(t)})
 	}
@@ -153,8 +147,7 @@ func TestMusicInstantMix(t *testing.T) {
 	}
 }
 
-// songPlaylist makes a playlist of two songs for the length of a test, and
-// returns its id.
+// songPlaylist makes a playlist of two songs for the length of a test, and returns its id.
 func songPlaylist(t *testing.T) string {
 	t.Helper()
 
@@ -167,15 +160,11 @@ func songPlaylist(t *testing.T) string {
 	return id
 }
 
-// Every audit takes types, so a music library can be swept for the same
-// defects as a film one - but album art is where the two servers part
-// company. Jellyfin gives an album the folder its tracks sit in, so the
-// cover.jpg beside them becomes its primary image and the audit finds only
-// Thundercolor, the rip that has none. Emby 4.10 builds albums from the tags
-// alone and gives them no path at all, so no local image can reach one and
-// every album is missing art; the picture embedded in each track only ever
-// reaches the songs, and only where the library's "Embedded Images" fetcher
-// is on, which a library created with the providers off has not got.
+// Every audit takes types, so a music library can be swept for the same defects as a film one - but album art is where the two servers part company.
+// Jellyfin gives an album the folder its tracks sit in, so the cover.jpg beside them becomes its primary image and the audit finds only Thundercolor,
+// the rip that has none. Emby 4.10 builds albums from the tags alone and gives them no path at all, so no local image can reach one and every album
+// is missing art; the picture embedded in each track only ever reaches the songs, and only where the library's "Embedded Images" fetcher is on, which
+// a library created with the providers off has not got.
 func TestAuditMusicMissingPoster(t *testing.T) {
 	out := missing(t, "poster", map[string]any{"library": "Music", "types": "MusicAlbum"})
 	var want []string
@@ -200,8 +189,7 @@ func TestAuditMusicMissingPoster(t *testing.T) {
 	}
 }
 
-// The electronic acts are tagged "Electronic" but SirensCeol says
-// "Electronica", the kind of drift a tagger leaves behind.
+// The electronic acts are tagged "Electronic" but SirensCeol says "Electronica", the kind of drift a tagger leaves behind.
 func TestAuditMusicSpelling(t *testing.T) {
 	out := suite.Call(t, "audit_spelling", map[string]any{"library": "Music", "types": "MusicAlbum", "field": "genres"})
 	var found bool
@@ -225,8 +213,7 @@ func TestAuditMusicSpelling(t *testing.T) {
 	}
 }
 
-// A song is an item like any other: item_get reads it back with the facts its
-// tags carry, and the MusicBrainz ids come through as provider ids.
+// A song is an item like any other: item_get reads it back with the facts its tags carry, and the MusicBrainz ids come through as provider ids.
 func TestMusicItemGet(t *testing.T) {
 	id := findItem(t, "Music", "Audio", "Valkyrie")
 	out := suite.Call(t, "item_get", map[string]any{"id": id})
@@ -245,8 +232,7 @@ func TestMusicItemGet(t *testing.T) {
 	if acctest.Str(ids["musicbrainzartist"]) != polygon.MBArtist || acctest.Str(ids["musicbrainzalbum"]) != polygon.MBAlbum {
 		t.Errorf("provider ids = %v, want Battle Tapes' artist id %s and Polygon's release id %s", ids, polygon.MBArtist, polygon.MBAlbum)
 	}
-	// and on Emby the artist carries its own; Jellyfin gives an artist made
-	// from the tags none
+	// and on Emby the artist carries its own; Jellyfin gives an artist made from the tags none
 	artist := suite.Call(t, "item_get", map[string]any{"id": findItem(t, "Music", "MusicArtist", "Battle Tapes")})
 	artistIDs := mediaacc.ObjectOf(artist["metadata_provider_ids"])
 	want := polygon.MBArtist
@@ -258,10 +244,8 @@ func TestMusicItemGet(t *testing.T) {
 	}
 }
 
-// A genre spelled two ways across a music library, merged: audit_spelling
-// pairs Electronica with Electronic, metadata_rename moves SirensCeol's album
-// and tracks onto Electronic, and the audit comes back clean - and stays
-// clean through a library scan, which re-reads a file's tags only when the
+// A genre spelled two ways across a music library, merged: audit_spelling pairs Electronica with Electronic, metadata_rename moves SirensCeol's album
+// and tracks onto Electronic, and the audit comes back clean - and stays clean through a library scan, which re-reads a file's tags only when the
 // file has changed, and these have not.
 func TestAMusicRenameSurvivesAScan(t *testing.T) {
 	carriers := func(genre string) []string {
@@ -273,8 +257,7 @@ func TestAMusicRenameSurvivesAScan(t *testing.T) {
 		slices.Sort(ids)
 		return ids
 	}
-	// Afterworld and its four tracks, and on Emby the artist too: Emby gives
-	// an artist the genres of its albums, Jellyfin leaves an artist's empty
+	// Afterworld and its four tracks, and on Emby the artist too: Emby gives an artist the genres of its albums, Jellyfin leaves an artist's empty
 	want := 5
 	if !isJellyfin() {
 		want = 6
@@ -305,17 +288,14 @@ func TestAMusicRenameSurvivesAScan(t *testing.T) {
 	}
 
 	out := suite.Call(t, "metadata_rename", map[string]any{"field": "genre", "from": "Electronica", "to": "Electronic", "library": "Music"})
-	// Emby gives the artist its albums' genres by itself, and at times has
-	// done so by the time the rename reaches the artist (seen on 4.10.1, in
-	// a whole run and not alone): the artist is then not one the rename
-	// changed, and it changed the album and its tracks alone. Either way
-	// every one of them reads right below
+	// Emby gives the artist its albums' genres by itself, and at times has done so by the time the rename reaches the artist (seen on 4.10.1, in a
+	// whole run and not alone): the artist is then not one the rename changed, and it changed the album and its tracks alone. Either way every one of
+	// them reads right below
 	updated := acctest.Num(t, out["updated"], "updated")
 	if followed := !isJellyfin() && updated == len(sirens)-1; (updated != len(sirens) && !followed) || acctest.Str(out["field"]) != "genres" || out["still_listed"] != nil {
 		t.Errorf("metadata_rename = %v, want the %d items that carried it (or on Emby one fewer, the artist having followed its album), none still shown with it", out, len(sirens))
 	}
-	// right after the answer, every item read on its own - the album too,
-	// whose genres Emby gives it from its tracks - has the new genre alone
+	// right after the answer, every item read on its own - the album too, whose genres Emby gives it from its tracks - has the new genre alone
 	for _, id := range sirens {
 		got := suite.Call(t, "item_get", map[string]any{"id": id})
 		if genres := acctest.Strs(t, got["genres"], "genres"); slices.Contains(genres, "Electronica") {
@@ -346,8 +326,7 @@ func TestAMusicRenameSurvivesAScan(t *testing.T) {
 	}
 }
 
-// item_instant_mix seeded from a playlist: Emby answers a mix of a playlist
-// asked through its items' route with nothing, and the tool asks its
+// item_instant_mix seeded from a playlist: Emby answers a mix of a playlist asked through its items' route with nothing, and the tool asks its
 // playlists' route instead.
 func TestInstantMixFromAPlaylist(t *testing.T) {
 	if items := acctest.Rows(t, suite.Call(t, "item_instant_mix", map[string]any{"id": songPlaylist(t)})["items"], "items"); len(items) == 0 {
@@ -355,20 +334,14 @@ func TestInstantMixFromAPlaylist(t *testing.T) {
 	}
 }
 
-// The tags carry the defects a tagger leaves, one album's worth each, and
-// what each server makes of them is pinned here: Polygon's album artist is
-// Various Artists over Battle Tapes' tracks; Thundercolor carries no
-// MusicBrainz ids, its third track is numbered 2 and its fourth not at all;
-// The Dark Side of the Moon is two discs in two folders, each numbered from
-// one; and on Wish You Were Here one track's album is misspelt Wish You Where
+// The tags carry the defects a tagger leaves, one album's worth each, and what each server makes of them is pinned here: Polygon's album artist is
+// Various Artists over Battle Tapes' tracks; Thundercolor carries no MusicBrainz ids, its third track is numbered 2 and its fourth not at all; The
+// Dark Side of the Moon is two discs in two folders, each numbered from one; and on Wish You Were Here one track's album is misspelt Wish You Where
 // Here and another's artist is spelled The Pink Floyd.
 //
-// Emby builds albums from the tags alone, so the misspelt one is an album of
-// its own; Jellyfin builds them from folders, so it is one track of the
-// album it sits in. Both make artists of every name the tags carry.
-// audit_spelling reads the names off the tracks' tags, so it finds both
-// defects on either server: the album spelled two ways by one album artist,
-// and the artist written with and without "The".
+// Emby builds albums from the tags alone, so the misspelt one is an album of its own; Jellyfin builds them from folders, so it is one track of the
+// album it sits in. Both make artists of every name the tags carry. audit_spelling reads the names off the tracks' tags, so it finds both defects on
+// either server: the album spelled two ways by one album artist, and the artist written with and without "The".
 func TestMusicTagDefects(t *testing.T) {
 	namesOf := func(kind string) map[string]map[string]any {
 		out := map[string]map[string]any{}
@@ -391,10 +364,8 @@ func TestMusicTagDefects(t *testing.T) {
 	if len(artistNames) != artists() {
 		t.Errorf("artists = %d, want %d", len(artistNames), artists())
 	}
-	// the second spelling carries Pink Floyd's MusicBrainz id: from the
-	// track's tag on Emby, and on Jellyfin from MusicBrainz itself, which it
-	// asks about an artist with no folder of its own whatever the library's
-	// fetchers say; neither joins it to Pink Floyd by that id
+	// the second spelling carries Pink Floyd's MusicBrainz id: from the track's tag on Emby, and on Jellyfin from MusicBrainz itself, which it asks
+	// about an artist with no folder of its own whatever the library's fetchers say; neither joins it to Pink Floyd by that id
 	again := suite.Call(t, "item_get", map[string]any{"id": acctest.Str(artistNames[pinkFloydAgain]["id"])})
 	if ids := mediaacc.ObjectOf(again["metadata_provider_ids"]); acctest.Str(ids["musicbrainzartist"]) != albums[2].MBArtist {
 		t.Errorf("%s's ids = %v, want Pink Floyd's MusicBrainz id", pinkFloydAgain, again["metadata_provider_ids"])
@@ -404,8 +375,7 @@ func TestMusicTagDefects(t *testing.T) {
 		t.Helper()
 		return suite.Call(t, "item_get", map[string]any{"id": findItem(t, "Music", "Audio", title)})
 	}
-	// the numbers as tagged: a track numbered twice and one not numbered,
-	// and the second disc's tracks numbered from one again
+	// the numbers as tagged: a track numbered twice and one not numbered, and the second disc's tracks numbered from one again
 	for title, want := range map[string]any{"Stay With You": 2.0, "This Is How You Know": 2.0, "Changing Guard": nil, "Speak to Me": 1.0, "Breathe": 2.0, "On the Run": 1.0, "Time": 2.0} {
 		if got := track(title)["episode"]; got != want {
 			t.Errorf("%s is track %v, want %v as tagged", title, got, want)
@@ -429,9 +399,8 @@ func TestMusicTagDefects(t *testing.T) {
 		t.Errorf("The Dark Side of the Moon's tracks = %v, want %v", acctest.Sorted(discs), want)
 	}
 
-	// what audit_spelling reads in a music library: the genre spelled two
-	// ways, the album spelled two ways under Pink Floyd - three tracks
-	// against one - and Pink Floyd written with "The" on one track of eight
+	// what audit_spelling reads in a music library: the genre spelled two ways, the album spelled two ways under Pink Floyd - three tracks against
+	// one - and Pink Floyd written with "The" on one track of eight
 	spelling := suite.Call(t, "audit_spelling", map[string]any{"library": "Music", "types": "MusicAlbum"})
 	groups := map[string]map[string]any{}
 	for _, g := range acctest.Rows(t, spelling["groups"], "groups") {
