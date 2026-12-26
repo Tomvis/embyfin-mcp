@@ -648,8 +648,102 @@ func registerPluginUninstall(r *registry) {
 	})
 }
 
+// restartLookup is how long reading what a restart would cut off may take before the person is asked about one.
+const restartLookup = 30 * time.Second
+
+// busy is what a restart would cut off, read from the server just before one.
+type busy struct {
+	pending bool     // the server said a change was waiting for a restart
+	playing int      // devices playing
+	running []string // tasks running
+}
+
+// beforeRestart reads what a restart would cut off, and refuses one that cannot go ahead: a server that can only stop, and a busy one unless told to
+// go on anyway. It is read before the person is asked and again before the restart, since what is playing changes while a question waits.
+func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool) (busy, error) {
+	info, err := client.SystemInfo(ctx)
+	if err != nil {
+		return busy{}, err
+	}
+	if !info.CanSelfRestart {
+		return busy{}, errors.New("the server says it cannot restart itself, only stop, and nothing here could start it again. Nothing was done; restart it where it runs")
+	}
+
+	now := busy{pending: info.HasPendingRestart}
+	sessions, err := client.Sessions(ctx)
+	if err != nil {
+		return busy{}, fmt.Errorf("could not tell whether anything is playing, so the server was not restarted: %w", err)
+	}
+	for i := range sessions {
+		if sessions[i].NowPlayingItem != nil {
+			now.playing++
+		}
+	}
+
+	tasks, err := client.Tasks(ctx)
+	if err != nil {
+		return busy{}, fmt.Errorf("could not tell whether a task is running, so the server was not restarted: %w", err)
+	}
+	for i := range tasks {
+		if tasks[i].Running() {
+			now.running = append(now.running, tasks[i].Name)
+		}
+	}
+
+	if evenIfBusy || now.playing == 0 && len(now.running) == 0 {
+		return now, nil
+	}
+
+	var what []string
+	if now.playing > 0 {
+		what = append(what, fmt.Sprintf("%d playing (session_list says what)", now.playing))
+	}
+	if len(now.running) > 0 {
+		what = append(what, "running: "+strings.Join(now.running, ", "))
+	}
+
+	return busy{}, fmt.Errorf("refusing to restart the server while it is busy: %s. A restart ends each where it is. Nothing was done; even_if_busy restarts it anyway", strings.Join(what, "; "))
+}
+
+// atStake is what the person is told a restart costs right now: how many are watching, then the tasks that would end.
+func (b busy) atStake() string {
+	watching := "Nobody is watching now."
+	switch {
+	case b.playing == 1:
+		watching = "1 is watching now and is cut off."
+	case b.playing > 1:
+		watching = fmt.Sprintf("%d are watching now and are cut off.", b.playing)
+	}
+	if len(b.running) == 0 {
+		return watching + " No task is running."
+	}
+
+	return watching + " It ends " + strings.Join(b.running, ", ") + "."
+}
+
 func registerServerRestart(r *registry) {
 	client := r.client
+
+	// under --ask the person is told how many are watching, and a restart that would be refused is refused before they are asked
+	r.beforeAsk("server_restart", func(ctx context.Context, call mcpregistry.AskedCall) (mcpregistry.AskedCall, error) {
+		var in struct {
+			EvenIfBusy bool `json:"even_if_busy"`
+		}
+		if !sent(call, &in) {
+			return call, nil
+		}
+
+		ctx, cancel := context.WithTimeout(ctx, restartLookup)
+		defer cancel()
+
+		now, err := beforeRestart(ctx, client, in.EvenIfBusy)
+		if err != nil {
+			return call, err
+		}
+		call.Risk = now.atStake()
+
+		return call, nil
+	})
 
 	type restartIn struct {
 		EvenIfBusy bool `json:"even_if_busy,omitempty" jsonschema:"restart although something is playing or a task is running: left out, the call is refused with what is"`
@@ -670,44 +764,11 @@ func registerServerRestart(r *registry) {
 			"While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set. A server that says it cannot restart itself is refused: it would only stop, and nothing here could start it. " +
 			"The answer waits for the server to go away and come back, up to two minutes, and says whether it did and whether it still wants a restart. Viewers are cut off for as long as that takes.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in restartIn) (*mcp.CallToolResult, restartOut, error) {
-		info, err := client.SystemInfo(ctx)
+		before, err := beforeRestart(ctx, client, in.EvenIfBusy)
 		if err != nil {
 			return nil, restartOut{}, err
 		}
-		if !info.CanSelfRestart {
-			return nil, restartOut{}, errors.New("the server says it cannot restart itself, only stop, and nothing here could start it again. Nothing was done; restart it where it runs")
-		}
-
-		out := restartOut{WasPendingRestart: info.HasPendingRestart}
-		sessions, err := client.Sessions(ctx)
-		if err != nil {
-			return nil, restartOut{}, fmt.Errorf("could not tell whether anything is playing, so the server was not restarted: %w", err)
-		}
-		for i := range sessions {
-			if sessions[i].NowPlayingItem != nil {
-				out.WasPlaying++
-			}
-		}
-		tasks, err := client.Tasks(ctx)
-		if err != nil {
-			return nil, restartOut{}, fmt.Errorf("could not tell whether a task is running, so the server was not restarted: %w", err)
-		}
-		for i := range tasks {
-			if tasks[i].Running() {
-				out.WasRunning = append(out.WasRunning, tasks[i].Name)
-			}
-		}
-		if busy := out.WasPlaying > 0 || len(out.WasRunning) > 0; busy && !in.EvenIfBusy {
-			var what []string
-			if out.WasPlaying > 0 {
-				what = append(what, fmt.Sprintf("%d playing (session_list says what)", out.WasPlaying))
-			}
-			if len(out.WasRunning) > 0 {
-				what = append(what, "running: "+strings.Join(out.WasRunning, ", "))
-			}
-
-			return nil, restartOut{}, fmt.Errorf("refusing to restart the server while it is busy: %s. A restart ends each where it is. Nothing was done; even_if_busy restarts it anyway", strings.Join(what, "; "))
-		}
+		out := restartOut{WasPendingRestart: before.pending, WasPlaying: before.playing, WasRunning: before.running}
 
 		start := time.Now()
 		if err := client.Restart(ctx); err != nil {

@@ -6,6 +6,10 @@
 
 - **A server on plain http is refused, unless it is on this machine.** Use its https address, or allow it with `--allow-http`.
 
+### Changed
+
+- **The question before a restart says how many are watching.** With `--ask`, `server_restart` also names the tasks it would end.
+
 ## 0.13.0 (2026-12-24)
 
 ### Added

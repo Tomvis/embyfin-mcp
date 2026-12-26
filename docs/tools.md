@@ -27,7 +27,7 @@ There are 100 tools: 65 read, 28 write and 7 delete. `embyfin-mcp tools --toolse
 - `server_log_search`: the log between two times or over its last stretch, filtered. It answers as entries, counts, a histogram, the gaps of a freeze, or the slow answers.
 - `server_config`: the server's own settings, in groups.
 - `server_config_edit`: on Jellyfin, the settings that tune trickplay images and scanning, and no others.
-- `server_restart`: restart the server and wait for it to come back. It is refused while anything is playing or a task is running, unless told otherwise.
+- `server_restart`: restart the server and wait for it to come back. It is refused while anything is playing or a task is running, unless told otherwise. With `--ask` the question says how many are watching.
 
 ## Plugins
 

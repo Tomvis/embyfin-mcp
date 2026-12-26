@@ -598,7 +598,7 @@ func TestThePluginToolsAsk(t *testing.T) {
 		{"plugin_install", map[string]any{"plugin": "Xyzzy Reports"}, "It runs code from outside inside the server."},
 		{"plugin_uninstall", map[string]any{"plugin": "Hand Made", "confirm": true}, "The plugin stops at the server's next start."},
 		{"plugin_config_edit", map[string]any{"plugin": "Zzyzx Subtitles", "set": map[string]any{"ApiKey": "new", "Enabled": false}}, "It can change or remove what is there."},
-		{"server_restart", map[string]any{}, "Every stream and running task ends."},
+		{"server_restart", map[string]any{}, "Nobody is watching now. No task is running."},
 	} {
 		mustRefuse(t, cs, c.tool, c.args)
 
@@ -613,6 +613,26 @@ func TestThePluginToolsAsk(t *testing.T) {
 	if q := a.seen(); len(q) != 4 {
 		t.Errorf("the person was asked %d times: %q", len(q), q)
 	}
+
+	// a restart of a busy server is refused before anyone is asked, and one told to go on says how many are watching
+	s.playing, s.running = 2, true
+	if msg := mustRefuse(t, cs, "server_restart", map[string]any{}); !strings.Contains(msg, "2 playing") || len(a.seen()) != 4 {
+		t.Errorf("a restart of a busy server = %q, after %d questions", msg, len(a.seen()))
+	}
+	mustRefuse(t, cs, "server_restart", map[string]any{"even_if_busy": true})
+	if q := a.seen(); len(q) != 5 || !strings.Contains(q[len(q)-1], "2 are watching now and are cut off. It ends Scan media library.") {
+		t.Errorf("a restart of a busy server asked %q", q)
+	}
+	s.playing, s.running = 1, false
+	mustRefuse(t, cs, "server_restart", map[string]any{"even_if_busy": true})
+	if q := a.seen(); !strings.Contains(q[len(q)-1], "1 is watching now and is cut off. No task is running.") {
+		t.Errorf("a restart with one watching asked %q", q[len(q)-1])
+	}
+	s.cannotRestart = true
+	if msg := mustRefuse(t, cs, "server_restart", map[string]any{}); !strings.Contains(msg, "cannot restart itself") || len(a.seen()) != 6 {
+		t.Errorf("a restart of a server that can only stop = %q, after %d questions", msg, len(a.seen()))
+	}
+
 	for _, q := range a.seen() {
 		t.Log(q)
 	}
