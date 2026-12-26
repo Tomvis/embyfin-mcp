@@ -93,9 +93,8 @@ func registerLibraryOptionsTool(r *registry) {
 		Note       string       `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "library_options",
-		Description: "The settings the server keeps for each library, side by side: one row a setting, with the value every library has it as, or each library's own where they differ. It answers what a library is set to do - save metadata beside the media, extract chapter images, make trickplay or thumbnail images and whether during a scan, fetch subtitles, which fetchers each kind of item uses and in what order - and which libraries are set differently from the rest, or from one named with differ_from. " +
-			"Every setting the server sends is listed, by its own name, so Emby and Jellyfin differ in what they list; a library's folders and its kind are not among them (libraries has the kind, library_get the folders). Narrow a long answer with options, or with differing.",
+		Name:        "library_options",
+		Description: "The settings the server keeps for each library, side by side: one row a setting, with the value every library has it as, or each library's own where they differ. It answers what a library is set to do - save metadata beside the media, extract chapter images, make trickplay or thumbnail images and whether during a scan, fetch subtitles, which fetchers each kind of item uses and in what order - and which libraries are set differently from the rest, or from one named with differ_from. Every setting the server sends is listed, by its own name, so Emby and Jellyfin differ in what they list; a library's folders and its kind are not among them (libraries has the kind, library_get the folders). Narrow a long answer with options, or with differing.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in optionsIn) (*mcp.CallToolResult, optionsOut, error) {
 		all, err := client.LibrarySettings(ctx)
 		if err != nil {

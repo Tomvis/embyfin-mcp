@@ -175,8 +175,7 @@ func TestSpellingReport(t *testing.T) {
 	add([]string{"Science-Fiction", "Superhreo"}, []string{"Sci-Fi"}, []string{"A24"})
 
 	genres := counts.report(fieldGenres)
-	if len(genres) != 2 || genres[0].Kind != "spelling" || genres[0].Keep != "Science Fiction" || len(genres[0].Spellings) != 2 ||
-		genres[1].Kind != "near" || genres[1].Keep != "Superhero" {
+	if len(genres) != 2 || genres[0].Kind != "spelling" || genres[0].Keep != "Science Fiction" || len(genres[0].Spellings) != 2 || genres[1].Kind != "near" || genres[1].Keep != "Superhero" {
 		t.Errorf("genres = %+v", genres)
 	}
 	if tags := counts.report(fieldTags); len(tags) != 1 || tags[0].Keep != "Sci-Fi" || tags[0].Spellings[0].Items != 2 {
@@ -675,13 +674,7 @@ func TestAuditProviderJudgesEpisodesByTMDBsOwnLength(t *testing.T) {
 		case "/3/tv/95396/season/0":
 			_, _ = w.Write([]byte(`{"season_number":0,"episodes":[{"season_number":0,"episode_number":1,"name":"Inside Severance","runtime":30}]}`))
 		case "/3/tv/95396/season/1":
-			_, _ = w.Write([]byte(`{"season_number":1,"episodes":[` +
-				`{"season_number":1,"episode_number":1,"name":"Good News About Hell","runtime":22},` +
-				`{"season_number":1,"episode_number":2,"name":"Half Loop","runtime":22},` +
-				`{"season_number":1,"episode_number":3,"name":"In Perpetuity","runtime":22},` +
-				`{"season_number":1,"episode_number":4,"name":"The You You Are","runtime":22},` + //nolint:dupword // the episode's title
-				`{"season_number":1,"episode_number":5,"name":"The Grim Barbarity of Optics and Design","runtime":22},` +
-				`{"season_number":1,"episode_number":6,"name":"Hide and Seek"}]}`))
+			_, _ = w.Write([]byte(`{"season_number":1,"episodes":[{"season_number":1,"episode_number":1,"name":"Good News About Hell","runtime":22},{"season_number":1,"episode_number":2,"name":"Half Loop","runtime":22},{"season_number":1,"episode_number":3,"name":"In Perpetuity","runtime":22},{"season_number":1,"episode_number":4,"name":"The You You Are","runtime":22},{"season_number":1,"episode_number":5,"name":"The Grim Barbarity of Optics and Design","runtime":22},{"season_number":1,"episode_number":6,"name":"Hide and Seek"}]}`)) //nolint:dupword // an episode's title
 		default:
 			http.NotFound(w, r)
 		}
@@ -760,12 +753,10 @@ func TestAuditDuplicateEpisodes(t *testing.T) {
 	// nothing when the season's other episode is that size too: a lead, and
 	// the evidence says why
 	first := groups[0]
-	if text(first["confidence"]) != "lead" || text(first["title"]) != "Half Loop" ||
-		!slices.Equal(texts(first["evidence"]), []string{"E02 and E04: the same size to the byte, which E01 of the season is too, so no sign alone"}) {
+	if text(first["confidence"]) != "lead" || text(first["title"]) != "Half Loop" || !slices.Equal(texts(first["evidence"]), []string{"E02 and E04: the same size to the byte, which E01 of the season is too, so no sign alone"}) {
 		t.Errorf("first group = %v", first)
 	}
-	if eps := objects(t, first["episodes"], "episodes"); len(eps) != 2 ||
-		number(t, eps[0]["episode"], "episode") != 2 || number(t, eps[1]["episode"], "episode") != 4 {
+	if eps := objects(t, first["episodes"], "episodes"); len(eps) != 2 || number(t, eps[0]["episode"], "episode") != 2 || number(t, eps[1]["episode"], "episode") != 4 {
 		t.Errorf("the group is not E02 and E04: %v", first["episodes"])
 	}
 	if eps := objects(t, first["episodes"], "episodes"); eps[0]["path"] == nil || number(t, eps[0]["runtime_s"], "runtime_s") != 45*60 {

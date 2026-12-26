@@ -42,8 +42,7 @@ func TestJFSystem(t *testing.T) {
 	// drives, and each library's folders
 	moviesID := jfLibrary(t, sdkacc.SDKMovies)
 	storage := sdkacc.Must(jfc.System.GetSystemStorage(ctx)).Answer
-	if storage.ProgramDataFolder == nil || storage.ProgramDataFolder.Path != "/config" || storage.ProgramDataFolder.FreeSpace == 0 || storage.ProgramDataFolder.UsedSpace == 0 ||
-		storage.WebFolder == nil || storage.WebFolder.Path == "" || storage.LogFolder == nil || storage.LogFolder.Path == "" {
+	if storage.ProgramDataFolder == nil || storage.ProgramDataFolder.Path != "/config" || storage.ProgramDataFolder.FreeSpace == 0 || storage.ProgramDataFolder.UsedSpace == 0 || storage.WebFolder == nil || storage.WebFolder.Path == "" || storage.LogFolder == nil || storage.LogFolder.Path == "" {
 		t.Errorf("GetSystemStorage = %+v", storage)
 	}
 	if !slices.ContainsFunc(storage.Libraries, func(l jf.LibraryStorageDto) bool {

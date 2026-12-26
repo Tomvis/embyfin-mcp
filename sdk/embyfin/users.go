@@ -84,8 +84,7 @@ func (u *User) Unlimited(folders []VirtualFolder) bool {
 		}
 	}
 
-	return !p.IsDisabled && every && p.MaxParentalRating == nil &&
-		len(p.BlockedTags) == 0 && len(p.AllowedTags) == 0 && len(p.BlockUnratedItems) == 0 && len(p.BlockedFolders) == 0
+	return !p.IsDisabled && every && p.MaxParentalRating == nil && len(p.BlockedTags) == 0 && len(p.AllowedTags) == 0 && len(p.BlockUnratedItems) == 0 && len(p.BlockedFolders) == 0
 }
 
 // SeesAll reports whether the account can read any list whole: an

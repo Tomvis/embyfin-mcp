@@ -69,10 +69,8 @@ func jfVideo(t *testing.T, where string, src *jf.MediaSourceInfo, codec string, 
 		t.Errorf("%s: %d video streams, want 1: %+v", where, len(v), src)
 		return
 	}
-	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps ||
-		v[0].VideoRange != jf.VideoRangeSDR || v[0].VideoRangeType != jf.VideoRangeTypeSDR || v[0].AspectRatio != aspect {
-		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q/%q, aspect %q; want %s %dx%d at %v fps, SDR, %s",
-			where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].VideoRangeType, v[0].AspectRatio, codec, width, height, fps, aspect)
+	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps || v[0].VideoRange != jf.VideoRangeSDR || v[0].VideoRangeType != jf.VideoRangeTypeSDR || v[0].AspectRatio != aspect {
+		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q/%q, aspect %q; want %s %dx%d at %v fps, SDR, %s", where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].VideoRangeType, v[0].AspectRatio, codec, width, height, fps, aspect)
 	}
 }
 
@@ -108,8 +106,7 @@ func TestJFMediaStreams(t *testing.T) {
 		if it.VideoType != jf.VideoTypeVideoFile || src.Container != "mp4" || src.Size == 0 || src.Bitrate == 0 || it.RunTimeTicks/10_000_000 != 117*60 {
 			// to the second: the sound's last packet runs a few milliseconds
 			// past the picture, as in any file
-			t.Errorf("%s is a %s, its source %s, %d bytes at %d b/s, running %d ticks; want a video file, an mp4 of TMDB's 117 minutes",
-				sdkacc.Alien, it.VideoType, src.Container, src.Size, src.Bitrate, it.RunTimeTicks)
+			t.Errorf("%s is a %s, its source %s, %d bytes at %d b/s, running %d ticks; want a video file, an mp4 of TMDB's 117 minutes", sdkacc.Alien, it.VideoType, src.Container, src.Size, src.Bitrate, it.RunTimeTicks)
 		}
 		jfVideo(t, sdkacc.Alien, src, "h264", 1280, 720, 5, "16:9")
 		jfAudio(t, sdkacc.Alien, src, "aac", "und", 1)
@@ -122,8 +119,7 @@ func TestJFMediaStreams(t *testing.T) {
 		// its language read from the name and kept as the three-letter code
 		src := &jfFile(t, clean, "The Thirteenth Floor (1999)/The Thirteenth Floor (1999).mp4").MediaSources[0]
 		s := jfStreams(src, jf.MediaStreamTypeSubtitle)
-		if len(s) != 1 || s[0].Codec != "subrip" || s[0].Language != "eng" || !pointer.From(s[0].IsExternal) || s[0].Index != 0 ||
-			!strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English - SUBRIP - External" {
+		if len(s) != 1 || s[0].Codec != "subrip" || s[0].Language != "eng" || !pointer.From(s[0].IsExternal) || s[0].Index != 0 || !strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English - SUBRIP - External" {
 			t.Errorf("%s's subtitles = %+v, want the one external English srt", sdkacc.ThirteenthFloor, s)
 		}
 	})
@@ -154,8 +150,7 @@ func TestJFMediaStreams(t *testing.T) {
 		jfVideo(t, "Blade Runner's 1080p", byName["1080p"], "h264", 1920, 1080, 24, "16:9")
 		// the upscale: HEVC 10-bit at 60 frames a second, which Jellyfin reads
 		// as HDR, HDR10 narrowly, from its colour tags
-		if v := jfStreams(byName["2160p"], jf.MediaStreamTypeVideo); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 ||
-			v[0].VideoRange != jf.VideoRangeHDR || v[0].VideoRangeType != jf.VideoRangeTypeHDR10 || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
+		if v := jfStreams(byName["2160p"], jf.MediaStreamTypeVideo); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 || v[0].VideoRange != jf.VideoRangeHDR || v[0].VideoRangeType != jf.VideoRangeTypeHDR10 || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
 			t.Errorf("Blade Runner's 2160p = %+v, want 10-bit HEVC at 60 fps, HDR10 by its colour tags", v)
 		}
 		if !strings.HasSuffix(byName["1080p"].Path, " - 1080p.mp4") || !strings.HasSuffix(byName["2160p"].Path, " - 2160p.mp4") {

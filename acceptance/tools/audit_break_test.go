@@ -38,10 +38,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 	// TMDB says is the film of 1994 - and the runtime is its too
 	stargate := findItem(t, "Messy Movies", "Movie", "Stargate: Continuum")
 	lasting := acctest.Rows(t, suite.Call(t, "audit_file_path", titles)["findings"], "findings")
-	if len(lasting) != 1 || acctest.Str(lasting[0]["id"]) != stargate ||
-		!slices.Equal(acctest.Strs(t, lasting[0]["problems"], "problems"), []string{`title: the path is named "Stargate", the server holds "Stargate: Continuum": the item's title is the path's with "Continuum" added: an edition, a subtitle, or another film - can't tell from the names`}) ||
-		acctest.Str(lasting[0]["path_tmdb"]) != "2164 Stargate (1994)" || acctest.Str(lasting[0]["item_tmdb"]) != "12914" ||
-		!strings.Contains(acctest.Str(lasting[0]["diagnosis"]), "it is matched to another film than the one on disk; the file runs 121 min, and TMDB's 2164 runs 121 and its 12914 98: the file's runtime is the path's film's") {
+	if len(lasting) != 1 || acctest.Str(lasting[0]["id"]) != stargate || !slices.Equal(acctest.Strs(t, lasting[0]["problems"], "problems"), []string{`title: the path is named "Stargate", the server holds "Stargate: Continuum": the item's title is the path's with "Continuum" added: an edition, a subtitle, or another film - can't tell from the names`}) || acctest.Str(lasting[0]["path_tmdb"]) != "2164 Stargate (1994)" || acctest.Str(lasting[0]["item_tmdb"]) != "12914" || !strings.Contains(acctest.Str(lasting[0]["diagnosis"]), "it is matched to another film than the one on disk; the file runs 121 min, and TMDB's 2164 runs 121 and its 12914 98: the file's runtime is the path's film's") {
 		t.Fatalf("the messy films' title rows = %v, want Stargate held as Stargate: Continuum alone", lasting)
 	}
 
@@ -59,9 +56,7 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 	f := found[0]
 	// the tools are given a TMDB token here, and TMDB says the folder names
 	// the film the item is matched to: it is the name that is wrong
-	if ps := acctest.Strs(t, f["problems"], "problems"); len(ps) != 1 || ps[0] != `title: the path is named "Interstellar", the server holds "Arrival": the path names the item's own title, and the name is none TMDB gives it` ||
-		acctest.Str(f["id"]) != interstellar || acctest.Str(f["title_in_file"]) != "Interstellar" || acctest.Str(f["title_on_server"]) != "Arrival" || acctest.Str(f["type"]) != "Movie" ||
-		acctest.Str(f["item_tmdb"]) != "157336" || !strings.Contains(acctest.Str(f["diagnosis"]), "the path is right and the name is what is wrong") {
+	if ps := acctest.Strs(t, f["problems"], "problems"); len(ps) != 1 || ps[0] != `title: the path is named "Interstellar", the server holds "Arrival": the path names the item's own title, and the name is none TMDB gives it` || acctest.Str(f["id"]) != interstellar || acctest.Str(f["title_in_file"]) != "Interstellar" || acctest.Str(f["title_on_server"]) != "Arrival" || acctest.Str(f["type"]) != "Movie" || acctest.Str(f["item_tmdb"]) != "157336" || !strings.Contains(acctest.Str(f["diagnosis"]), "the path is right and the name is what is wrong") {
 		t.Errorf("the title row = %v", f)
 	}
 	if score := acctest.DecimalOr0(f["similarity"]); score >= 0.5 {
@@ -114,11 +109,10 @@ func TestAuditFilePathTitlesAndYears(t *testing.T) {
 	suite.Call(t, "item_edit", map[string]any{"ids": []any{andor}, "year": 2020})
 	rename(t, andor, "Severance")
 	out = suite.Call(t, "audit_file_path", series)
-	if found := acctest.Rows(t, out["findings"], "findings"); len(found) != 1 || acctest.Str(found[0]["id"]) != andor ||
-		!slices.Equal(acctest.Strs(t, found[0]["problems"], "problems"), []string{
-			`title: the path is named "Andor", the server holds "Severance", and the path's title is none of the titles it goes by: the wrong match, or another series`,
-			"year: path says 2022, metadata says 2020",
-		}) {
+	if found := acctest.Rows(t, out["findings"], "findings"); len(found) != 1 || acctest.Str(found[0]["id"]) != andor || !slices.Equal(acctest.Strs(t, found[0]["problems"], "problems"), []string{
+		`title: the path is named "Andor", the server holds "Severance", and the path's title is none of the titles it goes by: the wrong match, or another series`,
+		"year: path says 2022, metadata says 2020",
+	}) {
 		t.Errorf("Andor held as Severance of 2020 = %v", found)
 	}
 	// one row failing two checks counts under both
@@ -255,13 +249,11 @@ func TestAuditFilePathAgainstTMDB(t *testing.T) {
 	}
 	// named for its own episode: TMDB gives the file's title to the very
 	// number the server holds, so the server's title is the odd one
-	if f := got["Severance S01E03 - In Perpetuity.mp4"]; acctest.Str(f["title_in_file"]) != "In Perpetuity" || acctest.Str(f["title_on_server"]) != "Hello, Ms. Cobel" ||
-		acctest.Str(f["tmdb_episode"]) != "S01E03" || acctest.Str(f["diagnosis"]) != "TMDB gives the file's title to this very episode: the server's title is a reworded one, not a different episode" {
+	if f := got["Severance S01E03 - In Perpetuity.mp4"]; acctest.Str(f["title_in_file"]) != "In Perpetuity" || acctest.Str(f["title_on_server"]) != "Hello, Ms. Cobel" || acctest.Str(f["tmdb_episode"]) != "S01E03" || acctest.Str(f["diagnosis"]) != "TMDB gives the file's title to this very episode: the server's title is a reworded one, not a different episode" {
 		t.Errorf("the file named for its own episode = %v", f)
 	}
 	// named for another show's episode: TMDB has no episode of that title
-	if f := got["Severance S01E02 - Kassa.mp4"]; acctest.Str(f["title_in_file"]) != "Kassa" || acctest.Str(f["title_on_server"]) != "Half Loop" ||
-		acctest.Str(f["tmdb_episode"]) != "" || acctest.Str(f["diagnosis"]) != "no TMDB episode title of this series matches the file's title as written: the file may be another series', named by hand, or titled otherwise than TMDB titles it" {
+	if f := got["Severance S01E02 - Kassa.mp4"]; acctest.Str(f["title_in_file"]) != "Kassa" || acctest.Str(f["title_on_server"]) != "Half Loop" || acctest.Str(f["tmdb_episode"]) != "" || acctest.Str(f["diagnosis"]) != "no TMDB episode title of this series matches the file's title as written: the file may be another series', named by hand, or titled otherwise than TMDB titles it" {
 		t.Errorf("the file named for another show's episode = %v", f)
 	}
 	// the two files now claim a title, so two fewer claim none
@@ -513,8 +505,7 @@ func TestAuditDuplicateEpisodesCaseAndLength(t *testing.T) {
 	for _, name := range []string{"Half Loop", "HALF LOOP"} {
 		rename(t, e01, name)
 		g := only("S01E01 named " + name)
-		if acctest.Str(g["series"]) != "Severance" || acctest.Num(t, g["season"], "season") != 1 || acctest.Str(g["confidence"]) != "lead" ||
-			g["evidence"] != nil || !slices.Equal(numbers(g), []int{1, 2}) {
+		if acctest.Str(g["series"]) != "Severance" || acctest.Num(t, g["season"], "season") != 1 || acctest.Str(g["confidence"]) != "lead" || g["evidence"] != nil || !slices.Equal(numbers(g), []int{1, 2}) {
 			t.Errorf("with S01E01 named %q the group = %v", name, g)
 		}
 		if n := auditRow(t, "Messy Shows", "audit_duplicate_episodes"); n != before+1 {

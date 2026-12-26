@@ -759,15 +759,13 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 	// neither carries an id, and show_episodes_exist finds the other by its
 	// folder, beside this one and a space and a letter's case away: the
 	// episode absent here is not proof the library lacks it
-	if out := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": keepID, "episodes": []map[string]any{{"season": 1, "episode": 2}}}); !slices.Equal(acctest.Strs(t, out["duplicate_entries"], "duplicate_entries"), []string{dropID}) ||
-		!strings.Contains(acctest.Str(out["warning"]), "id "+dropID+" at "+acctest.Str(drop["path"])) {
+	if out := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": keepID, "episodes": []map[string]any{{"season": 1, "episode": 2}}}); !slices.Equal(acctest.Strs(t, out["duplicate_entries"], "duplicate_entries"), []string{dropID}) || !strings.Contains(acctest.Str(out["warning"]), "id "+dropID+" at "+acctest.Str(drop["path"])) {
 		t.Errorf("show_episodes_exist on the show held twice = %v, warning %q: want the other folder's entry named", out["duplicate_entries"], out["warning"])
 	}
 	// and the name is a tie: show_resolve scores both alike, and a tool
 	// taking the show by name refuses to pick one, naming both
 	cands := acctest.Rows(t, suite.Call(t, "show_resolve", map[string]any{"title": name, "library": "Messy Shows"})["candidates"], "candidates")
-	if len(cands) < 2 || acctest.Decimal(t, cands[0]["score"], "score") != acctest.Decimal(t, cands[1]["score"], "score") ||
-		!slices.Equal(acctest.Sorted([]string{acctest.Str(cands[0]["series_id"]), acctest.Str(cands[1]["series_id"])}), acctest.Sorted([]string{keepID, dropID})) {
+	if len(cands) < 2 || acctest.Decimal(t, cands[0]["score"], "score") != acctest.Decimal(t, cands[1]["score"], "score") || !slices.Equal(acctest.Sorted([]string{acctest.Str(cands[0]["series_id"]), acctest.Str(cands[1]["series_id"])}), acctest.Sorted([]string{keepID, dropID})) {
 		t.Errorf("show_resolve = %v, want the pair first at one score", cands)
 	}
 	byName := map[string]map[string]any{

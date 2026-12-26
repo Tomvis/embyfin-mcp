@@ -187,20 +187,14 @@ func (c *Client) CreateLibrary(ctx context.Context, spec LibrarySpec) error {
 		}
 
 		_, err := c.emby.LibraryStructure.PostLibraryVirtualFolders(ctx, emby.LibraryAddVirtualFolder{
-			Name:           spec.Name,
-			CollectionType: spec.CollectionType,
-			RefreshLibrary: new(spec.Refresh),
-			Paths:          spec.Paths,
-			LibraryOptions: options,
+			Name: spec.Name, CollectionType: spec.CollectionType, RefreshLibrary: new(spec.Refresh), Paths: spec.Paths, LibraryOptions: options,
 		})
 
 		return err
 	}
 
 	options := &jf.LibraryOptions{
-		EnableRealtimeMonitor:          new(false),
-		EnableChapterImageExtraction:   new(false),
-		EnableTrickplayImageExtraction: new(false),
+		EnableRealtimeMonitor: new(false), EnableChapterImageExtraction: new(false), EnableTrickplayImageExtraction: new(false),
 	}
 	for _, p := range spec.Paths {
 		options.PathInfos = append(options.PathInfos, jf.MediaPathInfo{Path: p})
@@ -214,9 +208,7 @@ func (c *Client) CreateLibrary(ctx context.Context, spec LibrarySpec) error {
 		options.MetadataSavers = savers(*spec.SaveNfo)
 	}
 	query := jf.AddVirtualFolderOptions{
-		Name:           spec.Name,
-		Paths:          spec.Paths,
-		RefreshLibrary: new(false),
+		Name: spec.Name, Paths: spec.Paths, RefreshLibrary: new(false),
 	}
 	if spec.CollectionType != "mixed" {
 		query.CollectionType = jf.CollectionTypeOptions(spec.CollectionType)
@@ -248,8 +240,7 @@ func (c *Client) jfLibraryScan(ctx context.Context) error {
 // LibraryContentType Emby answers for every item type at once.
 func (c *Client) embyDefaultTypeOptions(ctx context.Context, collectionType string) ([]emby.TypeOptions, error) {
 	res, err := c.emby.Library.GetLibrariesAvailableOptions(ctx, emby.GetLibrariesAvailableOptionsOptions{
-		LibraryContentType: collectionType,
-		IsNewLibrary:       new(true),
+		LibraryContentType: collectionType, IsNewLibrary: new(true),
 	})
 	if err != nil {
 		return nil, err
@@ -269,8 +260,7 @@ func (c *Client) embyDefaultTypeOptions(ctx context.Context, collectionType stri
 	for _, t := range available {
 		metadata, images := enabled(t.MetadataFetchers), enabled(t.ImageFetchers)
 		out = append(out, emby.TypeOptions{
-			Type: t.Type, MetadataFetchers: metadata, MetadataFetcherOrder: metadata,
-			ImageFetchers: images, ImageFetcherOrder: images,
+			Type: t.Type, MetadataFetchers: metadata, MetadataFetcherOrder: metadata, ImageFetchers: images, ImageFetcherOrder: images,
 		})
 	}
 

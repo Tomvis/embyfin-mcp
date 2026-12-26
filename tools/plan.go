@@ -113,11 +113,8 @@ func registerPlanTools(r *registry) {
 	}
 
 	add(r, readTool, &mcp.Tool{
-		Name: "plan_check",
-		Description: "Before writing files into the library: what is at each destination path now, which series each path would join, and which entries collide with each other. Reads only, writes nothing. " +
-			"exists true means writing there replaces a file: one the library holds (the item keeps its id and date_created, so no later 'what was added' read can show it happened) or one on the server's disk that the library has not scanned yet - a previous batch's, say - which in_library false and on_disk true say. " +
-			"The disk is read as the server's own process sees it: a folder it lists but cannot read, or lists as empty, leaves on_disk null. checked false means the library could not be asked which item is there (Jellyfin cannot look a path up outside a series folder). exists is null whenever either could not say - not known, which is not free. " +
-			"The library's series folders are read afresh on every call. claim_similarity low means the path falls under a different show's folder than the caller thinks. At most 500 paths a call.",
+		Name:        "plan_check",
+		Description: "Before writing files into the library: what is at each destination path now, which series each path would join, and which entries collide with each other. Reads only, writes nothing. exists true means writing there replaces a file: one the library holds (the item keeps its id and date_created, so no later 'what was added' read can show it happened) or one on the server's disk that the library has not scanned yet - a previous batch's, say - which in_library false and on_disk true say. The disk is read as the server's own process sees it: a folder it lists but cannot read, or lists as empty, leaves on_disk null. checked false means the library could not be asked which item is there (Jellyfin cannot look a path up outside a series folder). exists is null whenever either could not say - not known, which is not free. The library's series folders are read afresh on every call. claim_similarity low means the path falls under a different show's folder than the caller thinks. At most 500 paths a call.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in planIn) (*mcp.CallToolResult, planOut, error) {
 		if len(in.Entries) == 0 {
 			return nil, planOut{}, errors.New("at least one entry is required")

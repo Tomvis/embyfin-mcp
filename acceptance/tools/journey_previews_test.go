@@ -148,8 +148,7 @@ func TestPreviewThumbnailsFoundAndMadeAgain(t *testing.T) {
 	// a library that makes none: nothing is missing, and nothing is asked for
 	out, found := audit(map[string]any{"library": library})
 	off := acctest.Rows(t, out["libraries_off"], "libraries_off")
-	if acctest.Num(t, out["items_scanned"], "items_scanned") != 0 || len(found) != 0 || len(off) != 1 || acctest.Str(off[0]["library"]) != library || acctest.Num(t, off[0]["videos"], "videos") != len(films) ||
-		!strings.HasPrefix(acctest.Str(off[0]["why"]), "the library's options make no preview thumbnails") {
+	if acctest.Num(t, out["items_scanned"], "items_scanned") != 0 || len(found) != 0 || len(off) != 1 || acctest.Str(off[0]["library"]) != library || acctest.Num(t, off[0]["videos"], "videos") != len(films) || !strings.HasPrefix(acctest.Str(off[0]["why"]), "the library's options make no preview thumbnails") {
 		t.Fatalf("with previews off the audit = %v", out)
 	}
 	out, rows := regenerate(map[string]any{"library": library})
@@ -202,8 +201,7 @@ func TestPreviewThumbnailsFoundAndMadeAgain(t *testing.T) {
 	if len(rows) != 1 || acctest.Num(t, out["made"], "made") != 1 || acctest.Num(t, out["videos_checked"], "videos_checked") != 1 || out["stopped"] != nil || out["note"] != nil {
 		t.Fatalf("item_previews_regenerate for one film = %v", out)
 	}
-	if r := rows[0]; acctest.Str(r["id"]) != ids[bruno] || acctest.Str(r["result"]) != "made" || acctest.Str(r["was"]) != "missing: the server holds no preview thumbnails for it" ||
-		acctest.Num(t, r["thumbnails"], "thumbnails") < 400 || acctest.Str(r["library"]) != library || r["also_changed"] != nil {
+	if r := rows[0]; acctest.Str(r["id"]) != ids[bruno] || acctest.Str(r["result"]) != "made" || acctest.Str(r["was"]) != "missing: the server holds no preview thumbnails for it" || acctest.Num(t, r["thumbnails"], "thumbnails") < 400 || acctest.Str(r["library"]) != library || r["also_changed"] != nil {
 		t.Errorf("the film's row = %v, want it made, with eighty minutes of thumbnails and nothing else changed", r)
 	}
 	if made, err := os.Stat(file(bruno)); err != nil || made.Size() < 10_000 {
@@ -265,15 +263,13 @@ func TestPreviewThumbnailsFoundAndMadeAgain(t *testing.T) {
 	// the library worked through, a film a call: the first is made, and the
 	// answer says where to go on
 	out, rows = regenerate(map[string]any{"library": library, "limit": 1})
-	if len(rows) != 1 || acctest.Str(rows[0]["id"]) != ids[bruno] || acctest.Str(rows[0]["result"]) != "made" || acctest.Num(t, out["next_offset"], "next_offset") != 1 ||
-		acctest.Str(out["stopped"]) != "the limit of 1 videos was reached" || acctest.Num(t, out["videos_checked"], "videos_checked") != 1 {
+	if len(rows) != 1 || acctest.Str(rows[0]["id"]) != ids[bruno] || acctest.Str(rows[0]["result"]) != "made" || acctest.Num(t, out["next_offset"], "next_offset") != 1 || acctest.Str(out["stopped"]) != "the limit of 1 videos was reached" || acctest.Num(t, out["videos_checked"], "videos_checked") != 1 {
 		t.Fatalf("the first film of the library = %v", out)
 	}
 	// from there the second, and the last is passed over: its thumbnails are
 	// sound, and whether they or the runtime are wrong is not told from here
 	out, rows = regenerate(map[string]any{"library": library, "limit": 1, "offset": 1})
-	if len(rows) != 2 || acctest.Str(rows[0]["id"]) != ids[dune] || acctest.Str(rows[0]["result"]) != "made" || out["next_offset"] != nil || out["stopped"] != nil ||
-		acctest.Num(t, out["made"], "made") != 1 || acctest.Num(t, out["skipped"], "skipped") != 1 {
+	if len(rows) != 2 || acctest.Str(rows[0]["id"]) != ids[dune] || acctest.Str(rows[0]["result"]) != "made" || out["next_offset"] != nil || out["stopped"] != nil || acctest.Num(t, out["made"], "made") != 1 || acctest.Num(t, out["skipped"], "skipped") != 1 {
 		t.Fatalf("the second film of the library = %v", out)
 	}
 	if r := rows[1]; acctest.Str(r["id"]) != ids[limitless] || acctest.Str(r["result"]) != "skipped" || !strings.HasPrefix(acctest.Str(r["was"]), "length: ") || !strings.Contains(acctest.Str(r["detail"]), "pass length true") {
@@ -284,8 +280,7 @@ func TestPreviewThumbnailsFoundAndMadeAgain(t *testing.T) {
 	}
 	// asked for, they are made again from the film there now
 	out, rows = regenerate(map[string]any{"library": library, "length": true})
-	if len(rows) != 1 || acctest.Str(rows[0]["id"]) != ids[limitless] || acctest.Str(rows[0]["result"]) != "made" || rows[0]["detail"] != nil || !strings.HasPrefix(acctest.Str(rows[0]["was"]), "length: ") ||
-		out["next_offset"] != nil || acctest.Num(t, out["videos_checked"], "videos_checked") != len(films) {
+	if len(rows) != 1 || acctest.Str(rows[0]["id"]) != ids[limitless] || acctest.Str(rows[0]["result"]) != "made" || rows[0]["detail"] != nil || !strings.HasPrefix(acctest.Str(rows[0]["was"]), "length: ") || out["next_offset"] != nil || acctest.Num(t, out["videos_checked"], "videos_checked") != len(films) {
 		t.Fatalf("with length, the last film of the library = %v", out)
 	}
 	if got := problems(); len(got) != 0 {
@@ -332,8 +327,7 @@ func TestPreviewThumbnailsFoundAndMadeAgain(t *testing.T) {
 		return cutID != ""
 	})
 	out, rows = regenerate(map[string]any{"ids": []any{cutID}})
-	if len(rows) != 1 || acctest.Str(rows[0]["result"]) != "not_made" || acctest.Num(t, out["not_made"], "not_made") != 1 || acctest.Num(t, out["made"], "made") != 0 ||
-		acctest.Str(rows[0]["detail"]) != "Emby ran the refresh and the thumbnails are still missing: the server holds no preview thumbnails for it" {
+	if len(rows) != 1 || acctest.Str(rows[0]["result"]) != "not_made" || acctest.Num(t, out["not_made"], "not_made") != 1 || acctest.Num(t, out["made"], "made") != 0 || acctest.Str(rows[0]["detail"]) != "Emby ran the refresh and the thumbnails are still missing: the server holds no preview thumbnails for it" {
 		t.Errorf("for a video Emby cannot read item_previews_regenerate = %v", out)
 	}
 	if _, err := os.Stat(file(cut)); !os.IsNotExist(err) {

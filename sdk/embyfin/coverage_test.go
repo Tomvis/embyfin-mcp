@@ -106,8 +106,7 @@ func TestRemoteImages(t *testing.T) {
 		if err != nil || total != 12 || len(got) != 1 {
 			t.Fatalf("%s RemoteImages = %+v, %d, %v", backend, got, total, err)
 		}
-		if im := got[0]; im.ProviderName != "Zzyzx" || im.URL != "http://img.test/1.jpg" || im.Type != "Primary" || im.Width != 1000 || im.Height != 1500 ||
-			im.Language != "en" || im.CommunityRating != 7.5 || im.VoteCount != 3 {
+		if im := got[0]; im.ProviderName != "Zzyzx" || im.URL != "http://img.test/1.jpg" || im.Type != "Primary" || im.Width != 1000 || im.Height != 1500 || im.Language != "en" || im.CommunityRating != 7.5 || im.VoteCount != 3 {
 			t.Errorf("%s image = %+v", backend, im)
 		}
 	}
@@ -479,8 +478,7 @@ func TestPathExists(t *testing.T) {
 			// Emby takes the path in the query and the kind in the body;
 			// Jellyfin takes both in the body
 			first := asked[0]
-			if backend == Emby && (first.query.Get("Path") != "/zzyzx" || first.body != `{"IsFile":false}`) ||
-				backend == Jellyfin && (len(first.query) != 0 || first.body != `{"IsFile":false,"Path":"/zzyzx"}`) {
+			if backend == Emby && (first.query.Get("Path") != "/zzyzx" || first.body != `{"IsFile":false}`) || backend == Jellyfin && (len(first.query) != 0 || first.body != `{"IsFile":false,"Path":"/zzyzx"}`) {
 				t.Errorf("%s asked with %v %s", backend, first.query, first.body)
 			}
 			if len(asked) == 2 && !strings.Contains(asked[1].body, `"IsFile":true`) {
@@ -634,8 +632,7 @@ func TestSubtitles(t *testing.T) {
 		if err != nil || len(subs) != 1 {
 			t.Fatalf("%s SearchSubtitles = %+v, %v", backend, subs, err)
 		}
-		if s := subs[0]; s.ID != "s1" || s.Name != "Zzyzx.srt" || s.ProviderName != "Zzyzx Subs" || s.Format != "srt" || s.ThreeLetterISOLanguageName != "eng" ||
-			s.DownloadCount != 40 || s.CommunityRating != 4.5 || s.Comment != "synced" {
+		if s := subs[0]; s.ID != "s1" || s.Name != "Zzyzx.srt" || s.ProviderName != "Zzyzx Subs" || s.Format != "srt" || s.ThreeLetterISOLanguageName != "eng" || s.DownloadCount != 40 || s.CommunityRating != 4.5 || s.Comment != "synced" {
 			t.Errorf("%s subtitle = %+v", backend, s)
 		}
 		if r := f.only("GET /Items/9/RemoteSearch/Subtitles/eng"); len(r.query) != 0 {

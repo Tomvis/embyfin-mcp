@@ -282,8 +282,7 @@ func (b binary) serveHTTP(t *testing.T, env []string, args ...string) *httpServe
 func (s *httpServer) initialize(t *testing.T, authorization string) int {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.base+"/mcp",
-		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"acceptance","version":"0"}}}`))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.base+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"acceptance","version":"0"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,10 +396,7 @@ func TestTheBinary(t *testing.T) {
 					continue
 				}
 				switch {
-				case kind == "delete" && (a.ReadOnlyHint || !*a.DestructiveHint),
-					kind == "write" && a.ReadOnlyHint,
-					kind == "read" && tool.Name != "library_export" && !a.ReadOnlyHint,
-					tool.Name == "library_export" && (a.ReadOnlyHint || *a.DestructiveHint):
+				case kind == "delete" && (a.ReadOnlyHint || !*a.DestructiveHint), kind == "write" && a.ReadOnlyHint, kind == "read" && tool.Name != "library_export" && !a.ReadOnlyHint, tool.Name == "library_export" && (a.ReadOnlyHint || *a.DestructiveHint):
 					t.Errorf("%s, a %s tool, is hinted read-only %v, destructive %v", tool.Name, kind, a.ReadOnlyHint, *a.DestructiveHint)
 				}
 			}

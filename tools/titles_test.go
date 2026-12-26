@@ -285,24 +285,19 @@ func TestAuditFilePathTitles(t *testing.T) {
 	}
 	// TMDB's search answering with the item's own film, but under no title
 	// like the path's, settles nothing: its search matches loosely
-	if r := rows["5"]; text(r["item_tmdb"]) != "329865" || r["path_tmdb"] != nil ||
-		!strings.Contains(text(r["diagnosis"]), `TMDB's search by the path's title and year, "La llegada" (2016), answers with this very film, TMDB 329865 Arrival (2016), but under no title like the path's`) {
+	if r := rows["5"]; text(r["item_tmdb"]) != "329865" || r["path_tmdb"] != nil || !strings.Contains(text(r["diagnosis"]), `TMDB's search by the path's title and year, "La llegada" (2016), answers with this very film, TMDB 329865 Arrival (2016), but under no title like the path's`) {
 		t.Errorf("a folder TMDB's search answers with the film for, under another title = %v", r)
 	}
 	if r := rows["11"]; text(r["item_tmdb"]) != "128" || !strings.Contains(text(r["diagnosis"]), `the path's title is one TMDB lists for the item's TMDB 128, and the name the server holds, "Zzyzx Wrong", is none TMDB gives it`) {
 		t.Errorf("a film renamed, in a folder named by a title TMDB lists for it = %v", r)
 	}
-	if r := rows["10"]; !slices.Equal(texts(r["problems"]), []string{`title: the path is named "Interstellar", the server holds "Arrival": the path names the item's own title, and the name is none TMDB gives it`}) || text(r["item_tmdb"]) != "157336" || r["path_tmdb"] != nil ||
-		!strings.Contains(text(r["diagnosis"]), `TMDB's search finds this very film, TMDB 157336 Interstellar (2014), by the path's title and year, and the name the server holds, "Arrival", is none TMDB gives it: the path is right and the name is what is wrong`) {
+	if r := rows["10"]; !slices.Equal(texts(r["problems"]), []string{`title: the path is named "Interstellar", the server holds "Arrival": the path names the item's own title, and the name is none TMDB gives it`}) || text(r["item_tmdb"]) != "157336" || r["path_tmdb"] != nil || !strings.Contains(text(r["diagnosis"]), `TMDB's search finds this very film, TMDB 157336 Interstellar (2014), by the path's title and year, and the name the server holds, "Arrival", is none TMDB gives it: the path is right and the name is what is wrong`) {
 		t.Errorf("a film renamed to another's title = %v", r)
 	}
-	if r := rows["9"]; !slices.Equal(texts(r["problems"]), []string{"year: path says 1997, metadata says 1999"}) || text(r["item_tmdb"]) != "128" || r["path_tmdb"] != nil ||
-		!strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 128, by the path's title and year: the path names it, and the year the item holds is the one to check") {
+	if r := rows["9"]; !slices.Equal(texts(r["problems"]), []string{"year: path says 1997, metadata says 1999"}) || text(r["item_tmdb"]) != "128" || r["path_tmdb"] != nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 128, by the path's title and year: the path names it, and the year the item holds is the one to check") {
 		t.Errorf("a year edited wrong = %v", r)
 	}
-	if r := rows["3"]; text(r["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || text(r["item_tmdb"]) != "157336" ||
-		!strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") ||
-		!strings.Contains(text(r["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
+	if r := rows["3"]; text(r["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || text(r["item_tmdb"]) != "157336" || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") || !strings.Contains(text(r["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
 		t.Errorf("a folder naming another film = %v", r)
 	}
 	if r := rows["4"]; r["path_tmdb"] != nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds no film by the path's title and year") || !strings.Contains(text(r["diagnosis"]), "never probed") {

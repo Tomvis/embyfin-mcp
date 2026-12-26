@@ -55,8 +55,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 	// episode held again among .hack//SIGN's specials
 	out := suite.Call(t, "audit_anime_ids", map[string]any{"library": "Messy Shows"})
 	kept := acctest.Rows(t, out["kept_separate"], "kept_separate")
-	if acctest.Num(t, out["list_entries"], "list_entries") != 5 || acctest.Num(t, out["items_scanned"], "items_scanned") != have || len(kept) != 1 ||
-		acctest.Num(t, out["total_ids_disagree"], "total_ids_disagree") != 0 || acctest.Num(t, out["total_split_out"], "total_split_out") != 1 {
+	if acctest.Num(t, out["list_entries"], "list_entries") != 5 || acctest.Num(t, out["items_scanned"], "items_scanned") != have || len(kept) != 1 || acctest.Num(t, out["total_ids_disagree"], "total_ids_disagree") != 0 || acctest.Num(t, out["total_split_out"], "total_split_out") != 1 {
 		t.Fatalf("the fixtures = %v, want .hack//Liminality kept separate and held again in .hack//SIGN, nothing else", out)
 	}
 	sign := findItem(t, "Messy Shows", "Series", ".hack//SIGN")
@@ -66,12 +65,10 @@ func TestAuditAnimeIDs(t *testing.T) {
 	for _, sp := range rows {
 		heldEps = append(heldEps, fmt.Sprintf("%d %s", acctest.Num(t, sp["episode"], "episode"), acctest.Str(sp["name"])))
 	}
-	if acctest.Str(held["series_id"]) != sign || acctest.Str(held["anidb"]) != "AniDB 222 .hack//Liminality" || acctest.Str(held["where"]) != "TVDB specials from 2" ||
-		acctest.Str(held["held_also"]) != acctest.Str(kept[0]["id"]) || !slices.Equal(heldEps, []string{"2 In the Case of Mai Minase"}) {
+	if acctest.Str(held["series_id"]) != sign || acctest.Str(held["anidb"]) != "AniDB 222 .hack//Liminality" || acctest.Str(held["where"]) != "TVDB specials from 2" || acctest.Str(held["held_also"]) != acctest.Str(kept[0]["id"]) || !slices.Equal(heldEps, []string{"2 In the Case of Mai Minase"}) {
 		t.Errorf("split_out = %v, want .hack//SIGN's special 2 as Liminality's, held also as the series", held)
 	}
-	if row := kept[0]; title(acctest.Str(row["name"])) != ".hack//Liminality" || acctest.Str(row["anidb"]) != "AniDB 222 .hack//Liminality" ||
-		acctest.Str(row["detail"]) != "an AniDB entry of its own; TMDB folds it into the specials of tv 8864, and TVDB into those of series 79099" {
+	if row := kept[0]; title(acctest.Str(row["name"])) != ".hack//Liminality" || acctest.Str(row["anidb"]) != "AniDB 222 .hack//Liminality" || acctest.Str(row["detail"]) != "an AniDB entry of its own; TMDB folds it into the specials of tv 8864, and TVDB into those of series 79099" {
 		t.Errorf("kept_separate = %v", row)
 	}
 	if n := acctest.Num(t, suite.Call(t, "audit_anime_ids", map[string]any{"library": "Shows"})["total_kept_separate"], "total_kept_separate"); n != 0 {
@@ -107,13 +104,11 @@ func TestAuditAnimeIDs(t *testing.T) {
 	// special with an AniDB entry of its own (2336). The file is numbered
 	// TVDB's way, as a library named by Sonarr is; TMDB lists the same
 	// special first today
-	stage(staged[0], showNfo("Dragon Ball Z", map[string]string{"tvdb": "81472", "tmdb": "12971", "anidb": "1530"}),
-		"Season 01/Dragon Ball Z S01E01 - The New Threat.mp4", "Season 00/Dragon Ball Z S00E04 - Bardock - The Father of Goku.mp4")
+	stage(staged[0], showNfo("Dragon Ball Z", map[string]string{"tvdb": "81472", "tmdb": "12971", "anidb": "1530"}), "Season 01/Dragon Ball Z S01E01 - The New Threat.mp4", "Season 00/Dragon Ball Z S00E04 - Bardock - The Father of Goku.mp4")
 	// another special of the show (AniDB 1474), held as a series of its own
 	// and matched as the whole show: TMDB's tv 12971, the id it shares with
 	// the show
-	stage(staged[1], showNfo("Dragon Ball Z: The History of Trunks", map[string]string{"tmdb": "12971", "anidb": "1474"}),
-		"Season 01/Dragon Ball Z The History of Trunks S01E01.mp4")
+	stage(staged[1], showNfo("Dragon Ball Z: The History of Trunks", map[string]string{"tmdb": "12971", "anidb": "1474"}), "Season 01/Dragon Ball Z The History of Trunks S01E01.mp4")
 	if err := scanUntil("Messy Shows", have+2); err != nil {
 		t.Fatal(err)
 	}
@@ -139,9 +134,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 	// put it: from 4, up to where The History of Trunks begins (11), and the
 	// show holds 4 alone
 	split := named("split_out", "Dragon Ball Z")
-	if acctest.Str(split["series"]) != "Dragon Ball Z" || acctest.Str(split["held_also"]) != "" ||
-		acctest.Str(split["anidb"]) != "AniDB 2336 Dragon Ball Z Special: Tatta Hitori no Saishuu Kessen - Freezer ni Idonda Z Senshi Son Gokuu no Chichi" ||
-		acctest.Str(split["where"]) != "TVDB specials from 4" {
+	if acctest.Str(split["series"]) != "Dragon Ball Z" || acctest.Str(split["held_also"]) != "" || acctest.Str(split["anidb"]) != "AniDB 2336 Dragon Ball Z Special: Tatta Hitori no Saishuu Kessen - Freezer ni Idonda Z Senshi Son Gokuu no Chichi" || acctest.Str(split["where"]) != "TVDB specials from 4" {
 		t.Errorf("split_out = %v", split)
 	}
 	specialRows := acctest.Rows(t, split["specials"], "specials")
@@ -158,8 +151,7 @@ func TestAuditAnimeIDs(t *testing.T) {
 
 	// the one that turns on the series' own AniDB id, read from its nfo; the
 	// show itself, sharing tv 12971 with it, is not one
-	if row := named("ids_disagree", "Dragon Ball Z: The History of Trunks"); acctest.Str(row["anidb"]) != "AniDB 1474 Dragon Ball Z: Zetsubou e no Hankou!! Nokosareta Chousenshi - Gohan to Trunks" ||
-		acctest.Str(row["detail"]) != "its TMDB id is the whole show (tv 12971), but its AniDB id is one of that show's specials: one of the two is wrong" {
+	if row := named("ids_disagree", "Dragon Ball Z: The History of Trunks"); acctest.Str(row["anidb"]) != "AniDB 1474 Dragon Ball Z: Zetsubou e no Hankou!! Nokosareta Chousenshi - Gohan to Trunks" || acctest.Str(row["detail"]) != "its TMDB id is the whole show (tv 12971), but its AniDB id is one of that show's specials: one of the two is wrong" {
 		t.Errorf("ids_disagree = %v", row)
 	}
 	if n := acctest.Num(t, out["total_ids_disagree"], "total_ids_disagree"); n != 1 {

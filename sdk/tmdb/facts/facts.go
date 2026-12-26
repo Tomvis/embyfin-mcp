@@ -121,8 +121,7 @@ func (f *Facts) Clear() int {
 		clear(f.unanswered)
 	}()
 
-	return len(f.movies) + len(f.guides) + len(f.specials) + len(f.found) +
-		len(f.alternatives) + len(f.translations) + len(f.collected) + len(f.collections) + len(f.searched) + len(f.unanswered)
+	return len(f.movies) + len(f.guides) + len(f.specials) + len(f.found) + len(f.alternatives) + len(f.translations) + len(f.collected) + len(f.collections) + len(f.searched) + len(f.unanswered)
 }
 
 // keep stores an answer as read now.

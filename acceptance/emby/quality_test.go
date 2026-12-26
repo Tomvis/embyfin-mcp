@@ -68,10 +68,8 @@ func embyVideo(t *testing.T, where string, it *emby.BaseItemDto, codec string, w
 		t.Errorf("%s: %d video streams, want 1: %+v", where, len(v), it.MediaSources)
 		return
 	}
-	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps ||
-		v[0].VideoRange != "SDR" || v[0].AspectRatio != aspect {
-		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q, aspect %q; want %s %dx%d at %v fps, SDR, %s",
-			where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].AspectRatio, codec, width, height, fps, aspect)
+	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps || v[0].VideoRange != "SDR" || v[0].AspectRatio != aspect {
+		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q, aspect %q; want %s %dx%d at %v fps, SDR, %s", where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].AspectRatio, codec, width, height, fps, aspect)
 	}
 }
 
@@ -119,8 +117,7 @@ func TestEmbyMediaStreams(t *testing.T) {
 		// language read from the name and given as the two-letter code
 		it := embyFile(t, clean, "The Thirteenth Floor (1999)/The Thirteenth Floor (1999).mp4")
 		s := embyStreams(it, "Subtitle")
-		if len(s) != 1 || s[0].Codec != "srt" || s[0].Language != "en" || !pointer.From(s[0].IsExternal) || s[0].Index != 2 ||
-			!strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English (SRT)" {
+		if len(s) != 1 || s[0].Codec != "srt" || s[0].Language != "en" || !pointer.From(s[0].IsExternal) || s[0].Index != 2 || !strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English (SRT)" {
 			t.Errorf("%s's subtitles = %+v, want the one external English srt", sdkacc.ThirteenthFloor, s)
 		}
 	})
@@ -141,8 +138,7 @@ func TestEmbyMediaStreams(t *testing.T) {
 		embyVideo(t, "Blade Runner's 1080p", hd, "h264", 1920, 1080, 24, "16:9")
 		// the upscale: HEVC 10-bit at 60 frames a second, which Emby reads as
 		// HDR10 from its colour tags and names "HDR 10"
-		if v := embyStreams(uhd, "Video"); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 ||
-			v[0].VideoRange != "HDR 10" || v[0].ExtendedVideoType != "Hdr10" || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
+		if v := embyStreams(uhd, "Video"); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 || v[0].VideoRange != "HDR 10" || v[0].ExtendedVideoType != "Hdr10" || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
 			t.Errorf("Blade Runner's 2160p = %+v, want 10-bit HEVC at 60 fps, HDR10 by its colour tags", v)
 		}
 		if hd.Id == uhd.Id || hd.Name != sdkacc.BladeRunner || uhd.Name != sdkacc.BladeRunner {

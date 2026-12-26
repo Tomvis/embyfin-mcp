@@ -72,8 +72,7 @@ func TestAuditWhitespaceLeavesTheFixturesAlone(t *testing.T) {
 		t.Fatalf("Messy Shows = %v, want the Knight pair's folder and its name", found)
 	}
 	// the series, its season and its episode sit in the folder
-	if acctest.Num(t, folder["items"], "items") != 3 || acctest.Str(folder["title"]) != "A Knight of the Seven  kingdoms" || acctest.Str(folder["path"]) != "/media/messy-shows/A Knight of the Seven  kingdoms (2026)" ||
-		acctest.Str(folder["suggest"]) != "A Knight of the Seven kingdoms (2026)" || !strings.HasPrefix(acctest.Str(folder["fix"]), "rename it on disk") {
+	if acctest.Num(t, folder["items"], "items") != 3 || acctest.Str(folder["title"]) != "A Knight of the Seven  kingdoms" || acctest.Str(folder["path"]) != "/media/messy-shows/A Knight of the Seven  kingdoms (2026)" || acctest.Str(folder["suggest"]) != "A Knight of the Seven kingdoms (2026)" || !strings.HasPrefix(acctest.Str(folder["fix"]), "rename it on disk") {
 		t.Errorf("the Knight folder's row = %v", folder)
 	}
 	if acctest.Str(name["suggest"]) != "A Knight of the Seven kingdoms" || !strings.HasPrefix(acctest.Str(name["fix"]), "item_edit name=") {

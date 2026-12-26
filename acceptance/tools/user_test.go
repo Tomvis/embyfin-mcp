@@ -495,12 +495,10 @@ func TestUserGetReadsWhatIsSet(t *testing.T) {
 
 	got := suite.Call(t, "user_get", map[string]any{"user": "alice"})
 	if acctest.BoolOf(got["hidden"]) != hidden || !acctest.BoolOf(got["disabled"]) || !acctest.BoolOf(got["can_delete"]) || acctest.BoolOf(got["remote_access"]) {
-		t.Errorf("alice's permissions = hidden %v disabled %v can_delete %v remote_access %v, want %v, true, true and false",
-			got["hidden"], got["disabled"], got["can_delete"], got["remote_access"], hidden)
+		t.Errorf("alice's permissions = hidden %v disabled %v can_delete %v remote_access %v, want %v, true, true and false", got["hidden"], got["disabled"], got["can_delete"], got["remote_access"], hidden)
 	}
 	if acctest.Str(got["audio_language"]) != "jpn" || acctest.Str(got["subtitle_language"]) != "eng" || acctest.Str(got["subtitle_mode"]) != "Always" || acctest.BoolOf(got["play_default_audio_track"]) {
-		t.Errorf("alice's playback = audio %v subtitles %v mode %v default track %v, want jpn, eng, Always and false",
-			got["audio_language"], got["subtitle_language"], got["subtitle_mode"], got["play_default_audio_track"])
+		t.Errorf("alice's playback = audio %v subtitles %v mode %v default track %v, want jpn, eng, Always and false", got["audio_language"], got["subtitle_language"], got["subtitle_mode"], got["play_default_audio_track"])
 	}
 	// and before, none of it: the defaults read as the defaults
 	if before["audio_language"] != nil || before["subtitle_language"] != nil || acctest.BoolOf(before["disabled"]) || !acctest.BoolOf(before["play_default_audio_track"]) {

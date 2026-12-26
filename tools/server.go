@@ -202,9 +202,8 @@ func registerServerTools(r *registry) {
 		return activityEntry{Date: e.Date, Type: e.Type, Severity: e.Severity, Summary: summary, ItemID: e.ItemID}
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "server_activity",
-		Description: "The server's activity log, newest first: logins, playback, library changes, errors. The last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box); a period asked for past what the server keeps comes back complete false, saying how far back can be seen. " +
-			"item keeps the entries about one item (who played it, when): plays are logged against what was played, so a series, a season or an album is read as its episodes or tracks, as the library holds them now. user keeps the entries about one user, by the user's id where the server records it (Jellyfin) and by the user's name leading the entry's text on Emby, whose entries carry no id a client can match. Either reads the whole period, and says so when it holds more than one call reads.",
+		Name:        "server_activity",
+		Description: "The server's activity log, newest first: logins, playback, library changes, errors. The last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box); a period asked for past what the server keeps comes back complete false, saying how far back can be seen. item keeps the entries about one item (who played it, when): plays are logged against what was played, so a series, a season or an album is read as its episodes or tracks, as the library holds them now. user keeps the entries about one user, by the user's id where the server records it (Jellyfin) and by the user's name leading the entry's text on Emby, whose entries carry no id a client can match. Either reads the whole period, and says so when it holds more than one call reads.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in activityIn) (*mcp.CallToolResult, activityOut, error) {
 		limit, offset := mcpregistry.PageIn{Limit: mcpregistry.LimitOr(in.Limit, 50), Offset: in.Offset}.Args()
 		window, err := client.ActivityWindow(ctx, in.Days)
@@ -421,10 +420,8 @@ func registerServerTools(r *registry) {
 		Note         string   `json:"note"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "task_run",
-		Description: "Start one of the server's scheduled tasks, by name or id (task_list has them). The server runs it in the background, for seconds or for hours, and this answers once the task is started: task_list shows when it ends and how it went. " +
-			"What a task does is the server's own, and nothing a task does can be undone with these tools: the library scan drops every item whose file is gone, reads new files and re-reads changed ones; the others delete cache, log and transcode files, delete old activity log entries or the watch state of items gone for months, write images into the library's folders, download subtitles and lyrics, look up people and upcoming episodes, or download and install updates to the server and its plugins. " +
-			"Without --enable-delete only the library scan (the task keyed RefreshLibrary, called Scan media library) is started, and any other task is refused with what the server says it does; with it, any task is. The answer gives the task's category and description, and says whether it, or a library scan, was already running.",
+		Name:        "task_run",
+		Description: "Start one of the server's scheduled tasks, by name or id (task_list has them). The server runs it in the background, for seconds or for hours, and this answers once the task is started: task_list shows when it ends and how it went. What a task does is the server's own, and nothing a task does can be undone with these tools: the library scan drops every item whose file is gone, reads new files and re-reads changed ones; the others delete cache, log and transcode files, delete old activity log entries or the watch state of items gone for months, write images into the library's folders, download subtitles and lyrics, look up people and upcoming episodes, or download and install updates to the server and its plugins. Without --enable-delete only the library scan (the task keyed RefreshLibrary, called Scan media library) is started, and any other task is refused with what the server says it does; with it, any task is. The answer gives the task's category and description, and says whether it, or a library scan, was already running.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in taskRunIn) (*mcp.CallToolResult, taskRunOut, error) {
 		task, err := client.FindTask(ctx, in.Task)
 		if err != nil {

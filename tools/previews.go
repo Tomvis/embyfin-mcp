@@ -137,11 +137,7 @@ func registerPreviewTools(r *registry) {
 	client := r.client
 
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_previews",
-		Description: "Find videos whose preview thumbnails are missing or damaged: the frames a player shows over the seek bar while scrubbing, which Emby keeps in one BIF file a video. " +
-			"Emby makes them from a scheduled task, which can pass over a video it made them for before (seen on 4.10.1: a file deleted since stayed missing however often the task ran), and nothing on the server says one is missing or damaged. This asks the server for each video's file as it is on disk now and reads its header and the end of its index, 72 bytes: missing is no file; damaged is a file a player cannot read - empty, not a thumbnail file, or cut off; length is a sound file whose frames stop more than a twentieth of the video's length, and two minutes, short of its end or past it, as one made from another file does, or one on a video whose runtime the server has wrong. A sound file on a video the server holds no runtime for is counted in length_not_judged. " +
-			"Only a library that makes thumbnails is read - extraction on and an interval set, both, in its options - and the others are listed in libraries_off with how many videos each holds, none of them missing anything. Films and episodes by default; a trailer and an extra have none and are not read. " +
-			"Paged, in the order of the files' paths: max_checks videos a call, and next_offset to go on; ids checks a handful. item_previews_regenerate makes them again. Emby only so far: Jellyfin keeps trickplay tiles, which this does not read.",
+		Name: "audit_previews", Description: "Find videos whose preview thumbnails are missing or damaged: the frames a player shows over the seek bar while scrubbing, which Emby keeps in one BIF file a video. Emby makes them from a scheduled task, which can pass over a video it made them for before (seen on 4.10.1: a file deleted since stayed missing however often the task ran), and nothing on the server says one is missing or damaged. This asks the server for each video's file as it is on disk now and reads its header and the end of its index, 72 bytes: missing is no file; damaged is a file a player cannot read - empty, not a thumbnail file, or cut off; length is a sound file whose frames stop more than a twentieth of the video's length, and two minutes, short of its end or past it, as one made from another file does, or one on a video whose runtime the server has wrong. A sound file on a video the server holds no runtime for is counted in length_not_judged. Only a library that makes thumbnails is read - extraction on and an interval set, both, in its options - and the others are listed in libraries_off with how many videos each holds, none of them missing anything. Films and episodes by default; a trailer and an extra have none and are not read. Paged, in the order of the files' paths: max_checks videos a call, and next_offset to go on; ids checks a handful. item_previews_regenerate makes them again. Emby only so far: Jellyfin keeps trickplay tiles, which this does not read.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in previewsIn) (*mcp.CallToolResult, previewsOut, error) {
 		out, err := auditPreviews(ctx, client, in)
 
@@ -149,17 +145,12 @@ func registerPreviewTools(r *registry) {
 	})
 
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_previews_regenerate",
-		Description: "Make a video's preview thumbnails again on Emby, for the videos audit_previews finds: ids names them, or library takes that library's next videos whose thumbnails are missing or damaged, and with length true the ones that are sound but the wrong length for the video. A video whose thumbnails are sound and fit it is left alone. " +
-			"One video at a time, each waited for before the next is asked: Emby reads the whole video to make them and runs the refreshes it is asked for one after another, so nothing queues behind this call. It stops at limit videos or after minutes, and with library answers next_offset to go on from. " +
-			"Emby's own scheduled task is the way to make many, and this is for the ones it passes over. Emby has no request for the thumbnails alone, so this sends the narrowest refresh that makes them: full for the item's metadata, replacing none of it, and fetching no images. That refresh also reads the file's streams again, fills a field the item has empty from its nfo or its metadata providers, and in a library that saves nfo files writes the item's nfo again, the same when nothing changed. also_changed names every field of the item that reads differently after; nothing puts them back. A video holding no provider id in a library that fetches metadata is skipped unless unmatched is true, because that refresh may match it to a title. " +
-			"Each row says made, with how many thumbnails, and says so when they still do not fit the runtime the server holds; not_made, when Emby ran the refresh and left no sound file, as for a video it cannot read; asked, when the refresh had not run after ten minutes - it is made when its turn comes, and the call stops there rather than queue more behind it; skipped, with why; or failed, with the error, where the call also stops. Emby only so far.",
+		Name: "item_previews_regenerate", Description: "Make a video's preview thumbnails again on Emby, for the videos audit_previews finds: ids names them, or library takes that library's next videos whose thumbnails are missing or damaged, and with length true the ones that are sound but the wrong length for the video. A video whose thumbnails are sound and fit it is left alone. One video at a time, each waited for before the next is asked: Emby reads the whole video to make them and runs the refreshes it is asked for one after another, so nothing queues behind this call. It stops at limit videos or after minutes, and with library answers next_offset to go on from. Emby's own scheduled task is the way to make many, and this is for the ones it passes over. Emby has no request for the thumbnails alone, so this sends the narrowest refresh that makes them: full for the item's metadata, replacing none of it, and fetching no images. That refresh also reads the file's streams again, fills a field the item has empty from its nfo or its metadata providers, and in a library that saves nfo files writes the item's nfo again, the same when nothing changed. also_changed names every field of the item that reads differently after; nothing puts them back. A video holding no provider id in a library that fetches metadata is skipped unless unmatched is true, because that refresh may match it to a title. Each row says made, with how many thumbnails, and says so when they still do not fit the runtime the server holds; not_made, when Emby ran the refresh and left no sound file, as for a video it cannot read; asked, when the refresh had not run after ten minutes - it is made when its turn comes, and the call stops there rather than queue more behind it; skipped, with why; or failed, with the error, where the call also stops. Emby only so far.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in regenerateIn) (*mcp.CallToolResult, regenerateOut, error) {
 		out, err := regeneratePreviews(ctx, client, in, previewRun{
 			make: func(ctx context.Context, id string) (embyfin.Preview, bool, error) {
 				return client.RegeneratePreview(ctx, id, previewPatience)
-			},
-			now: time.Now,
+			}, now: time.Now,
 		})
 
 		return nil, out, err
@@ -313,8 +304,7 @@ func previewProblem(p *embyfin.Preview, it *embyfin.Item) (problem, detail strin
 		why = "they run past its end: made from another file than the one there now, or the runtime the server holds is wrong"
 	}
 
-	return previewLength, fmt.Sprintf("%d thumbnails %s apart reach %s, and the server times the video at %s: %s",
-		p.Thumbnails, runtimeSaid(int(p.Interval.Seconds())), runtimeSaid(int(p.Covers().Seconds())), runtimeSaid(int(runtime.Seconds())), why), true
+	return previewLength, fmt.Sprintf("%d thumbnails %s apart reach %s, and the server times the video at %s: %s", p.Thumbnails, runtimeSaid(int(p.Interval.Seconds())), runtimeSaid(int(p.Covers().Seconds())), runtimeSaid(int(runtime.Seconds())), why), true
 }
 
 // readPreviews asks the server about each video's thumbnails, a few at

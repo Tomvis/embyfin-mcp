@@ -51,8 +51,7 @@ func TestJFReadSweep(t *testing.T) {
 	plugins := sdkacc.Must(jfc.Plugin.GetPlugins(ctx)).Answer
 	devices := sdkacc.Must(jfc.Device.GetDevices(ctx)).Answer.Items
 	if len(people) == 0 || len(studios) == 0 || len(logs) == 0 || len(plugins) == 0 || len(devices) == 0 || len(item.MediaSources) == 0 {
-		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d devices, %d media sources",
-			len(people), len(studios), len(logs), len(plugins), len(devices), len(item.MediaSources))
+		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d devices, %d media sources", len(people), len(studios), len(logs), len(plugins), len(devices), len(item.MediaSources))
 	}
 
 	// the film with a subtitle, for the routes that hand one out

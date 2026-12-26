@@ -21,36 +21,7 @@ const (
 // up: plain lines, a request and its answers, an error report whose later
 // lines each begin with a tab and whose last holds only one, and a short
 // report that goes straight to what went wrong.
-const embyLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n" +
-	"2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en\n" +
-	"2026-01-05 08:32:24.095 Info HttpClient: Http response 200 from https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en after 95ms\n" +
-	"2026-01-05 08:32:30.336 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. Source Ip: host2, Accept=*/*, Host=host1\n" +
-	"2026-01-05 08:32:30.343 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 Response 200 to host2. Time: 6ms. GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. \n" +
-	"2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret. Source Ip: host2, Accept=*/*\n" +
-	"2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n" +
-	"2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n" +
-	"\t*** Error Report ***\n" +
-	"\tVersion: 4.10.1.0\n" +
-	"\tCommand line: /system/EmbyServer.dll -programdata /config\n" +
-	"\tOperating system: Linux version 6.1 (...)\n" +
-	"\tOS/Process: x64/x64\n" +
-	"\tFramework: .NET 8.0.1\n" +
-	"\tRuntime: system/System.Private.CoreLib.dll\n" +
-	"\tProcessor count: 16\n" +
-	"\tData path: /config\n" +
-	"\tApplication path: /system\n" +
-	"\t" + notFound + "\n" +
-	"\t   at Example.Api.Images.ImageService.GetThumbnailImageResult(ImageRequest request)\n" +
-	"\t   at Example.Server.Services.ServiceController.GetTaskResult(Task task)\n" +
-	"\tSource: Example.Api\n" +
-	"\tTargetSite: Void MoveNext()\n" +
-	"\t\n" +
-	"2026-01-05 08:32:41.000 Error ChapterImagesTask: Error creating thumbnails for /media/x/Example (2012)/Example (2012).webm\n" +
-	"\t*** Error Report ***\n" +
-	"\t" + noThumbnails + " for /media/x/Example (2012)/Example (2012).webm 320\n" +
-	"2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret\n" +
-	"2026-01-05 08:34:53.200 Warn App: Slow going\n" +
-	"2026-01-05 08:34:54.000 Info TaskManager: Calculate statistics for all users Completed after 2 minute(s) and 31 seconds\n"
+const embyLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en\n2026-01-05 08:32:24.095 Info HttpClient: Http response 200 from https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en after 95ms\n2026-01-05 08:32:30.336 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. Source Ip: host2, Accept=*/*, Host=host1\n2026-01-05 08:32:30.343 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 Response 200 to host2. Time: 6ms. GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. \n2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret. Source Ip: host2, Accept=*/*\n2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n\t*** Error Report ***\n\tVersion: 4.10.1.0\n\tCommand line: /system/EmbyServer.dll -programdata /config\n\tOperating system: Linux version 6.1 (...)\n\tOS/Process: x64/x64\n\tFramework: .NET 8.0.1\n\tRuntime: system/System.Private.CoreLib.dll\n\tProcessor count: 16\n\tData path: /config\n\tApplication path: /system\n\t" + notFound + "\n\t   at Example.Api.Images.ImageService.GetThumbnailImageResult(ImageRequest request)\n\t   at Example.Server.Services.ServiceController.GetTaskResult(Task task)\n\tSource: Example.Api\n\tTargetSite: Void MoveNext()\n\t\n2026-01-05 08:32:41.000 Error ChapterImagesTask: Error creating thumbnails for /media/x/Example (2012)/Example (2012).webm\n\t*** Error Report ***\n\t" + noThumbnails + " for /media/x/Example (2012)/Example (2012).webm 320\n2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret\n2026-01-05 08:34:53.200 Warn App: Slow going\n2026-01-05 08:34:54.000 Info TaskManager: Calculate statistics for all users Completed after 2 minute(s) and 31 seconds\n"
 
 // jellyfinLog is the same for Jellyfin: every line carries the zone, an
 // exception's lines have no prefix at all, and a database command is logged

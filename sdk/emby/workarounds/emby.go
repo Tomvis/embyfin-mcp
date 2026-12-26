@@ -286,8 +286,7 @@ func (embyLibraryDeleteID) Apply(spec *openapi.Spec) error {
 		return err
 	}
 
-	return addParameters(spec, []string{"DELETE /Library/VirtualFolders/Paths"}, id,
-		param{Name: "Path", In: openapi.InQuery, Type: openapi.TypeString, Description: "The folder to take out of the library"}, refresh)
+	return addParameters(spec, []string{"DELETE /Library/VirtualFolders/Paths"}, id, param{Name: "Path", In: openapi.InQuery, Type: openapi.TypeString, Description: "The folder to take out of the library"}, refresh)
 }
 
 type embyNullResultNoContent struct{}

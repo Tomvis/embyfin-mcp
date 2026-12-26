@@ -1087,8 +1087,7 @@ func TestWritesTwice(t *testing.T) {
 				t.Errorf("item_set_state = %v", out)
 			}
 			after := suite.Call(t, "user_stats", map[string]any{"user": "alice"})
-			if acctest.Num(t, after["movies_watched"], "movies_watched") != acctest.Num(t, before["movies_watched"], "movies_watched")+1 ||
-				acctest.Num(t, after["favourites"], "favourites") != acctest.Num(t, before["favourites"], "favourites")+1 {
+			if acctest.Num(t, after["movies_watched"], "movies_watched") != acctest.Num(t, before["movies_watched"], "movies_watched")+1 || acctest.Num(t, after["favourites"], "favourites") != acctest.Num(t, before["favourites"], "favourites")+1 {
 				t.Errorf("alice after marking Aliens: %v watched %v favourites, was %v and %v", after["movies_watched"], after["favourites"], before["movies_watched"], before["favourites"])
 			}
 		}

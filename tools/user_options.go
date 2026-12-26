@@ -85,9 +85,8 @@ func registerUserOptionsTool(r *registry) {
 		Note      string      `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "user_options",
-		Description: "The settings the server keeps for each account, side by side, in one call: one row a setting, with the value every account has it as, or each value and the accounts that have it where they differ. It answers which accounts may do a thing - change their own password (Policy.EnableUserPreferenceAccess: see user_get's can_change_password for what it covers), download, delete, transcode, share, control other devices - how many streams each may play at once, and what each has chosen for itself. " +
-			"Every setting the server sends is listed, by its own name, so Emby and Jellyfin differ in what they list. Narrow a long answer with options, users or differing. One account's settings alone are in user_get.",
+		Name:        "user_options",
+		Description: "The settings the server keeps for each account, side by side, in one call: one row a setting, with the value every account has it as, or each value and the accounts that have it where they differ. It answers which accounts may do a thing - change their own password (Policy.EnableUserPreferenceAccess: see user_get's can_change_password for what it covers), download, delete, transcode, share, control other devices - how many streams each may play at once, and what each has chosen for itself. Every setting the server sends is listed, by its own name, so Emby and Jellyfin differ in what they list. Narrow a long answer with options, users or differing. One account's settings alone are in user_get.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in optionsIn) (*mcp.CallToolResult, optionsOut, error) {
 		all, err := client.UserSettings(ctx)
 		if err != nil {

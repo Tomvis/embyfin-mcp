@@ -70,8 +70,7 @@ func TestGetItems(t *testing.T) {
 	}
 	// Jellyfin's lists go one key per value, the document's default
 	q := r.URL.Query()
-	if !slices.Equal(q["fields"], []string{"Path", "Genres"}) || !slices.Equal(q["years"], []string{"1979", "1986"}) ||
-		q.Get("includeItemTypes") != "Movie" || q.Get("collapseBoxSetItems") != "false" || q.Get("userId") != "u" {
+	if !slices.Equal(q["fields"], []string{"Path", "Genres"}) || !slices.Equal(q["years"], []string{"1979", "1986"}) || q.Get("includeItemTypes") != "Movie" || q.Get("collapseBoxSetItems") != "false" || q.Get("userId") != "u" {
 		t.Errorf("query = %s", r.URL.RawQuery)
 	}
 

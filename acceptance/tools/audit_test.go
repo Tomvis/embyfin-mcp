@@ -151,8 +151,7 @@ func TestAuditsLeaveTheCleanLibrariesAlone(t *testing.T) {
 		t.Errorf("the repeated title in Shows = %v, want Breaking Bad's", g)
 	}
 	// nothing kept apart that the anime list folds into another show
-	if out := suite.Call(t, "audit_anime_ids", map[string]any{"library": "Shows"}); acctest.Num(t, out["items_scanned"], "items_scanned") != len(shows) ||
-		acctest.Num(t, out["total_ids_disagree"], "total_ids_disagree")+acctest.Num(t, out["total_split_out"], "total_split_out")+acctest.Num(t, out["total_kept_separate"], "total_kept_separate") != 0 {
+	if out := suite.Call(t, "audit_anime_ids", map[string]any{"library": "Shows"}); acctest.Num(t, out["items_scanned"], "items_scanned") != len(shows) || acctest.Num(t, out["total_ids_disagree"], "total_ids_disagree")+acctest.Num(t, out["total_split_out"], "total_split_out")+acctest.Num(t, out["total_kept_separate"], "total_kept_separate") != 0 {
 		t.Errorf("audit_anime_ids on Shows = %v", out)
 	}
 }
@@ -1248,8 +1247,7 @@ func TestAuditAll(t *testing.T) {
 		// of which there are none out of place
 		if name == "audit_whitespace" {
 			own := suite.Call(t, name, map[string]any{"library": "Music"})
-			if items := artists() + musicAlbums() + songs(); acctest.Num(t, row["findings"], "findings") != 0 || acctest.Num(t, row["items_scanned"], "items_scanned") != items ||
-				acctest.Num(t, own["total_findings"], name) != 0 || acctest.Num(t, own["items_scanned"], name) != items {
+			if items := artists() + musicAlbums() + songs(); acctest.Num(t, row["findings"], "findings") != 0 || acctest.Num(t, row["items_scanned"], "items_scanned") != items || acctest.Num(t, own["total_findings"], name) != 0 || acctest.Num(t, own["items_scanned"], name) != items {
 				t.Errorf("Music %s = %v and on its own %v, want the %d artists, albums and songs read and nothing found", name, row, own, items)
 			}
 

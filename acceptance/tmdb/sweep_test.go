@@ -148,8 +148,7 @@ func tmdbFixtures(t *testing.T, c *tmdbclient.Client) sweep.Fixtures {
 	guest, err := c.Authentication.AuthenticationCreateGuestSession(ctx)
 	must(err)
 
-	if len(film.Answer.ProductionCompanies) == 0 || len(credits.Answer.Cast) == 0 || len(reviews.Answer.Results) == 0 || len(lists.Answer.Results) == 0 ||
-		len(keywords.Answer.Keywords) == 0 || len(series.Answer.Networks) == 0 || len(groups.Answer.Results) == 0 {
+	if len(film.Answer.ProductionCompanies) == 0 || len(credits.Answer.Cast) == 0 || len(reviews.Answer.Results) == 0 || len(lists.Answer.Results) == 0 || len(keywords.Answer.Keywords) == 0 || len(series.Answer.Networks) == 0 || len(groups.Answer.Results) == 0 {
 		t.Fatal("TMDB's answers about the starting ids no longer hold the ids the sweep reads off them")
 	}
 

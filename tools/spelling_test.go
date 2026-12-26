@@ -180,8 +180,7 @@ func TestSpellingContainsPairsOnly(t *testing.T) {
 	if len(pairs) != 7 {
 		t.Errorf("%d pairs, want 7: %v", len(pairs), pairs)
 	}
-	if g := pairs[[2]string{"Warner Bros.", "Warner Bros. Pictures"}]; g.Keep != "Warner Bros." ||
-		g.Note != `"Warner Bros." also begins "Warner Bros. Television": it may name their parent company rather than "Warner Bros. Pictures" cut short` {
+	if g := pairs[[2]string{"Warner Bros.", "Warner Bros. Pictures"}]; g.Keep != "Warner Bros." || g.Note != `"Warner Bros." also begins "Warner Bros. Television": it may name their parent company rather than "Warner Bros. Pictures" cut short` {
 		t.Errorf("Warner Bros. and its pictures = %+v", g)
 	}
 }
@@ -214,12 +213,10 @@ func TestSpellingOfAlbumsAndArtists(t *testing.T) {
 		t.Fatalf("groups = %+v, want the album and the artist", got)
 	}
 	album, artist := got[0], got[1]
-	if album.Field != fieldAlbums || album.Kind != "near" || album.AlbumArtist != "Pink Floyd" || album.Keep != "Wish You Were Here" ||
-		!slices.Equal(album.Spellings, []spelling{{"Wish You Were Here", 3}, {"Wish You Where Here", 1}}) {
+	if album.Field != fieldAlbums || album.Kind != "near" || album.AlbumArtist != "Pink Floyd" || album.Keep != "Wish You Were Here" || !slices.Equal(album.Spellings, []spelling{{"Wish You Were Here", 3}, {"Wish You Where Here", 1}}) {
 		t.Errorf("the album = %+v", album)
 	}
-	if artist.Field != fieldArtists || artist.Kind != "spelling" || artist.AlbumArtist != "" || artist.Keep != "Pink Floyd" ||
-		!slices.Equal(artist.Spellings, []spelling{{"Pink Floyd", 7}, {"The Pink Floyd", 1}}) {
+	if artist.Field != fieldArtists || artist.Kind != "spelling" || artist.AlbumArtist != "" || artist.Keep != "Pink Floyd" || !slices.Equal(artist.Spellings, []spelling{{"Pink Floyd", 7}, {"The Pink Floyd", 1}}) {
 		t.Errorf("the artist = %+v", artist)
 	}
 	if k := artistKey("The The"); k != "the" { //nolint:dupword // a band's name

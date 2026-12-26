@@ -67,9 +67,8 @@ func registerUserTools(r *registry) {
 		Note     string       `json:"note,omitempty" jsonschema:"what of the period could not be read, and why"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "user_history",
-		Description: "What a user has played recently (from the activity log), most recent first: the last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box). " +
-			"A period asked for past what the server keeps comes back complete false, saying how far back can be seen. A play of an item since removed from the library is a row marked removed, with the log's line about it.",
+		Name:        "user_history",
+		Description: "What a user has played recently (from the activity log), most recent first: the last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box). A period asked for past what the server keeps comes back complete false, saying how far back can be seen. A play of an item since removed from the library is a row marked removed, with the log's line about it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in historyIn) (*mcp.CallToolResult, historyOut, error) {
 		user, err := client.ResolveUser(ctx, in.User)
 		if err != nil {

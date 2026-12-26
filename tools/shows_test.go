@@ -1026,9 +1026,7 @@ func filmIDsGuide(t *testing.T) (rt http.RoundTripper, runs *int) {
 			*runs++
 			_, _ = w.Write([]byte(`{"id":11625,"seasons":[{"season_number":1,"episode_count":4}]}`))
 		case "/3/tv/11625/season/1":
-			_, _ = w.Write([]byte(`{"season_number":1,"episodes":[` +
-				`{"season_number":1,"episode_number":1,"name":"one","air_date":"1996-09-28"},{"season_number":1,"episode_number":2,"name":"two","air_date":"1996-10-05"},` +
-				`{"season_number":1,"episode_number":3,"name":"three","air_date":"1996-10-12"},{"season_number":1,"episode_number":4,"name":"four","air_date":"1996-10-19"}]}`))
+			_, _ = w.Write([]byte(`{"season_number":1,"episodes":[{"season_number":1,"episode_number":1,"name":"one","air_date":"1996-09-28"},{"season_number":1,"episode_number":2,"name":"two","air_date":"1996-10-05"},{"season_number":1,"episode_number":3,"name":"three","air_date":"1996-10-12"},{"season_number":1,"episode_number":4,"name":"four","air_date":"1996-10-19"}]}`))
 		case "/3/find/tt0096842":
 			_, _ = w.Write([]byte(`{"movie_results":[{"id":11625,"title":"Asterix and the Big Fight"}],"tv_results":[]}`))
 		case "/3/find/tt0115142":

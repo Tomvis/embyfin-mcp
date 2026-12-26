@@ -137,8 +137,7 @@ func TestAuditProviderIDs(t *testing.T) {
 	// every library's films: the clean films' ids hold, and so do their
 	// runtimes, each file running TMDB's length for its film
 	whole := suite.Call(t, "audit_provider", map[string]any{"types": "Movie"})
-	if byCheck := acctest.Object(t, whole["by_check"], "by_check"); acctest.Num(t, byCheck["ids"], "ids") != 3 || acctest.Num(t, byCheck["runtime"], "runtime") != runtimeOff+1 ||
-		acctest.Num(t, whole["items_scanned"], "items_scanned") != len(movies)+messyMovies()+1 {
+	if byCheck := acctest.Object(t, whole["by_check"], "by_check"); acctest.Num(t, byCheck["ids"], "ids") != 3 || acctest.Num(t, byCheck["runtime"], "runtime") != runtimeOff+1 || acctest.Num(t, whole["items_scanned"], "items_scanned") != len(movies)+messyMovies()+1 {
 		t.Errorf("every library: by_check %v of %v scanned, want ids 3 and runtime %d of %d", byCheck, whole["items_scanned"], runtimeOff+1, len(movies)+messyMovies()+1)
 	}
 	if msg := suite.CallErr(t, "audit_provider", map[string]any{"checks": "ids,year"}); !strings.Contains(msg, `checks must be among ids, runtime, not "year"`) {

@@ -345,9 +345,7 @@ func TestSearchEmby(t *testing.T) {
 		t.Fatalf("Search = %d items of %d", len(items), total)
 	}
 	it := items[0]
-	if it.Name != "Alien" || it.RuntimeMinutes() != 116 || !slices.Equal(it.TagNames(), []string{"space"}) || !it.IsMissing ||
-		it.UserData == nil || !it.UserData.Played || it.UserData.IsFavourite || it.ProviderIDs["Tmdb"] != "348" ||
-		len(it.MediaSources) != 1 || !it.MediaSources[0].MediaStreams[0].IsExternal || it.People[0].Type != "Director" {
+	if it.Name != "Alien" || it.RuntimeMinutes() != 116 || !slices.Equal(it.TagNames(), []string{"space"}) || !it.IsMissing || it.UserData == nil || !it.UserData.Played || it.UserData.IsFavourite || it.ProviderIDs["Tmdb"] != "348" || len(it.MediaSources) != 1 || !it.MediaSources[0].MediaStreams[0].IsExternal || it.People[0].Type != "Director" {
 		t.Errorf("item = %+v", it)
 	}
 
@@ -429,8 +427,7 @@ func TestSearchJellyfin(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := f.only("GET /Items").query
-	if q.Get("userId") != "u1" || q.Get("collapseBoxSetItems") != "false" || q.Get("recursive") != "true" ||
-		!slices.Equal(q["ids"], []string{"a", "b"}) || !slices.Equal(q["years"], []string{"1979", "1986"}) || !slices.Equal(q["fields"], []string{"Path", "Tags"}) {
+	if q.Get("userId") != "u1" || q.Get("collapseBoxSetItems") != "false" || q.Get("recursive") != "true" || !slices.Equal(q["ids"], []string{"a", "b"}) || !slices.Equal(q["years"], []string{"1979", "1986"}) || !slices.Equal(q["fields"], []string{"Path", "Tags"}) {
 		t.Errorf("query = %v", q)
 	}
 	if !slices.Equal(items[0].TagNames(), []string{"space"}) {
@@ -573,8 +570,7 @@ func TestCreateLibraryEmby(t *testing.T) {
 		t.Errorf("body = %s", f.requests[0].body)
 	}
 	// only what the client sets: the server's defaults apply to the rest
-	if keys := slices.Sorted(maps.Keys(body.LibraryOptions)); !slices.Equal(keys, []string{"EnableChapterImageExtraction", "EnableRealtimeMonitor", "PathInfos", "TypeOptions"}) ||
-		string(body.LibraryOptions["EnableRealtimeMonitor"]) != "false" {
+	if keys := slices.Sorted(maps.Keys(body.LibraryOptions)); !slices.Equal(keys, []string{"EnableChapterImageExtraction", "EnableRealtimeMonitor", "PathInfos", "TypeOptions"}) || string(body.LibraryOptions["EnableRealtimeMonitor"]) != "false" {
 		t.Errorf("LibraryOptions = %s", f.requests[0].body)
 	}
 	// providers off: an empty fetcher list per type, sent as []
@@ -903,10 +899,7 @@ func TestAddToPlaylist(t *testing.T) {
 		var out []string
 		for _, id := range slices.Sorted(maps.Keys(library)) {
 			it := library[id]
-			if len(ids) > 0 && !slices.Contains(ids, id) ||
-				slices.Contains(filters, "IsFolder") && !it.folder || slices.Contains(filters, "IsNotFolder") && it.folder ||
-				len(parent) > 0 && !under(id, parent[0]) || len(media) > 0 && !slices.Contains(media, it.media) ||
-				len(artists) > 0 && !slices.Contains(artists, it.artist) || len(types) > 0 && !slices.Contains(types, it.typ) {
+			if len(ids) > 0 && !slices.Contains(ids, id) || slices.Contains(filters, "IsFolder") && !it.folder || slices.Contains(filters, "IsNotFolder") && it.folder || len(parent) > 0 && !under(id, parent[0]) || len(media) > 0 && !slices.Contains(media, it.media) || len(artists) > 0 && !slices.Contains(artists, it.artist) || len(types) > 0 && !slices.Contains(types, it.typ) {
 				continue
 			}
 			out = append(out, dto(id))
@@ -1669,8 +1662,7 @@ func TestSearchFilters(t *testing.T) {
 		}
 	}
 	it := items[0]
-	if !slices.Equal(it.StudioNames(), []string{"Studio Ghibli"}) || it.OfficialRating != "PG-13" || it.CommunityRating < 8.2 ||
-		it.UserData.PlayedPercentage != 42.5 || it.UserData.UnplayedItemCount != 3 {
+	if !slices.Equal(it.StudioNames(), []string{"Studio Ghibli"}) || it.OfficialRating != "PG-13" || it.CommunityRating < 8.2 || it.UserData.PlayedPercentage != 42.5 || it.UserData.UnplayedItemCount != 3 {
 		t.Errorf("item = %+v %+v", it, it.UserData)
 	}
 
@@ -2153,8 +2145,7 @@ func TestPersonAndUsers(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := users[0]
-	if u.HasPassword == nil || !*u.HasPassword || u.LastLoginDate == "" || !u.Policy.IsAdministrator || !u.Policy.IsHidden || u.Policy.EnableAllFolders ||
-		!slices.Equal(u.Policy.EnabledFolders, []string{"9"}) || !u.Policy.EnableContentDeletion || u.Policy.MaxParentalRating == nil || *u.Policy.MaxParentalRating != 10 {
+	if u.HasPassword == nil || !*u.HasPassword || u.LastLoginDate == "" || !u.Policy.IsAdministrator || !u.Policy.IsHidden || u.Policy.EnableAllFolders || !slices.Equal(u.Policy.EnabledFolders, []string{"9"}) || !u.Policy.EnableContentDeletion || u.Policy.MaxParentalRating == nil || *u.Policy.MaxParentalRating != 10 {
 		t.Errorf("user = %+v", u)
 	}
 	f.only("GET /Users/Query")
@@ -2209,8 +2200,7 @@ func TestPersonAndUsers(t *testing.T) {
 	// Jellyfin's rating limit is nullable: null or absent is none, and 0
 	// is a limit, the strictest there is
 	c, _ = newFake(t, Jellyfin, map[string]route{
-		"GET /Users": ok(`[{"Id":"zero","Name":"a","Policy":{"MaxParentalRating":0}},{"Id":"absent","Name":"b","Policy":{}},` +
-			`{"Id":"null","Name":"c","Policy":{"MaxParentalRating":null}},{"Id":"twelve","Name":"d","Policy":{"MaxParentalRating":12}}]`),
+		"GET /Users": ok(`[{"Id":"zero","Name":"a","Policy":{"MaxParentalRating":0}},{"Id":"absent","Name":"b","Policy":{}},{"Id":"null","Name":"c","Policy":{"MaxParentalRating":null}},{"Id":"twelve","Name":"d","Policy":{"MaxParentalRating":12}}]`),
 	})
 	jfUsers, err := c.Users(t.Context())
 	if err != nil {

@@ -533,11 +533,8 @@ func registerOrphanTools(r *registry) {
 	client := r.client
 
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_orphans",
-		Description: "Find items the server still holds under a folder no library covers: what a renamed or removed library folder leaves behind. " +
-			"No library lists them and no scan revisits them, but every sweep of the server counts them. " +
-			"A folder spelled like a library's folder but for its case is that library's when the server's disk ignores case (the disk is asked), and another folder when it does not. " +
-			"Grouped by the folder they were under, each saying whether the server can still see it; item_orphans_delete removes the items under a folder it cannot.",
+		Name:        "audit_orphans",
+		Description: "Find items the server still holds under a folder no library covers: what a renamed or removed library folder leaves behind. No library lists them and no scan revisits them, but every sweep of the server counts them. A folder spelled like a library's folder but for its case is that library's when the server's disk ignores case (the disk is asked), and another folder when it does not. Grouped by the folder they were under, each saying whether the server can still see it; item_orphans_delete removes the items under a folder it cannot.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in orphansIn) (*mcp.CallToolResult, orphansOut, error) {
 		out, err := auditOrphans(ctx, client, in)
 
@@ -565,11 +562,8 @@ func registerOrphanTools(r *registry) {
 		BatchErrors   []string  `json:"batch_errors,omitempty" jsonschema:"what the server answered a batch it would not delete whole, each item of which was then deleted on its own; the first 10"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "item_orphans_delete",
-		Description: "PERMANENTLY delete the items the server still holds under a folder no library covers and the server can no longer see: what a renamed or removed library folder leaves behind (audit_orphans lists the folders). " +
-			"Refuses a folder inside a library's folder or holding one, and a folder the server can still see, because deleting an item deletes its file; the folder is checked again before every batch. A disk not mounted or a network share offline reads as gone just the same: its items are deleted, and when it is back its files are new to the server. " +
-			"What goes with the items: " + goneWithItems + ". lists_affected names the playlists and collections. " +
-			"Without confirm=true it only reports what it would delete, and the lists that hold them. Deletes at most limit items a call, deepest first; remaining says how many are left.",
+		Name:        "item_orphans_delete",
+		Description: "PERMANENTLY delete the items the server still holds under a folder no library covers and the server can no longer see: what a renamed or removed library folder leaves behind (audit_orphans lists the folders). Refuses a folder inside a library's folder or holding one, and a folder the server can still see, because deleting an item deletes its file; the folder is checked again before every batch. A disk not mounted or a network share offline reads as gone just the same: its items are deleted, and when it is back its files are new to the server. What goes with the items: " + goneWithItems + ". lists_affected names the playlists and collections. Without confirm=true it only reports what it would delete, and the lists that hold them. Deletes at most limit items a call, deepest first; remaining says how many are left.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
 		folder := mediapath.Trim(strings.TrimSpace(in.Folder))
 		switch {

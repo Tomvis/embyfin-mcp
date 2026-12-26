@@ -651,11 +651,12 @@ func TestAuditFilePathStopsAskingATMDBThatIsDown(t *testing.T) {
 	}
 	films := make([]map[string]any, 0, 16)
 	for n := range 8 {
-		films = append(films,
+		films = append(films, []map[string]any{
 			// a folder naming another title: TMDB is asked what it lists
-			map[string]any{"Id": fmt.Sprintf("t%d", n), "Name": fmt.Sprintf("Zzyzx Title %d", n), "Type": "Movie", "ProductionYear": 2001, "Path": fmt.Sprintf("/zz/films/Quux Plugh %d (2001)/x.mkv", n), "ProviderIds": map[string]any{"Tmdb": strconv.Itoa(9000 + n)}},
+			{"Id": fmt.Sprintf("t%d", n), "Name": fmt.Sprintf("Zzyzx Title %d", n), "Type": "Movie", "ProductionYear": 2001, "Path": fmt.Sprintf("/zz/films/Quux Plugh %d (2001)/x.mkv", n), "ProviderIds": map[string]any{"Tmdb": strconv.Itoa(9000 + n)}},
 			// a year alone: no TMDB read of its title before the search
-			map[string]any{"Id": fmt.Sprintf("y%d", n), "Name": fmt.Sprintf("Zzyzx Year %d", n), "Type": "Movie", "ProductionYear": 1990, "Path": fmt.Sprintf("/zz/films/Zzyzx Year %d (1995)/x.mkv", n)})
+			{"Id": fmt.Sprintf("y%d", n), "Name": fmt.Sprintf("Zzyzx Year %d", n), "Type": "Movie", "ProductionYear": 1990, "Path": fmt.Sprintf("/zz/films/Zzyzx Year %d (1995)/x.mkv", n)},
+		}...)
 	}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
@@ -809,20 +810,17 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	}
 	// the first film in its sequel's folder, running as the first film: the
 	// match holds and the folder is wrong, said the one way
-	if r := rows["sequel"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90003, Zzyzx Story 2 (1999); the file's runtime points to the item's TMDB 90002: the folder is likely what is wrong") ||
-		strings.Contains(text(r["diagnosis"]), "matched to another film") {
+	if r := rows["sequel"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90003, Zzyzx Story 2 (1999); the file's runtime points to the item's TMDB 90002: the folder is likely what is wrong") || strings.Contains(text(r["diagnosis"]), "matched to another film") {
 		t.Errorf("the first film in its sequel's folder = %v, want the folder said to be wrong", r)
 	}
 	// the second part in the first's folder: TMDB's search by the first's
 	// title finding the item's own id a year on does not make the path name it
-	if r := rows["part2"]; r == nil || !slices.ContainsFunc(texts(r["problems"]), func(p string) bool { return strings.HasPrefix(p, "title:") }) || strings.Contains(text(r["title_matched"]), "search finds it by") ||
-		!strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90011, Zzyzx and the Deathly Hallows: Part 1 (2010)") {
+	if r := rows["part2"]; r == nil || !slices.ContainsFunc(texts(r["problems"]), func(p string) bool { return strings.HasPrefix(p, "title:") }) || strings.Contains(text(r["title_matched"]), "search finds it by") || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90011, Zzyzx and the Deathly Hallows: Part 1 (2010)") {
 		t.Errorf("the second part in the first part's folder = %v, want its title finding kept, naming the first part", r)
 	}
 	// the search finding the item alone, numbered otherwise than the path:
 	// it found the very film, and says so
-	if r := rows["jay2"]; r == nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 90032 Zzyzx Games Mockingjay - Part 2 (2015), numbered 2, which the path is not") ||
-		strings.Contains(text(r["diagnosis"]), "finds no film") {
+	if r := rows["jay2"]; r == nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 90032 Zzyzx Games Mockingjay - Part 2 (2015), numbered 2, which the path is not") || strings.Contains(text(r["diagnosis"]), "finds no film") {
 		t.Errorf("the item alone found, numbered apart = %v", r)
 	}
 	// a part 1 the folder does not name is the same film: no row at all
@@ -831,8 +829,7 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	}
 	// part 1 in a folder dated a year on: the part the folder's year names,
 	// and the file's runtime says which it is
-	if r := rows["hallows1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90042, Zzyzx Hallows: Part 2 (2011)") ||
-		!strings.Contains(text(r["diagnosis"]), "it is matched to another film than the one on disk") || !strings.Contains(text(r["diagnosis"]), "the file's runtime is the path's film's") {
+	if r := rows["hallows1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90042, Zzyzx Hallows: Part 2 (2011)") || !strings.Contains(text(r["diagnosis"]), "it is matched to another film than the one on disk") || !strings.Contains(text(r["diagnosis"]), "the file's runtime is the path's film's") {
 		t.Errorf("part 1 matched to a folder dated with part 2, running as part 2 = %v", r)
 	}
 	if r := rows["bill1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90052, Zzyzx Bill: Vol. 2 (2004); the file's runtime points to the item's TMDB 90051: the folder is likely what is wrong") {
@@ -998,16 +995,13 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 
 	out := mustCall(t, session(t, tvServer(t, shows()...), Options{}), "audit_file_path", map[string]any{"library": "Shows"})
 	rows := bySeries(out)
-	if r := rows["Zzyzx Dated"]; len(r) != 1 || text(r[0]["type"]) != "Series" || text(r[0]["id"]) != "d" || number(t, r[0]["episodes"], "episodes") != 6 ||
-		texts(r[0]["problems"])[0] != `title: 6 of the 6 episode files named with a title are named otherwise than the server holds them (the first, "2019-01-01" where the server holds "Zzyzx Name 1"): compare the files, listed in files` ||
-		text(r[0]["path"]) != "/media/shows/Zzyzx Dated/Season 01" || !slices.Equal(texts(r[0]["files"]), datedFiles("Zzyzx Dated", 6)) || r[0]["diagnosis"] != nil {
+	if r := rows["Zzyzx Dated"]; len(r) != 1 || text(r[0]["type"]) != "Series" || text(r[0]["id"]) != "d" || number(t, r[0]["episodes"], "episodes") != 6 || texts(r[0]["problems"])[0] != `title: 6 of the 6 episode files named with a title are named otherwise than the server holds them (the first, "2019-01-01" where the server holds "Zzyzx Name 1"): compare the files, listed in files` || text(r[0]["path"]) != "/media/shows/Zzyzx Dated/Season 01" || !slices.Equal(texts(r[0]["files"]), datedFiles("Zzyzx Dated", 6)) || r[0]["diagnosis"] != nil {
 		t.Errorf("a show whose titles all differ = %v, want one row for the show listing its files", r)
 	}
 	if r := rows["Zzyzx Odd"]; len(r) != 2 || text(r[0]["type"]) != "Episode" || text(r[1]["type"]) != "Episode" {
 		t.Errorf("a show with two odd titles = %v, want their two rows", r)
 	}
-	if r := rows["Zzyzx Other"]; len(r) != 1 || text(r[0]["type"]) != "Series" || number(t, r[0]["episodes"], "episodes") != 6 ||
-		texts(r[0]["problems"])[0] != `series: 6 of the 6 files named for a series are named for "Quux Plugh", none of the titles "Zzyzx Other" goes by (the first, Quux Plugh S01E01.mkv): the files may be another show's, or the show's match may be wrong - compare them before changing either` {
+	if r := rows["Zzyzx Other"]; len(r) != 1 || text(r[0]["type"]) != "Series" || number(t, r[0]["episodes"], "episodes") != 6 || texts(r[0]["problems"])[0] != `series: 6 of the 6 files named for a series are named for "Quux Plugh", none of the titles "Zzyzx Other" goes by (the first, Quux Plugh S01E01.mkv): the files may be another show's, or the show's match may be wrong - compare them before changing either` {
 		t.Errorf("a show whose files are all named for another series = %v, want one row for the show", r)
 	}
 	// the other show's two files are rows of their own, not the show's row's
@@ -1023,8 +1017,7 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 				loose = append(loose, mediapath.Base(text(row["path"])))
 			}
 		}
-		if show == nil || number(t, show["episodes"], "episodes") != 6 || !slices.Equal(texts(show["files"]), datedFiles("Zzyzx Mixed", 6)) ||
-			!strings.HasPrefix(texts(show["problems"])[0], "title: 6 of the 8 episode files named with a title") {
+		if show == nil || number(t, show["episodes"], "episodes") != 6 || !slices.Equal(texts(show["files"]), datedFiles("Zzyzx Mixed", 6)) || !strings.HasPrefix(texts(show["problems"])[0], "title: 6 of the 8 episode files named with a title") {
 			t.Errorf("the dated show's row = %v, want the six dated files alone", show)
 		}
 		slices.Sort(loose)

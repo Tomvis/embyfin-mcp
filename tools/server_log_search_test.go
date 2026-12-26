@@ -16,22 +16,8 @@ import (
 // today's, with a request answered slowly across a silence of two minutes
 // and one never answered. Every name, id and path is invented.
 const (
-	embyOlderLog = "2026-01-04 23:10:00.000 Info TaskManager: Executing Scan media library\n" +
-		"2026-01-04 23:59:59.000 Info App: Stopping\n"
-	embyNewerLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n" +
-		"2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940?api_key=sekrit&language=en\n" +
-		"2026-01-05 08:32:25.000 Info HttpClient: GET https://api.example.org/3/tv/2941?api_key=sekrit&language=en\n" +
-		"2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit. Source Ip: host2, Accept=*/*\n" +
-		"2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n" +
-		"2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n" +
-		"\t*** Error Report ***\n" +
-		"\tVersion: 4.10.1.0\n" +
-		"\tApplication path: /system\n" +
-		"\tExample.NotFoundException: Thumbnail set not found.\n" +
-		"\t   at Example.Api.ImageService.Get(ImageRequest request)\n" +
-		"\t\n" +
-		"2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit\n" +
-		"2026-01-05 08:34:54.000 Warn App: Slow going\n"
+	embyOlderLog = "2026-01-04 23:10:00.000 Info TaskManager: Executing Scan media library\n2026-01-04 23:59:59.000 Info App: Stopping\n"
+	embyNewerLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940?api_key=sekrit&language=en\n2026-01-05 08:32:25.000 Info HttpClient: GET https://api.example.org/3/tv/2941?api_key=sekrit&language=en\n2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit. Source Ip: host2, Accept=*/*\n2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n\t*** Error Report ***\n\tVersion: 4.10.1.0\n\tApplication path: /system\n\tExample.NotFoundException: Thumbnail set not found.\n\t   at Example.Api.ImageService.Get(ImageRequest request)\n\t\n2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit\n2026-01-05 08:34:54.000 Warn App: Slow going\n"
 )
 
 func embyLogServer(t *testing.T) *fakeServer {
@@ -48,12 +34,7 @@ func serveEmbyLogs(t *testing.T, f *fakeServer) {
 	t.Helper()
 
 	f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "Size": 5, "DateCreated": "2026-01-05T08:35:00Z", "DateModified": "2026-01-05T08:36:00Z"},
-			map[string]any{"Name": "embyserver.txt", "Size": len(embyNewerLog), "DateCreated": "2026-01-05T00:00:01Z", "DateModified": "2026-01-05T08:34:54Z"},
-			map[string]any{"Name": "embyserver-63900000000.txt", "Size": len(embyOlderLog), "DateCreated": "2026-01-04T00:00:01Z", "DateModified": "2026-01-04T23:59:59Z"},
-			map[string]any{"Name": "embyserver-63800000000.txt", "Size": 1, "DateCreated": "2025-12-01T00:00:01Z", "DateModified": "2025-12-01T23:59:59Z"},
-		))
+		writeJSON(t, w, page(map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "Size": 5, "DateCreated": "2026-01-05T08:35:00Z", "DateModified": "2026-01-05T08:36:00Z"}, map[string]any{"Name": "embyserver.txt", "Size": len(embyNewerLog), "DateCreated": "2026-01-05T00:00:01Z", "DateModified": "2026-01-05T08:34:54Z"}, map[string]any{"Name": "embyserver-63900000000.txt", "Size": len(embyOlderLog), "DateCreated": "2026-01-04T00:00:01Z", "DateModified": "2026-01-04T23:59:59Z"}, map[string]any{"Name": "embyserver-63800000000.txt", "Size": 1, "DateCreated": "2025-12-01T00:00:01Z", "DateModified": "2025-12-01T23:59:59Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/{name}", func(w http.ResponseWriter, r *http.Request) {
 		switch r.PathValue("name") {

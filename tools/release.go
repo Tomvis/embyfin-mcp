@@ -200,9 +200,8 @@ func registerResolveTools(r *registry) {
 		Candidates []seriesCandidate `json:"candidates"                   jsonschema:"the library's series that could be it, best first"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "show_resolve",
-		Description: "Which series in the library is this release name? Reads the title, year, season and episode out of a scene name (dots for spaces, S03E07, the encode and group after it) and returns the library's series that could be it, best first, each scored. " +
-			"Scores below about 0.9 are guesses: a caller should ask rather than act on one. Pass the id it returns to show_episodes_exist or show_missing.",
+		Name:        "show_resolve",
+		Description: "Which series in the library is this release name? Reads the title, year, season and episode out of a scene name (dots for spaces, S03E07, the encode and group after it) and returns the library's series that could be it, best first, each scored. Scores below about 0.9 are guesses: a caller should ask rather than act on one. Pass the id it returns to show_episodes_exist or show_missing.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in resolveIn) (*mcp.CallToolResult, resolveOut, error) {
 		if strings.TrimSpace(in.Title) == "" {
 			return nil, resolveOut{}, errors.New("a title is required")

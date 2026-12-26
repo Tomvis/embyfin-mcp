@@ -99,9 +99,7 @@ func registerProviderCheckAudit(r *registry) {
 	client := r.client
 	provider := r.tmdbFacts(r.opts.ProviderTransport)
 
-	desc := "Check films and episodes against their metadata provider. A film, one request each: the ids it holds agree with each other and exist there (a TMDB id whose film carries a different IMDb id, a TMDB id TMDB no longer has, an IMDb id that is a series or an episode rather than a film), and the file's runtime is the provider's (a truncated download, a wrong file, a wrong match). " +
-		"An episode: the file's runtime against TMDB's for that episode, read once for its whole series by the series' TMDB id; a file holding several episodes (S01E01E02) against their lengths together. TMDB numbers episodes in the order they aired, so a show numbered another way is compared with other episodes than its own: each finding names the TMDB episode it was compared with beside the file's own title. " +
-		"The item reads as matched on the server either way. Paged, every film and then every episode once in the same order on every call: pass next_offset back as offset to go on; ids checks a handful without a sweep. What could not be judged, for want of a length on either side, is counted in runtime_not_judged. A wrong match is set right with item_identify and item_identify_apply; a file cut short or the wrong file is replaced on disk. TMDB is the only provider yet."
+	desc := "Check films and episodes against their metadata provider. A film, one request each: the ids it holds agree with each other and exist there (a TMDB id whose film carries a different IMDb id, a TMDB id TMDB no longer has, an IMDb id that is a series or an episode rather than a film), and the file's runtime is the provider's (a truncated download, a wrong file, a wrong match). An episode: the file's runtime against TMDB's for that episode, read once for its whole series by the series' TMDB id; a file holding several episodes (S01E01E02) against their lengths together. TMDB numbers episodes in the order they aired, so a show numbered another way is compared with other episodes than its own: each finding names the TMDB episode it was compared with beside the file's own title. The item reads as matched on the server either way. Paged, every film and then every episode once in the same order on every call: pass next_offset back as offset to go on; ids checks a handful without a sweep. What could not be judged, for want of a length on either side, is counted in runtime_not_judged. A wrong match is set right with item_identify and item_identify_apply; a file cut short or the wrong file is replaced on disk. TMDB is the only provider yet."
 	if provider == nil {
 		desc += " Disabled: set EMBYFIN_TMDB_TOKEN to enable."
 	}
@@ -367,11 +365,7 @@ func providerOrder(a, b *embyfin.Item) int {
 		return *n
 	}
 
-	return cmp.Or(
-		strings.Compare(strings.ToLower(a.SeriesName), strings.ToLower(b.SeriesName)), strings.Compare(a.SeriesID, b.SeriesID),
-		cmp.Compare(number(a.ParentIndexNumber), number(b.ParentIndexNumber)), cmp.Compare(number(a.IndexNumber), number(b.IndexNumber)),
-		strings.Compare(a.ID, b.ID),
-	)
+	return cmp.Or(strings.Compare(strings.ToLower(a.SeriesName), strings.ToLower(b.SeriesName)), strings.Compare(a.SeriesID, b.SeriesID), cmp.Compare(number(a.ParentIndexNumber), number(b.ParentIndexNumber)), cmp.Compare(number(a.IndexNumber), number(b.IndexNumber)), strings.Compare(a.ID, b.ID))
 }
 
 // seriesTMDBIDs reads the series the episodes are in, for the TMDB id each
@@ -449,9 +443,8 @@ func registerProviderCacheTool(r *registry) {
 		Note    string `json:"note"    jsonschema:"what was cleared and what the next reads do"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "provider_cache_clear",
-		Description: "Forget the answers this embyfin-mcp process keeps from TMDB - films, series and their episodes, ids looked up, alternative and translated titles, collections and title searches - so the next read of each asks TMDB again. Each is kept an hour at most anyway; clear them after putting something right at TMDB (a runtime, an episode added, a wrong id) to see it straight away. " +
-			"It changes nothing on the media server, and nothing the media server itself fetched: a server's own metadata comes back from its providers only with item_refresh.",
+		Name:        "provider_cache_clear",
+		Description: "Forget the answers this embyfin-mcp process keeps from TMDB - films, series and their episodes, ids looked up, alternative and translated titles, collections and title searches - so the next read of each asks TMDB again. Each is kept an hour at most anyway; clear them after putting something right at TMDB (a runtime, an episode added, a wrong id) to see it straight away. It changes nothing on the media server, and nothing the media server itself fetched: a server's own metadata comes back from its providers only with item_refresh.",
 	}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, clearOut, error) {
 		r.cacheMu.Lock()
 		caches := slices.Clone(r.providerCaches)

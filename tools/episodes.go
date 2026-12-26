@@ -758,8 +758,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 		out.Others = append(out.Others, it.ID)
 	}
 	if len(others) > 0 && out.Absent > 0 {
-		warnings = append(warnings, fmt.Sprintf("the library holds %q under %d entries and the episodes are split across them (also %s): an absence above is not proof the library lacks the episode - ask the other entry as well, and audit_duplicates lists every show in this state",
-			series.Name, len(others)+1, where(others)))
+		warnings = append(warnings, fmt.Sprintf("the library holds %q under %d entries and the episodes are split across them (also %s): an absence above is not proof the library lacks the episode - ask the other entry as well, and audit_duplicates lists every show in this state", series.Name, len(others)+1, where(others)))
 	}
 	// an anime entry kept apart by its AniDB id is not this show, but the
 	// provider's numbering may put one of this show's episodes in it
@@ -772,8 +771,7 @@ func existsAnswer(ctx context.Context, r *registry, q existsQuery, quality bool,
 		if len(anime) == 1 {
 			entries = "1 entry"
 		}
-		warnings = append(warnings, fmt.Sprintf("the library also holds %s sharing %q's provider id under another AniDB id (%s): an OVA, a film or a season AniDB counts as a show of its own, and an episode the provider numbers into this show may be filed there, so an absence above is not proof - ask it as well",
-			entries, series.Name, where(anime)))
+		warnings = append(warnings, fmt.Sprintf("the library also holds %s sharing %q's provider id under another AniDB id (%s): an OVA, a film or a season AniDB counts as a show of its own, and an episode the provider numbers into this show may be filed there, so an absence above is not proof - ask it as well", entries, series.Name, where(anime)))
 	}
 	if len(warnings) > 0 {
 		// beside what was said already of the files with no numbers
@@ -844,10 +842,8 @@ func registerEpisodeTools(r *registry) {
 		Warning string   `json:"warning,omitempty"           jsonschema:"set when the show is held under more than one entry, or whether it is could not be checked, and when a season was asked for and the show holds files the server has no season number for, which no season's list includes: this page is then not every episode of the show, or of the season"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "library_episodes",
-		Description: "Every episode of one show - or one season of it (season) - by name or id, or every episode in a library, with each file's quality facts: resolution, codec, frame rate, HDR, bitrate, size, runtime and audio tracks. " +
-			"A show's name is matched the way show_episodes_exist matches it: a guess or a tie is refused, naming the candidates. Paged by offset (the page walks the query, so a page whose rows were all filtered out still has pages after it); the bulk read for comparing a folder against the library. " +
-			"An episode held in more than one file lists every file in versions (Jellyfin folds a second file of one episode in one folder into it; Emby lists each file as an episode of its own), and a row's facts are the file its path names. A show held under more than one entry is read for the asked entry alone, and duplicate_entries names the rest.",
+		Name:        "library_episodes",
+		Description: "Every episode of one show - or one season of it (season) - by name or id, or every episode in a library, with each file's quality facts: resolution, codec, frame rate, HDR, bitrate, size, runtime and audio tracks. A show's name is matched the way show_episodes_exist matches it: a guess or a tie is refused, naming the candidates. Paged by offset (the page walks the query, so a page whose rows were all filtered out still has pages after it); the bulk read for comparing a folder against the library. An episode held in more than one file lists every file in versions (Jellyfin folds a second file of one episode in one folder into it; Emby lists each file as an episode of its own), and a row's facts are the file its path names. A show held under more than one entry is read for the asked entry alone, and duplicate_entries names the rest.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in exportIn) (*mcp.CallToolResult, exportOut, error) {
 		limit := mcpregistry.LimitOr(in.Limit, episodePage)
 		limit = min(limit, episodePageMax)
@@ -957,9 +953,8 @@ func registerEpisodeTools(r *registry) {
 		Results  []existsGroup    `json:"results,omitempty"           jsonschema:"one group per entry in queries, in the order asked; a batch answers here"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "show_episodes_exist",
-		Description: "Does the library hold these episodes? Give series_id or series with episodes, or up to 50 series in queries. A multi-episode file counts for each episode. quality or fields add the held copy's facts to hits. " +
-			"A group with an error could not be looked up, which is not the same as absent. A name match below 0.9 in matched is a guess. duplicate_entries means the show is split across library entries, so an absence may be held by another; anime_entries are entries sharing its provider id under another AniDB id (an OVA, a film), not the show but where one of its episodes may be filed. An episode held in more than one file (two entries sharing the show's ids, which both servers answer as one show, or an episode filed twice) names the rest in other_copies.",
+		Name:        "show_episodes_exist",
+		Description: "Does the library hold these episodes? Give series_id or series with episodes, or up to 50 series in queries. A multi-episode file counts for each episode. quality or fields add the held copy's facts to hits. A group with an error could not be looked up, which is not the same as absent. A name match below 0.9 in matched is a guess. duplicate_entries means the show is split across library entries, so an absence may be held by another; anime_entries are entries sharing its provider id under another AniDB id (an OVA, a film), not the show but where one of its episodes may be filed. An episode held in more than one file (two entries sharing the show's ids, which both servers answer as one show, or an episode filed twice) names the rest in other_copies.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in existsIn) (*mcp.CallToolResult, existsOut, error) {
 		keep, err := keptFacts(in.Fields)
 		if err != nil {

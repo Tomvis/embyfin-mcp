@@ -314,8 +314,7 @@ func TestAParentalRatingLimit(t *testing.T) {
 	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || slices.Contains(changed, film) {
 		t.Errorf("clearing a collection for alice, one of its two films hidden from her: note %q, copies_changed %v", note, changed)
 	}
-	if isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1: Jellyfin's mark in their name can reach items their view leaves out") ||
-		!isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1 rows: the 1 items it leaves out") {
+	if isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1: Jellyfin's mark in their name can reach items their view leaves out") || !isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1 rows: the 1 items it leaves out") {
 		t.Errorf("clearing a collection for alice on %s: note %q", backend, note)
 	}
 	setPolicy(t, os.Getenv("EMBYFIN_TEST_USER_ID"), func(p map[string]any) { p["MaxParentalRating"] = nil })

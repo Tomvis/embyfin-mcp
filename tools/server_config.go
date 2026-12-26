@@ -300,10 +300,8 @@ func registerConfigTools(r *registry) {
 		Note           string         `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "server_config_edit",
-		Description: "Change the server-wide settings that tune how the server works, and no others, on Jellyfin: how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them. " +
-			"Each value is checked against the bounds Jellyfin's own dashboard puts on it before anything is sent, every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. " +
-			"A wrong value here costs speed or a failed run of a task, not data: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The trickplay settings take effect for images made from then on; images already made are not made again.",
+		Name:        "server_config_edit",
+		Description: "Change the server-wide settings that tune how the server works, and no others, on Jellyfin: how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them. Each value is checked against the bounds Jellyfin's own dashboard puts on it before anything is sent, every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. A wrong value here costs speed or a failed run of a task, not data: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The trickplay settings take effect for images made from then on; images already made are not made again.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configEditIn) (*mcp.CallToolResult, configEditOut, error) {
 		if client.Backend() != embyfin.Jellyfin {
 			return nil, configEditOut{}, errors.New("none of Emby's server settings is changed by this tool so far: it changes Jellyfin's trickplay and scan settings. Nothing was changed")

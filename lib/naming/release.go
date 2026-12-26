@@ -216,8 +216,7 @@ func LooksLikePath(name string) bool {
 	switch {
 	case !strings.ContainsAny(name, `/\`):
 		return false
-	case strings.ContainsRune(name, '\\'), strings.HasPrefix(name, "/"), strings.HasPrefix(name, "./"),
-		strings.HasPrefix(name, "../"), strings.HasPrefix(name, "~/"), driveLetter.MatchString(name):
+	case strings.ContainsRune(name, '\\'), strings.HasPrefix(name, "/"), strings.HasPrefix(name, "./"), strings.HasPrefix(name, "../"), strings.HasPrefix(name, "~/"), driveLetter.MatchString(name):
 		return true
 	case FileExtension.MatchString(name):
 		// a file's name cannot hold a slash, so everything before one is a folder

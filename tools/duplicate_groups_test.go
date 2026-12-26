@@ -261,8 +261,7 @@ func TestDuplicateWarningRuntimes(t *testing.T) {
 	// a file naming a title the entry does not go by, more than twice as
 	// long or as short: the lengths say it, and "probably"
 	cut := []embyfin.Item{film(117), {Type: typeMovie, Name: "Alien", ProductionYear: 1979, Path: "/m/Zzyzx Qux (1979)/Zzyzx Qux (1979).mkv", RunTimeTicks: 4 * ticksPerMinute}}
-	if got := duplicateWarning(t.Context(), nil, cut); !strings.HasPrefix(got, "probably not copies of one film: the entries run 4 min and 117 min, more than twice as long, which no two cuts of one film are: one file is cut short or a sample") ||
-		!strings.Contains(got, `The paths say more: "Zzyzx Qux (1979).mkv" is named for "Zzyzx Qux" (1979), not Alien (1979)`) {
+	if got := duplicateWarning(t.Context(), nil, cut); !strings.HasPrefix(got, "probably not copies of one film: the entries run 4 min and 117 min, more than twice as long, which no two cuts of one film are: one file is cut short or a sample") || !strings.Contains(got, `The paths say more: "Zzyzx Qux (1979).mkv" is named for "Zzyzx Qux" (1979), not Alien (1979)`) {
 		t.Errorf("a 4-minute file naming another title beside a 117-minute one = %q", got)
 	}
 	// episodes too, in their own words: a file holding two episodes shares
@@ -775,9 +774,7 @@ func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 	if len(rows) != 2 || byID["cut"] != nil {
 		t.Fatalf("with a token, findings = %v, want the part two and the collection's film", rows)
 	}
-	if r := byID["collected"]; texts(r["problems"])[0] != `title: "Zzyzx (1979) - Quux Returns.mkv" names "Quux Returns", TMDB's film 90051 Quux Returns (1986), another film of the series in TMDB's collection of Zzyzx: another film matched to this one's ids` ||
-		text(r["path_tmdb"]) != "90051 Quux Returns (1986)" || text(r["item_tmdb"]) != "90050" ||
-		!strings.Contains(text(r["diagnosis"]), "TMDB could not be asked how long its 90051 runs") {
+	if r := byID["collected"]; texts(r["problems"])[0] != `title: "Zzyzx (1979) - Quux Returns.mkv" names "Quux Returns", TMDB's film 90051 Quux Returns (1986), another film of the series in TMDB's collection of Zzyzx: another film matched to this one's ids` || text(r["path_tmdb"]) != "90051 Quux Returns (1986)" || text(r["item_tmdb"]) != "90050" || !strings.Contains(text(r["diagnosis"]), "TMDB could not be asked how long its 90051 runs") {
 		t.Errorf("the collection's film = %v", r)
 	}
 	if r := byID["two"]; texts(r["problems"])[0] != `title: "Zzyzx (2021) Part Two.mkv" names "Zzyzx Part Two": TMDB lists 90021 Zzyzx: Part Two (2024), numbered Two, as a film of its own, not Zzyzx: another film matched to this one's ids` || text(r["path_tmdb"]) != "90021 Zzyzx: Part Two (2024)" {
@@ -1158,8 +1155,7 @@ func TestTheWholeTitleAskingSaysWhatItCouldNotAsk(t *testing.T) {
 	}
 	rising := film("rising", "Zzyzx (2012) Quux Rising", 2012, "90092")
 	rows := objects(t, filePathOut(t, Options{TMDBKey: "k", ProviderTransport: transport}, rising)["findings"], "findings")
-	if len(rows) != 1 || !strings.HasPrefix(texts(rows[0]["problems"])[0], `title: "Zzyzx (2012) Quux Rising.mkv" names "Zzyzx Quux Rising", TMDB's film 90093 Zzyzx Quux Rising (2014), not Zzyzx: another film matched`) ||
-		!strings.Contains(text(rows[0]["diagnosis"]), "TMDB could not be asked whether it is a film of this one's series") {
+	if len(rows) != 1 || !strings.HasPrefix(texts(rows[0]["problems"])[0], `title: "Zzyzx (2012) Quux Rising.mkv" names "Zzyzx Quux Rising", TMDB's film 90093 Zzyzx Quux Rising (2014), not Zzyzx: another film matched`) || !strings.Contains(text(rows[0]["diagnosis"]), "TMDB could not be asked whether it is a film of this one's series") {
 		t.Errorf("a finding beside a failed collection lookup = %v", rows)
 	}
 	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
@@ -1168,8 +1164,7 @@ func TestTheWholeTitleAskingSaysWhatItCouldNotAsk(t *testing.T) {
 	}
 
 	out := filePathOut(t, Options{TMDBKey: "k", ProviderTransport: failingTransport{}}, film("two", "Zzyzx (2021) Part Two", 2021, "90020"), film("cut", "Zzyzx (1982) - Final Cut", 1982, "90030"))
-	if n := number(t, out["total_findings"], "total_findings"); n != 0 || !strings.Contains(text(out["note"]), "TMDB could not be asked about 1 of the 1 films read this call") ||
-		!strings.Contains(text(out["note"]), "1 of the 1 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them") {
+	if n := number(t, out["total_findings"], "total_findings"); n != 0 || !strings.Contains(text(out["note"]), "TMDB could not be asked about 1 of the 1 films read this call") || !strings.Contains(text(out["note"]), "1 of the 1 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them") {
 		t.Errorf("with TMDB down = %v", out)
 	}
 

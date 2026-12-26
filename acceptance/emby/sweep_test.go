@@ -42,8 +42,7 @@ func TestEmbyReadSweep(t *testing.T) {
 	sessions := sdkacc.Must(embyc.Sessions.GetSessions(ctx, emby.GetSessionsOptions{})).Answer
 	devices := sdkacc.Must(embyc.Device.GetDevices(ctx)).Answer.Items
 	if len(people) == 0 || len(studios) == 0 || len(logs) == 0 || len(plugins) == 0 || len(sessions) == 0 || len(devices) == 0 || len(item.MediaSources) == 0 {
-		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d sessions, %d devices, %d media sources",
-			len(people), len(studios), len(logs), len(plugins), len(sessions), len(devices), len(item.MediaSources))
+		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d sessions, %d devices, %d media sources", len(people), len(studios), len(logs), len(plugins), len(sessions), len(devices), len(item.MediaSources))
 	}
 
 	director := people[slices.IndexFunc(people, func(p emby.BaseItemDto) bool { return p.Name == sdkacc.RidleyScott })]

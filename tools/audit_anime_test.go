@@ -118,15 +118,13 @@ func TestAuditAnimeIDs(t *testing.T) {
 	// a special matched as the whole show: its TMDB id and its AniDB id
 	// cannot both be right
 	disagree := objects(t, out["ids_disagree"], "ids_disagree")
-	if len(disagree) != 1 || text(disagree[0]["id"]) != "d" || !strings.Contains(text(disagree[0]["detail"]), "tv 83001") ||
-		text(disagree[0]["anidb"]) != "AniDB 9105 Zzyzx Tokubetsu-hen" {
+	if len(disagree) != 1 || text(disagree[0]["id"]) != "d" || !strings.Contains(text(disagree[0]["detail"]), "tv 83001") || text(disagree[0]["anidb"]) != "AniDB 9105 Zzyzx Tokubetsu-hen" {
 		t.Errorf("ids_disagree = %v", disagree)
 	}
 
 	// held on their own, and the list says why: the justification is the entry
 	separate := objects(t, out["kept_separate"], "kept_separate")
-	if len(separate) != 2 || text(separate[0]["name"]) != "Zzyzx Gaiden" || text(separate[1]["id"]) != "c" ||
-		text(separate[0]["detail"]) != "an AniDB entry of its own; TMDB folds it into the specials of tv 82001, and TVDB into those of series 72001" {
+	if len(separate) != 2 || text(separate[0]["name"]) != "Zzyzx Gaiden" || text(separate[1]["id"]) != "c" || text(separate[0]["detail"]) != "an AniDB entry of its own; TMDB folds it into the specials of tv 82001, and TVDB into those of series 72001" {
 		t.Errorf("kept_separate = %v", separate)
 	}
 

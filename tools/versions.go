@@ -313,10 +313,7 @@ func wholeClaim(it *embyfin.Item, path string) (naming.Claim, bool) {
 	}
 	held := heldTitles(it)
 	claim, ok := naming.ClaimOf(path, held)
-	if !ok || claim.Whole == "" || claim.Title == "" || claim.Score < seriesConfident || !naming.Like(claim.Title, claim.Before) ||
-		!slices.ContainsFunc(held, func(h string) bool { return naming.Like(claim.Before, h) }) ||
-		it.ProductionYear > 0 && abs(claim.Year-it.ProductionYear) > 1 ||
-		editionRest(strings.Fields(naming.Normalise(claim.After()))) {
+	if !ok || claim.Whole == "" || claim.Title == "" || claim.Score < seriesConfident || !naming.Like(claim.Title, claim.Before) || !slices.ContainsFunc(held, func(h string) bool { return naming.Like(claim.Before, h) }) || it.ProductionYear > 0 && abs(claim.Year-it.ProductionYear) > 1 || editionRest(strings.Fields(naming.Normalise(claim.After()))) {
 		return naming.Claim{}, false
 	}
 

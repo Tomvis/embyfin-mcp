@@ -413,8 +413,7 @@ func TestAnotherEntryIsFoundByItsFolderAndNotByAnAnimeParentsID(t *testing.T) {
 	// show, but an episode the provider numbers into the parent may be filed
 	// under it: named apart, with a warning of its own
 	out := ask("an-p")
-	if out["duplicate_entries"] != nil || !slices.Equal(texts(out["anime_entries"]), []string{"an-o"}) ||
-		text(out["warning"]) != `the library also holds 1 entry sharing "Zzyzx Anime"'s provider id under another AniDB id (id an-o at /media/shows/Zzyzx Anime OVA): an OVA, a film or a season AniDB counts as a show of its own, and an episode the provider numbers into this show may be filed there, so an absence above is not proof - ask it as well` {
+	if out["duplicate_entries"] != nil || !slices.Equal(texts(out["anime_entries"]), []string{"an-o"}) || text(out["warning"]) != `the library also holds 1 entry sharing "Zzyzx Anime"'s provider id under another AniDB id (id an-o at /media/shows/Zzyzx Anime OVA): an OVA, a film or a season AniDB counts as a show of its own, and an episode the provider numbers into this show may be filed there, so an absence above is not proof - ask it as well` {
 		t.Errorf("an anime kept apart from its parent by its AniDB id: duplicate_entries %v, anime_entries %v, warning %q", out["duplicate_entries"], out["anime_entries"], out["warning"])
 	}
 	// and nothing absent, nothing to warn of

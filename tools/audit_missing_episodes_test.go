@@ -37,8 +37,7 @@ func TestAuditMissingEpisodesAsksTheProvider(t *testing.T) {
 	// that every show not listed is complete: it used to say runs_known
 	// true, and nothing else, as soon as any one show's run was read
 	out := mustCall(t, cs, "audit_missing_episodes", map[string]any{"library": "Shows", "provider": true})
-	if boolean(t, out["runs_known"], "runs_known") || number(t, out["total_unknown"], "total_unknown") != 1 || number(t, out["series"], "series") != 2 ||
-		!strings.Contains(text(out["note"]), "the run of 1 of the 2 shows asked about could not be read") || out["next_offset"] != nil || text(out["order"]) != "TMDB aired order" {
+	if boolean(t, out["runs_known"], "runs_known") || number(t, out["total_unknown"], "total_unknown") != 1 || number(t, out["series"], "series") != 2 || !strings.Contains(text(out["note"]), "the run of 1 of the 2 shows asked about could not be read") || out["next_offset"] != nil || text(out["order"]) != "TMDB aired order" {
 		t.Errorf("with the provider = %v", out)
 	}
 	rows := objects(t, out["findings"], "findings")
@@ -224,8 +223,7 @@ func TestAuditMissingEpisodesSaysWhichRunsItKnows(t *testing.T) {
 		{season: 1, number: 3, name: "three", path: "/m/g1/s01e03.mkv"},
 	}}
 	out := mustCall(t, session(t, tvServer(t, recorded, gapped), Options{}), "audit_missing_episodes", map[string]any{})
-	if boolean(t, out["runs_known"], "runs_known") || number(t, out["total_unknown"], "total_unknown") != 1 || number(t, out["series"], "series") != 2 ||
-		!strings.Contains(text(out["note"]), "a record of the run of 1 of the 2 shows") {
+	if boolean(t, out["runs_known"], "runs_known") || number(t, out["total_unknown"], "total_unknown") != 1 || number(t, out["series"], "series") != 2 || !strings.Contains(text(out["note"]), "a record of the run of 1 of the 2 shows") {
 		t.Errorf("one show of two with a record = %v", out)
 	}
 	known := map[string]bool{}
@@ -354,9 +352,7 @@ func TestAuditMissingEpisodesJoinsTwinFolders(t *testing.T) {
 	if len(got) != 2 || number(t, out["series"], "series") != 2 {
 		t.Fatalf("findings = %v of %v shows, want the pair once and the older show", got, out["series"])
 	}
-	if row := got["k1"]; row == nil || text(row["detail"]) != "missing between the episodes on disk: S01E04" ||
-		!strings.Contains(text(row["warning"]), `under 2 entries in folders named alike beside each other (also id k2 at /media/shows/Zzyzx  knight (2026))`) ||
-		!strings.Contains(text(row["warning"]), "audit_duplicates lists every pair of folders named alike in folder_groups") {
+	if row := got["k1"]; row == nil || text(row["detail"]) != "missing between the episodes on disk: S01E04" || !strings.Contains(text(row["warning"]), `under 2 entries in folders named alike beside each other (also id k2 at /media/shows/Zzyzx  knight (2026))`) || !strings.Contains(text(row["warning"]), "audit_duplicates lists every pair of folders named alike in folder_groups") {
 		t.Errorf("the pair = %v, want S01E04 alone and the folders named", row)
 	}
 	if row := got["o1"]; row == nil || text(row["detail"]) != "missing between the episodes on disk: S01E02" || strings.Contains(text(row["warning"]), "entries") {

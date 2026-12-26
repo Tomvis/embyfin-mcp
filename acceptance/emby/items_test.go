@@ -394,8 +394,7 @@ func TestEmbyCatalogue(t *testing.T) {
 	// /Trailers answers with the user's libraries rather than any trailer
 	// (there is none): the movie library is among them
 	trailers := sdkacc.Must(embyc.Trailers.GetTrailers(ctx, emby.GetTrailersOptions{UserId: adminID})).Answer.Items
-	if !slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Id == moviesID }) ||
-		slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Type == "Trailer" }) {
+	if !slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Id == moviesID }) || slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Type == "Trailer" }) {
 		t.Errorf("GetTrailers = %+v, want the user's libraries and no trailer", trailers)
 	}
 	// no channel plugin is installed

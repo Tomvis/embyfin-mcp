@@ -229,9 +229,8 @@ func registerQualityTools(r *registry) {
 	}
 
 	add(r, readTool, &mcp.Tool{
-		Name: "quality_compare",
-		Description: "Which of two copies is better, by how much, and why. Each side is an item_id or a file's numbers. Decides on resolution class, then bitrate with the codec taken out, measured alike on both sides - both video streams, or both whole files, as bitrate_basis says - and unknown where they cannot be; the working and every constant come back with it. " +
-			"Caveats flag what the numbers cannot see: frames of different shapes (black bars), a frame rate that may be interpolated (50 or 60 against 24 or 25, which on a film is made up, and on sport or broadcast TV is how it was shot), a starved bitrate, and two items that may be two different films (a file naming another title, years more than one apart, runtimes far apart). Audio is reported beside the verdict, never folded in. It compares; it does not say what to do.",
+		Name:        "quality_compare",
+		Description: "Which of two copies is better, by how much, and why. Each side is an item_id or a file's numbers. Decides on resolution class, then bitrate with the codec taken out, measured alike on both sides - both video streams, or both whole files, as bitrate_basis says - and unknown where they cannot be; the working and every constant come back with it. Caveats flag what the numbers cannot see: frames of different shapes (black bars), a frame rate that may be interpolated (50 or 60 against 24 or 25, which on a film is made up, and on sport or broadcast TV is how it was shot), a starved bitrate, and two items that may be two different films (a file naming another title, years more than one apart, runtimes far apart). Audio is reported beside the verdict, never folded in. It compares; it does not say what to do.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in compareIn) (*mcp.CallToolResult, compareOut, error) {
 		// a margin under 1 calls the worse copy better: identical copies
 		// measure 1.00x, which clears any margin below it
@@ -472,9 +471,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 		if highFrameRate(b.FrameRate) {
 			faster = b
 		}
-		out.Caveats = append(out.Caveats, fmt.Sprintf(
-			"one copy runs at %.3g fps and the other at %.3g. If this is a film or a scripted show, mastered at 24 or 25, the %.3g fps copy was most likely interpolated from it: then it holds no frames the other does not, an upscale of the same master carries no detail either, and a bigger frame on it does not make it the better copy. If it is sport, broadcast TV or anything else shot at 50 or 60, the faster copy may be the source's own rate. Check which before weighing it",
-			a.FrameRate, b.FrameRate, faster.FrameRate))
+		out.Caveats = append(out.Caveats, fmt.Sprintf("one copy runs at %.3g fps and the other at %.3g. If this is a film or a scripted show, mastered at 24 or 25, the %.3g fps copy was most likely interpolated from it: then it holds no frames the other does not, an upscale of the same master carries no detail either, and a bigger frame on it does not make it the better copy. If it is sport, broadcast TV or anything else shot at 50 or 60, the faster copy may be the source's own rate. Check which before weighing it", a.FrameRate, b.FrameRate, faster.FrameRate))
 	}
 
 	// an HDR claim on a copy whose partner is SD-era is a claim about the
@@ -482,8 +479,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 	// unknown is not a claim, so it cannot disagree with one
 	// and hdr, HDR of no named kind, cannot disagree with one either - only
 	// with sdr
-	unnamed := strings.EqualFold(a.HDR, embyfin.HDRAny) && embyfin.SpecificHDR(b.HDR) && !strings.EqualFold(b.HDR, embyfin.HDRSDR) ||
-		strings.EqualFold(b.HDR, embyfin.HDRAny) && embyfin.SpecificHDR(a.HDR) && !strings.EqualFold(a.HDR, embyfin.HDRSDR)
+	unnamed := strings.EqualFold(a.HDR, embyfin.HDRAny) && embyfin.SpecificHDR(b.HDR) && !strings.EqualFold(b.HDR, embyfin.HDRSDR) || strings.EqualFold(b.HDR, embyfin.HDRAny) && embyfin.SpecificHDR(a.HDR) && !strings.EqualFold(a.HDR, embyfin.HDRSDR)
 	if a.HDR != "" && b.HDR != "" && !strings.EqualFold(a.HDR, embyfin.HDRUnknown) && !strings.EqualFold(b.HDR, embyfin.HDRUnknown) && !strings.EqualFold(a.HDR, b.HDR) && !unnamed {
 		out.Caveats = append(out.Caveats, fmt.Sprintf("the copies claim different HDR formats (%s against %s)", a.HDR, b.HDR))
 	}
@@ -491,9 +487,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 	// two frames of different shapes are not two sizes of the same picture:
 	// one of them is carrying bars, or they are different cuts
 	if a.Aspect > 0 && b.Aspect > 0 && math.Abs(a.Aspect-b.Aspect) > aspectTolerance {
-		out.Caveats = append(out.Caveats, fmt.Sprintf(
-			"the frames are different shapes (%.2f against %.2f): one copy may have black bars baked in, or they are different cuts. Bars cost frame but hold no picture, so neither the frame sizes nor the bits per pixel below are comparing like with like",
-			a.Aspect, b.Aspect))
+		out.Caveats = append(out.Caveats, fmt.Sprintf("the frames are different shapes (%.2f against %.2f): one copy may have black bars baked in, or they are different cuts. Bars cost frame but hold no picture, so neither the frame sizes nor the bits per pixel below are comparing like with like", a.Aspect, b.Aspect))
 	}
 
 	if !sameClass(a.ResolutionClass, b.ResolutionClass) {
@@ -507,9 +501,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 		// a bigger frame encoded thinly enough is the same picture softened:
 		// worth saying, not worth overruling the class on
 		if hi.bpp > 0 && lo.bpp > 0 && hi.bpp < lo.bpp/2 {
-			out.Caveats = append(out.Caveats, fmt.Sprintf(
-				"the larger frame is the more thinly encoded one (%g bits per pixel against %g): a %dp encode starved of bitrate can look worse than a well-fed %dp one, and the class alone does not see that",
-				hi.BitsPerPixel, lo.BitsPerPixel, hi.ResolutionClass, lo.ResolutionClass))
+			out.Caveats = append(out.Caveats, fmt.Sprintf("the larger frame is the more thinly encoded one (%g bits per pixel against %g): a %dp encode starved of bitrate can look worse than a well-fed %dp one, and the class alone does not see that", hi.BitsPerPixel, lo.BitsPerPixel, hi.ResolutionClass, lo.ResolutionClass))
 		}
 
 		return better, margin, "resolution"
@@ -529,9 +521,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 		if a.video <= 0 {
 			videoSide, fileSide, v, f = "b", "a", b, a
 		}
-		out.Caveats = append(out.Caveats, fmt.Sprintf(
-			"%s's bitrate is its video stream's alone (%s) and %s's is the whole file's, audio included (%s), with no audio rates to take out: the two measure different things, so bitrate cannot settle this. Give %s's audio tracks with their bitrates, or both copies' size and runtime",
-			videoSide, mbps(v.video), fileSide, mbps(f.file), fileSide))
+		out.Caveats = append(out.Caveats, fmt.Sprintf("%s's bitrate is its video stream's alone (%s) and %s's is the whole file's, audio included (%s), with no audio rates to take out: the two measure different things, so bitrate cannot settle this. Give %s's audio tracks with their bitrates, or both copies' size and runtime", videoSide, mbps(v.video), fileSide, mbps(f.file), fileSide))
 		out.Reasons = append(out.Reasons, "the two bitrates are not on the same footing, so the two cannot be told apart")
 
 		return "unknown", 0, ""
@@ -541,9 +531,7 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 		case a.AudioTracks == 0 || b.AudioTracks == 0:
 			out.Caveats = append(out.Caveats, "the bitrates are whole files, audio included, and one copy's audio was not given: part of any gap may be sound rather than picture. Give both copies' audio tracks with their bitrates to compare the video alone")
 		case a.AudioTracks != b.AudioTracks || a.AudioChannels != b.AudioChannels || !strings.EqualFold(a.AudioCodec, b.AudioCodec):
-			out.Caveats = append(out.Caveats, fmt.Sprintf(
-				"the bitrates are whole files, audio included, and the copies carry different audio (%d tracks, best %s %dch, against %d tracks, best %s %dch): part of any gap is sound rather than picture",
-				a.AudioTracks, a.AudioCodec, a.AudioChannels, b.AudioTracks, b.AudioCodec, b.AudioChannels))
+			out.Caveats = append(out.Caveats, fmt.Sprintf("the bitrates are whole files, audio included, and the copies carry different audio (%d tracks, best %s %dch, against %d tracks, best %s %dch): part of any gap is sound rather than picture", a.AudioTracks, a.AudioCodec, a.AudioChannels, b.AudioTracks, b.AudioCodec, b.AudioChannels))
 		}
 	}
 
@@ -555,13 +543,11 @@ func decide(out *compareOut) (verdict string, margin float64, decidedBy string) 
 	// two copies measuring the same are the same whatever margin was asked
 	// for: 1 calls any difference better, and no difference is none
 	if margin <= 1 || margin < out.Policy.UpgradeMargin {
-		out.Reasons = append(out.Reasons, fmt.Sprintf("%s against %s effective: %.2fx, under the %.2fx margin, so they are the same copy for this purpose",
-			mbps(hi.Effective), mbps(lo.Effective), margin, out.Policy.UpgradeMargin))
+		out.Reasons = append(out.Reasons, fmt.Sprintf("%s against %s effective: %.2fx, under the %.2fx margin, so they are the same copy for this purpose", mbps(hi.Effective), mbps(lo.Effective), margin, out.Policy.UpgradeMargin))
 
 		return "comparable", margin, "nothing"
 	}
-	out.Reasons = append(out.Reasons, fmt.Sprintf("%s against %s effective: %.2fx, over the %.2fx margin",
-		mbps(hi.Effective), mbps(lo.Effective), margin, out.Policy.UpgradeMargin))
+	out.Reasons = append(out.Reasons, fmt.Sprintf("%s against %s effective: %.2fx, over the %.2fx margin", mbps(hi.Effective), mbps(lo.Effective), margin, out.Policy.UpgradeMargin))
 
 	return better, margin, "bitrate"
 }
@@ -633,10 +619,7 @@ func highFrameRate(fps float64) bool {
 // whether it matters here.
 func compareAudio(a, b copyFacts) audioNote {
 	note := audioNote{}
-	note.Parity = audioParity(
-		&audioTrack{Codec: a.AudioCodec, Channels: a.AudioChannels, Bitrate: a.AudioBitrate},
-		&audioTrack{Codec: b.AudioCodec, Channels: b.AudioChannels, Bitrate: b.AudioBitrate},
-	)
+	note.Parity = audioParity(&audioTrack{Codec: a.AudioCodec, Channels: a.AudioChannels, Bitrate: a.AudioBitrate}, &audioTrack{Codec: b.AudioCodec, Channels: b.AudioChannels, Bitrate: b.AudioBitrate})
 	for _, lang := range a.AudioLanguages {
 		if !slices.Contains(b.AudioLanguages, lang) {
 			note.OnlyA = append(note.OnlyA, lang)
@@ -734,11 +717,7 @@ func audioParity(a, b *audioTrack) string {
 		return ""
 	}
 
-	return fmt.Sprintf(
-		"on sound the newer codec is not the better track here: %s at %dk against %s at %dk, %d channels each. %s is worth about %.2gx %s, which makes that %dk worth roughly %.0fk of %s - still under the other copy. A codec name is not a quality claim",
-		newer.Codec, newer.Bitrate/1000, older.Codec, older.Bitrate/1000, newer.Channels,
-		newer.Codec, audioEfficiencyOf(newer.Codec)/audioEfficiencyOf(older.Codec), older.Codec,
-		newer.Bitrate/1000, effective/1000, older.Codec)
+	return fmt.Sprintf("on sound the newer codec is not the better track here: %s at %dk against %s at %dk, %d channels each. %s is worth about %.2gx %s, which makes that %dk worth roughly %.0fk of %s - still under the other copy. A codec name is not a quality claim", newer.Codec, newer.Bitrate/1000, older.Codec, older.Bitrate/1000, newer.Channels, newer.Codec, audioEfficiencyOf(newer.Codec)/audioEfficiencyOf(older.Codec), older.Codec, newer.Bitrate/1000, effective/1000, older.Codec)
 }
 
 func audioEfficiencyOf(codec string) float64 {

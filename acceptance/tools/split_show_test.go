@@ -141,8 +141,7 @@ func TestAShowSplitByAFolderRename(t *testing.T) {
 		}
 		f := wire[0]
 		other := map[string]string{old: renamed, renamed: old}[acctest.Str(f["id"])]
-		if !strings.HasPrefix(acctest.Str(f["detail"]), "listed by TMDB without a file: S01E04, S01E05") || other == "" ||
-			!strings.Contains(acctest.Str(f["warning"]), `holds "The Wire" under 2 entries sharing its ids (also id `+other+" at ") {
+		if !strings.HasPrefix(acctest.Str(f["detail"]), "listed by TMDB without a file: S01E04, S01E05") || other == "" || !strings.Contains(acctest.Str(f["warning"]), `holds "The Wire" under 2 entries sharing its ids (also id `+other+" at ") {
 			t.Errorf("The Wire = %v, want the run from S01E04 and the other half named", f)
 		}
 	})

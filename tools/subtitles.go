@@ -144,9 +144,8 @@ func registerSubtitleTools(r *registry) {
 		Note       string   `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_subtitle_download",
-		Description: "Download a chosen remote subtitle for an item: the server writes it as a file beside the media and then refreshes the item to find it - a refresh that reads the nfo beside the file again, which on Emby puts back the ids it names over a match made since. " +
-			"A subtitle file of that language and format already there is written over without a word, and no tool puts it back. The call waits up to ten seconds for a new subtitle file beside the media or a new subtitle on the item, and answers the files written; when neither comes, the error lists the subtitle files beside the media, one of which may have been written over.",
+		Name:        "item_subtitle_download",
+		Description: "Download a chosen remote subtitle for an item: the server writes it as a file beside the media and then refreshes the item to find it - a refresh that reads the nfo beside the file again, which on Emby puts back the ids it names over a match made since. A subtitle file of that language and format already there is written over without a word, and no tool puts it back. The call waits up to ten seconds for a new subtitle file beside the media or a new subtitle on the item, and answers the files written; when neither comes, the error lists the subtitle files beside the media, one of which may have been written over.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in downloadIn) (*mcp.CallToolResult, downloadOut, error) {
 		it, err := client.ItemByID(ctx, in.ID)
 		if err != nil {

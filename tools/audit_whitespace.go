@@ -391,13 +391,7 @@ func (w *whitespaceSweep) report(limit int) whitespaceOut {
 	out := whitespaceOut{Scanned: w.scanned, People: w.people, Found: len(w.rows), Findings: []whitespaceRow{}}
 	rows := slices.Clone(w.rows)
 	slices.SortStableFunc(rows, func(a, b whitespaceRow) int {
-		return cmp.Or(
-			cmp.Compare(slices.Index(whitespaceWhereOrder, a.Where), slices.Index(whitespaceWhereOrder, b.Where)),
-			cmp.Compare(slices.Index(whitespace.ProblemOrder, a.Problem), slices.Index(whitespace.ProblemOrder, b.Problem)),
-			cmp.Compare(a.Path, b.Path),
-			cmp.Compare(a.Text, b.Text),
-			cmp.Compare(a.ID, b.ID),
-		)
+		return cmp.Or(cmp.Compare(slices.Index(whitespaceWhereOrder, a.Where), slices.Index(whitespaceWhereOrder, b.Where)), cmp.Compare(slices.Index(whitespace.ProblemOrder, a.Problem), slices.Index(whitespace.ProblemOrder, b.Problem)), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Text, b.Text), cmp.Compare(a.ID, b.ID))
 	})
 	for i := range rows {
 		if rows[i].Suggest == "" {
@@ -539,13 +533,8 @@ func registerWhitespaceAudit(r *registry) {
 	client := r.client
 
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_whitespace",
-		Description: "Find spaces where a name should not have them: in the names of films, series, seasons, episodes, music artists, albums and tracks, music videos, home videos and books (photos are not read), their sort names and original titles, the genres, tags and studios of films, series and albums, the names of the people the library credits, every folder of an item's path below the library's own, and every file name. " +
-			"double_space: two or more spaces in a row. edge_space: a space at the start or the end. space_before_extension: a file name's stem ends in a space, 'Film (2001) .mkv'. space_before_colon: a space before a colon or the look-alike ꞉ ('Title ꞉ Subtitle', where a renamer writes 'Title꞉ Subtitle'). odd_space: a tab, a line break, a non-breaking or typographic space; the ideographic space U+3000 is left alone, as Japanese titles use it. " +
-			"An original title is written in its own language, so a space before a colon and a no-break or narrow space in one, which French sets on purpose, are left alone. A sort name set by hand is judged whole, as it no longer follows the name; one Emby made from the name is judged for what the name has not, and one Jellyfin made is not judged - it writes two spaces where it drops an ampersand or a dash ('asterix  obelix'), which is no fault. " +
-			"Each row shows the text with the offending spaces made visible (␣, and [U+00A0] for an odd space), the text exactly as held (value, what metadata_rename takes as from), the text put right, and the item's own title. A value, person or folder many items share is one row with how many; a name or a file is one row per problem. " +
-			"A double space in a folder or file name often marks a character a renamer dropped - a colon ('Dune  Part Two' for 'Dune: Part Two'), a word the title spells in asterisks - so check the name against the title before closing the gap; dropped says what the title holds there when the words either side line up. " +
-			"Fix names and sort names with item_edit, genres, tags and studios with metadata_rename; each row's fix says how, a person's included. Folders and files are renamed on disk, and no tool here does that. where narrows the rows to some places: file alone for the file names, which a library of episodes has most of.",
+		Name:        "audit_whitespace",
+		Description: "Find spaces where a name should not have them: in the names of films, series, seasons, episodes, music artists, albums and tracks, music videos, home videos and books (photos are not read), their sort names and original titles, the genres, tags and studios of films, series and albums, the names of the people the library credits, every folder of an item's path below the library's own, and every file name. double_space: two or more spaces in a row. edge_space: a space at the start or the end. space_before_extension: a file name's stem ends in a space, 'Film (2001) .mkv'. space_before_colon: a space before a colon or the look-alike ꞉ ('Title ꞉ Subtitle', where a renamer writes 'Title꞉ Subtitle'). odd_space: a tab, a line break, a non-breaking or typographic space; the ideographic space U+3000 is left alone, as Japanese titles use it. An original title is written in its own language, so a space before a colon and a no-break or narrow space in one, which French sets on purpose, are left alone. A sort name set by hand is judged whole, as it no longer follows the name; one Emby made from the name is judged for what the name has not, and one Jellyfin made is not judged - it writes two spaces where it drops an ampersand or a dash ('asterix  obelix'), which is no fault. Each row shows the text with the offending spaces made visible (␣, and [U+00A0] for an odd space), the text exactly as held (value, what metadata_rename takes as from), the text put right, and the item's own title. A value, person or folder many items share is one row with how many; a name or a file is one row per problem. A double space in a folder or file name often marks a character a renamer dropped - a colon ('Dune  Part Two' for 'Dune: Part Two'), a word the title spells in asterisks - so check the name against the title before closing the gap; dropped says what the title holds there when the words either side line up. Fix names and sort names with item_edit, genres, tags and studios with metadata_rename; each row's fix says how, a person's included. Folders and files are renamed on disk, and no tool here does that. where narrows the rows to some places: file alone for the file names, which a library of episodes has most of.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in whitespaceIn) (*mcp.CallToolResult, whitespaceOut, error) {
 		out, err := auditWhitespace(ctx, client, in)
 

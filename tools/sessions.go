@@ -277,9 +277,8 @@ func registerSessionTools(r *registry) {
 		Was       string `json:"was,omitempty"  jsonschema:"what the device was playing before, and where in it; empty when nothing"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "session_play",
-		Description: "Play items on a connected device ('play Dune on the living-room TV'). The device is someone's: with PlayNow whatever it was playing stops for this, and what plays is recorded as its session's user watching it - their progress, resume point and watched mark move as if they had played it. PlayNext and PlayLast queue the items after what is playing. " +
-			"The answer names the session's user and what the device was playing, and where in it.",
+		Name:        "session_play",
+		Description: "Play items on a connected device ('play Dune on the living-room TV'). The device is someone's: with PlayNow whatever it was playing stops for this, and what plays is recorded as its session's user watching it - their progress, resume point and watched mark move as if they had played it. PlayNext and PlayLast queue the items after what is playing. The answer names the session's user and what the device was playing, and where in it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in playIn) (*mcp.CallToolResult, playOut, error) {
 		// both servers take a play of nothing, and Jellyfin one of an id it
 		// does not hold, and answer as if the device were playing it
@@ -319,9 +318,8 @@ func registerSessionTools(r *registry) {
 		Was  string `json:"was,omitempty"  jsonschema:"what the device was playing when the command was sent, and where in it; empty when nothing"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "session_command",
-		Description: "Send a playback command (pause, stop, seek...) to a connected device. The device is someone's: the command changes what they are watching now, and a stop, a seek or a skip moves the progress and resume point the server records for the session's user. " +
-			"The answer names the session's user and what the device was playing, and where in it.",
+		Name:        "session_command",
+		Description: "Send a playback command (pause, stop, seek...) to a connected device. The device is someone's: the command changes what they are watching now, and a stop, a seek or a skip moves the progress and resume point the server records for the session's user. The answer names the session's user and what the device was playing, and where in it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in commandIn) (*mcp.CallToolResult, commandOut, error) {
 		session, err := resolveSession(ctx, client, in.Session)
 		if err != nil {

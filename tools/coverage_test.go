@@ -2121,10 +2121,7 @@ func TestServerFamily(t *testing.T) {
 		writeJSON(t, w, page(map[string]any{"Id": "d1", "Name": "Lounge TV", "AppName": "Zzyzx Player", "AppVersion": "1.2", "LastUserName": "Quux", "DateLastActivity": "2026-09-20T10:00:00.1234567Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Name": "old.txt", "Size": 10, "DateModified": "2026-01-01T00:00:00.1234567Z"},
-			map[string]any{"Name": "embyserver.txt", "Size": 20, "DateModified": "2026-09-20T00:00:00.1234567Z"},
-		))
+		writeJSON(t, w, page(map[string]any{"Name": "old.txt", "Size": 10, "DateModified": "2026-01-01T00:00:00.1234567Z"}, map[string]any{"Name": "embyserver.txt", "Size": 20, "DateModified": "2026-09-20T00:00:00.1234567Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/{name}", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, r.PathValue("name")+" one\ntwo\nthree\nfour\n") //nolint:gosec // a canned test server echoing a path it was handed
@@ -2255,10 +2252,7 @@ func TestShowSeasons(t *testing.T) {
 		writeJSON(t, w, page(map[string]any{"Id": "s1", "Name": "Zzyzx Files", "Type": "Series"}))
 	})
 	f.mux.HandleFunc("GET /Shows/{id}/Seasons", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Id": "se1", "Name": "Season 1", "Type": "Season", "IndexNumber": 1},
-			map[string]any{"Id": "se0", "Name": "Specials", "Type": "Season", "IndexNumber": 0},
-		))
+		writeJSON(t, w, page(map[string]any{"Id": "se1", "Name": "Season 1", "Type": "Season", "IndexNumber": 1}, map[string]any{"Id": "se0", "Name": "Specials", "Type": "Season", "IndexNumber": 0}))
 	})
 	cs := session(t, f, Options{})
 
@@ -2355,8 +2349,7 @@ func TestPersonGet(t *testing.T) {
 		t.Fatalf("episode credits = %v", shows)
 	}
 	eps := objects(t, shows[0]["episodes"], "episodes")
-	if len(eps) != 2 || eps[0]["id"] != "e1" || eps[0]["credit"] != "Director" || number(t, eps[0]["episode"], "episode") != 1 ||
-		eps[1]["id"] != "e2" || eps[1]["credit"] != "GuestStar" || eps[1]["role"] != "Bartender" || number(t, eps[1]["season"], "season") != 1 {
+	if len(eps) != 2 || eps[0]["id"] != "e1" || eps[0]["credit"] != "Director" || number(t, eps[0]["episode"], "episode") != 1 || eps[1]["id"] != "e2" || eps[1]["credit"] != "GuestStar" || eps[1]["role"] != "Bartender" || number(t, eps[1]["season"], "season") != 1 {
 		t.Errorf("episodes credited = %v", eps)
 	}
 	credits := objects(t, out["credits"], "credits")
@@ -2734,8 +2727,7 @@ func TestItemSubtitles(t *testing.T) {
 	// comes - as nothing new comes of a download written over a subtitle
 	// file already there, so the error names the files it could have been
 	msg := mustRefuse(t, cs, "item_subtitle_download", map[string]any{"id": "9", "subtitle_id": "zzyzx-nothing"})
-	if !strings.Contains(msg, "the server answered the download of zzyzx-nothing, but no new subtitle file appeared beside Zzyzx and no new subtitle reached it within ten seconds") ||
-		!strings.Contains(msg, "written over a subtitle file of the same language and format already there - the subtitle files beside the media are: /zz/films/Zzyzx.fre.srt") {
+	if !strings.Contains(msg, "the server answered the download of zzyzx-nothing, but no new subtitle file appeared beside Zzyzx and no new subtitle reached it within ten seconds") || !strings.Contains(msg, "written over a subtitle file of the same language and format already there - the subtitle files beside the media are: /zz/films/Zzyzx.fre.srt") {
 		t.Errorf("a download that brought nothing = %q", msg)
 	}
 	if reqs := f.requests("/Items"); len(reqs) != 1+subtitlePolls {
@@ -3548,9 +3540,7 @@ func TestAFolderMarkForALimitedUserOnJellyfin(t *testing.T) {
 	mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": true})
 	out := mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": false})
 	note := text(out["note"])
-	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || out["copies_changed"] != nil ||
-		!strings.Contains(note, "the server stores 3 items under Messy, and alice's view shows 2: Jellyfin's mark in their name can reach items their view leaves out") ||
-		!strings.Contains(note, "those cannot be read back in their name") {
+	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || out["copies_changed"] != nil || !strings.Contains(note, "the server stores 3 items under Messy, and alice's view shows 2: Jellyfin's mark in their name can reach items their view leaves out") || !strings.Contains(note, "those cannot be read back in their name") {
 		t.Errorf("a limited user's mark on a Jellyfin folder = %v", out)
 	}
 	if !strings.Contains(note, "the play counts, last played dates and resume points of the 2 items alice sees under Messy, and of any it reaches that their view leaves out, are cleared for good: no tool restores them, and was lists what every one they see was") {

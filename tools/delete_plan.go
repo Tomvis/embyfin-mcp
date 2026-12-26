@@ -176,8 +176,7 @@ func planDelete(ctx context.Context, client *embyfin.Client, it *embyfin.Item, v
 		// runs on into ("Blade II.nfo"), or a longer neighbour's name begins,
 		// is another's
 		rest := strings.TrimPrefix(name, base)
-		if rest == "" || !strings.ContainsRune(".-_", rune(rest[0])) ||
-			slices.ContainsFunc(neighbours, func(n string) bool { return len(n) > len(base) && strings.HasPrefix(name, n) }) {
+		if rest == "" || !strings.ContainsRune(".-_", rune(rest[0])) || slices.ContainsFunc(neighbours, func(n string) bool { return len(n) > len(base) && strings.HasPrefix(name, n) }) {
 			plan.others = append(plan.others, e.Path)
 		}
 	}

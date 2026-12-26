@@ -295,8 +295,7 @@ func TestUnwatchedListsWhatIsStartedApart(t *testing.T) {
 		for _, row := range started {
 			details[text(row["name"])] = text(row["detail"])
 		}
-		if len(started) != 2 || number(t, out["total_started"], "total_started") != 2 ||
-			details["Arrival"] != "started and never finished, by alice (80%); added 2020-02-01" || details["Dune"] != "started and never finished, by alice; added 2020-03-01" {
+		if len(started) != 2 || number(t, out["total_started"], "total_started") != 2 || details["Arrival"] != "started and never finished, by alice (80%); added 2020-02-01" || details["Dune"] != "started and never finished, by alice; added 2020-03-01" {
 			t.Errorf("sorted %v: started = %v", sorted, details)
 		}
 		if limited := texts(out["views_limited"]); !slices.Equal(limited, []string{"alice: items tagged gore blocked"}) {

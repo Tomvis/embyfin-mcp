@@ -20,10 +20,7 @@ import (
 // and an extra Emby took for an episode: season 0, no number of its own.
 func unnumberedSeverance() *fakeSeries {
 	s := severance()
-	s.episodes = append(s.episodes,
-		ep{season: 1, number: 90, name: "Severance - Unnumbered", path: "/media/shows/Severance/Season 01/Severance - Unnumbered.mkv", noSeason: true, noNumber: true},
-		ep{season: 0, number: 91, name: "Featurette", path: "/media/shows/Severance/Season 01/Extras/Featurette.mkv", noNumber: true},
-	)
+	s.episodes = append(s.episodes, ep{season: 1, number: 90, name: "Severance - Unnumbered", path: "/media/shows/Severance/Season 01/Severance - Unnumbered.mkv", noSeason: true, noNumber: true}, ep{season: 0, number: 91, name: "Featurette", path: "/media/shows/Severance/Season 01/Extras/Featurette.mkv", noNumber: true})
 
 	return s
 }
@@ -146,12 +143,7 @@ func TestCreditedPeopleKeepTheCrew(t *testing.T) {
 	for i := range 20 {
 		people = append(people, embyfin.Person{Name: "Actor " + string(rune('A'+i)), Type: "Actor"})
 	}
-	people = append(people,
-		embyfin.Person{Name: "A Producer", Type: "Producer"},
-		embyfin.Person{Name: "The Director", Type: "Director"},
-		embyfin.Person{Name: "The Writer", Type: "Writer"},
-		embyfin.Person{Name: "A Guest", Type: "GuestStar"},
-	)
+	people = append(people, embyfin.Person{Name: "A Producer", Type: "Producer"}, embyfin.Person{Name: "The Director", Type: "Director"}, embyfin.Person{Name: "The Writer", Type: "Writer"}, embyfin.Person{Name: "A Guest", Type: "GuestStar"})
 	got := creditedPeople(people)
 	if len(got) != peopleShown {
 		t.Fatalf("%d people, want %d", len(got), peopleShown)

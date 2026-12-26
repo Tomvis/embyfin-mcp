@@ -316,8 +316,7 @@ func TestPreviewLengthAllowsForEmbysCount(t *testing.T) {
 	}
 	// which way it is off says what it may be: a runtime read wrong makes
 	// sound thumbnails look too long
-	if _, detail, _ := previewProblem(&embyfin.Preview{Thumbnails: 423, Interval: 10 * time.Second}, &embyfin.Item{RunTimeTicks: 8 * 10_000_000}); detail !=
-		"423 thumbnails 10 s apart reach 1 h 10 min, and the server times the video at 8 s: they run past its end: made from another file than the one there now, or the runtime the server holds is wrong" {
+	if _, detail, _ := previewProblem(&embyfin.Preview{Thumbnails: 423, Interval: 10 * time.Second}, &embyfin.Item{RunTimeTicks: 8 * 10_000_000}); detail != "423 thumbnails 10 s apart reach 1 h 10 min, and the server times the video at 8 s: they run past its end: made from another file than the one there now, or the runtime the server holds is wrong" {
 		t.Errorf("thumbnails longer than the video: %s", detail)
 	}
 	if problem, detail, _ := previewProblem(&embyfin.Preview{Damage: "the file is empty"}, &embyfin.Item{}); problem != previewDamaged || detail != "the file is empty" {
@@ -417,12 +416,10 @@ func TestRegeneratePreviewsMakesWhatIsMissingAndSaysWhatElseChanged(t *testing.T
 	if !slices.Equal(order, []string{"g", "a", "b", "c", "j"}) {
 		t.Errorf("rows in the order %v", order)
 	}
-	if r := rows["b"]; r.Result != "made" || r.Thumbnails != 600 || r.Was != "missing: the server holds no preview thumbnails for it" || r.Library != "Films" ||
-		!slices.Equal(r.AlsoChanged, []string{"Overview"}) {
+	if r := rows["b"]; r.Result != "made" || r.Thumbnails != 600 || r.Was != "missing: the server holds no preview thumbnails for it" || r.Library != "Films" || !slices.Equal(r.AlsoChanged, []string{"Overview"}) {
 		t.Errorf("the missing film = %+v, want it made, and the overview its refresh filled named and nothing else", r)
 	}
-	if r := rows["c"]; r.Result != "not_made" || !strings.HasPrefix(r.Was, "damaged: ") ||
-		r.Detail != "Emby ran the refresh and the thumbnails are still damaged: the file is not a set of thumbnails: it does not begin as one" || len(r.AlsoChanged) != 0 {
+	if r := rows["c"]; r.Result != "not_made" || !strings.HasPrefix(r.Was, "damaged: ") || r.Detail != "Emby ran the refresh and the thumbnails are still damaged: the file is not a set of thumbnails: it does not begin as one" || len(r.AlsoChanged) != 0 {
 		t.Errorf("the film Emby made none for = %+v", r)
 	}
 	if r := rows["a"]; r.Result != "skipped" || r.Was != "sound" || r.Detail != "its 703 thumbnails are sound, and are left alone" {
@@ -442,8 +439,7 @@ func TestRegeneratePreviewsMakesWhatIsMissingAndSaysWhatElseChanged(t *testing.T
 	// a file that still does not fit the runtime the server holds, it is made
 	// all the same, and the row says so
 	out, asked = p.regenerating(t, regenerateIn{IDs: []string{"e"}}, map[string][]byte{"e": previewFile(400)}, nil, time.Now)
-	if r := out.Videos[0]; !slices.Equal(asked, []string{"e"}) || out.Made != 1 || r.Result != "made" || r.Thumbnails != 400 ||
-		!strings.HasPrefix(r.Detail, "made from the file there now, and still not the length the server holds for the video: 400 thumbnails 10 s apart reach 1 h 6 min") {
+	if r := out.Videos[0]; !slices.Equal(asked, []string{"e"}) || out.Made != 1 || r.Result != "made" || r.Thumbnails != 400 || !strings.HasPrefix(r.Detail, "made from the file there now, and still not the length the server holds for the video: 400 thumbnails 10 s apart reach 1 h 6 min") {
 		t.Errorf("a named film whose new thumbnails still do not fit: asked %v, %+v", asked, out)
 	}
 

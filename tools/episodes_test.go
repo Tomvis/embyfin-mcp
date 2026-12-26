@@ -1088,10 +1088,7 @@ func TestLibraryEpisodesOfOneShow(t *testing.T) {
 	t.Parallel()
 
 	sev := severance()
-	sev.episodes = append(sev.episodes,
-		ep{season: 2, number: 1, name: "Hello, Ms. Cobel", path: "/media/shows/Severance/Season 02/S02E01.mkv"},
-		ep{season: 0, number: 1, name: "Welcome to Lumon", path: "/media/shows/Severance/Specials/S00E01.mkv"},
-	)
+	sev.episodes = append(sev.episodes, ep{season: 2, number: 1, name: "Hello, Ms. Cobel", path: "/media/shows/Severance/Season 02/S02E01.mkv"}, ep{season: 0, number: 1, name: "Welcome to Lumon", path: "/media/shows/Severance/Specials/S00E01.mkv"})
 	expanse := &fakeSeries{id: "exp", name: "The Expanse", year: 2015, episodes: []ep{{season: 1, number: 1, name: "Dulcinea", path: "/media/shows/The Expanse/S01E01.mkv"}}}
 	cs := session(t, tvServer(t, sev, expanse), Options{})
 
@@ -1236,8 +1233,7 @@ func TestShowEpisodesExistNamesEveryCopy(t *testing.T) {
 	// the episode in both folders: the 360p copy speaks for the entry asked,
 	// and the 720p one in the renamed folder is named beside it
 	copies := objects(t, rows[1]["other_copies"], "other_copies")
-	if number(t, rows[1]["height"], "height") != 360 || len(copies) != 1 || text(copies[0]["id"]) != "w2-1-2" || text(copies[0]["series_id"]) != "w2" ||
-		number(t, copies[0]["height"], "height") != 720 || !strings.HasPrefix(text(copies[0]["path"]), "/media/shows/Zzyzx Wire (2002)/") {
+	if number(t, rows[1]["height"], "height") != 360 || len(copies) != 1 || text(copies[0]["id"]) != "w2-1-2" || text(copies[0]["series_id"]) != "w2" || number(t, copies[0]["height"], "height") != 720 || !strings.HasPrefix(text(copies[0]["path"]), "/media/shows/Zzyzx Wire (2002)/") {
 		t.Errorf("S01E02 = %v at %v, other copies %v: want the 360p copy with the 720p one named", rows[1]["id"], rows[1]["height"], copies)
 	}
 	if others := texts(out["duplicate_entries"]); !slices.Equal(others, []string{"w2"}) {

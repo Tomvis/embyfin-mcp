@@ -333,9 +333,7 @@ func TestAFilmMatchedToAnothersIDs(t *testing.T) {
 	if len(problems) != 2 || !strings.HasPrefix(problems[0], `title: the path is named "The Thirteenth Floor", the server holds "Interstellar"`) || problems[1] != "year: path says 1999, metadata says 2014" {
 		t.Errorf("problems = %v", problems)
 	}
-	if acctest.Str(row[0]["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || acctest.Str(row[0]["item_tmdb"]) != "157336" ||
-		!strings.Contains(acctest.Str(row[0]["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") ||
-		!strings.Contains(acctest.Str(row[0]["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
+	if acctest.Str(row[0]["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || acctest.Str(row[0]["item_tmdb"]) != "157336" || !strings.Contains(acctest.Str(row[0]["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") || !strings.Contains(acctest.Str(row[0]["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
 		t.Errorf("the TMDB diagnosis = %v", row[0])
 	}
 }

@@ -150,6 +150,5 @@ func (a ActivityRead) Note() string {
 		return ""
 	}
 
-	return fmt.Sprintf("the activity log holds %d entries in the period and the newest %d were read, back to %s: nothing older was seen, so ask for fewer days to see all of a shorter period",
-		a.Total, len(a.Entries), a.Entries[len(a.Entries)-1].Date)
+	return fmt.Sprintf("the activity log holds %d entries in the period and the newest %d were read, back to %s: nothing older was seen, so ask for fewer days to see all of a shorter period", a.Total, len(a.Entries), a.Entries[len(a.Entries)-1].Date)
 }

@@ -13,11 +13,7 @@ import (
 func TestShowResolveReadsEveryScript(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "slovo", name: "Слово пацана. Кровь на асфальте", year: 2023},
-		&fakeSeries{id: "titan", name: "進撃の巨人", year: 2013},
-		&fakeSeries{id: "nisi", name: "Το Νησί", year: 2010},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "slovo", name: "Слово пацана. Кровь на асфальте", year: 2023}, &fakeSeries{id: "titan", name: "進撃の巨人", year: 2013}, &fakeSeries{id: "nisi", name: "Το Νησί", year: 2010}), Options{})
 
 	for _, tc := range []struct{ release, want string }{
 		{"進撃の巨人 S01E01 1080p WEB H264-GROUP", "titan"},
@@ -42,11 +38,7 @@ func TestShowResolveReadsEveryScript(t *testing.T) {
 func TestAShowNamedWithASlashIsNotAPath(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "sv", name: "Sweet/Vicious", year: 2016, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Sweet Vicious/S01E01.mkv"}}},
-		&fakeSeries{id: "vicious", name: "Vicious", year: 2013, episodes: []ep{{season: 1, number: 1, name: "Anniversary", path: "/media/shows/Vicious/S01E01.mkv"}}},
-		&fakeSeries{id: "nt", name: "Nip/Tuck", year: 2003, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Nip Tuck/S01E01.mkv"}}},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "sv", name: "Sweet/Vicious", year: 2016, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Sweet Vicious/S01E01.mkv"}}}, &fakeSeries{id: "vicious", name: "Vicious", year: 2013, episodes: []ep{{season: 1, number: 1, name: "Anniversary", path: "/media/shows/Vicious/S01E01.mkv"}}}, &fakeSeries{id: "nt", name: "Nip/Tuck", year: 2003, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Nip Tuck/S01E01.mkv"}}}), Options{})
 
 	for name, want := range map[string]string{"Sweet/Vicious": "sv", "Nip/Tuck": "nt", "Sweet/Vicious S01E01 1080p WEB H264-GROUP": "sv"} {
 		out := mustCall(t, cs, "show_episodes_exist", map[string]any{"series": name, "episodes": []map[string]any{{"season": 1, "episode": 1}}})
@@ -147,10 +139,7 @@ func TestShowResolve(t *testing.T) {
 func TestShowResolveUsesTheYear(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "old", name: "Battlestar Galactica", year: 1978},
-		&fakeSeries{id: "new", name: "Battlestar Galactica", year: 2004},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "old", name: "Battlestar Galactica", year: 1978}, &fakeSeries{id: "new", name: "Battlestar Galactica", year: 2004}), Options{})
 
 	out := mustCall(t, cs, "show_resolve", map[string]any{"title": "Battlestar.Galactica.2004.S01E01.1080p.BluRay.x264"})
 	cands := objects(t, out["candidates"], "candidates")

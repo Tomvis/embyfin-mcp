@@ -91,10 +91,8 @@ func registerArtworkTools(r *registry) {
 		Note     string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_artwork_set",
-		Description: "Apply a remote image as the item's poster/backdrop/etc. The server downloads whatever URL it is given - a candidate from item_artwork or any other - and the image it replaces is gone. " +
-			"When that image is a file beside the media (a film's poster.jpg in its folder), Emby DELETES it and keeps the new image in its own metadata folder; with the library's option to save artwork beside the media on, Emby writes the new image over the file instead, and Jellyfin deletes it, writes the new image as folder.jpg and writes the item's nfo beside the media again. Otherwise Jellyfin keeps the file. No tool puts a deleted or written-over file back. " +
-			"The answer names the file removed, written over or written, and where the server keeps the new image.",
+		Name:        "item_artwork_set",
+		Description: "Apply a remote image as the item's poster/backdrop/etc. The server downloads whatever URL it is given - a candidate from item_artwork or any other - and the image it replaces is gone. When that image is a file beside the media (a film's poster.jpg in its folder), Emby DELETES it and keeps the new image in its own metadata folder; with the library's option to save artwork beside the media on, Emby writes the new image over the file instead, and Jellyfin deletes it, writes the new image as folder.jpg and writes the item's nfo beside the media again. Otherwise Jellyfin keeps the file. No tool puts a deleted or written-over file back. The answer names the file removed, written over or written, and where the server keeps the new image.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in setIn) (*mcp.CallToolResult, setOut, error) {
 		imgType := in.Type
 		if imgType == "" {

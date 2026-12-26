@@ -208,8 +208,7 @@ func TestQualityCompareCaveats(t *testing.T) {
 
 	// a frame and nothing to measure it by
 	out := compare(item, given(nil))
-	if acctest.Str(out["verdict"]) != "unknown" || out["decided_by"] != nil || out["margin"] != nil ||
-		!strings.Contains(strings.Join(acctest.Strs(t, out["reasons"], "reasons"), " "), "one copy has no bitrate and no size and runtime to work one out from") {
+	if acctest.Str(out["verdict"]) != "unknown" || out["decided_by"] != nil || out["margin"] != nil || !strings.Contains(strings.Join(acctest.Strs(t, out["reasons"], "reasons"), " "), "one copy has no bitrate and no size and runtime to work one out from") {
 		t.Errorf("a copy with no rate = %v", out)
 	}
 	// one side's video against the other's whole file, and no audio rates
@@ -230,10 +229,7 @@ func TestQualityCompareCaveats(t *testing.T) {
 	if acctest.Str(out["verdict"]) != "b_better" || acctest.Str(out["decided_by"]) != "bitrate" || acctest.Str(out["bitrate_basis"]) != "whole_file" || !strings.Contains(caveats(out), "one copy's audio was not given") {
 		t.Errorf("two whole files = %v", out)
 	}
-	out = compare(
-		given(map[string]any{"size": 250000, "runtime_s": 1, "audio": []map[string]any{{"language": "eng", "codec": "aac", "channels": 2}}}),
-		given(map[string]any{"size": 500000, "runtime_s": 1, "audio": []map[string]any{{"language": "eng", "codec": "ac3", "channels": 6}, {"language": "jpn", "codec": "aac", "channels": 2}}}),
-	)
+	out = compare(given(map[string]any{"size": 250000, "runtime_s": 1, "audio": []map[string]any{{"language": "eng", "codec": "aac", "channels": 2}}}), given(map[string]any{"size": 500000, "runtime_s": 1, "audio": []map[string]any{{"language": "eng", "codec": "ac3", "channels": 6}, {"language": "jpn", "codec": "aac", "channels": 2}}}))
 	if !strings.Contains(caveats(out), "the copies carry different audio (1 tracks, best aac 2ch, against 2 tracks, best ac3 6ch)") {
 		t.Errorf("two whole files with different sound = %v", caveats(out))
 	}
@@ -251,8 +247,7 @@ func TestQualityCompareCaveats(t *testing.T) {
 	// a 4:3 frame is not a smaller 16:9 one: the same class by its height,
 	// and a different shape
 	out = compare(item, map[string]any{"width": 960, "height": 720, "aspect_ratio": "4:3", "video_codec": "h264", "bitrate": rate})
-	if b := acctest.Object(t, out["b"], "b"); acctest.Num(t, b["resolution_class"], "resolution_class") != 720 || acctest.Decimal(t, b["aspect"], "aspect") != 1.33 ||
-		!strings.Contains(caveats(out), "the frames are different shapes (1.78 against 1.33)") {
+	if b := acctest.Object(t, out["b"], "b"); acctest.Num(t, b["resolution_class"], "resolution_class") != 720 || acctest.Decimal(t, b["aspect"], "aspect") != 1.33 || !strings.Contains(caveats(out), "the frames are different shapes (1.78 against 1.33)") {
 		t.Errorf("4:3 against 16:9 = %v, b %v", caveats(out), b)
 	}
 	// a bigger frame on under half the bits a pixel still wins on class, and

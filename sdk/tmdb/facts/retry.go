@@ -125,8 +125,7 @@ func (b *Breaker) RoundTrip(req *http.Request) (*http.Response, error) {
 	// a read the caller cancelled is none of TMDB's doing; one that ran out
 	// of time - the client's own timeout, a slow 5xx waited out past it - is
 	// TMDB not answering, and counts
-	failed := err != nil && !errors.Is(req.Context().Err(), context.Canceled) ||
-		err == nil && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError)
+	failed := err != nil && !errors.Is(req.Context().Err(), context.Canceled) || err == nil && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError)
 
 	b.mu.Lock()
 	defer b.mu.Unlock()

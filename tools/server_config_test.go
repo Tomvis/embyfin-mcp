@@ -237,8 +237,7 @@ func TestServerConfigEditRefusals(t *testing.T) {
 	ecs := session(t, emby, Options{EnableWrite: true})
 	out := mustCall(t, ecs, "server_config", map[string]any{})
 	groups := object(t, out["groups"], "groups")
-	if len(texts(out["editable"])) != 0 || out["editable"] == nil || object(t, groups["network"], "network")["CertificatePassword"] != "***" || object(t, groups["paths"], "paths")["CertificatePath"] != "/certs/zzyzx.pfx" ||
-		object(t, groups["database"], "database")["DatabaseCacheSizeMB"] != 400.0 || !strings.Contains(text(out["note"]), "none of Emby's server settings is changed") {
+	if len(texts(out["editable"])) != 0 || out["editable"] == nil || object(t, groups["network"], "network")["CertificatePassword"] != "***" || object(t, groups["paths"], "paths")["CertificatePath"] != "/certs/zzyzx.pfx" || object(t, groups["database"], "database")["DatabaseCacheSizeMB"] != 400.0 || !strings.Contains(text(out["note"]), "none of Emby's server settings is changed") {
 		t.Errorf("Emby's settings = %v", out)
 	}
 	if msg := mustRefuse(t, ecs, "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 4}}); !strings.Contains(msg, "none of Emby's server settings is changed by this tool") || posts != 0 {

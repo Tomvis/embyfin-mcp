@@ -101,13 +101,7 @@ func TestCreateUserTakesBackAnAccountWithNoPassword(t *testing.T) {
 func TestCreateUserClearsWhatJellyfinHandsOn(t *testing.T) {
 	t.Parallel()
 
-	const handedOn = `{"Items":[` +
-		`{"Id":"a","Name":"Alien","Type":"Movie","UserData":{"Played":true,"PlayCount":1,"LastPlayedDate":"2026-01-02T03:04:05Z"}},` +
-		`{"Id":"b","Name":"Arrival","Type":"Movie","UserData":{"IsFavorite":true}},` +
-		`{"Id":"c","Name":"Dune","Type":"Movie","UserData":{"Likes":true,"Rating":10}},` +
-		`{"Id":"d","Name":"Heat","Type":"Movie","UserData":{"PlaybackPositionTicks":6000000000,"PlayedPercentage":8.6}},` +
-		`{"Id":"e","Name":"Tron","Type":"Movie","UserData":{"Played":false}},` +
-		`{"Id":"s","Name":"Show","Type":"Series","UserData":{"UnplayedItemCount":3,"PlayedPercentage":50}}],"TotalRecordCount":6}`
+	const handedOn = `{"Items":[{"Id":"a","Name":"Alien","Type":"Movie","UserData":{"Played":true,"PlayCount":1,"LastPlayedDate":"2026-01-02T03:04:05Z"}},{"Id":"b","Name":"Arrival","Type":"Movie","UserData":{"IsFavorite":true}},{"Id":"c","Name":"Dune","Type":"Movie","UserData":{"Likes":true,"Rating":10}},{"Id":"d","Name":"Heat","Type":"Movie","UserData":{"PlaybackPositionTicks":6000000000,"PlayedPercentage":8.6}},{"Id":"e","Name":"Tron","Type":"Movie","UserData":{"Played":false}},{"Id":"s","Name":"Show","Type":"Series","UserData":{"UnplayedItemCount":3,"PlayedPercentage":50}}],"TotalRecordCount":6}`
 	const clean = `{"Items":[{"Id":"a","Name":"Alien","Type":"Movie","UserData":{"Played":false}},{"Id":"b","Name":"Arrival","Type":"Movie","UserData":{"IsFavorite":false}}],"TotalRecordCount":2}`
 	// the view as it is listed before anything is cleared, and after
 	views := func(first, then string) route {

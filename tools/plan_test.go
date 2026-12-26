@@ -428,8 +428,7 @@ func TestPlanCheckReadsTheDiskAsWellAsTheLibrary(t *testing.T) {
 
 		// in a series folder: on the disk, in no item, and replaced all the same
 		unscanned := rows[0]
-		if !boolean(t, unscanned["exists"], "exists") || boolean(t, unscanned["in_library"], "in_library") || !boolean(t, unscanned["on_disk"], "on_disk") ||
-			!strings.Contains(text(unscanned["note"]), "no item holds") || unscanned["current"] != nil {
+		if !boolean(t, unscanned["exists"], "exists") || boolean(t, unscanned["in_library"], "in_library") || !boolean(t, unscanned["on_disk"], "on_disk") || !strings.Contains(text(unscanned["note"]), "no item holds") || unscanned["current"] != nil {
 			t.Errorf("jellyfin %v: an unscanned file = %v", jellyfin, unscanned)
 		}
 		// a film's folder: Emby asks the library by path and it holds nothing;
@@ -522,18 +521,15 @@ func TestPlanCheckSaysWhatTheDiskCannotTell(t *testing.T) {
 		rows := objects(t, out["entries"], "entries")
 
 		// a season folder that is not there: its show's folder says so
-		if r := rows[0]; boolean(t, r["exists"], "exists") || boolean(t, r["on_disk"], "on_disk") ||
-			!strings.Contains(text(r["note"]), "the folder /media/shows/Severance/Season 02 is not on the server's disk (the nearest folder there is /media/shows/Severance), so the disk has nothing at this path") {
+		if r := rows[0]; boolean(t, r["exists"], "exists") || boolean(t, r["on_disk"], "on_disk") || !strings.Contains(text(r["note"]), "the folder /media/shows/Severance/Season 02 is not on the server's disk (the nearest folder there is /media/shows/Severance), so the disk has nothing at this path") {
 			t.Errorf("jellyfin %v: a season folder not there = %v", jellyfin, r)
 		}
 		// a folder its show's folder lists, which the server cannot read
-		if r := rows[1]; r["exists"] != nil || r["on_disk"] != nil ||
-			!strings.Contains(text(r["note"]), "the server's disk lists the folder /media/shows/Severance/Season 03, but the server could not read it: whether a file is at this path is not known") {
+		if r := rows[1]; r["exists"] != nil || r["on_disk"] != nil || !strings.Contains(text(r["note"]), "the server's disk lists the folder /media/shows/Severance/Season 03, but the server could not read it: whether a file is at this path is not known") {
 			t.Errorf("jellyfin %v: a folder the server cannot read = %v", jellyfin, r)
 		}
 		// a folder it lists as empty
-		if r := rows[2]; r["exists"] != nil || r["on_disk"] != nil ||
-			!strings.Contains(text(r["note"]), "the server lists nothing in /media/shows/Severance/Season 04: an empty folder, or one its process cannot read, so whether a file is at this path is not known") {
+		if r := rows[2]; r["exists"] != nil || r["on_disk"] != nil || !strings.Contains(text(r["note"]), "the server lists nothing in /media/shows/Severance/Season 04: an empty folder, or one its process cannot read, so whether a file is at this path is not known") {
 			t.Errorf("jellyfin %v: a folder listed as empty = %v", jellyfin, r)
 		}
 		// two folders down that are not there: the nearest is the library's
@@ -561,8 +557,7 @@ func TestPlanCheckSaysWhatTheDiskCannotTell(t *testing.T) {
 		disk.mu.Unlock()
 		out = mustCall(t, cs, "plan_check", map[string]any{"entries": []map[string]any{{"path": "/media/films/Alien (1979)/alien (1979).mkv"}}})
 		cased := objects(t, out["entries"], "entries")[0]
-		if !boolean(t, cased["checked"], "checked") || !boolean(t, cased["exists"], "exists") || !boolean(t, cased["in_library"], "in_library") ||
-			text(object(t, cased["current"], "current")["item_id"]) != "alien" || strings.Contains(text(cased["note"]), "no item holds") || number(t, out["not_scanned"], "not_scanned") != 0 {
+		if !boolean(t, cased["checked"], "checked") || !boolean(t, cased["exists"], "exists") || !boolean(t, cased["in_library"], "in_library") || text(object(t, cased["current"], "current")["item_id"]) != "alien" || strings.Contains(text(cased["note"]), "no item holds") || number(t, out["not_scanned"], "not_scanned") != 0 {
 			t.Errorf("jellyfin %v: the library's film spelled otherwise on a disk that ignores case = %v, not_scanned %v", jellyfin, cased, out["not_scanned"])
 		}
 	}
@@ -609,8 +604,7 @@ func TestPlanCheckDoesNotTakeAnUnseenShareForAnEmptyOne(t *testing.T) {
 		// holds under it
 		unseen := &fakeDisk{files: map[string]bool{"/media/shows/Zzyzx Other/Season 01/S01E01.mkv": true}}
 		out, rows = plan(unseen, unscanned)
-		if r := rows[0]; r["exists"] != nil || r["on_disk"] != nil ||
-			!strings.Contains(text(r["note"]), "the server's disk does not list /media/shows/Severance, yet the library holds items there: the server cannot see its own library folder") {
+		if r := rows[0]; r["exists"] != nil || r["on_disk"] != nil || !strings.Contains(text(r["note"]), "the server's disk does not list /media/shows/Severance, yet the library holds items there: the server cannot see its own library folder") {
 			t.Errorf("jellyfin %v: a path under a library folder the disk does not list = %v", jellyfin, r)
 		}
 		if n := number(t, out["disk_unknown"], "disk_unknown"); n != 1 {

@@ -279,12 +279,8 @@ func registerCollectionTools(r *registry) {
 		Note  string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "collection_create",
-		Description: "Create a new collection (boxset) holding the given items (Emby needs at least one), and check a moment later that it still holds them. " +
-			"The first collection made on a server makes it add a Collections library and start a scan of every library, which drops items whose files are gone, re-reads changed files, and on Emby saves every playlist back as it found it. " +
-			"Both servers keep a collection in a folder named after the name it was first made with, whatever it has been renamed since, with any character a file name cannot hold (/ \\ : * ? \" < > |) made a space, and a new collection whose name comes to the same folder name reaches the old one instead of making another: Emby adds the items to it, and Jellyfin replaces what it holds with them and takes its first name back. So a name another collection has, or was first made with, is refused, as is one that differs from those only in case, spaces or such characters, and collection_edit add_items adds to that one. " +
-			"Emby does not show which name a collection was first made with: there, if the server answers with a collection that was already there, the items it gained are taken out of it again and the call is an error saying so; where what such a collection held before was not read, nothing is taken out and the error says what it holds now. " +
-			membersScanSaid,
+		Name:        "collection_create",
+		Description: "Create a new collection (boxset) holding the given items (Emby needs at least one), and check a moment later that it still holds them. The first collection made on a server makes it add a Collections library and start a scan of every library, which drops items whose files are gone, re-reads changed files, and on Emby saves every playlist back as it found it. Both servers keep a collection in a folder named after the name it was first made with, whatever it has been renamed since, with any character a file name cannot hold (/ \\ : * ? \" < > |) made a space, and a new collection whose name comes to the same folder name reaches the old one instead of making another: Emby adds the items to it, and Jellyfin replaces what it holds with them and takes its first name back. So a name another collection has, or was first made with, is refused, as is one that differs from those only in case, spaces or such characters, and collection_edit add_items adds to that one. Emby does not show which name a collection was first made with: there, if the server answers with a collection that was already there, the items it gained are taken out of it again and the call is an error saying so; where what such a collection held before was not read, nothing is taken out and the error says what it holds now. " + membersScanSaid,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, createOut, error) {
 		// the name is taken by one collection, or by several already, which
 		// resolveByType reports as an ambiguity rather than a hit
@@ -358,10 +354,8 @@ func registerCollectionTools(r *registry) {
 		Note         string            `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "collection_edit",
-		Description: "Change a collection: rename it, set the name it sorts by or its description, and add items to it or take items out of it (the items stay in the library), any or all in one call. Only the fields given change. An item added that it already holds is left as it is and counted as already_held; an item taken out that it does not hold is an error, and nothing is taken out. " +
-			"The fields are changed first: it reads the collection back a moment later and sends the edit once more if the refresh a new or changed collection gets saved it over the edit. Then the items taken out, and it answers once they have left and are still out a moment later; then the items added, which it checks a moment later that it still holds. The answer names the items taken out, by id and name, so add_items can put them back. " +
-			"A rename leaves the collection's folder under the name it was first made with, which collection_create then refuses. On Emby a sort name set here is locked, so Emby no longer works it out from the name, and no tool unlocks it. The answer gives what each field was. " + membersScanSaid,
+		Name:        "collection_edit",
+		Description: "Change a collection: rename it, set the name it sorts by or its description, and add items to it or take items out of it (the items stay in the library), any or all in one call. Only the fields given change. An item added that it already holds is left as it is and counted as already_held; an item taken out that it does not hold is an error, and nothing is taken out. The fields are changed first: it reads the collection back a moment later and sends the edit once more if the refresh a new or changed collection gets saved it over the edit. Then the items taken out, and it answers once they have left and are still out a moment later; then the items added, which it checks a moment later that it still holds. The answer names the items taken out, by id and name, so add_items can put them back. A rename leaves the collection's folder under the name it was first made with, which collection_create then refuses. On Emby a sort name set here is locked, so Emby no longer works it out from the name, and no tool unlocks it. The answer gives what each field was. " + membersScanSaid,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		fields := in.Name != "" || in.SortName != "" || in.Overview != ""
 		if !fields && len(in.AddItems) == 0 && len(in.RemoveItems) == 0 {
@@ -456,10 +450,8 @@ func registerCollectionTools(r *registry) {
 		Note     string      `json:"note,omitempty" jsonschema:"why it was watched longer than a few seconds, and whether it came back"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "collection_delete",
-		Description: "Delete a collection, which cannot be undone: the items stay in the library and only the grouping goes, with its name, sort name, description and images. held in the answer lists what it held, by id and name, to make it again with collection_create, which gives it a new id. Without confirm=true it refuses, saying what the collection holds. " +
-			"On Emby, a collection deleted while a refresh of it was still queued (behind a library scan, say) leaves its name unusable for a new collection until Emby restarts. " +
-			"It answers once the collection has stayed gone, deleting it again if it comes back: Jellyfin refreshes a collection it has made or whose members changed, and saves it back when that refresh ends - a second or so later, or a minute when the provider fails - so there a collection changed in the last 75 seconds is watched a few seconds when the provider that refresh asks answers at once, and until 75 seconds after the change when it is slow or failing; anything else for a few seconds.",
+		Name:        "collection_delete",
+		Description: "Delete a collection, which cannot be undone: the items stay in the library and only the grouping goes, with its name, sort name, description and images. held in the answer lists what it held, by id and name, to make it again with collection_create, which gives it a new id. Without confirm=true it refuses, saying what the collection holds. On Emby, a collection deleted while a refresh of it was still queued (behind a library scan, say) leaves its name unusable for a new collection until Emby restarts. It answers once the collection has stayed gone, deleting it again if it comes back: Jellyfin refreshes a collection it has made or whose members changed, and saves it back when that refresh ends - a second or so later, or a minute when the provider fails - so there a collection changed in the last 75 seconds is watched a few seconds when the provider that refresh asks answers at once, and until 75 seconds after the change when it is slow or failing; anything else for a few seconds.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
 		col, err := client.ResolveByType(ctx, "BoxSet", in.Collection)
 		if err != nil {
@@ -532,9 +524,7 @@ func (r *registry) editCollectionFields(ctx context.Context, col *embyfin.Item, 
 			return err
 		}
 		held, err := r.editHeld(ctx, admin.ID, col.ID, func(full map[string]any) bool {
-			return (newName == "" || fieldText(full, "Name") == newName) &&
-				(sortName == "" || sortNameOf(full) == sortName) &&
-				(overview == "" || fieldText(full, "Overview") == overview)
+			return (newName == "" || fieldText(full, "Name") == newName) && (sortName == "" || sortNameOf(full) == sortName) && (overview == "" || fieldText(full, "Overview") == overview)
 		})
 		if err != nil {
 			return fmt.Errorf("edited %s (%s), but reading it back failed: %w", col.Name, strings.Join(*updated, ", "), err)

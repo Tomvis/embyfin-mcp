@@ -175,10 +175,8 @@ func registerLibraryTools(r *registry) {
 		AlreadyRunning []string `json:"already_running,omitempty" jsonschema:"the scans the server showed running when this one was asked for"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_scan",
-		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. " +
-			"What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. " +
-			"Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for.",
+		Name:        "library_scan",
+		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in scanIn) (*mcp.CallToolResult, scanOut, error) {
 		folder, err := client.FindLibrary(ctx, in.Library)
 		if err != nil {
@@ -225,10 +223,8 @@ func registerLibraryTools(r *registry) {
 		Note string `json:"note,omitempty" jsonschema:"what the new library shares with the others, and what the answer could not read back"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_create",
-		Description: "Create a library over folders on the server; it has its id at once. save_nfo: " + saveNfoSchema + ". Left out, save_nfo is the server's own default: Emby saves no nfo, and Jellyfin saves one for every item edited, beside the media, over any already there; saves_nfo in the answer says which. " +
-			"providers left off builds the library from its files and their nfo sidecars alone. scan=true reads what the folders hold straight away (or run library_scan after): on Jellyfin that is a scan of every library, which drops items whose files are gone anywhere on the server and cancels a scan under way. " +
-			"A folder another library already reads, or one inside or around it, is read twice: its items are listed once in each library, and on Emby, which keeps watch state by provider id, the copies share it; note names any such folder. library_delete removes the library again, and the items it made with it.",
+		Name:        "library_create",
+		Description: "Create a library over folders on the server; it has its id at once. save_nfo: " + saveNfoSchema + ". Left out, save_nfo is the server's own default: Emby saves no nfo, and Jellyfin saves one for every item edited, beside the media, over any already there; saves_nfo in the answer says which. providers left off builds the library from its files and their nfo sidecars alone. scan=true reads what the folders hold straight away (or run library_scan after): on Jellyfin that is a scan of every library, which drops items whose files are gone anywhere on the server and cancels a scan under way. A folder another library already reads, or one inside or around it, is read twice: its items are listed once in each library, and on Emby, which keeps watch state by provider id, the copies share it; note names any such folder. library_delete removes the library again, and the items it made with it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, createOut, error) {
 		if in.Name == "" || len(in.Paths) == 0 {
 			return nil, createOut{}, errors.New("name and at least one path are required")
@@ -306,12 +302,8 @@ func registerLibraryTools(r *registry) {
 		Note       string          `json:"note,omitempty"            jsonschema:"what the answer could not read back, and what may still happen"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_edit",
-		Description: "Rename a library (to a name no other library has, apart from case too), add and take out the folders it is built from, or switch save_nfo: " + saveNfoSchema + ". " +
-			"A folder taken out (remove_paths) drops every item the library holds under it - on Emby the moment the folder leaves, on Jellyfin with the scan of every library the change starts - and with them " + goneWithItems + ". The files stay on disk. It needs --enable-delete, and the answer says for each folder how many items it held and how many a playlist or collection held. " +
-			"A folder added is read at the library's next scan on Emby (library_scan), and by the scan of every library the change starts on Jellyfin. " +
-			"A rename keeps the library's id on Emby. On Jellyfin it gives the library a new id, with the scan of every library it starts (the answer waits for it), and Jellyfin 12.2 moves an account given this library by its old id, rather than every library, over to the new one. Before 12.2 such an account no longer sees the library until an administrator gives it again, which no tool here does: access_lost names the accounts that lost it. " +
-			"On Jellyfin every folder change and rename starts a scan of every library, because a scan of one library does not see a changed folder: that scan drops items whose files are gone anywhere on the server and cancels a scan under way.",
+		Name:        "library_edit",
+		Description: "Rename a library (to a name no other library has, apart from case too), add and take out the folders it is built from, or switch save_nfo: " + saveNfoSchema + ". A folder taken out (remove_paths) drops every item the library holds under it - on Emby the moment the folder leaves, on Jellyfin with the scan of every library the change starts - and with them " + goneWithItems + ". The files stay on disk. It needs --enable-delete, and the answer says for each folder how many items it held and how many a playlist or collection held. A folder added is read at the library's next scan on Emby (library_scan), and by the scan of every library the change starts on Jellyfin. A rename keeps the library's id on Emby. On Jellyfin it gives the library a new id, with the scan of every library it starts (the answer waits for it), and Jellyfin 12.2 moves an account given this library by its old id, rather than every library, over to the new one. Before 12.2 such an account no longer sees the library until an administrator gives it again, which no tool here does: access_lost names the accounts that lost it. On Jellyfin every folder change and rename starts a scan of every library, because a scan of one library does not see a changed folder: that scan drops items whose files are gone anywhere on the server and cancels a scan under way.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		if in.Library == "" {
 			return nil, editOut{}, errors.New("library is required")
@@ -499,10 +491,8 @@ func registerLibraryTools(r *registry) {
 		Note       string         `json:"note"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "library_delete",
-		Description: "Remove a library from the server. The media files stay on disk; what the server keeps for the library's items goes with it: " + goneWithItems + ". " +
-			"On Emby the items go with the library; on Jellyfin with the scan of every library the removal starts, which also drops items whose files are gone anywhere on the server and cancels a scan under way. An account given this library by its id, rather than every library, no longer has it. " +
-			"Without confirm=true it refuses, saying how many items the library holds by type and how many of them a playlist or collection holds; with it, the answer says the same of what went.",
+		Name:        "library_delete",
+		Description: "Remove a library from the server. The media files stay on disk; what the server keeps for the library's items goes with it: " + goneWithItems + ". On Emby the items go with the library; on Jellyfin with the scan of every library the removal starts, which also drops items whose files are gone anywhere on the server and cancels a scan under way. An account given this library by its id, rather than every library, no longer has it. Without confirm=true it refuses, saying how many items the library holds by type and how many of them a playlist or collection holds; with it, the answer says the same of what went.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteLibraryIn) (*mcp.CallToolResult, deleteLibraryOut, error) {
 		// Jellyfin removes a library by name, so one not yet scanned can go too
 		folder, err := client.FindLibrary(ctx, in.Library)

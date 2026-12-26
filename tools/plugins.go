@@ -167,10 +167,8 @@ func registerPluginCatalog(r *registry) {
 		Note          string       `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "plugin_catalog",
-		Description: "What plugins the server's catalogue offers, and which of the installed ones it has a newer version of: each plugin's name, category, what it says it does, the version this server has and the newest finished one it can run. " +
-			"The server fetches the catalogue from outside as it answers, so it needs to reach it: Emby's own, and on Jellyfin each catalogue the server is set to read. only=updates is the short way to see what is out of date; plugin names one and lists its versions, to install one that is not the newest. " +
-			"server_plugins lists what is installed, the catalogue or not; plugin_install installs or updates one.",
+		Name:        "plugin_catalog",
+		Description: "What plugins the server's catalogue offers, and which of the installed ones it has a newer version of: each plugin's name, category, what it says it does, the version this server has and the newest finished one it can run. The server fetches the catalogue from outside as it answers, so it needs to reach it: Emby's own, and on Jellyfin each catalogue the server is set to read. only=updates is the short way to see what is out of date; plugin names one and lists its versions, to install one that is not the newest. server_plugins lists what is installed, the catalogue or not; plugin_install installs or updates one.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in catalogIn) (*mcp.CallToolResult, catalogOut, error) {
 		if !slices.Contains([]string{"", "installed", "updates", "not_installed"}, in.Only) {
 			return nil, catalogOut{}, fmt.Errorf("only is installed, updates or not_installed, not %q", in.Only)
@@ -261,9 +259,8 @@ func registerPluginSettings(r *registry) {
 		Hidden   []string       `json:"hidden,omitempty" jsonschema:"the settings given as (hidden) because their names read as a password, key, token or pin: they are set, and what to is not said"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "plugin_config",
-		Description: "One installed plugin's settings, each by the plugin's own name. A setting whose name reads as a password, key, token or pin is given as (hidden), and an address loses its sign-in and query: a plugin keeps its credentials among its settings. " +
-			"Only a plugin that keeps a settings file with the server can be read (server_plugins says which, as has_settings): one that keeps its settings its own way, as many of Emby's do, is refused by name. plugin_config_edit changes a setting.",
+		Name:        "plugin_config",
+		Description: "One installed plugin's settings, each by the plugin's own name. A setting whose name reads as a password, key, token or pin is given as (hidden), and an address loses its sign-in and query: a plugin keeps its credentials among its settings. Only a plugin that keeps a settings file with the server can be read (server_plugins says which, as has_settings): one that keeps its settings its own way, as many of Emby's do, is refused by name. plugin_config_edit changes a setting.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configIn) (*mcp.CallToolResult, configOut, error) {
 		p, err := client.FindPlugin(ctx, in.Plugin)
 		if err != nil {
@@ -295,10 +292,8 @@ func registerPluginSettings(r *registry) {
 		Note           string          `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_config_edit",
-		Description: "Change settings of one installed plugin. Each setting named has to be one the plugin has now, and its new value of the kind it holds now, or the call is refused and nothing is sent: a mistyped name does not become a new setting. " +
-			"The plugin's settings are read whole, changed and sent back whole, every other setting exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server; one whose name reads as a credential's is given as (hidden) both times. " +
-			"What a setting does is the plugin's own, and nothing here checks that a value makes sense to it: a wrong one can stop the plugin working until it is put back. Some plugins read their settings only when the server starts.",
+		Name:        "plugin_config_edit",
+		Description: "Change settings of one installed plugin. Each setting named has to be one the plugin has now, and its new value of the kind it holds now, or the call is refused and nothing is sent: a mistyped name does not become a new setting. The plugin's settings are read whole, changed and sent back whole, every other setting exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server; one whose name reads as a credential's is given as (hidden) both times. What a setting does is the plugin's own, and nothing here checks that a value makes sense to it: a wrong one can stop the plugin working until it is put back. Some plugins read their settings only when the server starts.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		if len(in.Set) == 0 {
 			return nil, editOut{}, errors.New("set is what to change: name at least one setting, as plugin_config gives them. Nothing was changed")
@@ -426,10 +421,8 @@ func registerPluginInstall(r *registry) {
 		Note           string   `json:"note"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_install",
-		Description: "Install a plugin from the server's catalogue, or move an installed one to another version, newer or older. The server downloads it from outside and runs it inside itself from its next start (server_restart), with everything the server can reach: its library, its accounts and its files. It needs --enable-delete. " +
-			"Left without a version it takes the newest finished one this server can run; a beta or an older one is installed only by naming it (plugin_catalog with plugin lists them). A plugin the catalogue does not offer, a version it does not list, and the version already installed are refused before anything is sent. " +
-			"The server installs in the background: the answer says whether it was seen to land, and what version was there before, which is what to install to go back. On a move to an older version Jellyfin's copy of the newer one is taken out, or it would stay listed as broken. An install the server's log says it gave up on is an error, with the log's reason.",
+		Name:        "plugin_install",
+		Description: "Install a plugin from the server's catalogue, or move an installed one to another version, newer or older. The server downloads it from outside and runs it inside itself from its next start (server_restart), with everything the server can reach: its library, its accounts and its files. It needs --enable-delete. Left without a version it takes the newest finished one this server can run; a beta or an older one is installed only by naming it (plugin_catalog with plugin lists them). A plugin the catalogue does not offer, a version it does not list, and the version already installed are refused before anything is sent. The server installs in the background: the answer says whether it was seen to land, and what version was there before, which is what to install to go back. On a move to an older version Jellyfin's copy of the newer one is taken out, or it would stay listed as broken. An install the server's log says it gave up on is an error, with the log's reason.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in installIn) (*mcp.CallToolResult, installOut, error) {
 		if err := r.refuseInstall(); err != nil {
 			return nil, installOut{}, err
@@ -554,9 +547,8 @@ func registerPluginSwitch(r *registry) {
 		Note           string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_set_state",
-		Description: "Switch an installed plugin off or on, on Jellyfin: off, it stays installed with its settings and does not run; on, it runs again. Either takes hold at the server's next start (server_restart): until then the server gives its status as Restart, and does not say a restart is pending. The answer gives the status before and after. " +
-			"Emby has no such switch, and the call is refused there: a plugin is installed or it is not (plugin_uninstall).",
+		Name:        "plugin_set_state",
+		Description: "Switch an installed plugin off or on, on Jellyfin: off, it stays installed with its settings and does not run; on, it runs again. Either takes hold at the server's next start (server_restart): until then the server gives its status as Restart, and does not say a restart is pending. The answer gives the status before and after. Emby has no such switch, and the call is refused there: a plugin is installed or it is not (plugin_uninstall).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in switchIn) (*mcp.CallToolResult, switchOut, error) {
 		if in.Enabled == nil {
 			return nil, switchOut{}, errors.New("enabled is required: true to switch the plugin on, false to switch it off")
@@ -608,10 +600,8 @@ func registerPluginUninstall(r *registry) {
 		Note           string `json:"note"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "plugin_uninstall",
-		Description: "Take an installed plugin out of the server. It leaves the list at once and stops at the server's next start (server_restart), and what it did stops with it: a metadata or subtitle source, a scheduled task, a notification. " +
-			"It can be installed again with plugin_install only while the server's catalogue offers it, which the answer says, with the version that went; a plugin put in by hand or since withdrawn cannot be brought back from here. A plugin that came with a Jellyfin server cannot be taken out and is refused; Emby lets one it came with go, and its catalogue is the way back. " +
-			"Without confirm=true the call is refused with what would go.",
+		Name:        "plugin_uninstall",
+		Description: "Take an installed plugin out of the server. It leaves the list at once and stops at the server's next start (server_restart), and what it did stops with it: a metadata or subtitle source, a scheduled task, a notification. It can be installed again with plugin_install only while the server's catalogue offers it, which the answer says, with the version that went; a plugin put in by hand or since withdrawn cannot be brought back from here. A plugin that came with a Jellyfin server cannot be taken out and is refused; Emby lets one it came with go, and its catalogue is the way back. Without confirm=true the call is refused with what would go.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in uninstallIn) (*mcp.CallToolResult, uninstallOut, error) {
 		p, err := client.FindPlugin(ctx, in.Plugin)
 		if err != nil {
@@ -759,10 +749,8 @@ func registerServerRestart(r *registry) {
 		Note              string   `json:"note"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "server_restart",
-		Description: "Restart the media server: it stops, every stream and running task ends where it is, and it starts again, which is what makes an installed, updated, switched or uninstalled plugin and some settings take hold (pending_restart in server_info). " +
-			"While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set. A server that says it cannot restart itself is refused: it would only stop, and nothing here could start it. " +
-			"The answer waits for the server to go away and come back, up to two minutes, and says whether it did and whether it still wants a restart. Viewers are cut off for as long as that takes.",
+		Name:        "server_restart",
+		Description: "Restart the media server: it stops, every stream and running task ends where it is, and it starts again, which is what makes an installed, updated, switched or uninstalled plugin and some settings take hold (pending_restart in server_info). While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set. A server that says it cannot restart itself is refused: it would only stop, and nothing here could start it. The answer waits for the server to go away and come back, up to two minutes, and says whether it did and whether it still wants a restart. Viewers are cut off for as long as that takes.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in restartIn) (*mcp.CallToolResult, restartOut, error) {
 		before, err := beforeRestart(ctx, client, in.EvenIfBusy)
 		if err != nil {

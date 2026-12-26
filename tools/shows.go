@@ -125,8 +125,7 @@ func seriesIDsDisagree(ctx context.Context, guide seriesGuide, series *embyfin.I
 		const identify = " Identify it (item_identify) before asking what it is missing."
 		switch {
 		case len(found.Series) > 0:
-			return fmt.Sprintf("the series' ids disagree: its %s id %s is %s, TMDB series %d, and not TMDB series %s, the one its TMDB id names, so the run either gives could be another show's.",
-				p.label, other, found.Series[0].Name, found.Series[0].Id, id) + identify, nil
+			return fmt.Sprintf("the series' ids disagree: its %s id %s is %s, TMDB series %d, and not TMDB series %s, the one its TMDB id names, so the run either gives could be another show's.", p.label, other, found.Series[0].Name, found.Series[0].Id, id) + identify, nil
 		case len(found.Movies) > 0:
 			m := found.Movies[0]
 			why := fmt.Sprintf("so TMDB series %s cannot be trusted to be this series", id)
@@ -136,8 +135,7 @@ func seriesIDsDisagree(ctx context.Context, guide seriesGuide, series *embyfin.I
 			return fmt.Sprintf("the series carries a film's ids: its %s id %s is %s (TMDB film %d), not a series, %s.", p.label, other, m.Title, m.Id, why) + identify, nil
 		case len(found.Episodes) > 0:
 			e := found.Episodes[0]
-			return fmt.Sprintf("the series' %s id %s is an episode, %q (S%02dE%02d of TMDB series %d), not a series, so TMDB series %s cannot be trusted to be this series.",
-				p.label, other, e.Name, e.SeasonNumber, e.EpisodeNumber, e.ShowId, id) + identify, nil
+			return fmt.Sprintf("the series' %s id %s is an episode, %q (S%02dE%02d of TMDB series %d), not a series, so TMDB series %s cannot be trusted to be this series.", p.label, other, e.Name, e.SeasonNumber, e.EpisodeNumber, e.ShowId, id) + identify, nil
 		}
 	}
 
@@ -382,8 +380,7 @@ func resolveSeriesRef(ctx context.Context, r *registry, ref, library string) (*e
 	if i, ok := idx.byID[ref]; ok {
 		byID := idx.items[i]
 		if rows := idx.rank(naming.ParseRelease(ref)); len(rows) > 0 && rows[0].Score >= seriesConfident && rows[0].SeriesID != byID.ID {
-			return nil, nil, fmt.Errorf("%q is the id of %s (%d) at %s, and also names %s (%d) id %s at %s: give series_id for the one by id, or more of the name",
-				ref, byID.Name, byID.ProductionYear, byID.Path, rows[0].Name, rows[0].Year, rows[0].SeriesID, rows[0].Path)
+			return nil, nil, fmt.Errorf("%q is the id of %s (%d) at %s, and also names %s (%d) id %s at %s: give series_id for the one by id, or more of the name", ref, byID.Name, byID.ProductionYear, byID.Path, rows[0].Name, rows[0].Year, rows[0].SeriesID, rows[0].Path)
 		}
 
 		return &byID, nil, nil
@@ -505,8 +502,7 @@ func resolveSeriesMatch(ctx context.Context, r *registry, id, name, library stri
 		// servers' search matches inside words, so "Andor" in a library
 		// without it finds Pandora, alone, and a lone hit whose title matched
 		// nothing is not a match at all
-		return nil, nil, fmt.Errorf("%q matches nothing%s: the search found only %s (%d) id %s at %s, and its title did not match the name - give series_id if it is the one you meant",
-			name, where, seen[0].Name, seen[0].ProductionYear, seen[0].ID, seen[0].Path)
+		return nil, nil, fmt.Errorf("%q matches nothing%s: the search found only %s (%d) id %s at %s, and its title did not match the name - give series_id if it is the one you meant", name, where, seen[0].Name, seen[0].ProductionYear, seen[0].ID, seen[0].Path)
 	case len(rows) == 0:
 		return nil, nil, fmt.Errorf("no series named %q", name)
 	}
@@ -639,10 +635,8 @@ func registerShowTools(r *registry) {
 		Unaired  bool   `json:"include_unaired,omitempty" jsonschema:"also list episodes that have not been broadcast yet; off by default, so the answer is what could be had"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "show_missing",
-		Description: "Episodes a series has no file for. The run comes from the server's own records when it keeps them (stock Jellyfin needs the TheTVDB plugin and Emby 4.10 no longer imports them), else from TMDB read by the series' metadata provider id when EMBYFIN_TMDB_TOKEN is set - checked first against its other ids, so a series carrying a film's ids is unknown, with why, rather than answered with another show's run. " +
-			"TMDB's run is its aired order, compared with the files number by number: files numbered another way (TVDB's order, as Sonarr names them) are the ones held_not_in_run lists, and warning says the missing list may then name episodes held under other numbers; it also says when a gap comes just after a file titled 'A & B', which probably holds both. " +
-			"Read 'supported' before 'missing': when it is false the run could not be established at all and 'missing' is null, which is unknown rather than complete. 'gaps_on_disk' is given either way and is weaker: it can only see episodes skipped between the files, never ones after the last episode held.",
+		Name:        "show_missing",
+		Description: "Episodes a series has no file for. The run comes from the server's own records when it keeps them (stock Jellyfin needs the TheTVDB plugin and Emby 4.10 no longer imports them), else from TMDB read by the series' metadata provider id when EMBYFIN_TMDB_TOKEN is set - checked first against its other ids, so a series carrying a film's ids is unknown, with why, rather than answered with another show's run. TMDB's run is its aired order, compared with the files number by number: files numbered another way (TVDB's order, as Sonarr names them) are the ones held_not_in_run lists, and warning says the missing list may then name episodes held under other numbers; it also says when a gap comes just after a file titled 'A & B', which probably holds both. Read 'supported' before 'missing': when it is false the run could not be established at all and 'missing' is null, which is unknown rather than complete. 'gaps_on_disk' is given either way and is weaker: it can only see episodes skipped between the files, never ones after the last episode held.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in missingIn) (*mcp.CallToolResult, missingOut, error) {
 		out, err := showMissing(ctx, client, guide, in.SeriesID, in.Unaired)
 

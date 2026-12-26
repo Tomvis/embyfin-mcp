@@ -169,9 +169,7 @@ func TestServerHealthOnJellyfin(t *testing.T) {
 	t.Parallel()
 
 	written := time.Now().Add(-90 * time.Second).UTC()
-	log := "[" + written.Add(-2*time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [INF] [1] Example.Main: Startup complete\n" +
-		"[" + written.Add(-time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [ERR] [7] Example.Tasks.TaskManager: Error executing Scheduled Task\nExample.Data.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.\n" +
-		"[" + written.Format("2006-01-02 15:04:05.000 -07:00") + "] [WRN] [7] Example.Main: Slow going\n"
+	log := "[" + written.Add(-2*time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [INF] [1] Example.Main: Startup complete\n[" + written.Add(-time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [ERR] [7] Example.Tasks.TaskManager: Error executing Scheduled Task\nExample.Data.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.\n[" + written.Format("2006-01-02 15:04:05.000 -07:00") + "] [WRN] [7] Example.Main: Slow going\n"
 	f := newFakeServer(t)
 	f.jellyfin = true
 	f.mux.HandleFunc("GET /System/Info", func(w http.ResponseWriter, _ *http.Request) {
