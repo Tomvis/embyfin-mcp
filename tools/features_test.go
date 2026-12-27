@@ -13,8 +13,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// A DVD rip's frame says nothing about its shape; the ratio the file states
-// does, and every quality row carries it with the width it is shown at.
+// A DVD rip's frame says nothing about its shape; the ratio the file states does, and every quality row carries it with the width it is shown at.
 func TestQualityRowsCarryTheStatedShape(t *testing.T) {
 	t.Parallel()
 
@@ -46,10 +45,8 @@ func TestQualityRowsCarryTheStatedShape(t *testing.T) {
 	}
 }
 
-// quality_compare compares the shape the file states when it has one: a
-// 720x480 anamorphic 16:9 DVD against a 1280x720 file is the same shape,
-// not "different frame shapes"; the same frame stating nothing is compared
-// by its frame, and the answer says which it used.
+// quality_compare compares the shape the file states when it has one: a 720x480 anamorphic 16:9 DVD against a 1280x720 file is the same shape, not
+// "different frame shapes"; the same frame stating nothing is compared by its frame, and the answer says which it used.
 func TestQualityCompareUsesTheStatedShape(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +76,7 @@ func TestQualityCompareUsesTheStatedShape(t *testing.T) {
 	}
 }
 
-// user_get carries the account's playback preferences, which decide whether
-// a file whose first audio track is in another language plays right for it.
+// user_get carries the account's playback preferences, which decide whether a file whose first audio track is in another language plays right for it.
 func TestUserGetPlaybackPreferences(t *testing.T) {
 	t.Parallel()
 
@@ -100,8 +96,7 @@ func TestUserGetPlaybackPreferences(t *testing.T) {
 	}
 }
 
-// library_export writes the library to a file, one row a line, and touches
-// nothing else: it refuses a file that exists, narrows the rows to the facts
+// library_export writes the library to a file, one row a line, and touches nothing else: it refuses a file that exists, narrows the rows to the facts
 // asked for, and leaves no half a file behind.
 func TestLibraryExport(t *testing.T) {
 	t.Parallel()
@@ -153,10 +148,8 @@ func TestLibraryExport(t *testing.T) {
 	}
 }
 
-// audit_quality lists the files it cannot trust: a file the server never
-// probed answers every quality question with nothing, and on Emby a file
-// written after the server first saw it may still carry the earlier file's
-// facts.
+// audit_quality lists the files it cannot trust: a file the server never probed answers every quality question with nothing, and on Emby a file
+// written after the server first saw it may still carry the earlier file's facts.
 func TestAuditQualityListsUnprobedAndReplaced(t *testing.T) {
 	t.Parallel()
 
@@ -199,9 +192,8 @@ func TestAuditQualityListsUnprobedAndReplaced(t *testing.T) {
 	}
 }
 
-// With a TMDB token, audit_file_path says where TMDB puts the file's
-// title: another number is a file numbered in another provider's order,
-// the same number a reworded title, none a title TMDB never heard of.
+// With a TMDB token, audit_file_path says where TMDB puts the file's title: another number is a file numbered in another provider's order, the same
+// number a reworded title, none a title TMDB never heard of.
 func TestAuditTitleMismatchDiagnosesByTMDB(t *testing.T) {
 	t.Parallel()
 
@@ -213,7 +205,7 @@ func TestAuditTitleMismatchDiagnosesByTMDB(t *testing.T) {
 		{season: 1, number: 3, name: "In Perpetuity", path: "/s/Severance S01E03 - Nowhere To Be Found.mkv"}, // a title TMDB never heard of
 	}
 	run := map[int][]string{1: {"Good News About Hell", "Half Loop", "In Perpetuity"}}
-	cs := session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 	out := mustCall(t, cs, "audit_file_path", map[string]any{"library": "Shows"})
 	rows := objects(t, out["findings"], "findings")
 	if len(rows) != 2 {

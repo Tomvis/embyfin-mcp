@@ -20,19 +20,16 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys through a title's identity: an unmatched show identified end to
-// end, a film holding another film's id put right, and a film holding a
+// Journeys through a title's identity: an unmatched show identified end to end, a film holding another film's id put right, and a film holding a
 // series' id put right in a library that fetches nothing.
 
-// needsTMDBAnswers skips unless every TMDB request described can be answered:
-// live while recording with a key, else from the cassette. Each request is
-// the parts its key must hold, because the two servers ask the same question
-// with their own query strings.
+// needsTMDBAnswers skips unless every TMDB request described can be answered: live while recording with a key, else from the cassette. Each request
+// is the parts its key must hold, because the two servers ask the same question with their own query strings.
 func needsTMDBAnswers(t *testing.T, requests ...[]string) {
 	t.Helper()
 
 	if testenv.Recording() {
-		if os.Getenv("EMBYFIN_TMDB_TOKEN") == "" && os.Getenv("EMBYFIN_TMDB_KEY") == "" {
+		if os.Getenv("EMBYFIN_TMDB_TOKEN") == "" {
 			t.Skip("recording the TMDB lookups needs EMBYFIN_TMDB_TOKEN")
 		}
 		return
@@ -63,12 +60,9 @@ func providerIDs(t *testing.T, id string) map[string]any {
 	return mediaacc.ObjectOf(suite.Call(t, "item_get", map[string]any{"id": id})["metadata_provider_ids"])
 }
 
-// An unmatched show identified: the audit finds it, item_identify offers the
-// real show, item_identify_apply gives it that show's ids, the audit lets go
-// of it, and the episode audit, asking TMDB by the new id, now knows its run.
-// The messy show library has its fetchers off, so the match sets the ids and
-// nothing else, which is all the run needs, and a scan and a refresh after it
-// leave them be.
+// An unmatched show identified: the audit finds it, item_identify offers the real show, item_identify_apply gives it that show's ids, the audit lets
+// go of it, and the episode audit, asking TMDB by the new id, now knows its run. The messy show library has its fetchers off, so the match sets the
+// ids and nothing else, which is all the run needs, and a scan and a refresh after it leave them be.
 func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/tv/655")
 	const show = "Star Trek The Next Generation"
@@ -96,8 +90,7 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 		t.Fatalf("before the match the show's run is unknown %v, its finding %q", unknown, detail)
 	}
 
-	// the title as the providers spell it, the same for the search and the
-	// apply so the candidates line up
+	// the title as the providers spell it, the same for the search and the apply so the candidates line up
 	const name = "Star Trek: The Next Generation"
 	cands := acctest.Rows(t, suite.Call(t, "item_identify", map[string]any{"id": tng, "kind": "series", "name": name})["candidates"], "candidates")
 	idx := -1
@@ -110,8 +103,7 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 		t.Fatalf("no Star Trek: The Next Generation (tmdb 655) among the candidates: %v", cands)
 	}
 
-	// what the show's folder holds besides its videos, to put back: the
-	// servers write nfos of their own for a library that saves them
+	// what the show's folder holds besides its videos, to put back: the servers write nfos of their own for a library that saves them
 	numbers := func() []int {
 		rows := acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": tng})["episodes"], "episodes")
 		out := make([]int, 0, len(rows))
@@ -141,8 +133,7 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 		for path, raw := range sidecars {
 			env.WriteFile(t, path, raw)
 		}
-		// the files re-read, the episodes numbered as they were, and the
-		// show unmatched again
+		// the files re-read, the episodes numbered as they were, and the show unmatched again
 		suite.Call(t, "item_refresh", map[string]any{"id": tng})
 		if !acctest.Eventually(func() bool { return slices.Equal(numbers(), []int{1, 3}) }) {
 			t.Errorf("after putting the nfos back the show's episodes are %v", numbers())
@@ -165,11 +156,9 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 	if !strings.Contains(acctest.Str(applied["note"]), "metadata fetchers off") {
 		t.Errorf("item_identify_apply says nothing of the fetchers being off: %v", applied)
 	}
-	// with the fetchers off the ids are set by a plain edit, which changes
-	// them and nothing else: the name, year and overview stay as they were,
-	// and the episodes keep the numbers their files and nfos give them (the
-	// server's own apply refreshed the show, and on Jellyfin that numbered
-	// every episode 0)
+	// with the fetchers off the ids are set by a plain edit, which changes them and nothing else: the name, year and overview stay as they were, and
+	// the episodes keep the numbers their files and nfos give them (the server's own apply refreshed the show, and on Jellyfin that numbered every
+	// episode 0)
 	if after := identity(); after != before {
 		t.Errorf("the match changed the show's name, year or overview: %v, was %v", after, before)
 	}
@@ -177,8 +166,7 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 	if !acctest.Holds(keeps) {
 		t.Errorf("after the match the show's episodes are numbered %v, want [1 3]", numbers())
 	}
-	// and the nfos beside the files still number them, whoever wrote them
-	// since (Jellyfin saves its own over them)
+	// and the nfos beside the files still number them, whoever wrote them since (Jellyfin saves its own over them)
 	for path := range sidecars {
 		if raw, err := os.ReadFile(path); err != nil || !strings.Contains(string(raw), "<episode>") { //nolint:gosec // a fixture under the test data dir
 			t.Errorf("%s no longer numbers its episode: %v %.300s", filepath.Base(path), err, raw)
@@ -198,8 +186,7 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 	}
 	checkRun("after the match")
 
-	// and it stays matched: a scan of its library and a refresh of the show
-	// leave the id where the match put it, and its run known
+	// and it stays matched: a scan of its library and a refresh of the show leave the id where the match put it, and its run known
 	tmdb := func() string { return acctest.Str(providerIDs(t, tng)["tmdb"]) }
 	if err := suite.WaitForScan(); err != nil {
 		t.Fatal(err)
@@ -218,12 +205,9 @@ func TestIdentifyingAnUnmatchedShow(t *testing.T) {
 	checkRun("after a scan and a refresh")
 }
 
-// A film given another film's IMDb id, the way a hand edit or a bad match
-// leaves it: audit_provider finds the two ids disagree, item_identify and
-// item_identify_apply put the right film back, the audit comes back clean,
-// and the IMDb id finds only the film it belongs to. The film's nfo, which
-// names the right ids, is taken away for the test: Emby reads it again on the
-// refresh the apply starts, and would put the right id back on its own.
+// A film given another film's IMDb id, the way a hand edit or a bad match leaves it: audit_provider finds the two ids disagree, item_identify and
+// item_identify_apply put the right film back, the audit comes back clean, and the IMDb id finds only the film it belongs to. The film's nfo, which
+// names the right ids, is taken away for the test: Emby reads it again on the refresh the apply starts, and would put the right id back on its own.
 func TestAMismatchedIDPutRight(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -236,8 +220,7 @@ func TestAMismatchedIDPutRight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// the apply replaces what the nfo gave the film (its genres, its people)
-	// with TMDB's, so the whole item goes back as it was, and the nfo with it
+	// the apply replaces what the nfo gave the film (its genres, its people) with TMDB's, so the whole item goes back as it was, and the nfo with it
 	t.Cleanup(func() {
 		env.WriteFile(t, nfo, sidecar)
 		updateItem(t, blade, before)
@@ -286,10 +269,8 @@ func TestAMismatchedIDPutRight(t *testing.T) {
 	if idx < 0 {
 		t.Fatal("Blade Runner (tmdb 78) is not a candidate")
 	}
-	// the refresh the apply starts puts TMDB's IMDb id back. Jellyfin has run
-	// it by the time it answers; Emby answers first and runs it a moment
-	// later, and the tool waits for it, so its answer is the item as the
-	// refresh left it on both
+	// the refresh the apply starts puts TMDB's IMDb id back. Jellyfin has run it by the time it answers; Emby answers first and runs it a moment
+	// later, and the tool waits for it, so its answer is the item as the refresh left it on both
 	applied := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": blade, "kind": "movie", "candidate": idx}))
 	if got := mediaacc.ObjectOf(applied["metadata_provider_ids"]); acctest.Str(got["tmdb"]) != "78" || acctest.Str(got["imdb"]) != "tt0083658" {
 		t.Errorf("item_identify_apply = %v, want Blade Runner's own TMDB and IMDb ids", applied)
@@ -307,16 +288,11 @@ func TestAMismatchedIDPutRight(t *testing.T) {
 	}
 }
 
-// A film holding a series' id, put right where the library fetches nothing:
-// audit_provider finds Memento carries Breaking Bad's IMDb id, item_identify
-// offers Memento, and item_identify_apply sets its ids by a plain edit - the
-// TMDB id the candidate carries and the IMDb id TMDB's record of the film
-// adds, so the series' id is replaced rather than left - warning that the
-// nfo beside the file may still name the old one. The audit comes back
-// clean. A refresh then reads the nfo again: Emby's library saves no nfo,
-// and the series' id is back, as warned; Jellyfin's wrote the new ids into
-// it, and they hold. Once the nfo is put right too, the ids hold through a
-// refresh on both.
+// A film holding a series' id, put right where the library fetches nothing: audit_provider finds Memento carries Breaking Bad's IMDb id,
+// item_identify offers Memento, and item_identify_apply sets its ids by a plain edit - the TMDB id the candidate carries and the IMDb id TMDB's
+// record of the film adds, so the series' id is replaced rather than left - warning that the nfo beside the file may still name the old one. The
+// audit comes back clean. A refresh then reads the nfo again: Emby's library saves no nfo, and the series' id is back, as warned; Jellyfin's wrote
+// the new ids into it, and they hold. Once the nfo is put right too, the ids hold through a refresh on both.
 func TestAFilmWithASeriesIDPutRight(t *testing.T) {
 	const series, film = "tt0903747", "tt0209144"
 	needsTMDBAnswers(t, []string{"/3/find/" + series}, []string{"/3/search/movie?", "query=Memento", "year=2000"}, []string{"/3/movie/77"}, []string{"/3/movie/77?", "append_to_response"})
@@ -363,15 +339,13 @@ func TestAFilmWithASeriesIDPutRight(t *testing.T) {
 	if idx < 0 {
 		t.Fatal("Memento (tmdb 77) is not a candidate")
 	}
-	// the candidate is a TMDB search result, which carries TMDB's id alone;
-	// the server's provider, asked by that id, gives Memento's IMDb id, and
-	// the edit sets both in place of the ids the film held
+	// the candidate is a TMDB search result, which carries TMDB's id alone; the server's provider, asked by that id, gives Memento's IMDb id, and the
+	// edit sets both in place of the ids the film held
 	applied := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": memento, "kind": "movie", "candidate": idx}))
 	if got := mediaacc.ObjectOf(applied["metadata_provider_ids"]); acctest.Str(got["tmdb"]) != "77" || acctest.Str(got["imdb"]) != film {
 		t.Errorf("item_identify_apply = %v, want Memento's TMDB and IMDb ids", applied)
 	}
-	// and the note says the nfo beside the file may bring the old id back:
-	// Emby's messy library saves no nfo, and a refresh reads it again;
+	// and the note says the nfo beside the file may bring the old id back: Emby's messy library saves no nfo, and a refresh reads it again;
 	// Jellyfin's wrote the new ids into it and kept the old one beside them
 	note := acctest.Str(applied["note"])
 	nfoSaid := "does not save nfo files, so a refresh reads the nfo beside the file (movie.nfo)"
@@ -396,8 +370,7 @@ func TestAFilmWithASeriesIDPutRight(t *testing.T) {
 		t.Errorf("after the apply the nfo beside Memento names the film's own IMDb id: %v, want it to only where the library saves nfos", nfoNamesFilm())
 	}
 
-	// a refresh reads the nfo: Emby's still names the series, as warned, and
-	// Jellyfin's the film
+	// a refresh reads the nfo: Emby's still names the series, as warned, and Jellyfin's the film
 	suite.Call(t, "item_refresh", map[string]any{"id": memento})
 	if isJellyfin() {
 		if !acctest.Holds(holding("77", film)) {
@@ -407,8 +380,7 @@ func TestAFilmWithASeriesIDPutRight(t *testing.T) {
 		t.Errorf("after a refresh Memento holds %v, want the nfo's %s back as the note warned", ids(), series)
 	}
 
-	// the nfo put right as well - Memento's own IMDb id, and its TMDB id
-	// added - and the ids hold through a refresh
+	// the nfo put right as well - Memento's own IMDb id, and its TMDB id added - and the ids hold through a refresh
 	right := strings.ReplaceAll(string(sidecar), series, film)
 	right = strings.Replace(right, "</movie>", "  <tmdbid>77</tmdbid>\n  <uniqueid type=\"tmdb\" default=\"true\">77</uniqueid>\n</movie>", 1)
 	env.WriteFile(t, nfo, []byte(right))

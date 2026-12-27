@@ -20,16 +20,12 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys through an identity changed: what a user's watch state does when
-// a film takes another film's id, a film whose nfo names who it is, and a
+// Journeys through an identity changed: what a user's watch state does when a film takes another film's id, a film whose nfo names who it is, and a
 // series re-matched with the server's own fetchers on.
 
-// stateOf is a user's watched mark and favourite on an item. On Jellyfin the
-// watched mark is read through the user's list: item_last_watched answers
-// there from memory, which can be stale after a change (one of twelve films
-// shown watched when all were). On Emby it is the item's own row in
-// item_last_watched: Emby's list in a user's view shows a film's copies as
-// one row, carrying one copy's state.
+// stateOf is a user's watched mark and favourite on an item. On Jellyfin the watched mark is read through the user's list: item_last_watched answers
+// there from memory, which can be stale after a change (one of twelve films shown watched when all were). On Emby it is the item's own row in
+// item_last_watched: Emby's list in a user's view shows a film's copies as one row, carrying one copy's state.
 func stateOf(t *testing.T, id, user string) (watched, favourite bool) { //nolint:unparam // every caller so far asks after alice, and the name at the call says whose state it is
 	t.Helper()
 
@@ -54,8 +50,7 @@ func stateOf(t *testing.T, id, user string) (watched, favourite bool) { //nolint
 	return watched, listed("favourite")
 }
 
-// candidateFor finds the first item_identify candidate carrying one of the
-// ids given, by any provider: a search Jellyfin runs without the item is
+// candidateFor finds the first item_identify candidate carrying one of the ids given, by any provider: a search Jellyfin runs without the item is
 // answered by OMDb, whose candidates carry the IMDb id alone.
 func candidateFor(t *testing.T, args map[string]any, ids ...string) int {
 	t.Helper()
@@ -74,10 +69,8 @@ func candidateFor(t *testing.T, args map[string]any, ids ...string) int {
 	return -1
 }
 
-// withCandidateIDs adds to item_identify_apply's arguments the ids of the
-// candidate they name by index, read from item_identify asked the same
-// question: the apply takes them, and applies the candidate carrying them
-// and no other.
+// withCandidateIDs adds to item_identify_apply's arguments the ids of the candidate they name by index, read from item_identify asked the same
+// question: the apply takes them, and applies the candidate carrying them and no other.
 func withCandidateIDs(t *testing.T, args map[string]any) map[string]any {
 	t.Helper()
 
@@ -98,19 +91,15 @@ func withCandidateIDs(t *testing.T, args map[string]any) map[string]any {
 	return out
 }
 
-// A film re-identified carries the watch state its new id carries, on Emby:
-// Emby keeps a user's watched mark and favourite by the film's provider ids,
-// so alice's watch of the messy Dune, held as Lynch's film, is not on it
-// once it holds the 2021 film's ids - it reads the clean Dune's state there,
-// favourite and unwatched - and comes back with the old ids, which kept it.
-// Her counts, which are by film, lose the watch and see one favourite film
-// where there were two. item_identify_apply's answer says so on Emby.
+// A film re-identified carries the watch state its new id carries, on Emby: Emby keeps a user's watched mark and favourite by the film's provider
+// ids, so alice's watch of the messy Dune, held as Lynch's film, is not on it once it holds the 2021 film's ids - it reads the clean Dune's state
+// there, favourite and unwatched - and comes back with the old ids, which kept it. Her counts, which are by film, lose the watch and see one
+// favourite film where there were two. item_identify_apply's answer says so on Emby.
 func TestReidentifyingMovesWatchState(t *testing.T) {
 	messy := findItem(t, "Messy Movies", "Movie", "Dune")
 	clean := findItem(t, "Movies", "Movie", "Dune")
 	keepFiles(t, itemFolder(t, messy))
-	// cleared once the old ids are back, not before: both servers hold
-	// state under the ids an item had, and the old ids bring theirs back
+	// cleared once the old ids are back, not before: both servers hold state under the ids an item had, and the old ids bring theirs back
 	unmarkLater(t, "alice", messy, clean)
 	before := restoreLater(t, messy)
 	for _, id := range []string{messy, clean} {
@@ -146,15 +135,12 @@ func TestReidentifyingMovesWatchState(t *testing.T) {
 	after := suite.Call(t, "user_stats", map[string]any{"user": "alice"})
 	watched, favourite := stateOf(t, messy, "alice")
 	if isJellyfin() {
-		// Jellyfin holds state under an item's ids as well, but answers from
-		// a copy of each item's state it keeps in memory, which a match does
-		// not clear: straight after, it has shown the item's own state on
-		// one run and the clean Dune's on the next. Not pinned.
+		// Jellyfin holds state under an item's ids as well, but answers from a copy of each item's state it keeps in memory, which a match does not
+		// clear: straight after, it has shown the item's own state on one run and the clean Dune's on the next. Not pinned.
 		t.Logf("after the match the messy Dune for alice: watched %v favourite %v; counts %v, were %v", watched, favourite, after, marked)
 		return
 	}
-	// with the id: the 2021 film's state, which alice left a favourite and
-	// unwatched, and her watch of Lynch's film counted nowhere
+	// with the id: the 2021 film's state, which alice left a favourite and unwatched, and her watch of Lynch's film counted nowhere
 	if watched || !favourite {
 		t.Errorf("after the match the messy Dune for alice: watched %v favourite %v, want the clean Dune's: a favourite, unwatched", watched, favourite)
 	}
@@ -178,15 +164,11 @@ func retag(raw []byte, from, to map[string]string) []byte {
 	return []byte(s)
 }
 
-// A film matched while the nfo beside it names another film: the clean Dune,
-// whose nfo names the 2021 film, given Lynch's film as its match. Both
-// servers take the match and leave the nfo as it was - Emby's library saves
-// no nfo, and Jellyfin 12.1 writes none for a match, though it saves one for
-// an edit. A refresh then differs: Jellyfin keeps the match, and Emby reads
-// the nfo again and puts the 2021 film back, as the apply's answer warns (and
-// on Emby it warns that the watch state follows the ids). On Emby the match
-// holds once the nfo names Lynch's film too. The 2021 film's match undoes it
-// on both.
+// A film matched while the nfo beside it names another film: the clean Dune, whose nfo names the 2021 film, given Lynch's film as its match. Both
+// servers take the match and leave the nfo as it was - Emby's library saves no nfo, and Jellyfin 12.1 writes none for a match, though it saves one
+// for an edit. A refresh then differs: Jellyfin keeps the match, and Emby reads the nfo again and puts the 2021 film back, as the apply's answer
+// warns (and on Emby it warns that the watch state follows the ids). On Emby the match holds once the nfo names Lynch's film too. The 2021 film's
+// match undoes it on both.
 func TestMatchingAgainstAnNfo(t *testing.T) {
 	dune := findItem(t, "Movies", "Movie", "Dune")
 	folder := itemFolder(t, dune)
@@ -212,10 +194,8 @@ func TestMatchingAgainstAnNfo(t *testing.T) {
 		if got := mediaacc.ObjectOf(out["metadata_provider_ids"]); acctest.Str(got["tmdb"]) != "841" || acctest.Num(t, out["year"], "year") != 1984 {
 			t.Errorf("applying Lynch's film = %v", out)
 		}
-		// Emby's answer warns of the nfo the next refresh reads, and of the
-		// watch state that follows the ids; Jellyfin's, whose match holds
-		// and whose watch state stays, says nothing more than that its
-		// library saves nfos
+		// Emby's answer warns of the nfo the next refresh reads, and of the watch state that follows the ids; Jellyfin's, whose match holds and whose
+		// watch state stays, says nothing more than that its library saves nfos
 		note := beyondNfoUnseen(acctest.Str(out["note"]))
 		if isJellyfin() && note != "" {
 			t.Errorf("applying Lynch's film on Jellyfin: note %q", note)
@@ -258,8 +238,7 @@ func TestMatchingAgainstAnNfo(t *testing.T) {
 	// undone by the tools: the 2021 film's match
 	back := candidateFor(t, map[string]any{"id": dune, "kind": "movie", "year": 2021}, "438631")
 	suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": dune, "kind": "movie", "candidate": back, "year": 2021}))
-	// the film as it was: its name, year, file and ids (the apply adds the
-	// provider's other links beside them on Emby, and the tvdb id it finds)
+	// the film as it was: its name, year, file and ids (the apply adds the provider's other links beside them on Emby, and the tvdb id it finds)
 	now := suite.Call(t, "item_get", map[string]any{"id": dune})
 	for _, field := range []string{"name", "year", "path"} {
 		if fmt.Sprint(now[field]) != fmt.Sprint(orig[field]) {
@@ -275,12 +254,9 @@ func TestMatchingAgainstAnNfo(t *testing.T) {
 	}
 }
 
-// A series re-matched with the fetchers on - the server's own apply, which
-// refreshes the series and every episode under it: The Expanse given
-// Breaking Bad's ids, identified and put right. Its episodes and seasons are
-// what they were, file for file, and the tools that read its run from the
-// provider read the right one again. With the fetchers off Jellyfin's apply
-// once numbered every episode 0; with them on, nothing moves. The apply
+// A series re-matched with the fetchers on - the server's own apply, which refreshes the series and every episode under it: The Expanse given
+// Breaking Bad's ids, identified and put right. Its episodes and seasons are what they were, file for file, and the tools that read its run from the
+// provider read the right one again. With the fetchers off Jellyfin's apply once numbered every episode 0; with them on, nothing moves. The apply
 // replaces the images too, and the series keeps a poster.
 func TestReidentifyingASeries(t *testing.T) {
 	needsTMDBCassette(t)
@@ -347,16 +323,13 @@ func TestReidentifyingASeries(t *testing.T) {
 	if ids := mediaacc.ObjectOf(out["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "63639" {
 		t.Fatalf("item_identify_apply = %v", out)
 	}
-	// from Breaking Bad's ids to The Expanse's: Emby's answer warns of the
-	// show's nfo, read again at a refresh, and of the watch state that
-	// follows the ids; Jellyfin's says nothing more than that its library
-	// saves nfos
+	// from Breaking Bad's ids to The Expanse's: Emby's answer warns of the show's nfo, read again at a refresh, and of the watch state that follows
+	// the ids; Jellyfin's says nothing more than that its library saves nfos
 	if note := beyondNfoUnseen(acctest.Str(out["note"])); isJellyfin() != (note == "") || !isJellyfin() && !strings.Contains(note, "(tvshow.nfo)") {
 		t.Errorf("item_identify_apply's note = %q", note)
 	}
 
-	// the refresh reaches the episodes after the series: what they hold is
-	// checked once it matches, and for a few seconds more
+	// the refresh reaches the episodes after the series: what they hold is checked once it matches, and for a few seconds more
 	same := func() bool { return slices.Equal(episodes(), wantEpisodes) && slices.Equal(seasons(), wantSeasons) }
 	if !acctest.Eventually(same) || !acctest.Holds(same) {
 		t.Errorf("after the match the episodes are %v and seasons %v, want %v and %v", episodes(), seasons(), wantEpisodes, wantSeasons)

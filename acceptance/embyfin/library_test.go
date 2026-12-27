@@ -44,9 +44,9 @@ func TestLibrariesAreListedAndFound(t *testing.T) {
 	}
 }
 
-// A library is made over one folder, renamed, given a second folder, has it taken away, and is removed, and after each step it holds what its
-// folders hold. The servers name a library differently to change it, see a new folder on different scans, and one keeps a removed library's items
-// until its next scan; none of that reaches the caller.
+// A library is made over one folder, renamed, given a second folder, has it taken away, and is removed, and after each step it holds what its folders
+// hold. The servers name a library differently to change it, see a new folder on different scans, and one keeps a removed library's items until its
+// next scan; none of that reaches the caller.
 func TestALibraryRenamedGrownAndRemoved(t *testing.T) {
 	ctx := server(t)
 

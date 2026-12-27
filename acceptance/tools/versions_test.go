@@ -15,16 +15,12 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Versions, as each server shows them: Jellyfin merges the files of one film
-// or episode in one folder into one item when it scans; Emby stores each
-// file as an item of its own and merges them only in what it shows people.
-// These stage a version beside the fixtures' own and take it away again, so
+// Versions, as each server shows them: Jellyfin merges the files of one film or episode in one folder into one item when it scans; Emby stores each
+// file as an item of its own and merges them only in what it shows people. These stage a version beside the fixtures' own and take it away again, so
 // the counts other tests read are left as they were.
 
-// messyMoviesShown is how many films the messy library shows people: Emby
-// shows the two Blade Runner files, and the two Aliens sharing a TMDB id, as
-// one film each (TestAuditMultipleVersions), where Jellyfin stores its merge.
-// It is what the audits judging a film by all its files count.
+// messyMoviesShown is how many films the messy library shows people: Emby shows the two Blade Runner files, and the two Aliens sharing a TMDB id, as
+// one film each (TestAuditMultipleVersions), where Jellyfin stores its merge. It is what the audits judging a film by all its files count.
 func messyMoviesShown() int {
 	if isJellyfin() {
 		return messyMovies()
@@ -33,9 +29,8 @@ func messyMoviesShown() int {
 	return messyMovies() - 2
 }
 
-// searchKey is a TMDB film search as the cassette keys it, for
-// needsTMDBRecording: the & between the parameters as JSON escapes it, a
-// backslash (rune 92) and u0026.
+// searchKey is a TMDB film search as the cassette keys it, for needsTMDBRecording: the & between the parameters as JSON escapes it, a backslash
+// (rune 92) and u0026.
 func searchKey(query string) string {
 	return "GET api.themoviedb.org/3/search/movie?" + strings.ReplaceAll(query, "&", string(rune(92))+"u0026")
 }
@@ -49,8 +44,7 @@ func stageFile(t *testing.T, path string, data []byte) {
 	t.Cleanup(func() { _ = os.Remove(path) })
 }
 
-// versionCount is how many files item_get shows an item in, or -1 when it
-// cannot be read (an item a scan is replacing).
+// versionCount is how many files item_get shows an item in, or -1 when it cannot be read (an item a scan is replacing).
 func versionCount(id string) int {
 	out, err := suite.Invoke("item_get", map[string]any{"id": id})
 	if err != nil {
@@ -61,8 +55,7 @@ func versionCount(id string) int {
 	return max(len(versions), 1)
 }
 
-// itemsTitled are the ids library_items lists under a title in a library:
-// on Emby every version of a film is one, as it stores them.
+// itemsTitled are the ids library_items lists under a title in a library: on Emby every version of a film is one, as it stores them.
 func itemsTitled(t *testing.T, library, types, name string) []string { //nolint:unparam // every caller so far reads one library, and the name at the call says which
 	t.Helper()
 
@@ -79,11 +72,9 @@ func itemsTitled(t *testing.T, library, types, name string) []string { //nolint:
 	return ids
 }
 
-// A 360p copy staged beside the messy Blade Runner's 1080p and 2160p files is
-// a third version of it. The film is judged by its best file on both
-// servers: on Emby, which stores the copy as an item of its own, audit_quality
-// read it alone and reported a DVD-grade Blade Runner the library also holds
-// in 4K.
+// A 360p copy staged beside the messy Blade Runner's 1080p and 2160p files is a third version of it. The film is judged by its best file on both
+// servers: on Emby, which stores the copy as an item of its own, audit_quality read it alone and reported a DVD-grade Blade Runner the library also
+// holds in 4K.
 func TestAVersionBesideABetterOne(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -146,10 +137,8 @@ func TestAVersionBesideABetterOne(t *testing.T) {
 	}
 }
 
-// A second copy of the messy Despecialized Edition, its German audio beside
-// an English subtitle file, is a version of it: any version counts, so the
-// film can be watched in English, has English subtitles, and is one film with
-// German audio, not two.
+// A second copy of the messy Despecialized Edition, its German audio beside an English subtitle file, is a version of it: any version counts, so the
+// film can be watched in English, has English subtitles, and is one film with German audio, not two.
 func TestALanguageInAnotherVersion(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -177,16 +166,14 @@ func TestALanguageInAnotherVersion(t *testing.T) {
 	}
 }
 
-// A second copy of the messy Severance's first episode, its nfo naming it the
-// same episode, is a version of that episode on both servers, and not the
+// A second copy of the messy Severance's first episode, its nfo naming it the same episode, is a version of that episode on both servers, and not the
 // one season holding its title twice.
 func TestAnEpisodeInTwoVersions(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
 	}
 	series := findItem(t, "Messy Shows", "Series", "Severance")
-	// the most versions any first episode is shown in: which item a server
-	// lists as the episode may change when a version joins it
+	// the most versions any first episode is shown in: which item a server lists as the episode may change when a version joins it
 	pilotVersions := func() int {
 		out, err := suite.Invoke("library_episodes", map[string]any{"series_id": series, "season": 1})
 		if err != nil {
@@ -218,12 +205,10 @@ func TestAnEpisodeInTwoVersions(t *testing.T) {
 	}
 }
 
-// A copy of another film matched to Interstellar's ids: The Thirteenth
-// Floor's own file, its 100 minutes, in a folder named for it, whose nfo
-// carries Interstellar's title, year and ids. Emby shows it as a version of the messy Interstellar,
-// sharing their ids; Jellyfin holds it apart, as a second entry. Either way a
-// caller comparing the two to keep the better would delete a film, so every
-// tool that shows them together says they are probably two films.
+// A copy of another film matched to Interstellar's ids: The Thirteenth Floor's own file, its 100 minutes, in a folder named for it, whose nfo carries
+// Interstellar's title, year and ids. Emby shows it as a version of the messy Interstellar, sharing their ids; Jellyfin holds it apart, as a second
+// entry. Either way a caller comparing the two to keep the better would delete a film, so every tool that shows them together says they are probably
+// two films.
 func TestAFilmMatchedToAnothersIDs(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -321,8 +306,7 @@ func TestAFilmMatchedToAnothersIDs(t *testing.T) {
 		t.Errorf("quality_compare caveats = %q", caveats)
 	}
 
-	// and the staged file's path names another title and another year: TMDB
-	// says which film the path names, beside the id the item carries
+	// and the staged file's path names another title and another year: TMDB says which film the path names, beside the id the item carries
 	needsTMDBRecording(t, searchKey("query=The+Thirteenth+Floor&year=1999"))
 	paths := suite.Call(t, "audit_file_path", map[string]any{"ids": []any{staged}})
 	row := acctest.Rows(t, paths["findings"], "findings")
@@ -333,9 +317,7 @@ func TestAFilmMatchedToAnothersIDs(t *testing.T) {
 	if len(problems) != 2 || !strings.HasPrefix(problems[0], `title: the path is named "The Thirteenth Floor", the server holds "Interstellar"`) || problems[1] != "year: path says 1999, metadata says 2014" {
 		t.Errorf("problems = %v", problems)
 	}
-	if acctest.Str(row[0]["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || acctest.Str(row[0]["item_tmdb"]) != "157336" ||
-		!strings.Contains(acctest.Str(row[0]["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") ||
-		!strings.Contains(acctest.Str(row[0]["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
+	if acctest.Str(row[0]["path_tmdb"]) != "1090 The Thirteenth Floor (1999)" || acctest.Str(row[0]["item_tmdb"]) != "157336" || !strings.Contains(acctest.Str(row[0]["diagnosis"]), "the path names TMDB's film 1090, The Thirteenth Floor (1999); the item carries TMDB 157336") || !strings.Contains(acctest.Str(row[0]["diagnosis"]), "the file runs 100 min, and TMDB's 1090 runs 100 and its 157336 169: the file's runtime is the path's film's") {
 		t.Errorf("the TMDB diagnosis = %v", row[0])
 	}
 }

@@ -18,13 +18,10 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The tools the live suite exercises but nothing pinned against the canned
-// server: what each asks the server for, and the names it answers under. A
-// change to a route or an output field shows up here rather than in a live
-// run that needs a container.
+// The tools the live suite exercises but nothing pinned against the canned server: what each asks the server for, and the names it answers under. A
+// change to a route or an output field shows up here rather than in a live run that needs a container.
 
-// libraryState is the libraries a canned server lists, which the library
-// tools change.
+// libraryState is the libraries a canned server lists, which the library tools change.
 type libraryState struct {
 	mu      sync.Mutex
 	folders []map[string]any
@@ -37,9 +34,8 @@ func (s *libraryState) list() []map[string]any {
 	return slices.Clone(s.folders)
 }
 
-// zzyzxServer is the canned Emby most tools start from: one movie library
-// and one administrator, since nearly every tool resolves a library or a
-// user before it does anything.
+// zzyzxServer is the canned Emby most tools start from: one movie library and one administrator, since nearly every tool resolves a library or a user
+// before it does anything.
 func zzyzxServer(t *testing.T) (*fakeServer, *libraryState) {
 	t.Helper()
 
@@ -95,14 +91,12 @@ func film(id, name string, year int) map[string]any {
 	return map[string]any{"Id": id, "Name": name, "Type": "Movie", "ProductionYear": year, "Path": "/zz/films/" + name + ".mkv"}
 }
 
-// writeRaw answers a canned route with a body as it is written, failing the
-// test when it cannot be sent.
+// writeRaw answers a canned route with a body as it is written, failing the test when it cannot be sent.
 func writeRaw(t *testing.T, w http.ResponseWriter, body string) {
 	t.Helper()
 
-	// a canned test server's answer, written by the test. gosec's taint
-	// analysis flags this on some runs of the same code and not on others,
-	// so the directive is marked as one that may go unused
+	// a canned test server's answer, written by the test. gosec's taint analysis flags this on some runs of the same code and not on others, so the
+	// directive is marked as one that may go unused
 	if _, err := io.WriteString(w, body); err != nil { //nolint:gosec,nolintlint // see above
 		t.Errorf("answering a canned route: %v", err)
 	}
@@ -113,12 +107,9 @@ func page(items ...map[string]any) map[string]any {
 	return map[string]any{"Items": items, "TotalRecordCount": len(items)}
 }
 
-// library_items with a query passes the search and every filter through as
-// the server's own query, scopes to the library named, picks the types from
-// the library's kind, leaves the order to the server when none is asked for,
-// and resolves a person's name to an id before searching. A query with a
-// sort reads every match and sorts and pages them itself: both servers
-// ignore a sort asked for with a search.
+// library_items with a query passes the search and every filter through as the server's own query, scopes to the library named, picks the types from
+// the library's kind, leaves the order to the server when none is asked for, and resolves a person's name to an id before searching. A query with a
+// sort reads every match and sorts and pages them itself: both servers ignore a sort asked for with a search.
 func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 	t.Parallel()
 
@@ -134,9 +125,8 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 		it := film("9", "Zzyzx", 2001)
 		it["ProviderIds"] = map[string]string{"Tmdb": "77"}
 		it["RunTimeTicks"] = 60 * 600_000_000
-		// a page of browsing counts 3, the server's count; the whole of a
-		// search, read to count it, is the one match, and counts what it
-		// sends: a page short of its count fails a read of the whole
+		// a page of browsing counts 3, the server's count; the whole of a search, read to count it, is the one match, and counts what it sends: a
+		// page short of its count fails a read of the whole
 		total := 3
 		if limit, err := strconv.Atoi(r.URL.Query().Get("Limit")); err == nil && limit > 1000 {
 			total = 1
@@ -148,8 +138,7 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 	out := mustCall(t, cs, "library_items", map[string]any{"query": "zzy", "library": "zzyzx films", "genres": []string{"Drama"}, "years": []int{2001}})
 	q := lastQuery(t, f, "/Items")
 	for k, want := range map[string]string{
-		// a search reads every match: neither server counts one, nor
-		// Jellyfin lists one past three times its limit
+		// a search reads every match: neither server counts one, nor Jellyfin lists one past three times its limit
 		"SearchTerm": "zzy", "IncludeItemTypes": "Movie", "ParentId": "lib9", "Genres": "Drama", "Years": "2001", "Limit": "1100", "Recursive": "true",
 	} {
 		if got := q.Get(k); got != want {
@@ -179,9 +168,8 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 	if q = lastQuery(t, f, "/Items"); q.Get("SearchTerm") != "zzy" || q.Has("SortBy") || q.Has("SortOrder") {
 		t.Errorf("relevance query = %v", q)
 	}
-	// and no query is by name, then by when it was added: two items of one
-	// name otherwise come back in either order, and a page boundary between
-	// them lists one twice and the other never
+	// and no query is by name, then by when it was added: two items of one name otherwise come back in either order, and a page boundary between them
+	// lists one twice and the other never
 	f.reset()
 	out = mustCall(t, cs, "library_items", map[string]any{})
 	if q = lastQuery(t, f, "/Items"); q.Has("SearchTerm") || q.Get("SortBy") != "SortName,DateCreated" || q.Get("SortOrder") != "Ascending" {
@@ -192,8 +180,7 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 		t.Errorf("browse total = %d, want the server's count, 3", got)
 	}
 
-	// every library: films and series, no parent, and a person by id; the
-	// page is cut from the matches here, not asked of the server
+	// every library: films and series, no parent, and a person by id; the page is cut from the matches here, not asked of the server
 	f.reset()
 	out = mustCall(t, cs, "library_items", map[string]any{"query": "x", "person": "zed zzyzx", "limit": 2, "offset": 4})
 	q = lastQuery(t, f, "/Items")
@@ -208,8 +195,7 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 		t.Errorf("person lookup = %v", pq)
 	}
 
-	// a query and a sort: every match is read with no order asked of the
-	// server, which would ignore it, and sorted and paged here
+	// a query and a sort: every match is read with no order asked of the server, which would ignore it, and sorted and paged here
 	f.reset()
 	out = mustCall(t, cs, "library_items", map[string]any{"query": "zzy", "sort": "added", "desc": true, "limit": 2})
 	if q = lastQuery(t, f, "/Items"); q.Get("SearchTerm") != "zzy" || q.Has("SortBy") || q.Has("SortOrder") || q.Has("StartIndex") && q.Get("StartIndex") != "0" {
@@ -234,8 +220,7 @@ func TestLibraryItemsSearchBuildsTheQuery(t *testing.T) {
 	}
 }
 
-// library_get counts the library's items with its folders and collections
-// left out, then each primary type, reporting only the types it holds.
+// library_get counts the library's items with its folders and collections left out, then each primary type, reporting only the types it holds.
 func TestLibraryGetCounts(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +269,7 @@ func TestLibraryGetCounts(t *testing.T) {
 	}
 }
 
-// item_find_by_metadata_id asks Emby by provider id, trimmed and lowercased,
-// and answers found with every copy.
+// item_find_by_metadata_id asks Emby by provider id, trimmed and lowercased, and answers found with every copy.
 func TestItemFindByMetadataID(t *testing.T) {
 	t.Parallel()
 
@@ -311,8 +295,7 @@ func TestItemFindByMetadataID(t *testing.T) {
 	if q := lastQuery(t, f, "/Items"); q.Get("Recursive") != "true" || q.Get("IncludeItemTypes") != "Movie" {
 		t.Errorf("query = %v", q)
 	}
-	// TMDB and TheTVDB number films and series apart, so a lookup by either
-	// has to say which it means: TMDB's film 1396 is not its series 1396
+	// TMDB and TheTVDB number films and series apart, so a lookup by either has to say which it means: TMDB's film 1396 is not its series 1396
 	for _, provider := range []string{"tmdb", "tvdb"} {
 		if msg := mustRefuse(t, cs, "item_find_by_metadata_id", map[string]any{"metadata_provider": provider, "id": "1396"}); !strings.Contains(msg, "give type movie or series") {
 			t.Errorf("%s without a type: %s", provider, msg)
@@ -336,8 +319,7 @@ func TestItemFindByMetadataID(t *testing.T) {
 	}
 }
 
-// library_items with added_since reads newest first, a page at a time, and
-// stops at the first item older than the time: the whole library is never
+// library_items with added_since reads newest first, a page at a time, and stops at the first item older than the time: the whole library is never
 // read for the handful added this week.
 func TestLibraryItemsAddedSince(t *testing.T) {
 	t.Parallel()
@@ -386,8 +368,7 @@ func TestLibraryItemsAddedSince(t *testing.T) {
 	}
 }
 
-// library_filters counts every value the items carry, most used first,
-// reading Emby's tags from TagItems, with the years oldest first.
+// library_filters counts every value the items carry, most used first, reading Emby's tags from TagItems, with the years oldest first.
 func TestLibraryFiltersCounts(t *testing.T) {
 	t.Parallel()
 
@@ -433,8 +414,7 @@ func TestLibraryFiltersCounts(t *testing.T) {
 	}
 }
 
-// library_items with watched=favourite reads the user's own view with the
-// favourite filter, and finds the user by name.
+// library_items with watched=favourite reads the user's own view with the favourite filter, and finds the user by name.
 func TestLibraryItemsFavourites(t *testing.T) {
 	t.Parallel()
 
@@ -469,8 +449,7 @@ func TestLibraryItemsFavourites(t *testing.T) {
 	}
 }
 
-// user_history reads the user's playback events out of the activity log by
-// the name prefix Emby writes, keeps the latest event per item, and reads
+// user_history reads the user's playback events out of the activity log by the name prefix Emby writes, keeps the latest event per item, and reads
 // the items back in one query.
 func TestUserHistory(t *testing.T) {
 	t.Parallel()
@@ -533,8 +512,8 @@ func TestUserHistory(t *testing.T) {
 	}
 }
 
-// itemsByID answers an /Items lookup by id with the films asked for, however
-// the server spells the ids: Emby joins them, Jellyfin repeats the parameter.
+// itemsByID answers an /Items lookup by id with the films asked for, however the server spells the ids: Emby joins them, Jellyfin repeats the
+// parameter.
 func itemsByID(t *testing.T, films map[string]string) http.HandlerFunc {
 	t.Helper()
 
@@ -554,11 +533,9 @@ func itemsByID(t *testing.T, films map[string]string) http.HandlerFunc {
 	}
 }
 
-// user_history puts each play down to the user who played it. Emby's entries
-// say who only in their text, so a name that starts another's ("Bob" and
-// "Bob Smith") goes to the longest name that fits; Jellyfin's carry the
-// user's id, which decides whatever the text says, and an entry with the
-// empty id falls back to the text.
+// user_history puts each play down to the user who played it. Emby's entries say who only in their text, so a name that starts another's ("Bob" and
+// "Bob Smith") goes to the longest name that fits; Jellyfin's carry the user's id, which decides whatever the text says, and an entry with the empty
+// id falls back to the text.
 func TestUserHistoryPutsEachPlayDownToWhoPlayedIt(t *testing.T) {
 	t.Parallel()
 
@@ -604,8 +581,7 @@ func TestUserHistoryPutsEachPlayDownToWhoPlayedIt(t *testing.T) {
 	}
 }
 
-// activityLog is a canned activity log of n entries, newest first, answered
-// a page at a time the way both servers page it. entry says what the i-th
+// activityLog is a canned activity log of n entries, newest first, answered a page at a time the way both servers page it. entry says what the i-th
 // newest is, and entryDate when it was written.
 func activityLog(t *testing.T, newest time.Time, n int, entry func(i int) map[string]any) http.HandlerFunc {
 	t.Helper()
@@ -624,14 +600,12 @@ func activityLog(t *testing.T, newest time.Time, n int, entry func(i int) map[st
 	}
 }
 
-// entryDate is when an activityLog's i-th newest entry was written: a minute
-// before the one after it, in the form Emby writes a date.
+// entryDate is when an activityLog's i-th newest entry was written: a minute before the one after it, in the form Emby writes a date.
 func entryDate(newest time.Time, i int) string {
 	return newest.Add(-time.Duration(i) * time.Minute).UTC().Format("2006-01-02T15:04:05.0000000Z07:00")
 }
 
-// The history tools read the whole period, however many pages of the log it
-// takes: one page of a thousand entries is a few days of a busy server, and
+// The history tools read the whole period, however many pages of the log it takes: one page of a thousand entries is a few days of a busy server, and
 // a film played before them was reported as never played.
 func TestTheHistoryToolsReadTheWholePeriod(t *testing.T) {
 	t.Parallel()
@@ -669,8 +643,7 @@ func TestTheHistoryToolsReadTheWholePeriod(t *testing.T) {
 	}
 }
 
-// user_history reads a page of its items back a batch at a time: a large
-// limit named every id in one request, which a server refuses past a few
+// user_history reads a page of its items back a batch at a time: a large limit named every id in one request, which a server refuses past a few
 // hundred ids.
 func TestUserHistoryReadsItsItemsInBatches(t *testing.T) {
 	t.Parallel()
@@ -699,9 +672,8 @@ func TestUserHistoryReadsItsItemsInBatches(t *testing.T) {
 	}
 }
 
-// A period holding more activity than one call reads is read to the ceiling
-// and no further, and the answer says so and how far back it got rather than
-// reading as a period with nothing older in it.
+// A period holding more activity than one call reads is read to the ceiling and no further, and the answer says so and how far back it got rather
+// than reading as a period with nothing older in it.
 func TestTheHistoryToolsSayWhenThePeriodIsCutShort(t *testing.T) {
 	t.Parallel()
 
@@ -736,8 +708,7 @@ func TestTheHistoryToolsSayWhenThePeriodIsCutShort(t *testing.T) {
 	}
 }
 
-// user_next_up asks Emby's legacy next-up and its resume list, drops the
-// resume rows Emby pads with never-started episodes, and says where each of
+// user_next_up asks Emby's legacy next-up and its resume list, drops the resume rows Emby pads with never-started episodes, and says where each of
 // the rest resumes.
 func TestUserNextUp(t *testing.T) {
 	t.Parallel()
@@ -759,9 +730,7 @@ func TestUserNextUp(t *testing.T) {
 	if q := lastQuery(t, f, "/Shows/NextUp"); q.Get("UserId") != "u1" || q.Get("LegacyNextUp") != "true" || q.Get("Limit") != "26" {
 		t.Errorf("next up query = %v", q)
 	}
-	// the resume list is read a page at a time and the limit applied to
-	// what is left once the padding is dropped (sdk/embyfin's
-	// TestEmbyResumeLimit)
+	// the resume list is read a page at a time and the limit applied to what is left once the padding is dropped (sdk/embyfin's TestEmbyResumeLimit)
 	if q := lastQuery(t, f, "/Users/u1/Items/Resume"); q.Get("Recursive") != "true" || q.Get("MediaTypes") != "Video" || q.Get("EnableUserData") != "true" || q.Get("Limit") != "50" {
 		t.Errorf("resume query = %v", q)
 	}
@@ -785,8 +754,7 @@ func TestUserNextUp(t *testing.T) {
 	if out["next_up_more"] != nil || out["in_progress_more"] != nil {
 		t.Errorf("more = %v and %v with everything listed", out["next_up_more"], out["in_progress_more"])
 	}
-	// the limit is each list's: next up asks the server for one more than
-	// it, and the in progress list is cut to it after the padding is dropped
+	// the limit is each list's: next up asks the server for one more than it, and the in progress list is cut to it after the padding is dropped
 	out = mustCall(t, cs, "user_next_up", map[string]any{"limit": 1})
 	if next := lastQuery(t, f, "/Shows/NextUp"); next.Get("Limit") != "2" {
 		t.Errorf("limit 1 asked next up for %s", next.Get("Limit"))
@@ -796,8 +764,7 @@ func TestUserNextUp(t *testing.T) {
 	}
 }
 
-// user_next_up cut each list at its limit with nothing to say so, and a full
-// list read as everything there was: a user part way through thirty things
+// user_next_up cut each list at its limit with nothing to say so, and a full list read as everything there was: a user part way through thirty things
 // was part way through twenty-five.
 func TestUserNextUpSaysWhenThereIsMore(t *testing.T) {
 	t.Parallel()
@@ -832,10 +799,8 @@ func TestUserNextUpSaysWhenThereIsMore(t *testing.T) {
 	}
 }
 
-// user_stats walks the user's view once, unfiltered, and sorts each item by
-// its watch state: played is watched, a resume point is in progress, a
-// favourite is a favourite, and an item with no state is nothing. It counts a
-// film once however many copies share a provider id, and reads the series
+// user_stats walks the user's view once, unfiltered, and sorts each item by its watch state: played is watched, a resume point is in progress, a
+// favourite is a favourite, and an item with no state is nothing. It counts a film once however many copies share a provider id, and reads the series
 // watched back for their genres and whether any episode is left.
 func TestUserStats(t *testing.T) {
 	t.Parallel()
@@ -899,8 +864,7 @@ func TestUserStats(t *testing.T) {
 	}
 }
 
-// user_stats reads the series a user has started back a hundred at a time:
-// Jellyfin takes each id as a parameter of its own, and a few hundred in one
+// user_stats reads the series a user has started back a hundred at a time: Jellyfin takes each id as a parameter of its own, and a few hundred in one
 // request run past the length a server or proxy accepts.
 func TestUserStatsReadsTheSeriesInBatches(t *testing.T) {
 	t.Parallel()
@@ -956,10 +920,8 @@ func TestUserStatsReadsTheSeriesInBatches(t *testing.T) {
 	}
 }
 
-// item_set_state sets any of a user's three states on an item in one call,
-// favourite then position then watched, for a user who can see it, and
-// answers with the item's name and what was set. It refuses a call that sets
-// nothing, a position at or below zero, and a position on an item marked
+// item_set_state sets any of a user's three states on an item in one call, favourite then position then watched, for a user who can see it, and
+// answers with the item's name and what was set. It refuses a call that sets nothing, a position at or below zero, and a position on an item marked
 // watched in the same call.
 func TestItemSetState(t *testing.T) {
 	t.Parallel()
@@ -973,9 +935,8 @@ func TestItemSetState(t *testing.T) {
 		}
 		writeJSON(t, w, page(film("9", "Zzyzx", 2001)))
 	})
-	// each user's state on the film, as the changes set it; drop has the
-	// server answer one kind of change - favourite, position or played - and
-	// keep none, as a scan saving the item over it did
+	// each user's state on the film, as the changes set it; drop has the server answer one kind of change - favourite, position or played - and keep
+	// none, as a scan saving the item over it did
 	type userState struct {
 		played, favourite bool
 		ticks             float64
@@ -1033,7 +994,7 @@ func TestItemSetState(t *testing.T) {
 		mu.Unlock()
 		_, _ = io.WriteString(w, `{}`)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for _, tc := range []struct{ args, want string }{
 		{`{"id":"9"}`, "nothing to set"},
@@ -1051,8 +1012,7 @@ func TestItemSetState(t *testing.T) {
 		t.Errorf("a refused call sent %d changes", n)
 	}
 
-	// all three at once, for a named user: the favourite, then the position,
-	// which already marks the item not yet watched, so watched false sends
+	// all three at once, for a named user: the favourite, then the position, which already marks the item not yet watched, so watched false sends
 	// nothing more (an unplayed mark would clear the point just set)
 	out := mustCall(t, cs, "item_set_state", map[string]any{"id": "9", "user": "plugh", "favourite": true, "position_s": 90, "watched": false})
 	if out["item"] != "Zzyzx" || out["user"] != "Plugh" || !boolean(t, out["favourite"], "favourite") || boolean(t, out["watched"], "watched") || number(t, out["position_s"], "position_s") != 90 {
@@ -1073,8 +1033,7 @@ func TestItemSetState(t *testing.T) {
 		}
 	}
 
-	// one at a time answers only what was set, and watched false on its own
-	// does clear the point
+	// one at a time answers only what was set, and watched false on its own does clear the point
 	out = mustCall(t, cs, "item_set_state", map[string]any{"id": "9", "watched": true})
 	if _, ok := out["favourite"]; ok || out["user"] != "Quux" || !boolean(t, out["watched"], "watched") {
 		t.Errorf("watched alone = %v", out)
@@ -1089,8 +1048,7 @@ func TestItemSetState(t *testing.T) {
 		t.Errorf("changes sent = %v", order)
 	}
 	mu.Unlock()
-	// a change the server answers and does not keep: the answer said it was
-	// set; read back, it is an error naming the field
+	// a change the server answers and does not keep: the answer said it was set; read back, it is an error naming the field
 	for _, tc := range []struct {
 		drop string
 		args map[string]any
@@ -1110,8 +1068,7 @@ func TestItemSetState(t *testing.T) {
 	}
 }
 
-// idleScans answers the scheduled task list with the library scan idle,
-// which a user-state change reads to say whether a scan could undo it.
+// idleScans answers the scheduled task list with the library scan idle, which a user-state change reads to say whether a scan could undo it.
 func idleScans(t *testing.T, f *fakeServer) {
 	t.Helper()
 
@@ -1120,12 +1077,9 @@ func idleScans(t *testing.T, f *fakeServer) {
 	})
 }
 
-// A watched mark on a series goes on every episode under it (both servers,
-// seen live), and unwatched clears their play counts for good: the answer
-// says how many items the mark reached, what each was, and how many read
-// differently after. A resume point is one item's own, and refused on a
-// series. On Emby a film's other copies carry its state, and the ones that
-// changed with it are named.
+// A watched mark on a series goes on every episode under it (both servers, seen live), and unwatched clears their play counts for good: the answer
+// says how many items the mark reached, what each was, and how many read differently after. A resume point is one item's own, and refused on a
+// series. On Emby a film's other copies carry its state, and the ones that changed with it are named.
 func TestItemSetStateSaysWhatItReached(t *testing.T) {
 	t.Parallel()
 
@@ -1250,33 +1204,28 @@ func TestItemSetStateSaysWhatItReached(t *testing.T) {
 	}
 }
 
-// collectionState is a canned Emby's collections: the boxset list, each
-// one's members, and the item edit and delete routes the tools use on them.
+// collectionState is a canned Emby's collections: the boxset list, each one's members, and the item edit and delete routes the tools use on them.
 type collectionState struct {
 	mu      sync.Mutex
 	members map[string][]string // collection id -> item ids
 	names   map[string]string
 	edited  map[string]any // the last item body posted
 	deleted []string
-	// first is the name each collection was made with, which its folder
-	// keeps; shown says whether the server lists that folder as the
-	// collection's path (Jellyfin does, Emby does not)
+	// first is the name each collection was made with, which its folder keeps; shown says whether the server lists that folder as the collection's
+	// path (Jellyfin does, Emby does not)
 	first map[string]string
 	shown bool
-	// replaces says a create that reaches a collection replaces what it
-	// holds (Jellyfin) rather than adding to it (Emby); reachAll is a
-	// collection every create reaches, whatever its name
+	// replaces says a create that reaches a collection replaces what it holds (Jellyfin) rather than adding to it (Emby); reachAll is a collection
+	// every create reaches, whatever its name
 	replaces bool
 	reachAll string
 	// full is each collection's item as last posted
 	full map[string]map[string]any
-	// scan is the library scan's state, "fails" for a task list the server
-	// answers with a 500; Idle when unset
+	// scan is the library scan's state, "fails" for a task list the server answers with a 500; Idle when unset
 	scan string
 }
 
-// folderOf is a collection's folder name as Jellyfin spells it: each
-// character a file name cannot hold made a space (seen on 12.1).
+// folderOf is a collection's folder name as Jellyfin spells it: each character a file name cannot hold made a space (seen on 12.1).
 func folderOf(name string) string {
 	return strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`/\:*?"<>|`, r) {
@@ -1326,8 +1275,7 @@ func newCollectionServer(t *testing.T) (*fakeServer, *collectionState) {
 		}
 		writeJSON(t, w, page(items...))
 	})
-	// a collection is a folder named after its first name, and a create
-	// under that name reaches it, as Emby's does: the items are added to it
+	// a collection is a folder named after its first name, and a create under that name reaches it, as Emby's does: the items are added to it
 	f.mux.HandleFunc("POST /Collections", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -1393,19 +1341,16 @@ func newCollectionServer(t *testing.T) (*fakeServer, *collectionState) {
 	return f, s
 }
 
-// A collection first made as "Zzyzx AC/DC" is kept by Jellyfin in the folder
-// "Zzyzx AC DC [boxset]", and a create under that name after a rename came to
-// the same folder: the first-name check compared the names as given, missed
-// it, and the put-back, never having read what the collection held, took
-// everything out as gained - the collection answered as put back, and empty.
-// Names are compared as the folders spell them, and a create reached all the
-// same, where what the collection held was not read, takes nothing out.
+// A collection first made as "Zzyzx AC/DC" is kept by Jellyfin in the folder "Zzyzx AC DC [boxset]", and a create under that name after a rename came
+// to the same folder: the first-name check compared the names as given, missed it, and the put-back, never having read what the collection held, took
+// everything out as gained - the collection answered as put back, and empty. Names are compared as the folders spell them, and a create reached all
+// the same, where what the collection held was not read, takes nothing out.
 func TestACollectionNamedWithASlash(t *testing.T) {
 	t.Parallel()
 
 	f, s := newCollectionServer(t)
 	s.shown, s.replaces = true, true
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	id := text(mustCall(t, cs, "collection_create", map[string]any{"name": "Zzyzx AC/DC", "item_ids": []string{"9", "11"}})["id"])
 	mustCall(t, cs, "collection_edit", map[string]any{"collection": id, "name": "Zzyzx Rock"})
@@ -1419,9 +1364,8 @@ func TestACollectionNamedWithASlash(t *testing.T) {
 		t.Errorf("a refused create was sent: %v", reqs)
 	}
 
-	// a create the server answers with the collection all the same (the
-	// check cannot see why): what it held before was not read, so nothing is
-	// taken out, the name is set back, and the error says what it holds now
+	// a create the server answers with the collection all the same (the check cannot see why): what it held before was not read, so nothing is taken
+	// out, the name is set back, and the error says what it holds now
 	s.mu.Lock()
 	s.reachAll = id
 	s.mu.Unlock()
@@ -1442,17 +1386,14 @@ func TestACollectionNamedWithASlash(t *testing.T) {
 	}
 }
 
-// A library scan's refresh of a collection saves the members it read, and
-// can put back an item taken out or drop one added once the change was seen
-// to hold (seen on Jellyfin 12.1: Dune back after collection_edit remove_items said it
-// was gone, Alien gone that nobody took out). collection_create, _add and
-// _remove say when a scan was running, and change nothing when whether one
-// runs cannot be told.
+// A library scan's refresh of a collection saves the members it read, and can put back an item taken out or drop one added once the change was seen
+// to hold (seen on Jellyfin 12.1: Dune back after collection_edit remove_items said it was gone, Alien gone that nobody took out). collection_create,
+// _add and _remove say when a scan was running, and change nothing when whether one runs cannot be told.
 func TestCollectionChangesDuringAScan(t *testing.T) {
 	t.Parallel()
 
 	f, s := newCollectionServer(t)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 	const said = "(Scan media library) was running: it may put back or drop members once it finishes; check the collection afterwards"
 
 	s.mu.Lock()
@@ -1504,15 +1445,13 @@ func TestCollectionChangesDuringAScan(t *testing.T) {
 	}
 }
 
-// The collection family against Emby's routes: create refuses a taken name
-// and an empty set, add counts only what is new, remove refuses an item not
-// held, edit posts the item back with the sort name in both fields, and
-// delete goes straight to the item delete route with no confirm.
+// The collection family against Emby's routes: create refuses a taken name and an empty set, add counts only what is new, remove refuses an item not
+// held, edit posts the item back with the sort name in both fields, and delete goes straight to the item delete route with no confirm.
 func TestCollectionFamily(t *testing.T) {
 	t.Parallel()
 
 	f, s := newCollectionServer(t)
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	if cols := objects(t, mustCall(t, cs, "collection_list", map[string]any{})["collections"], "collections"); len(cols) != 0 {
 		t.Errorf("collections before any = %v", cols)
@@ -1606,9 +1545,8 @@ func TestCollectionFamily(t *testing.T) {
 		t.Errorf("was = %v", out["was"])
 	}
 
-	// the collection keeps the name it was first made with, and a create
-	// under that name reaches it. Where the server lists that folder
-	// (Jellyfin), the create is refused before anything is made
+	// the collection keeps the name it was first made with, and a create under that name reaches it. Where the server lists that folder (Jellyfin),
+	// the create is refused before anything is made
 	s.mu.Lock()
 	s.shown = true
 	s.mu.Unlock()
@@ -1619,8 +1557,7 @@ func TestCollectionFamily(t *testing.T) {
 	if reqs := f.requests("/Collections"); len(reqs) != 0 {
 		t.Errorf("the refused create was sent: %v", reqs)
 	}
-	// where it does not (Emby), the server's answer shows it, and what the
-	// collection gained is taken out again
+	// where it does not (Emby), the server's answer shows it, and what the collection gained is taken out again
 	s.mu.Lock()
 	s.shown = false
 	s.mu.Unlock()
@@ -1653,8 +1590,7 @@ func TestCollectionFamily(t *testing.T) {
 	}
 }
 
-// playlistState is a canned Emby's playlists: numbered entries per list,
-// the way Emby keeps them. With renumber set, an add or a removal numbers a
+// playlistState is a canned Emby's playlists: numbered entries per list, the way Emby keeps them. With renumber set, an add or a removal numbers a
 // list's entries 1 to n again, as Emby 4.11 does a moment after either.
 type playlistState struct {
 	mu       sync.Mutex
@@ -1750,8 +1686,7 @@ func newPlaylistServer(t *testing.T) (*fakeServer, *playlistState) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	// what a user sees: every item but 66, which is in a library Plugh (u2)
-	// was not given
+	// what a user sees: every item but 66, which is in a library Plugh (u2) was not given
 	f.mux.HandleFunc("GET /Users/{user}/Items", func(w http.ResponseWriter, r *http.Request) {
 		var items []map[string]any
 		for id := range strings.SplitSeq(r.URL.Query().Get("Ids"), ",") {
@@ -1787,17 +1722,14 @@ func newPlaylistServer(t *testing.T) (*fakeServer, *playlistState) {
 	return f, s
 }
 
-// The playlist family against Emby's routes: create takes the fields as a
-// query for the owner, get lists entries in order with their entry ids, add
-// appends and checks the entries stayed, edit moves an entry by its id or
-// renames through the item update, remove takes entry ids and refuses one
-// the playlist lacks, and delete goes to the item delete route with no
-// confirm.
+// The playlist family against Emby's routes: create takes the fields as a query for the owner, get lists entries in order with their entry ids, add
+// appends and checks the entries stayed, edit moves an entry by its id or renames through the item update, remove takes entry ids and refuses one the
+// playlist lacks, and delete goes to the item delete route with no confirm.
 func TestPlaylistFamily(t *testing.T) {
 	t.Parallel()
 
 	f, s := newPlaylistServer(t)
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "playlist_create", map[string]any{"name": "Zzyzx Night", "item_ids": []string{"9", "11"}, "media_type": "Video"})
 	if out["id"] != "pl1" || out["name"] != "Zzyzx Night" || number(t, out["entries"], "entries") != 2 {
@@ -1819,9 +1751,8 @@ func TestPlaylistFamily(t *testing.T) {
 		t.Errorf("get = %v", out)
 	}
 
-	// a playlist takes only what its user can see: neither server checks,
-	// so a restricted account's playlist was a way into a library it was
-	// not given
+	// a playlist takes only what its user can see: neither server checks, so a restricted account's playlist was a way into a library it was not
+	// given
 	f.reset()
 	for name, args := range map[string]map[string]any{
 		"playlist_edit":   {"playlist": "pl1", "add_items": []string{"13", "66"}, "user": "Plugh"},
@@ -1935,9 +1866,8 @@ func TestPlaylistFamily(t *testing.T) {
 		t.Errorf("remove of a gone entry: %s", msg)
 	}
 
-	// Emby 4.11 numbers the entries 1 to n again after an add or a removal:
-	// an entry id read before names another entry, and the removal or move
-	// of it is refused with nothing sent
+	// Emby 4.11 numbers the entries 1 to n again after an add or a removal: an entry id read before names another entry, and the removal or move of
+	// it is refused with nothing sent
 	s.mu.Lock()
 	s.renumber = true
 	s.mu.Unlock()
@@ -1959,8 +1889,7 @@ func TestPlaylistFamily(t *testing.T) {
 		t.Errorf("a refused move sent %d moves", n)
 	}
 
-	// an item held twice: an entry of it is named with the playlist's
-	// fingerprint, which playlist_get and every change answer with
+	// an item held twice: an entry of it is named with the playlist's fingerprint, which playlist_get and every change answer with
 	mustCall(t, cs, "playlist_edit", map[string]any{"playlist": "pl1", "add_items": []string{"9"}})
 	got := mustCall(t, cs, "playlist_get", map[string]any{"playlist": "pl1"})
 	fingerprint := text(got["fingerprint"])
@@ -1994,9 +1923,8 @@ func TestPlaylistFamily(t *testing.T) {
 	}
 }
 
-// The session family: list reads what each device plays and where it is,
-// and play, command and message find the device by name and post Emby's
-// query or body form of each.
+// The session family: list reads what each device plays and where it is, and play, command and message find the device by name and post Emby's query
+// or body form of each.
 func TestSessionFamily(t *testing.T) {
 	t.Parallel()
 
@@ -2027,7 +1955,7 @@ func TestSessionFamily(t *testing.T) {
 		}
 		writeJSON(t, w, page())
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	rows := objects(t, mustCall(t, cs, "session_list", map[string]any{})["sessions"], "sessions")
 	if len(rows) != 2 {
@@ -2051,8 +1979,7 @@ func TestSessionFamily(t *testing.T) {
 	if msg := mustRefuse(t, cs, "session_play", map[string]any{"session": "s1", "item_ids": []string{"abc"}}); !strings.Contains(msg, "not an Emby id") {
 		t.Errorf("a non-numeric id on Emby: %s", msg)
 	}
-	// nothing to play, or an item the server does not hold, never reaches the
-	// device
+	// nothing to play, or an item the server does not hold, never reaches the device
 	for want, ids := range map[string][]string{"item_ids is required": {}, "no item with id missing": {"9", "missing"}} {
 		if msg := mustRefuse(t, cs, "session_play", map[string]any{"session": "s1", "item_ids": ids}); !strings.Contains(msg, want) {
 			t.Errorf("session_play %v: %s", ids, msg)
@@ -2088,16 +2015,13 @@ func TestSessionFamily(t *testing.T) {
 	}
 }
 
-// The server family: stats joins counts, playing sessions and users;
-// activity asks since the cutoff and joins the overview onto the name;
-// devices join app and version; log picks the newest file and tails it;
-// tasks list the last result and run by name.
+// The server family: stats joins counts, playing sessions and users; activity asks since the cutoff and joins the overview onto the name; devices
+// join app and version; log picks the newest file and tails it; tasks list the last result and run by name.
 func TestServerFamily(t *testing.T) {
 	t.Parallel()
 
 	f, libs := zzyzxServer(t)
-	// Emby's counts say no collections however many there are, so the two
-	// are counted as collection_list lists them
+	// Emby's counts say no collections however many there are, so the two are counted as collection_list lists them
 	f.mux.HandleFunc("GET /Items/Counts", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, map[string]any{"MovieCount": 40, "SeriesCount": 3, "EpisodeCount": 50, "BoxSetCount": 0})
 	})
@@ -2121,10 +2045,7 @@ func TestServerFamily(t *testing.T) {
 		writeJSON(t, w, page(map[string]any{"Id": "d1", "Name": "Lounge TV", "AppName": "Zzyzx Player", "AppVersion": "1.2", "LastUserName": "Quux", "DateLastActivity": "2026-09-20T10:00:00.1234567Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Name": "old.txt", "Size": 10, "DateModified": "2026-01-01T00:00:00.1234567Z"},
-			map[string]any{"Name": "embyserver.txt", "Size": 20, "DateModified": "2026-09-20T00:00:00.1234567Z"},
-		))
+		writeJSON(t, w, page(map[string]any{"Name": "old.txt", "Size": 10, "DateModified": "2026-01-01T00:00:00.1234567Z"}, map[string]any{"Name": "embyserver.txt", "Size": 20, "DateModified": "2026-09-20T00:00:00.1234567Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/{name}", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, r.PathValue("name")+" one\ntwo\nthree\nfour\n") //nolint:gosec // a canned test server echoing a path it was handed
@@ -2136,7 +2057,7 @@ func TestServerFamily(t *testing.T) {
 		})
 	})
 	f.mux.HandleFunc("POST /ScheduledTasks/Running/{id}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "server_stats", map[string]any{})
 	for k, want := range map[string]int{"movies": 40, "series": 3, "episodes": 50, "collections": 2, "active_sessions": 1, "users": 2} {
@@ -2202,8 +2123,7 @@ func TestServerFamily(t *testing.T) {
 	if _, ok := out["scans_running"]; ok {
 		t.Errorf("run with no scan running = %v", out)
 	}
-	// and by the id task_list gives, with a scan of one library running,
-	// which the task list does not show and the library's progress does
+	// and by the id task_list gives, with a scan of one library running, which the task list does not show and the library's progress does
 	libs.mu.Lock()
 	libs.folders[0]["RefreshProgress"] = 42.5
 	libs.mu.Unlock()
@@ -2218,8 +2138,7 @@ func TestServerFamily(t *testing.T) {
 		t.Errorf("unknown task: %s", msg)
 	}
 
-	// any task but the scan can delete files or install updates: refused
-	// without --enable-delete, saying what it does, and never started
+	// any task but the scan can delete files or install updates: refused without --enable-delete, saying what it does, and never started
 	if msg := mustRefuse(t, cs, "task_run", map[string]any{"task": "Clean cache"}); !strings.Contains(msg, "--enable-delete") || !strings.Contains(msg, "Deletes cache files no longer needed") || !strings.Contains(msg, "Nothing was started") {
 		t.Errorf("a task that deletes, without --enable-delete: %s", msg)
 	}
@@ -2227,7 +2146,7 @@ func TestServerFamily(t *testing.T) {
 		t.Errorf("the refused task was started: %v", reqs)
 	}
 	// with it, it runs, and the answer says it was already running
-	out = mustCall(t, session(t, f, Options{EnableDelete: true}), "task_run", map[string]any{"task": "Clean cache"})
+	out = mustCall(t, session(t, f, Options{EnableWrite: true, EnableDelete: true}), "task_run", map[string]any{"task": "Clean cache"})
 	if out["started"] != "Clean cache" || !boolean(t, out["was_running"], "was_running") || !strings.Contains(text(out["note"]), "already running") || out["description"] != "Deletes cache files no longer needed by the system" {
 		t.Errorf("run of a running task with --enable-delete = %v", out)
 	}
@@ -2235,14 +2154,13 @@ func TestServerFamily(t *testing.T) {
 		t.Errorf("run requests = %v", reqs)
 	}
 	// --ask does not stand in for --enable-delete: a task that deletes is refused before the person is asked, and is not started
-	asking, person := askingSession(t, f, Options{Ask: true}, "accept")
+	asking, person := askingSession(t, f, Options{EnableWrite: true, Ask: true}, "accept")
 	if msg := mustRefuse(t, asking, "task_run", map[string]any{"task": "Clean cache"}); !strings.Contains(msg, "without --enable-delete") || len(person.seen()) != 0 || len(f.requests("/ScheduledTasks/Running/t2")) != 1 {
 		t.Errorf("a task that deletes under --ask alone: %s, after asking %q", msg, person.seen())
 	}
 }
 
-// show_seasons names the series and lists its seasons by number, the
-// specials as 0 rather than without one.
+// show_seasons names the series and lists its seasons by number, the specials as 0 rather than without one.
 func TestShowSeasons(t *testing.T) {
 	t.Parallel()
 
@@ -2255,10 +2173,7 @@ func TestShowSeasons(t *testing.T) {
 		writeJSON(t, w, page(map[string]any{"Id": "s1", "Name": "Zzyzx Files", "Type": "Series"}))
 	})
 	f.mux.HandleFunc("GET /Shows/{id}/Seasons", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Id": "se1", "Name": "Season 1", "Type": "Season", "IndexNumber": 1},
-			map[string]any{"Id": "se0", "Name": "Specials", "Type": "Season", "IndexNumber": 0},
-		))
+		writeJSON(t, w, page(map[string]any{"Id": "se1", "Name": "Season 1", "Type": "Season", "IndexNumber": 1}, map[string]any{"Id": "se0", "Name": "Specials", "Type": "Season", "IndexNumber": 0}))
 	})
 	cs := session(t, f, Options{})
 
@@ -2281,10 +2196,8 @@ func TestShowSeasons(t *testing.T) {
 	}
 }
 
-// person_get: a person is found by exact name among the search's answers,
-// read for their own facts, and credited once per role on each item, with a
-// role that only repeats the job blanked; a part of a name answers with the
-// people it could mean, and a name nobody has is an error.
+// person_get: a person is found by exact name among the search's answers, read for their own facts, and credited once per role on each item, with a
+// role that only repeats the job blanked; a part of a name answers with the people it could mean, and a name nobody has is an error.
 func TestPersonGet(t *testing.T) {
 	t.Parallel()
 
@@ -2311,8 +2224,7 @@ func TestPersonGet(t *testing.T) {
 			{"Name": "Someone Else", "Id": "p9", "Role": "Lead", "Type": "Actor"},
 		}
 		b["People"] = []map[string]any{{"Name": "zed zzyzx", "Role": "Lead", "Type": "Actor"}}
-		// a TV guest star and director is credited on episodes, not on the
-		// series: two of one show, answered out of order
+		// a TV guest star and director is credited on episodes, not on the series: two of one show, answered out of order
 		guest := map[string]any{
 			"Id": "e2", "Name": "Second", "Type": "Episode", "SeriesName": "Zzyzx Files", "SeriesId": "s1", "ParentIndexNumber": 1, "IndexNumber": 2,
 			"People": []map[string]any{{"Name": "Zed Zzyzx", "Id": "p7", "Role": "Bartender", "Type": "GuestStar"}},
@@ -2355,8 +2267,7 @@ func TestPersonGet(t *testing.T) {
 		t.Fatalf("episode credits = %v", shows)
 	}
 	eps := objects(t, shows[0]["episodes"], "episodes")
-	if len(eps) != 2 || eps[0]["id"] != "e1" || eps[0]["credit"] != "Director" || number(t, eps[0]["episode"], "episode") != 1 ||
-		eps[1]["id"] != "e2" || eps[1]["credit"] != "GuestStar" || eps[1]["role"] != "Bartender" || number(t, eps[1]["season"], "season") != 1 {
+	if len(eps) != 2 || eps[0]["id"] != "e1" || eps[0]["credit"] != "Director" || number(t, eps[0]["episode"], "episode") != 1 || eps[1]["id"] != "e2" || eps[1]["credit"] != "GuestStar" || eps[1]["role"] != "Bartender" || number(t, eps[1]["season"], "season") != 1 {
 		t.Errorf("episodes credited = %v", eps)
 	}
 	credits := objects(t, out["credits"], "credits")
@@ -2380,8 +2291,7 @@ func TestPersonGet(t *testing.T) {
 	if len(cands) != 2 || cands[0]["name"] != "Zed Zzyzx" || cands[0]["id"] != "p7" || cands[1]["name"] != "Zed Zzyzx Jr" || cands[1]["id"] != "p8" {
 		t.Errorf("candidates = %v", cands)
 	}
-	// no person, so no name or id; credits is the empty list every tool
-	// answers rather than null
+	// no person, so no name or id; credits is the empty list every tool answers rather than null
 	for _, k := range []string{"name", "id", "overview"} {
 		if _, ok := out[k]; ok {
 			t.Errorf("a near miss carries %s: %v", k, out[k])
@@ -2404,8 +2314,7 @@ func TestPersonGet(t *testing.T) {
 	}
 }
 
-// item_similar asks in the user's context (Emby needs one) and
-// item_instant_mix without; both answer summaries.
+// item_similar asks in the user's context (Emby needs one) and item_instant_mix without; both answer summaries.
 func TestItemSimilarAndInstantMix(t *testing.T) {
 	t.Parallel()
 
@@ -2454,10 +2363,8 @@ func TestItemSimilarAndInstantMix(t *testing.T) {
 	}
 }
 
-// server_activity kept to an item keeps the entries that name it by id, or
-// by title when they carry no id, and drops another item's entry whose title
-// happens to contain this one's; kept to a user as well, the entries about
-// both.
+// server_activity kept to an item keeps the entries that name it by id, or by title when they carry no id, and drops another item's entry whose title
+// happens to contain this one's; kept to a user as well, the entries about both.
 func TestServerActivityAboutAnItem(t *testing.T) {
 	t.Parallel()
 
@@ -2516,14 +2423,12 @@ func TestServerActivityAboutAnItem(t *testing.T) {
 	}
 }
 
-// item_artwork lists what the item has and the provider candidates, sized;
-// item_artwork_set posts the chosen url for the type.
+// item_artwork lists what the item has and the provider candidates, sized; item_artwork_set posts the chosen url for the type.
 func TestItemArtwork(t *testing.T) {
 	t.Parallel()
 
 	f, _ := zzyzxServer(t)
-	// the film in its own folder, with a poster.jpg beside it; what a set
-	// does to that file is the server's, and each case below sets it
+	// the film in its own folder, with a poster.jpg beside it; what a set does to that file is the server's, and each case below sets it
 	const dir = "/zz/films/Zzyzx (2001)"
 	var (
 		mu     sync.Mutex
@@ -2572,10 +2477,9 @@ func TestItemArtwork(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
-	// an id no item has is refused as that, where the servers answer the
-	// image reads with a bare 500 or 404
+	// an id no item has is refused as that, where the servers answer the image reads with a bare 500 or 404
 	if msg := mustRefuse(t, cs, "item_artwork", map[string]any{"id": "404"}); !strings.Contains(msg, "no item with id 404") {
 		t.Errorf("an unknown id = %s", msg)
 	}
@@ -2612,8 +2516,7 @@ func TestItemArtwork(t *testing.T) {
 		t.Errorf("download query = %v", q)
 	}
 
-	// Emby: the poster beside the film is deleted, the new one kept in the
-	// server's own folder
+	// Emby: the poster beside the film is deleted, the new one kept in the server's own folder
 	set = func() {
 		files = []string{"Zzyzx.mkv"}
 		poster = map[string]any{"ImageType": "Primary", "Width": 2, "Height": 2, "Path": "/config/metadata/9/poster.jpg"}
@@ -2635,8 +2538,7 @@ func TestItemArtwork(t *testing.T) {
 		t.Errorf("a poster written over = %v", out)
 	}
 
-	// Jellyfin saving artwork beside the media: poster.jpg deleted, the new
-	// image written as folder.jpg
+	// Jellyfin saving artwork beside the media: poster.jpg deleted, the new image written as folder.jpg
 	mu.Lock()
 	set = func() {
 		files = []string{"Zzyzx.mkv", "folder.jpg"}
@@ -2657,8 +2559,7 @@ func TestItemArtwork(t *testing.T) {
 	}
 }
 
-// item_subtitle_search asks by three-letter language, eng by default, and
-// item_subtitle_download posts the chosen candidate.
+// item_subtitle_search asks by three-letter language, eng by default, and item_subtitle_download posts the chosen candidate.
 func TestItemSubtitles(t *testing.T) {
 	t.Parallel()
 
@@ -2666,8 +2567,7 @@ func TestItemSubtitles(t *testing.T) {
 	f.mux.HandleFunc("GET /Items/{id}/RemoteSearch/Subtitles/{lang}", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(t, w, []map[string]any{{"Id": "sub1", "Name": "Zzyzx." + r.PathValue("lang") + ".srt", "ProviderName": "Zzyzx Subs", "Format": "srt", "DownloadCount": 40, "CommunityRating": 4.5}})
 	})
-	// the server's refresh adds a downloaded subtitle to the item a few reads
-	// after the download answers; an id that names nothing is answered the
+	// the server's refresh adds a downloaded subtitle to the item a few reads after the download answers; an id that names nothing is answered the
 	// same, and adds nothing
 	var (
 		mu        sync.Mutex
@@ -2697,8 +2597,7 @@ func TestItemSubtitles(t *testing.T) {
 		}, subtitles...)}}
 		writeJSON(t, w, page(it))
 	})
-	// the folder beside the film: its French subtitle, and the English one
-	// once the download has written it
+	// the folder beside the film: its French subtitle, and the English one once the download has written it
 	f.mux.HandleFunc("GET /Environment/DirectoryContents", func(w http.ResponseWriter, _ *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -2723,19 +2622,16 @@ func TestItemSubtitles(t *testing.T) {
 	if len(f.requests("/Items/9/RemoteSearch/Subtitles/fre")) != 1 {
 		t.Errorf("the language was not asked for: %v", f.seen)
 	}
-	// the item is read before its subtitles are searched for: an id no item
-	// has is refused as that, where the servers answer a bare 500 or 404
+	// the item is read before its subtitles are searched for: an id no item has is refused as that, where the servers answer a bare 500 or 404
 	if len(f.requests("/Items")) != 2 {
 		t.Errorf("the item was read %d times for two searches, want once each", len(f.requests("/Items")))
 	}
 	f.reset()
 
-	// a made-up id is answered with the same empty success, and nothing
-	// comes - as nothing new comes of a download written over a subtitle
-	// file already there, so the error names the files it could have been
+	// a made-up id is answered with the same empty success, and nothing comes - as nothing new comes of a download written over a subtitle file
+	// already there, so the error names the files it could have been
 	msg := mustRefuse(t, cs, "item_subtitle_download", map[string]any{"id": "9", "subtitle_id": "zzyzx-nothing"})
-	if !strings.Contains(msg, "the server answered the download of zzyzx-nothing, but no new subtitle file appeared beside Zzyzx and no new subtitle reached it within ten seconds") ||
-		!strings.Contains(msg, "written over a subtitle file of the same language and format already there - the subtitle files beside the media are: /zz/films/Zzyzx.fre.srt") {
+	if !strings.Contains(msg, "the server answered the download of zzyzx-nothing, but no new subtitle file appeared beside Zzyzx and no new subtitle reached it within ten seconds") || !strings.Contains(msg, "written over a subtitle file of the same language and format already there - the subtitle files beside the media are: /zz/films/Zzyzx.fre.srt") {
 		t.Errorf("a download that brought nothing = %q", msg)
 	}
 	if reqs := f.requests("/Items"); len(reqs) != 1+subtitlePolls {
@@ -2751,10 +2647,8 @@ func TestItemSubtitles(t *testing.T) {
 	}
 }
 
-// library_create posts the folders with every fetcher off when providers
-// are not asked for, and answers with the library as the server then lists
-// it; library_edit makes each change through its own route, in order, and
-// answers with the library as it is after.
+// library_create posts the folders with every fetcher off when providers are not asked for, and answers with the library as the server then lists it;
+// library_edit makes each change through its own route, in order, and answers with the library as it is after.
 func TestLibraryCreateAndEdit(t *testing.T) {
 	t.Parallel()
 
@@ -2811,8 +2705,7 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 		libs.folders[0]["LibraryOptions"] = body["LibraryOptions"]
 		w.WriteHeader(http.StatusNoContent)
 	})
-	// the library's two films, under the folder taken out below, one of them
-	// in a collection
+	// the library's two films, under the folder taken out below, one of them in a collection
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		switch {
@@ -2826,13 +2719,12 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 			writeJSON(t, w, page())
 		}
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	if msg := mustRefuse(t, cs, "library_create", map[string]any{"name": "Zzyzx Docs", "type": "movies", "paths": []string{}}); !strings.Contains(msg, "at least one path") {
 		t.Errorf("create without a path: %s", msg)
 	}
-	// a name another library has apart from case: Jellyfin makes it as
-	// "ZZYZX FILMS2", and the read-back by name answered with the old one
+	// a name another library has apart from case: Jellyfin makes it as "ZZYZX FILMS2", and the read-back by name answered with the old one
 	if msg := mustRefuse(t, cs, "library_create", map[string]any{"name": "ZZYZX FILMS", "type": "movies", "paths": []string{"/zz/more"}}); !strings.Contains(msg, `a library named "Zzyzx Films" already exists`) {
 		t.Errorf("create beside a library of the same name = %s", msg)
 	}
@@ -2896,7 +2788,7 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 	}
 	// and without --enable-delete a folder is not taken out at all
 	f.reset()
-	if msg := mustRefuse(t, session(t, f, Options{}), "library_edit", map[string]any{"library": "lib9", "remove_paths": []string{"/zz/more"}}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was changed") {
+	if msg := mustRefuse(t, session(t, f, Options{EnableWrite: true}), "library_edit", map[string]any{"library": "lib9", "remove_paths": []string{"/zz/more"}}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was changed") {
 		t.Errorf("remove_paths without --enable-delete: %s", msg)
 	}
 	if reqs := f.requests("/Library/VirtualFolders/Paths/Delete"); len(reqs) != 0 {
@@ -2918,10 +2810,8 @@ func TestLibraryCreateAndEdit(t *testing.T) {
 	}
 }
 
-// A Jellyfin library renamed has a new id once the scan the rename starts
-// reaches it, and an account given the library by its old id no longer sees
-// it: the answer names the account and the old id. An account given every
-// library keeps it.
+// A Jellyfin library renamed has a new id once the scan the rename starts reaches it, and an account given the library by its old id no longer sees
+// it: the answer names the account and the old id. An account given every library keeps it.
 func TestLibraryRenameSaysWhoLostIt(t *testing.T) {
 	t.Parallel()
 
@@ -2948,7 +2838,7 @@ func TestLibraryRenameSaysWhoLostIt(t *testing.T) {
 			{"Id": "u3", "Name": "Xyzzy", "Policy": map[string]any{"EnableAllFolders": false, "EnabledFolders": []string{"other"}}},
 		})
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "library_edit", map[string]any{"library": "Zzyzx Films", "name": "Zzyzx Cinema"})
 	if out["id"] != "new2" || out["was_id"] != "old1" || strings.Join(texts(out["access_lost"]), ",") != "Plugh" {
@@ -2956,10 +2846,8 @@ func TestLibraryRenameSaysWhoLostIt(t *testing.T) {
 	}
 }
 
-// library_edit checks every folder it is given before it changes anything,
-// so a folder the library does not have leaves nfo saving and the other
-// folders as they were; and when the server refuses a step after others
-// have landed, the refusal says which did.
+// library_edit checks every folder it is given before it changes anything, so a folder the library does not have leaves nfo saving and the other
+// folders as they were; and when the server refuses a step after others have landed, the refusal says which did.
 func TestLibraryEditChecksFirstAndSaysWhatLanded(t *testing.T) {
 	t.Parallel()
 
@@ -2970,7 +2858,7 @@ func TestLibraryEditChecksFirstAndSaysWhatLanded(t *testing.T) {
 	f.mux.HandleFunc("POST /Library/VirtualFolders/Name", func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "a library by that name already exists", http.StatusBadRequest)
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 	changes := func() int {
 		n := 0
 		for _, path := range []string{"/Library/VirtualFolders/LibraryOptions", "/Library/VirtualFolders/Paths", "/Library/VirtualFolders/Paths/Delete", "/Library/VirtualFolders/Name"} {
@@ -2999,11 +2887,9 @@ func TestLibraryEditChecksFirstAndSaysWhatLanded(t *testing.T) {
 	}
 }
 
-// An older Jellyfin lists a new library without an id until its first scan
-// (12.1 gives one when it is made), and a tool narrowing to
-// it by that empty id would answer for, or change, the whole server: the
-// tools that read or filter by a library refuse it and say to scan, and the
-// tools that act on the library itself still work on it by name.
+// An older Jellyfin lists a new library without an id until its first scan (12.1 gives one when it is made), and a tool narrowing to it by that empty
+// id would answer for, or change, the whole server: the tools that read or filter by a library refuse it and say to scan, and the tools that act on
+// the library itself still work on it by name.
 func TestALibraryWithNoIDIsNeverTheWholeServer(t *testing.T) {
 	t.Parallel()
 
@@ -3025,7 +2911,7 @@ func TestALibraryWithNoIDIsNeverTheWholeServer(t *testing.T) {
 	f.mux.HandleFunc("GET /ScheduledTasks", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, []map[string]any{{"Id": "t1", "Key": "RefreshLibrary", "Name": "Scan Media Library", "State": "Idle"}})
 	})
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	for name, args := range map[string]map[string]any{
 		"library_items":          {"library": "zzyzx new"},
@@ -3072,8 +2958,7 @@ func TestALibraryWithNoIDIsNeverTheWholeServer(t *testing.T) {
 		t.Errorf("library_edit = %v", out)
 	}
 
-	// a library with no id is removed by name, and says it could not count
-	// what it holds rather than counting the whole server
+	// a library with no id is removed by name, and says it could not count what it holds rather than counting the whole server
 	f.reset()
 	if msg := mustRefuse(t, cs, "library_delete", map[string]any{"library": "Zzyzx New"}); !strings.Contains(msg, "refusing to delete the Zzyzx New library without confirm=true: nothing was changed") || !strings.Contains(msg, "listed without an id, so what it holds cannot be counted") {
 		t.Errorf("library_delete without confirm = %q", msg)
@@ -3090,10 +2975,8 @@ func TestALibraryWithNoIDIsNeverTheWholeServer(t *testing.T) {
 	}
 }
 
-// A library named apart from case is found when one library has the name,
-// an exact name wins over one that differs in case, and a name several
-// libraries share apart from case is refused naming them: Jellyfin on Linux
-// can hold "Movies" and "movies", and a delete must not guess.
+// A library named apart from case is found when one library has the name, an exact name wins over one that differs in case, and a name several
+// libraries share apart from case is refused naming them: Jellyfin on Linux can hold "Movies" and "movies", and a delete must not guess.
 func TestLibraryNamesPreferTheExactOne(t *testing.T) {
 	t.Parallel()
 
@@ -3105,7 +2988,7 @@ func TestLibraryNamesPreferTheExactOne(t *testing.T) {
 	}
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page()) })
 	f.mux.HandleFunc("POST /Library/VirtualFolders/Delete", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	for asked, want := range map[string]string{"Movies": "m1", "movies": "m2", "zzyzx shows": "s1", "m2": "m2"} {
 		if out := mustCall(t, cs, "library_get", map[string]any{"library": asked}); out["id"] != want {
@@ -3121,10 +3004,8 @@ func TestLibraryNamesPreferTheExactOne(t *testing.T) {
 	}
 }
 
-// Against Jellyfin, which spells its queries and lists differently:
-// library_items takes the same shape on /Items, item_find_by_metadata_id
-// has no server-side lookup and scans films and series for the id itself,
-// and session_list reads the bare list.
+// Against Jellyfin, which spells its queries and lists differently: library_items takes the same shape on /Items, item_find_by_metadata_id has no
+// server-side lookup and scans films and series for the id itself, and session_list reads the bare list.
 func TestJellyfinVariants(t *testing.T) {
 	t.Parallel()
 
@@ -3167,8 +3048,7 @@ func TestJellyfinVariants(t *testing.T) {
 	if out = mustCall(t, cs, "item_find_by_metadata_id", map[string]any{"metadata_provider": "imdb", "id": "tt1"}); boolean(t, out["found"], "found") {
 		t.Errorf("found = %v", out)
 	}
-	// an imdb id is looked for among films and series both, which Jellyfin's
-	// SDK sends as the parameter repeated rather than joined
+	// an imdb id is looked for among films and series both, which Jellyfin's SDK sends as the parameter repeated rather than joined
 	if q = lastQuery(t, f, "/Items"); !slices.Equal(q["includeItemTypes"], []string{"Movie", "Series"}) {
 		t.Errorf("an imdb scan query = %v, want Movie and Series each as a parameter", q)
 	}
@@ -3179,10 +3059,8 @@ func TestJellyfinVariants(t *testing.T) {
 	}
 }
 
-// An unwatched mark on a series or a library clears the play counts, last
-// played dates and resume points of everything under it in one call, and the
-// answer kept only the first 50 of what they were. It lists every one, says
-// the rest cannot be restored, and a mark on a folder holding more than
+// An unwatched mark on a series or a library clears the play counts, last played dates and resume points of everything under it in one call, and the
+// answer kept only the first 50 of what they were. It lists every one, says the rest cannot be restored, and a mark on a folder holding more than
 // stateCap items is refused with the count before anything is sent.
 func TestAFolderMarkListsEveryItemOrIsRefused(t *testing.T) {
 	t.Parallel()
@@ -3279,14 +3157,10 @@ func TestAFolderMarkListsEveryItemOrIsRefused(t *testing.T) {
 	}
 }
 
-// folderMarkServer is a canned Emby with the accounts given (as Emby lists
-// them) and a library, Messy (7), storing three films - m1 and m2, copies
-// carrying one TMDB id, and m3 - which a user's view shows as two rows, and
-// x9 and x8 elsewhere carrying m1's id, x8 watched whatever is marked.
-// marked is every other film's watched mark, which a mark on the library
-// sets unless drop has the server keep none; still is a film the mark
-// leaves unwatched; state is the library scan's, or "fails"; stored, when
-// set, is how many items the server says Messy stores.
+// folderMarkServer is a canned Emby with the accounts given (as Emby lists them) and a library, Messy (7), storing three films - m1 and m2, copies
+// carrying one TMDB id, and m3 - which a user's view shows as two rows, and x9 and x8 elsewhere carrying m1's id, x8 watched whatever is marked.
+// marked is every other film's watched mark, which a mark on the library sets unless drop has the server keep none; still is a film the mark leaves
+// unwatched; state is the library scan's, or "fails"; stored, when set, is how many items the server says Messy stores.
 type folderMarkServer struct {
 	mu            sync.Mutex
 	marked, drop  bool
@@ -3386,13 +3260,10 @@ func (s *folderMarkServer) registry(t *testing.T) *registry {
 	return r
 }
 
-// A watched mark on Emby's Messy Movies changed all 13 films it stores, and
-// the clean library's Alien, which shares their ids, while the answer said
-// it reached the 11 rows the user's view shows (seen on 4.11). The answer
-// says how many items are stored as well as the rows shown, the cap counts
-// the larger, and the items elsewhere sharing their ids are read before and
-// after, the ones that changed answered. A change made while a scan runs says
-// the scan may undo it, and one whose scan check fails is not made.
+// A watched mark on Emby's Messy Movies changed all 13 films it stores, and the clean library's Alien, which shares their ids, while the answer said
+// it reached the 11 rows the user's view shows (seen on 4.11). The answer says how many items are stored as well as the rows shown, the cap counts
+// the larger, and the items elsewhere sharing their ids are read before and after, the ones that changed answered. A change made while a scan runs
+// says the scan may undo it, and one whose scan check fails is not made.
 func TestAFolderMarkCountsWhatIsStored(t *testing.T) {
 	t.Parallel()
 
@@ -3411,8 +3282,7 @@ func TestAFolderMarkCountsWhatIsStored(t *testing.T) {
 		t.Errorf("note = %q, want it to say the scan running may undo the change", note)
 	}
 
-	// marks the server answers and does not keep are an error, naming the
-	// items under the folder that do not read as marked
+	// marks the server answers and does not keep are an error, naming the items under the folder that do not read as marked
 	s.mu.Lock()
 	s.marked, s.drop = false, true
 	s.mu.Unlock()
@@ -3441,16 +3311,11 @@ func TestAFolderMarkCountsWhatIsStored(t *testing.T) {
 	}
 }
 
-// For a user limited to a rating, what a mark on a folder reaches is not
-// what their view shows, nor always all that is stored: a mark in their name
-// reached the film hidden from them under a library, a series, a season and
-// a playlist, and not under a collection (seen on Emby 4.10), where the
-// answer had said it reached all 9 films stored, and the fix first said
-// what they cannot see is not marked. Emby answers a hidden item's state in
-// the user's name, so the items the view leaves out are read before and
-// after: the ones that changed are answered, with what they were in was, and
-// the ones that did not are not. A parental limit of 0 is a limit, read off
-// Emby's own answer.
+// For a user limited to a rating, what a mark on a folder reaches is not what their view shows, nor always all that is stored: a mark in their name
+// reached the film hidden from them under a library, a series, a season and a playlist, and not under a collection (seen on Emby 4.10), where the
+// answer had said it reached all 9 films stored, and the fix first said what they cannot see is not marked. Emby answers a hidden item's state in the
+// user's name, so the items the view leaves out are read before and after: the ones that changed are answered, with what they were in was, and the
+// ones that did not are not. A parental limit of 0 is a limit, read off Emby's own answer.
 func TestAFolderMarkForALimitedUser(t *testing.T) {
 	t.Parallel()
 
@@ -3477,8 +3342,7 @@ func TestAFolderMarkForALimitedUser(t *testing.T) {
 		t.Errorf("copies_changed = %v and m2 in was %v: want m2, which the view leaves out, read after as watched and before as not", changed, wasM2)
 	}
 
-	// an unwatch that leaves m2 as it was, as Emby does under a collection:
-	// it is not answered as changed
+	// an unwatch that leaves m2 as it was, as Emby does under a collection: it is not answered as changed
 	s.mu.Lock()
 	s.still = "m2"
 	s.mu.Unlock()
@@ -3494,12 +3358,9 @@ func TestAFolderMarkForALimitedUser(t *testing.T) {
 	}
 }
 
-// On Jellyfin a mark in a limited user's name reaches items under the folder
-// their view leaves out - under a library, a series, a collection and a
-// playlist, not a season (seen on 12.1, both ways) - and Jellyfin answers
-// such an item in their name with a 404: the answer says the mark can reach
-// them and that they cannot be read back, and an unwatch says the history
-// of any it reaches is cleared too, never that what they cannot see is left
+// On Jellyfin a mark in a limited user's name reaches items under the folder their view leaves out - under a library, a series, a collection and a
+// playlist, not a season (seen on 12.1, both ways) - and Jellyfin answers such an item in their name with a 404: the answer says the mark can reach
+// them and that they cannot be read back, and an unwatch says the history of any it reaches is cleared too, never that what they cannot see is left
 // alone.
 func TestAFolderMarkForALimitedUserOnJellyfin(t *testing.T) {
 	t.Parallel()
@@ -3543,14 +3404,12 @@ func TestAFolderMarkForALimitedUserOnJellyfin(t *testing.T) {
 			writeRaw(t, w, `{}`)
 		})
 	}
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": true})
 	out := mustCall(t, cs, "item_set_state", map[string]any{"id": "7", "user": "alice", "watched": false})
 	note := text(out["note"])
-	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || out["copies_changed"] != nil ||
-		!strings.Contains(note, "the server stores 3 items under Messy, and alice's view shows 2: Jellyfin's mark in their name can reach items their view leaves out") ||
-		!strings.Contains(note, "those cannot be read back in their name") {
+	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || out["copies_changed"] != nil || !strings.Contains(note, "the server stores 3 items under Messy, and alice's view shows 2: Jellyfin's mark in their name can reach items their view leaves out") || !strings.Contains(note, "those cannot be read back in their name") {
 		t.Errorf("a limited user's mark on a Jellyfin folder = %v", out)
 	}
 	if !strings.Contains(note, "the play counts, last played dates and resume points of the 2 items alice sees under Messy, and of any it reaches that their view leaves out, are cleared for good: no tool restores them, and was lists what every one they see was") {
@@ -3558,10 +3417,8 @@ func TestAFolderMarkForALimitedUserOnJellyfin(t *testing.T) {
 	}
 }
 
-// playlist_get with a user lists what that user sees, which needs no whole
-// read of the playlist: only its fingerprint does. With no administrator
-// seeing every library on Jellyfin it was refused all the same; the entries
-// are listed and the fingerprint left out, saying why. Without a user the
+// playlist_get with a user lists what that user sees, which needs no whole read of the playlist: only its fingerprint does. With no administrator
+// seeing every library on Jellyfin it was refused all the same; the entries are listed and the fingerprint left out, saying why. Without a user the
 // whole playlist is what is asked for, and that is still refused.
 func TestAUsersViewOfAPlaylistNeedsNoWholeRead(t *testing.T) {
 	t.Parallel()

@@ -26,8 +26,7 @@ func TestServerInfo(t *testing.T) {
 	if acctest.Str(out["server_version"]) == "" || !strings.HasPrefix(acctest.Str(out["server_name"]), "embyfin-mcp-") {
 		t.Errorf("server_info = %v", out)
 	}
-	// the API this binary's client was generated from, which is not the
-	// server's own version when the server has moved on since
+	// the API this binary's client was generated from, which is not the server's own version when the server has moved on since
 	want := emby.APIVersion
 	if isJellyfin() {
 		want = jf.APIVersion
@@ -39,13 +38,11 @@ func TestServerInfo(t *testing.T) {
 	if pair, ok := out["sdk_api_versions"].(map[string]any); !ok || pair["emby"] != emby.APIVersion || pair["jellyfin"] != jf.APIVersion {
 		t.Errorf("sdk_api_versions = %v, want emby %s and jellyfin %s", out["sdk_api_versions"], emby.APIVersion, jf.APIVersion)
 	}
-	// Emby says what it runs on; Jellyfin 12.2 answers with an empty
-	// operating system, and the one its log names at startup is given
+	// Emby says what it runs on; Jellyfin 12.2 answers with an empty operating system, and the one its log names at startup is given
 	if got := acctest.Str(out["operating_system"]); got != "Linux" && (!isJellyfin() || !strings.Contains(got, "Linux")) {
 		t.Errorf("operating_system = %q, want Linux, or on Jellyfin the Linux its log names", got)
 	}
-	// what neither server's API gives is read from the top of its log, which
-	// a container started for this suite begins with: the processors it
+	// what neither server's API gives is read from the top of its log, which a container started for this suite begins with: the processors it
 	// counted, its architecture, when it started and where it keeps things
 	paths := mediaacc.ObjectOf(out["paths"])
 	if acctest.Num(t, out["processors"], "processors") < 1 || acctest.Str(out["architecture"]) == "" || acctest.Str(out["started"]) == "" || acctest.Str(paths["data"]) != "/config" || acctest.Str(paths["logs"]) == "" || out["note"] != nil {
@@ -55,8 +52,7 @@ func TestServerInfo(t *testing.T) {
 	if !acctest.IsBool(out["pending_restart"], false) || out["update_available"] == nil {
 		t.Errorf("pending_restart = %v, update_available = %v", out["pending_restart"], out["update_available"])
 	}
-	// this binary's own build, so a session can tell it is not running the
-	// fix it thinks it is; a test build stamps nothing and reports dev or the
+	// this binary's own build, so a session can tell it is not running the fix it thinks it is; a test build stamps nothing and reports dev or the
 	// module version, but never nothing
 	if acctest.Str(out["embyfin_mcp_version"]) == "" {
 		t.Errorf("server_info does not say which embyfin-mcp build answered: %v", out)
@@ -94,8 +90,7 @@ func TestServerStats(t *testing.T) {
 	}
 }
 
-// The activity log is where the user history tools read from, so the scan
-// and the logins the harness caused must show up in it.
+// The activity log is where the user history tools read from, so the scan and the logins the harness caused must show up in it.
 func TestServerActivity(t *testing.T) {
 	out := suite.Call(t, "server_activity", map[string]any{"days": 1, "limit": 100})
 	entries := acctest.Rows(t, out["entries"], "entries")
@@ -105,16 +100,14 @@ func TestServerActivity(t *testing.T) {
 	if acctest.Num(t, out["total"], "total") < len(entries) || acctest.Num(t, out["offset"], "offset") != 0 {
 		t.Errorf("total %v offset %v for %d entries", out["total"], out["offset"], len(entries))
 	}
-	// paged by offset: the second entry heads a page that skips the first.
-	// Matched by what it says rather than its stamp: Emby orders two entries
+	// paged by offset: the second entry heads a page that skips the first. Matched by what it says rather than its stamp: Emby orders two entries
 	// written milliseconds apart either way round from one read to the next
 	page := suite.Call(t, "server_activity", map[string]any{"days": 1, "limit": 1, "offset": 1})
 	got := acctest.Rows(t, page["entries"], "entries")
 	if acctest.Num(t, page["offset"], "offset") != 1 || len(got) != 1 || acctest.Str(got[0]["type"]) != acctest.Str(entries[1]["type"]) || acctest.Str(got[0]["summary"]) != acctest.Str(entries[1]["summary"]) {
 		t.Errorf("page at offset 1 = %v, want %v", page, entries[1])
 	}
-	// every entry is dated, typed, said, and graded the way its server
-	// grades: Emby Info, Warn or Error, Jellyfin in full words
+	// every entry is dated, typed, said, and graded the way its server grades: Emby Info, Warn or Error, Jellyfin in full words
 	severities := []string{"Info", "Warn", "Error"}
 	if isJellyfin() {
 		severities = []string{"Information", "Warning", "Error"}
@@ -126,8 +119,7 @@ func TestServerActivity(t *testing.T) {
 		}
 		stamps = append(stamps, stamp(t, e["date"]))
 	}
-	// newest first, the stamps read as times: as strings, a fraction of a
-	// second written shorter sorts after a longer one
+	// newest first, the stamps read as times: as strings, a fraction of a second written shorter sorts after a longer one
 	if !slices.IsSortedFunc(stamps, func(a, b time.Time) int { return b.Compare(a) }) {
 		t.Errorf("entries are not newest first: %v", stamps)
 	}
@@ -175,16 +167,13 @@ func TestServerLog(t *testing.T) {
 			newest = f
 		}
 	}
-	// in bytes, like every size a tool answers with: the logs a fresh server
-	// writes are a few kilobytes, which in megabytes read as 0
+	// in bytes, like every size a tool answers with: the logs a fresh server writes are a few kilobytes, which in megabytes read as 0
 	if acctest.NumOr0(newest["size"]) < 1024 {
 		t.Errorf("the newest log's size = %v, want bytes", newest["size"])
 	}
 
-	// the default is the server's own log, not whichever file changed last
-	// (a transcode's, while something plays): Emby's embyserver.txt, and
-	// Jellyfin's newest log_<date>.log - on a fresh server the newest file
-	// either way. The tail is the lines asked for
+	// the default is the server's own log, not whichever file changed last (a transcode's, while something plays): Emby's embyserver.txt, and
+	// Jellyfin's newest log_<date>.log - on a fresh server the newest file either way. The tail is the lines asked for
 	own := "embyserver.txt"
 	if isJellyfin() {
 		own = acctest.Str(newest["name"])
@@ -204,8 +193,7 @@ func TestServerLog(t *testing.T) {
 	if acctest.Str(named["name"]) != acctest.Str(files[len(files)-1]["name"]) || strings.Contains(acctest.Str(named["tail"]), "\n") {
 		t.Errorf("server_log of %v = %v", files[len(files)-1]["name"], named)
 	}
-	// Jellyfin answers 404, Emby 500; either way the tool fails rather than
-	// handing back an empty tail
+	// Jellyfin answers 404, Emby 500; either way the tool fails rather than handing back an empty tail
 	status := "HTTP 500"
 	if isJellyfin() {
 		status = "HTTP 404"
@@ -215,8 +203,7 @@ func TestServerLog(t *testing.T) {
 	}
 }
 
-// taskRun is when task_list says a task last finished, the zero time when it
-// never has.
+// taskRun is when task_list says a task last finished, the zero time when it never has.
 func taskRun(t *testing.T, name string) (finished time.Time, task map[string]any) {
 	t.Helper()
 
@@ -269,9 +256,8 @@ func TestTasks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// and by id: task_list does not give them, so the id comes from the
-	// server's own list. The cache cleanup is quick and touches nothing a
-	// test reads
+	// and by id: task_list does not give them, so the id comes from the server's own list. The cache cleanup is quick and touches nothing a test
+	// reads
 	status, raw := api(t, http.MethodGet, "/ScheduledTasks", "", nil)
 	type scheduledTask struct {
 		ID   string `json:"Id"`
@@ -308,8 +294,7 @@ func TestTasks(t *testing.T) {
 	}
 }
 
-// task_run takes a task's name or id from task_list, which gives both, and
-// every task has an id.
+// task_run takes a task's name or id from task_list, which gives both, and every task has an id.
 func TestTaskListGivesIDs(t *testing.T) {
 	for _, task := range acctest.Rows(t, suite.Call(t, "task_list", nil)["tasks"], "tasks") {
 		if acctest.Str(task["id"]) == "" {

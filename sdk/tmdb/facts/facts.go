@@ -16,10 +16,8 @@ import (
 	tmdbclient "github.com/katbyte/embyfin-mcp/sdk/tmdb/2026.09.22/client"
 )
 
-// Facts is what the audits ask TMDB, through the generated Client, with each
-// answer kept for factsTTL: a film's runtime and ids, a series' episodes,
-// what another provider's id is at TMDB, and the titles a film or a series
-// goes by and its search finds (titles.go). A sweep over a library asks each
+// Facts is what the audits ask TMDB, through the generated Client, with each answer kept for factsTTL: a film's runtime and ids, a series' episodes,
+// what another provider's id is at TMDB, and the titles a film or a series goes by and its search finds (titles.go). A sweep over a library asks each
 // question once.
 type Facts struct {
 	api *tmdbclient.Client
@@ -40,11 +38,9 @@ type Facts struct {
 	unanswered   map[string]bool           // "movie:title:year" -> the search failed, and has not answered since
 }
 
-// factsTTL is how long an answer is kept. TMDB changes under a running
-// session: an episode is listed once it is announced, a season is added, a
-// wrong id is put right. Kept for the life of the process, a session that ran
-// all day answered show_missing from its first read of a series and never
-// saw an episode TMDB listed after it.
+// factsTTL is how long an answer is kept. TMDB changes under a running session: an episode is listed once it is announced, a season is added, a wrong
+// id is put right. Kept for the life of the process, a session that ran all day answered show_missing from its first read of a series and never saw
+// an episode TMDB listed after it.
 const factsTTL = time.Hour
 
 // kept is an answer and when it was read.
@@ -53,17 +49,14 @@ type kept[T any] struct {
 	at    time.Time
 }
 
-// guide is a series as TMDB lists it: the numbers of its seasons, specials
-// included, and the episodes of every season but the specials.
+// guide is a series as TMDB lists it: the numbers of its seasons, specials included, and the episodes of every season but the specials.
 type guide struct {
 	seasons []int
 	run     []Episode
 }
 
-// NewFacts answers from the TMDB API with a read access token or an API
-// key. rt carries the requests, so a test can route them through a
-// recording; nil is the default transport. A read TMDB fails in a way that
-// passes is tried again (see Retrying).
+// NewFacts answers from the TMDB API with a read access token or an API key. rt carries the requests, so a test can route them through a recording;
+// nil is the default transport. A read TMDB fails in a way that passes is tried again (see Retrying).
 func NewFacts(token string, rt http.RoundTripper) (*Facts, error) {
 	api, err := tmdbclient.New(tmdbapi.DefaultBaseURL, token)
 	if err != nil {
@@ -101,13 +94,11 @@ func recall[T any](f *Facts, memo map[string]kept[T], key string) (T, bool) {
 	return k.value, true
 }
 
-// Clear forgets every answer kept, so the next read of each asks TMDB
-// again, and says how many there were.
+// Clear forgets every answer kept, so the next read of each asks TMDB again, and says how many there were.
 func (f *Facts) Clear() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	// the counts are taken before the maps are emptied: deferred calls run
-	// after the return value is worked out
+	// the counts are taken before the maps are emptied: deferred calls run after the return value is worked out
 	defer func() {
 		clear(f.movies)
 		clear(f.guides)
@@ -121,8 +112,7 @@ func (f *Facts) Clear() int {
 		clear(f.unanswered)
 	}()
 
-	return len(f.movies) + len(f.guides) + len(f.specials) + len(f.found) +
-		len(f.alternatives) + len(f.translations) + len(f.collected) + len(f.collections) + len(f.searched) + len(f.unanswered)
+	return len(f.movies) + len(f.guides) + len(f.specials) + len(f.found) + len(f.alternatives) + len(f.translations) + len(f.collected) + len(f.collections) + len(f.searched) + len(f.unanswered)
 }
 
 // keep stores an answer as read now.
@@ -142,8 +132,7 @@ func explain(what string, err error) error {
 	return fmt.Errorf("tmdb %s: %w", what, err)
 }
 
-// Movie is what TMDB holds for a film: enough to tell whether a library's
-// ids for it agree, and how long it runs.
+// Movie is what TMDB holds for a film: enough to tell whether a library's ids for it agree, and how long it runs.
 type Movie struct {
 	ID          int
 	Title       string
@@ -153,8 +142,8 @@ type Movie struct {
 	IMDbID      string
 }
 
-// DateYear is the year of a day TMDB answers, 0 for none. A date written any way but as a day (2006-01-02) is an error naming what carried it: read as
-// no date, or as the wrong year, it would date a film or an episode wrongly without a word.
+// DateYear is the year of a day TMDB answers, 0 for none. A date written any way but as a day (2006-01-02) is an error naming what carried it: read
+// as no date, or as the wrong year, it would date a film or an episode wrongly without a word.
 func DateYear(what string, day tmdbapi.Day) (int, error) {
 	if day.Unread != "" {
 		return 0, fmt.Errorf("tmdb %s: a date that can't be read (%q)", what, day.Unread)
@@ -175,8 +164,7 @@ func dayText(day tmdbapi.Day) string {
 	return day.String()
 }
 
-// Movie returns TMDB's film for a movie id; its ID is 0 when TMDB does not
-// know the id, or it is not one.
+// Movie returns TMDB's film for a movie id; its ID is 0 when TMDB does not know the id, or it is not one.
 func (f *Facts) Movie(ctx context.Context, id string) (Movie, error) {
 	if m, ok := recall(f, f.movies, id); ok {
 		return m, nil
@@ -203,16 +191,14 @@ func (f *Facts) Movie(ctx context.Context, id string) (Movie, error) {
 	return m, nil
 }
 
-// MovieRuntime returns TMDB's runtime in minutes for a movie id, or 0 when
-// TMDB does not know the film or has no runtime for it.
+// MovieRuntime returns TMDB's runtime in minutes for a movie id, or 0 when TMDB does not know the film or has no runtime for it.
 func (f *Facts) MovieRuntime(ctx context.Context, id string) (int, error) {
 	m, err := f.Movie(ctx, id)
 
 	return m.Runtime, err
 }
 
-// Found is what TMDB holds under another provider's id: the films, series
-// and episodes it names. An IMDb id is any of the three, which is how a film
+// Found is what TMDB holds under another provider's id: the films, series and episodes it names. An IMDb id is any of the three, which is how a film
 // matched to a series' or an episode's id shows itself.
 type Found struct {
 	Movies   []tmdbapi.FindByIdAnswerMovieResults
@@ -220,9 +206,8 @@ type Found struct {
 	Episodes []tmdbapi.FindByIdAnswerTvEpisodeResults
 }
 
-// Find returns what TMDB holds under another provider's id: source is a
-// TMDB external source (imdb_id, tvdb_id). Nothing found is an empty Found,
-// not an error.
+// Find returns what TMDB holds under another provider's id: source is a TMDB external source (imdb_id, tvdb_id). Nothing found is an empty Found, not
+// an error.
 func (f *Facts) Find(ctx context.Context, source, id string) (Found, error) {
 	memo := source + ":" + id
 	if found, ok := recall(f, f.found, memo); ok {
@@ -243,8 +228,7 @@ func (f *Facts) Find(ctx context.Context, source, id string) (Found, error) {
 	return found, nil
 }
 
-// SeriesID is the TMDB series id for a series known by another provider's
-// id: source is a TMDB external source (tvdb_id, imdb_id). It returns "" for
+// SeriesID is the TMDB series id for a series known by another provider's id: source is a TMDB external source (tvdb_id, imdb_id). It returns "" for
 // an id TMDB cannot place.
 func (f *Facts) SeriesID(ctx context.Context, source, id string) (string, error) {
 	found, err := f.Find(ctx, source, id)
@@ -255,8 +239,7 @@ func (f *Facts) SeriesID(ctx context.Context, source, id string) (string, error)
 	return strconv.Itoa(found.Series[0].Id), nil
 }
 
-// Episode is one episode as TMDB lists it, which is what an episode guide
-// needs: where it sits and what it is called.
+// Episode is one episode as TMDB lists it, which is what an episode guide needs: where it sits and what it is called.
 type Episode struct {
 	Season  int
 	Episode int
@@ -265,13 +248,10 @@ type Episode struct {
 	Runtime int    // minutes, the episode's own; 0 when TMDB has none
 }
 
-// SeriesEpisodes lists every episode TMDB knows for a series id, season by
-// season, in TMDB's aired order, skipping the specials (season 0, which has
-// no run to be missing from: SeriesSpecials reads it). It returns nothing,
-// and no error, for a series TMDB does not know.
+// SeriesEpisodes lists every episode TMDB knows for a series id, season by season, in TMDB's aired order, skipping the specials (season 0, which has
+// no run to be missing from: SeriesSpecials reads it). It returns nothing, and no error, for a series TMDB does not know.
 //
-// TMDB answers a series with its season numbers and an episode count each,
-// and only the per-season read carries the episodes, so this costs one
+// TMDB answers a series with its season numbers and an episode count each, and only the per-season read carries the episodes, so this costs one
 // request plus one per season.
 func (f *Facts) SeriesEpisodes(ctx context.Context, id string) ([]Episode, error) {
 	g, err := f.series(ctx, id)
@@ -279,10 +259,8 @@ func (f *Facts) SeriesEpisodes(ctx context.Context, id string) ([]Episode, error
 	return g.run, err
 }
 
-// SeriesSpecials lists the specials TMDB knows for a series id: its season 0.
-// It returns nothing, and no error, for a series TMDB does not know or that
-// has no specials. It costs one request more than SeriesEpisodes, and none
-// when TMDB lists no season 0.
+// SeriesSpecials lists the specials TMDB knows for a series id: its season 0. It returns nothing, and no error, for a series TMDB does not know or
+// that has no specials. It costs one request more than SeriesEpisodes, and none when TMDB lists no season 0.
 func (f *Facts) SeriesSpecials(ctx context.Context, id string) ([]Episode, error) {
 	g, err := f.series(ctx, id)
 	if err != nil || !slices.Contains(g.seasons, 0) {
@@ -305,8 +283,7 @@ func (f *Facts) SeriesSpecials(ctx context.Context, id string) ([]Episode, error
 	return eps, nil
 }
 
-// series reads a series' season numbers and the episodes of all but its
-// specials.
+// series reads a series' season numbers and the episodes of all but its specials.
 func (f *Facts) series(ctx context.Context, id string) (guide, error) {
 	if g, ok := recall(f, f.guides, id); ok {
 		return g, nil
@@ -334,15 +311,13 @@ func (f *Facts) series(ctx context.Context, id string) (guide, error) {
 		}
 	}
 
-	// a series TMDB does not know is kept as nothing too, so a sweep over a
-	// library of unmatched series asks once each
+	// a series TMDB does not know is kept as nothing too, so a sweep over a library of unmatched series asks once each
 	keep(f, f.guides, id, g)
 
 	return g, nil
 }
 
-// season reads one season's episodes: none for a season TMDB lists and then
-// has no record for.
+// season reads one season's episodes: none for a season TMDB lists and then has no record for.
 func (f *Facts) season(ctx context.Context, id string, n, number int) ([]Episode, error) {
 	season, err := f.api.TV.TvSeasonDetails(ctx, n, number, tmdbapi.TvSeasonDetailsOptions{})
 	switch {
@@ -355,8 +330,7 @@ func (f *Facts) season(ctx context.Context, id string, n, number int) ([]Episode
 	}
 	out := make([]Episode, 0, len(season.Answer.Episodes))
 	for _, e := range season.Answer.Episodes {
-		// a season read answers with its own number, but a series whose
-		// seasons TMDB has renumbered has answered with another
+		// a season read answers with its own number, but a series whose seasons TMDB has renumbered has answered with another
 		at := e.SeasonNumber
 		if at == 0 {
 			at = number

@@ -12,16 +12,13 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/sdkacc"
 
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 )
 
-// embyLibraryOptions builds the options both fixtures share. Emby takes the
-// whole library definition in the body, and a library created with no
-// TypeOptions has no fetchers at all and never goes to the internet: the
-// web client posts every type's default fetchers, so with providers on this
-// asks the server for them (GetLibrariesAvailableOptions, for the library's
-// content type: the spec omits its LibraryContentType and IsNewLibrary query
-// parameters, which the emby-library-available-options-query workaround
-// adds).
+// embyLibraryOptions builds the options both fixtures share. Emby takes the whole library definition in the body, and a library created with no
+// TypeOptions has no fetchers at all and never goes to the internet: the web client posts every type's default fetchers, so with providers on this
+// asks the server for them (GetLibrariesAvailableOptions, for the library's content type: the spec omits its LibraryContentType and IsNewLibrary
+// query parameters, which the emby-library-available-options-query workaround adds).
 func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixture) *emby.LibraryOptions {
 	t.Helper()
 
@@ -29,9 +26,8 @@ func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixtu
 		PathInfos: []emby.MediaPathInfo{{Path: l.Folder}},
 	}
 	if !l.Providers {
-		// an entry per type with no fetchers named switches the internet
-		// providers off for that type; the nfo readers stay on
-		for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+		// an entry per type with no fetchers named switches the internet providers off for that type; the nfo readers stay on
+		for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 			opts.TypeOptions = append(opts.TypeOptions, emby.TypeOptions{Type: typ})
 		}
 
@@ -41,7 +37,7 @@ func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixtu
 	available := sdkacc.Must(embyc.Library.GetLibrariesAvailableOptions(ctx, emby.GetLibrariesAvailableOptionsOptions{
 		LibraryContentType: l.CollectionType, IsNewLibrary: new(true),
 	})).Answer
-	for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+	for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 		i := slices.IndexFunc(available.TypeOptions, func(o emby.LibraryTypeOptions) bool { return o.Type == typ })
 		if i < 0 {
 			t.Fatalf("GetLibrariesAvailableOptions lists no defaults for %s: %+v", typ, available.TypeOptions)
@@ -67,8 +63,7 @@ func embyLibraryOptions(ctx context.Context, t *testing.T, l sdkacc.LibraryFixtu
 	return opts
 }
 
-// embyLibrary creates and scans a fixture library once and returns the id of
-// its root folder, which is what ParentId queries take.
+// embyLibrary creates and scans a fixture library once and returns the id of its root folder, which is what ParentId queries take.
 func embyLibrary(t *testing.T, l sdkacc.LibraryFixture) emby.ItemID {
 	t.Helper()
 	ctx := t.Context()
@@ -135,8 +130,7 @@ func embyCount(ctx context.Context, parentID emby.ItemID, kind string) int {
 	return res.Answer.TotalRecordCount
 }
 
-// embyWaitForItems polls until the scan has found everything the fixture
-// holds.
+// embyWaitForItems polls until the scan has found everything the fixture holds.
 func embyWaitForItems(ctx context.Context, t *testing.T, parentID emby.ItemID, l sdkacc.LibraryFixture) {
 	t.Helper()
 
@@ -166,8 +160,8 @@ func embyWaitForItems(ctx context.Context, t *testing.T, parentID emby.ItemID, l
 	}
 }
 
-// embyScanEnded reports when the library scan last finished, the zero time when it has
-// never run, so a caller can tell a scan it triggers from the one before.
+// embyScanEnded reports when the library scan last finished, the zero time when it has never run, so a caller can tell a scan it triggers from the
+// one before.
 func embyScanEnded(ctx context.Context) emby.Time {
 	tasks, err := embyc.ScheduledTask.GetScheduledTasks(ctx, emby.GetScheduledTasksOptions{})
 	if err != nil {
@@ -182,11 +176,9 @@ func embyScanEnded(ctx context.Context) emby.Time {
 	return emby.Time{}
 }
 
-// embyWaitForScan waits for a library scan newer than since to finish and
-// the task to go idle, so the provider lookups a scan triggers have
-// finished before a test looks at their results. A triggered scan sits
-// queued and Idle for a moment, which is why the previous end time is
-// needed: idle alone would return before it started.
+// embyWaitForScan waits for a library scan newer than since to finish and the task to go idle, so the provider lookups a scan triggers have finished
+// before a test looks at their results. A triggered scan sits queued and Idle for a moment, which is why the previous end time is needed: idle alone
+// would return before it started.
 func embyWaitForScan(ctx context.Context, t *testing.T, since emby.Time) {
 	t.Helper()
 
@@ -225,8 +217,8 @@ func embyScanTask(ctx context.Context, t *testing.T) emby.TaskInfo {
 	return emby.TaskInfo{}
 }
 
-// embyMovie finds one of the fixture movies by title. (By search term: Emby
-// matches NameStartsWith against the sort name, which drops a leading "The".)
+// embyMovie finds one of the fixture movies by title. (By search term: Emby matches NameStartsWith against the sort name, which drops a leading
+// "The".)
 func embyMovie(t *testing.T, title string) emby.BaseItemDto {
 	t.Helper()
 
@@ -244,8 +236,7 @@ func embyMovie(t *testing.T, title string) emby.BaseItemDto {
 	return emby.BaseItemDto{}
 }
 
-// embyFirst returns the first item of a kind in a library, for the routes that
-// need any album, song or artist to read rather than a particular one.
+// embyFirst returns the first item of a kind in a library, for the routes that need any album, song or artist to read rather than a particular one.
 func embyFirst(t *testing.T, parentID emby.ItemID, kind string) emby.BaseItemDto {
 	t.Helper()
 
@@ -276,8 +267,7 @@ func embyAlbum(t *testing.T, parentID emby.ItemID, title string) emby.BaseItemDt
 	return emby.BaseItemDto{}
 }
 
-// embySeries finds one of the fixture series by title (by search term, as
-// embyMovie does).
+// embySeries finds one of the fixture series by title (by search term, as embyMovie does).
 func embySeries(t *testing.T, title string) emby.BaseItemDto {
 	t.Helper()
 
@@ -297,8 +287,7 @@ func embySeries(t *testing.T, title string) emby.BaseItemDto {
 
 // --- the library lifecycle ---------------------------------------------------
 
-// TestEmbyVirtualFolders covers list, add, rename, path add, update and
-// remove, and options update, on a library of its own.
+// TestEmbyVirtualFolders covers list, add, rename, path add, update and remove, and options update, on a library of its own.
 //
 
 func TestEmbyVirtualFolders(t *testing.T) {
@@ -327,8 +316,7 @@ func TestEmbyVirtualFolders(t *testing.T) {
 		}
 	})
 
-	// the rename, path add and path update name the library by its Id (a
-	// Name is refused)
+	// the rename, path add and path update name the library by its Id (a Name is refused)
 	lifecycle := embyVirtualFolder(ctx, t, name)
 	if _, err := embyc.LibraryStructure.PostLibraryVirtualFoldersName(ctx, emby.LibraryRenameVirtualFolder{Id: string(lifecycle.ItemId), NewName: renamed}); err != nil {
 		t.Fatal(err)
@@ -352,8 +340,7 @@ func TestEmbyVirtualFolders(t *testing.T) {
 		t.Errorf("after updating the path infos = %+v", got.LibraryOptions)
 	}
 
-	// the options update runs on the show fixture and puts the value back
-	// (SeasonZeroDisplayName is not persisted by this endpoint on Emby; the
+	// the options update runs on the show fixture and puts the value back (SeasonZeroDisplayName is not persisted by this endpoint on Emby; the
 	// refresh interval is)
 	showsID := embyLibrary(t, sdkacc.SDKShows)
 	shows := embyVirtualFolder(ctx, t, sdkacc.SDKShows.Name)
@@ -409,8 +396,7 @@ func TestEmbyVirtualFolders(t *testing.T) {
 	}
 }
 
-// TestEmbyScanTask runs the library scan through the scheduled tasks and
-// through the library refresh, and waits for each to finish.
+// TestEmbyScanTask runs the library scan through the scheduled tasks and through the library refresh, and waits for each to finish.
 //
 
 func TestEmbyScanTask(t *testing.T) {

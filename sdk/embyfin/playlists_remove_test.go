@@ -12,9 +12,8 @@ import (
 // slot is a playlist entry in a test's Emby: the item and its entry id.
 type slot struct{ item, entry string }
 
-// removalPlaylist is an Emby playlist whose removals a test steers: onDelete
-// runs in place of applying one when it is set, and gets the entries as they
-// are and the entry ids named.
+// removalPlaylist is an Emby playlist whose removals a test steers: onDelete runs in place of applying one when it is set, and gets the entries as
+// they are and the entry ids named.
 type removalPlaylist struct {
 	entries  []slot
 	names    map[string]string
@@ -73,10 +72,8 @@ func (p *removalPlaylist) client(t *testing.T) *Client {
 
 var removalNames = map[string]string{"alien": "Alien", "blade": "Blade Runner", "zodiac": "Zodiac", "dune": "Dune", "arrival": "Arrival"}
 
-// Someone adds Zodiac while Alien is being removed. The removal checked the
-// playlist for more than it should hold, and sent itself again for whatever
-// that was: Zodiac went too, and the answer named only Alien. What appeared
-// and was not asked for is left in, and said.
+// Someone adds Zodiac while Alien is being removed. The removal checked the playlist for more than it should hold, and sent itself again for whatever
+// that was: Zodiac went too, and the answer named only Alien. What appeared and was not asked for is left in, and said.
 func TestARemovalLeavesWhatAppearedMeanwhile(t *testing.T) {
 	t.Parallel()
 
@@ -101,11 +98,9 @@ func TestARemovalLeavesWhatAppearedMeanwhile(t *testing.T) {
 	}
 }
 
-// A scan saves the playlist back as it found it, the removal lost: the
-// removal is sent again for the entry at the place asked for. It took the
-// last copy of an item the playlist holds twice, when the first was asked
-// for, which left the playlist with the wrong one. A scan also numbers the
-// entries again, so the entry is taken by its place, under its id now.
+// A scan saves the playlist back as it found it, the removal lost: the removal is sent again for the entry at the place asked for. It took the last
+// copy of an item the playlist holds twice, when the first was asked for, which left the playlist with the wrong one. A scan also numbers the entries
+// again, so the entry is taken by its place, under its id now.
 func TestARemovalSentAgainTakesTheCopyAskedFor(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +133,7 @@ func TestARemovalSentAgainTakesTheCopyAskedFor(t *testing.T) {
 	}
 }
 
-// Put back in some other way than as it was, which of an item's entries was
-// the one asked for cannot be told: the removal is not sent again for any.
+// Put back in some other way than as it was, which of an item's entries was the one asked for cannot be told: the removal is not sent again for any.
 func TestARemovalPutBackOtherwiseIsNotGuessedAt(t *testing.T) {
 	t.Parallel()
 
@@ -160,12 +154,9 @@ func TestARemovalPutBackOtherwiseIsNotGuessedAt(t *testing.T) {
 	}
 }
 
-// An item held more than once, with an entry id each: an old id of one of
-// its entries could name another after a change, so the fingerprint of the
-// playlist as read is needed, and one given for a playlist that has changed
-// since is refused. The same removal sent twice with its fingerprint - the
-// second time after Emby 4.11 numbered the entries again - is refused, where
-// the entry id and the item alone would have taken the other Dune.
+// An item held more than once, with an entry id each: an old id of one of its entries could name another after a change, so the fingerprint of the
+// playlist as read is needed, and one given for a playlist that has changed since is refused. The same removal sent twice with its fingerprint - the
+// second time after Emby 4.11 numbered the entries again - is refused, where the entry id and the item alone would have taken the other Dune.
 func TestAnItemHeldTwiceNeedsTheFingerprint(t *testing.T) {
 	t.Parallel()
 

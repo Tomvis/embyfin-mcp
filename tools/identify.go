@@ -87,12 +87,8 @@ func registerIdentifyTools(r *registry) {
 		Note string `json:"note,omitempty" jsonschema:"what the change could not do, and what the next refresh may undo"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_identify_apply",
-		Description: "Apply a candidate from item_identify: pass its index and its metadata_provider_ids as candidate_ids. The search is asked again and the candidate carrying those ids is applied, wherever the provider now lists it; none carrying them is a refusal, as is a kind that is not the item's (movie for a film, series for a show). A candidate the providers give no ids for cannot be applied: the server applies a match by its ids, and nothing could say it landed. " +
-			"It rewrites the item's identity and re-fetches all its metadata and images: every field is replaced, hand edits included, and on Emby the poster.jpg beside the media is deleted in favour of the provider's image, which no tool puts back; a series has every season and episode refreshed after it. " + besideMediaSaid + ". On Emby a film given an id another film holds becomes that film's version. " +
-			"It then reads the item back, once the refresh has saved it, and reports it as it now is, with was - its name, year and ids before - to identify it back by. An identity the server did not take is an error (Emby keeps the one an nfo beside the file names); a match not seen to land within the wait is an error saying it was sent and may still apply. " +
-			"In a library with its metadata fetchers off the ids are set by a plain edit of the item, which changes them and nothing else (the server's apply would refresh the item with nothing to fetch): the item's whole set of ids is replaced by every id the title goes by, the ones the candidate carries and the others the server's providers give for it (a TMDB candidate's IMDb id), which drops any other id it held (a collection's, AniDB's) - was_all_ids keeps them; check the year and overview reported, and set them with item_edit. " +
-			"note says what the next refresh may undo: an nfo beside the file that may still name the old title (a refresh reads it again; correct or remove it), and on Emby, which keeps watch state by provider id, that the item now shows each user's watched mark and favourite for the title it was matched to, the old ones coming back with the old ids. Jellyfin keeps watch state under an item's ids as well, and may show it moving too.",
+		Name:        "item_identify_apply",
+		Description: "Apply a candidate from item_identify: pass its index and its metadata_provider_ids as candidate_ids. The search is asked again and the candidate carrying those ids is applied, wherever the provider now lists it; none carrying them is a refusal, as is a kind that is not the item's (movie for a film, series for a show). A candidate the providers give no ids for cannot be applied: the server applies a match by its ids, and nothing could say it landed. It rewrites the item's identity and re-fetches all its metadata and images: every field is replaced, hand edits included, and on Emby the poster.jpg beside the media is deleted in favour of the provider's image, which no tool puts back; a series has every season and episode refreshed after it. " + besideMediaSaid + ". On Emby a film given an id another film holds becomes that film's version. It then reads the item back, once the refresh has saved it, and reports it as it now is, with was - its name, year and ids before - to identify it back by. An identity the server did not take is an error (Emby keeps the one an nfo beside the file names); a match not seen to land within the wait is an error saying it was sent and may still apply. In a library with its metadata fetchers off the ids are set by a plain edit of the item, which changes them and nothing else (the server's apply would refresh the item with nothing to fetch): the item's whole set of ids is replaced by every id the title goes by, the ones the candidate carries and the others the server's providers give for it (a TMDB candidate's IMDb id), which drops any other id it held (a collection's, AniDB's) - was_all_ids keeps them; check the year and overview reported, and set them with item_edit. note says what the next refresh may undo: an nfo beside the file that may still name the old title (a refresh reads it again; correct or remove it), and on Emby, which keeps watch state by provider id, that the item now shows each user's watched mark and favourite for the title it was matched to, the old ones coming back with the old ids. Jellyfin keeps watch state under an item's ids as well, and may show it moving too.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in applyIn) (*mcp.CallToolResult, applyOut, error) {
 		current, err := client.ItemByID(ctx, in.ID)
 		if err != nil {
@@ -113,11 +109,9 @@ func registerIdentifyTools(r *registry) {
 			return nil, applyOut{}, err
 		}
 
-		// in a library with its metadata fetchers off there is nothing to
-		// fetch, and the server's apply refreshes the item as if there were:
-		// Jellyfin's replaced every episode number of a series with nothing.
-		// There the ids are set with a plain edit, which changes them and
-		// nothing else.
+		// in a library with its metadata fetchers off there is nothing to fetch, and the server's apply refreshes the item as if there were:
+		// Jellyfin's replaced every episode number of a series with nothing. There the ids are set with a plain edit, which changes them and nothing
+		// else.
 		folder, err := libraryOf(ctx, client, current)
 		if err != nil {
 			return nil, applyOut{}, err
@@ -131,8 +125,7 @@ func registerIdentifyTools(r *registry) {
 		if at != in.Candidate {
 			notes = append(notes, fmt.Sprintf("the provider now lists the candidate at index %d, not %d: the one carrying the ids given was applied", at, in.Candidate))
 		}
-		// what is beside the media now: the refresh an apply starts deletes
-		// the poster there on Emby
+		// what is beside the media now: the refresh an apply starts deletes the poster there on Emby
 		dir, had, err := filesBeside(ctx, client, current)
 		if err != nil {
 			return nil, applyOut{}, fmt.Errorf("could not read the folder beside %s's media, to say what the match removes from it, so nothing was changed: %w", current.Name, err)
@@ -143,11 +136,9 @@ func registerIdentifyTools(r *registry) {
 			if aerr != nil {
 				return nil, applyOut{}, aerr
 			}
-			// a TMDB candidate carries TMDB's id alone, and set alone it
-			// left the item's old IMDb id in the nfo Jellyfin rewrites, for
-			// a refresh to read back (seen: Memento holding a series' id).
-			// Every id the providers know the title by replaces them; a
-			// lookup that fails leaves the candidate's own, and says so
+			// a TMDB candidate carries TMDB's id alone, and set alone it left the item's old IMDb id in the nfo Jellyfin rewrites, for a refresh to
+			// read back (seen: Memento holding a series' id). Every id the providers know the title by replaces them; a lookup that fails leaves the
+			// candidate's own, and says so
 			ids := chosen.ProviderIDs
 			full, lerr := client.RemoteIDs(ctx, in.Kind, chosen.Name, chosen.ProductionYear, ids)
 			if lerr != nil {
@@ -210,10 +201,8 @@ func registerIdentifyTools(r *registry) {
 // identifyKinds is the item type each identify kind is for.
 var identifyKinds = map[string]string{"movie": typeMovie, "series": "Series", "show": "Series", "tv": "Series"}
 
-// candidateIDsMissing is the refusal of an apply given no candidate_ids,
-// saying what the candidate at the index given carries now: a candidate the
-// providers give no ids for cannot be applied, since the server applies a
-// match by its ids and nothing could say it landed; one with ids is named
+// candidateIDsMissing is the refusal of an apply given no candidate_ids, saying what the candidate at the index given carries now: a candidate the
+// providers give no ids for cannot be applied, since the server applies a match by its ids and nothing could say it landed; one with ids is named
 // with them, to pass.
 func candidateIDsMissing(results []embyfin.RemoteSearchResult, index int) error {
 	if index < 0 || index >= len(results) {
@@ -227,12 +216,9 @@ func candidateIDsMissing(results []embyfin.RemoteSearchResult, index int) error 
 	return fmt.Errorf("the candidate at index %d, %s (%d), carries no metadata provider ids, so it cannot be applied: the server applies a match by its ids, and without them nothing could say it landed. Nothing was changed: search again with item_identify under another name or year, or set the item's fields with item_edit", index, r.Name, r.ProductionYear)
 }
 
-// candidateCarrying picks the candidate to apply from a search asked again:
-// the one at the index given when it still carries the ids given, or else
-// the one that does wherever the provider now lists it. A provider can list
-// its candidates in another order from one search to the next, and the index
-// alone applied another title. None carrying them is an error, and nothing
-// is applied.
+// candidateCarrying picks the candidate to apply from a search asked again: the one at the index given when it still carries the ids given, or else
+// the one that does wherever the provider now lists it. A provider can list its candidates in another order from one search to the next, and the
+// index alone applied another title. None carrying them is an error, and nothing is applied.
 func candidateCarrying(results []embyfin.RemoteSearchResult, index int, ids map[string]string) (embyfin.RemoteSearchResult, int, error) {
 	carries := func(r *embyfin.RemoteSearchResult) bool {
 		have := providerKeys(r.ProviderIDs)
@@ -259,13 +245,10 @@ func candidateCarrying(results []embyfin.RemoteSearchResult, index int, ids map[
 	return embyfin.RemoteSearchResult{}, 0, fmt.Errorf("no candidate the search offers now carries %v (%s): nothing was changed. Run item_identify again and choose from what it offers now", ids, there)
 }
 
-// otherTitle says whether an item's ids now name another title than they
-// did, by the first of tmdb, imdb and tvdb it held before and holds now: that
-// one changed. The ids a match adds or corrects beside it are the same
-// title's (Princess Mononoke's nfo gave it a TVDB id TMDB's record does not,
-// and its match put TMDB's in its place). With no id held both before and
-// after there is nothing to tell by, and it is taken as another title, which
-// is the answer that warns.
+// otherTitle says whether an item's ids now name another title than they did, by the first of tmdb, imdb and tvdb it held before and holds now: that
+// one changed. The ids a match adds or corrects beside it are the same title's (Princess Mononoke's nfo gave it a TVDB id TMDB's record does not, and
+// its match put TMDB's in its place). With no id held both before and after there is nothing to tell by, and it is taken as another title, which is
+// the answer that warns.
 func otherTitle(before, after *embyfin.Item) bool {
 	for _, p := range []string{"tmdb", "imdb", "tvdb"} {
 		if was, now := providerID(before, p), providerID(after, p); was != "" && now != "" {
@@ -276,14 +259,11 @@ func otherTitle(before, after *embyfin.Item) bool {
 	return true
 }
 
-// nfoWarning is what an nfo beside an item's file means for the identity just
-// set, "" when there is none there: each server reads it again at a refresh.
-// A library that saves no nfo leaves it naming the old title, and the refresh
-// puts that back (seen on Emby: the messy Dune went back to Lynch's film,
-// and the clean one to the 2021 film with its fetchers on). One that saves
-// them writes the new ids in but keeps the ones it has no new value for, and
-// so Jellyfin kept the old IMDb id there beside the new one. Jellyfin's own
-// apply, with the fetchers on, keeps the match through a refresh.
+// nfoWarning is what an nfo beside an item's file means for the identity just set, "" when there is none there: each server reads it again at a
+// refresh. A library that saves no nfo leaves it naming the old title, and the refresh puts that back (seen on Emby: the messy Dune went back to
+// Lynch's film, and the clean one to the 2021 film with its fetchers on). One that saves them writes the new ids in but keeps the ones it has no new
+// value for, and so Jellyfin kept the old IMDb id there beside the new one. Jellyfin's own apply, with the fetchers on, keeps the match through a
+// refresh.
 func nfoWarning(ctx context.Context, client *embyfin.Client, it *embyfin.Item, folder *embyfin.VirtualFolder, fetchersOff bool) string {
 	if !fetchersOff && client.Backend() != embyfin.Emby {
 		return ""
@@ -307,11 +287,9 @@ func nfoWarning(ctx context.Context, client *embyfin.Client, it *embyfin.Item, f
 	return "Emby reads " + nfo + " again at the next refresh" + ifThere + ", and puts back the title it names if that is another: correct or remove it"
 }
 
-// nfoBeside is the name of the nfo a server reads for an item - tvshow.nfo in
-// a series' folder, movie.nfo or one named after the file beside a film or an
-// episode - and, when the folder could not be read to say, why not. The match
-// has already landed when this is asked, so a failed read is said in the
-// answer rather than failing it.
+// nfoBeside is the name of the nfo a server reads for an item - tvshow.nfo in a series' folder, movie.nfo or one named after the file beside a film
+// or an episode - and, when the folder could not be read to say, why not. The match has already landed when this is asked, so a failed read is said
+// in the answer rather than failing it.
 func nfoBeside(ctx context.Context, client *embyfin.Client, it *embyfin.Item) (name, unread string) {
 	if it.Path == "" || !mediapath.OnDisk(it.Path) {
 		return "", ""

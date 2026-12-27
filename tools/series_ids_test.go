@@ -9,10 +9,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// A series id that names something else is refused, saying what it names.
-// show_missing given a film's id read the film's TMDB id as a series' and
-// reported an unrelated show's gaps; the others answered with nothing, which
-// reads as a series with no seasons or no episodes.
+// A series id that names something else is refused, saying what it names. show_missing given a film's id read the film's TMDB id as a series' and
+// reported an unrelated show's gaps; the others answered with nothing, which reads as a series with no seasons or no episodes.
 func TestSeriesIDsMustNameASeries(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +35,7 @@ func TestSeriesIDsMustNameASeries(t *testing.T) {
 	f.mux.HandleFunc("GET /Shows/sev/Episodes", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, page(library[1]))
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil)})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: tmdbTransport(t, nil)})
 
 	film := "12 is a film, Arrival (2016), not a series"
 	episode := "e1 is an episode, Severance S01E01 Good News About Hell, not a series: its series is Severance, id sev"
@@ -56,8 +54,7 @@ func TestSeriesIDsMustNameASeries(t *testing.T) {
 		{"library_episodes", map[string]any{"series_id": "e1"}, episode},
 		{"show_episodes_exist", map[string]any{"series_id": "12", "episodes": []any{map[string]any{"season": 1, "episode": 1}}}, film},
 		{"show_episodes_exist", map[string]any{"series_id": "e1", "episodes": []any{map[string]any{"season": 1, "episode": 1}}}, episode},
-		// by name or id: an id of something else says what it is beside the
-		// name that matched nothing
+		// by name or id: an id of something else says what it is beside the name that matched nothing
 		{"library_episodes", map[string]any{"series": "12"}, "as an id, " + film},
 	} {
 		if msg := mustRefuse(t, cs, tc.tool, tc.args); !strings.Contains(msg, tc.want) {
@@ -77,10 +74,8 @@ func TestSeriesIDsMustNameASeries(t *testing.T) {
 	}
 }
 
-// A match names another title when the first id the item held before and
-// holds now changed, or it held none; ids corrected or added beside that one
-// are the same title's. Princess Mononoke's nfo gave it a TVDB id TMDB's
-// record does not, and matched to itself it read as another film, with a
+// A match names another title when the first id the item held before and holds now changed, or it held none; ids corrected or added beside that one
+// are the same title's. Princess Mononoke's nfo gave it a TVDB id TMDB's record does not, and matched to itself it read as another film, with a
 // warning of an nfo and of watch state that followed nothing.
 func TestOtherTitle(t *testing.T) {
 	t.Parallel()
@@ -104,12 +99,9 @@ func TestOtherTitle(t *testing.T) {
 	}
 }
 
-// A show given by a name that matches none is read as an id too, for a show
-// the index has not caught up with. The server failing that read is said
-// beside the name that matched nothing, where it used to be dropped; the
-// server refusing the name as an id (a 4xx) is no failure, only no show, and
-// neither is Emby's 500 for a name that is not shaped like one of its ids,
-// which is how the real server answers every such name.
+// A show given by a name that matches none is read as an id too, for a show the index has not caught up with. The server failing that read is said
+// beside the name that matched nothing, where it used to be dropped; the server refusing the name as an id (a 4xx) is no failure, only no show, and
+// neither is Emby's 500 for a name that is not shaped like one of its ids, which is how the real server answers every such name.
 func TestSeriesNameThatIsNoIDSaysAFailedRead(t *testing.T) {
 	t.Parallel()
 

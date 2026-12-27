@@ -9,11 +9,9 @@ import (
 	"testing"
 )
 
-// The bulk episode read and the existence check, against the canned Emby in
-// shows_test.go.
+// The bulk episode read and the existence check, against the canned Emby in shows_test.go.
 
-// showLibrary builds a show library: series named A, B, C... each holding
-// seasons of episodes, which is enough shape to page over.
+// showLibrary builds a show library: series named A, B, C... each holding seasons of episodes, which is enough shape to page over.
 func showLibrary(series, seasons, episodes int) []*fakeSeries {
 	out := make([]*fakeSeries, 0, series)
 	for s := range series {
@@ -34,10 +32,8 @@ func showLibrary(series, seasons, episodes int) []*fakeSeries {
 	return out
 }
 
-// C4, guarding A3: the sweep pages the whole library, and the page
-// boundaries neither drop a row nor repeat one - the failure that silently
-// corrupts a reconcile, because a dropped episode reads as one to import and
-// a repeated one as a duplicate to delete.
+// C4, guarding A3: the sweep pages the whole library, and the page boundaries neither drop a row nor repeat one - the failure that silently corrupts
+// a reconcile, because a dropped episode reads as one to import and a repeated one as a duplicate to delete.
 func TestLibraryEpisodesPages(t *testing.T) {
 	t.Parallel()
 
@@ -88,8 +84,7 @@ func TestLibraryEpisodesPages(t *testing.T) {
 	}
 }
 
-// C8, guarding A3: the sweep costs one query per page and nothing per item.
-// Without this the bulk path can quietly regress to a fetch per episode,
+// C8, guarding A3: the sweep costs one query per page and nothing per item. Without this the bulk path can quietly regress to a fetch per episode,
 // which is the cost the whole tool exists to avoid.
 func TestLibraryEpisodesCostsOneQueryPerPage(t *testing.T) {
 	t.Parallel()
@@ -114,9 +109,8 @@ func TestLibraryEpisodesCostsOneQueryPerPage(t *testing.T) {
 	}
 }
 
-// C6, guarding A5: every quality fact a "is my copy better than the
-// library's" comparison needs is on the row, as a number rather than a
-// string to parse back, and without a second read per item.
+// C6, guarding A5: every quality fact a "is my copy better than the library's" comparison needs is on the row, as a number rather than a string to
+// parse back, and without a second read per item.
 func TestLibraryEpisodesCarryQualityFacts(t *testing.T) {
 	t.Parallel()
 
@@ -137,19 +131,16 @@ func TestLibraryEpisodesCarryQualityFacts(t *testing.T) {
 	if row["video_codec"] != "h264" || row["container"] != "mkv" {
 		t.Errorf("codec = %v, container = %v", row["video_codec"], row["container"])
 	}
-	// the frame rate comes off the stream like the rest: it is the fact that
-	// says whether a 2160p row is a remaster or something a machine made
+	// the frame rate comes off the stream like the rest: it is the fact that says whether a 2160p row is a remaster or something a machine made
 	if fps := decimal(t, row["frame_rate"], "frame_rate"); fps != 23.976 {
 		t.Errorf("frame_rate = %v, want 23.976", fps)
 	}
-	// bt709 is a statement that the file is SDR, and it is said rather than
-	// left to an absent field a caller would have to read as SDR anyway
+	// bt709 is a statement that the file is SDR, and it is said rather than left to an absent field a caller would have to read as SDR anyway
 	if row["hdr"] != "sdr" {
 		t.Errorf("hdr = %v on a bt709 file, want sdr", row["hdr"])
 	}
-	// audio is fields, not a sentence to parse back: the codec is the codec
-	// whether or not the track carries a language, and the bitrate is there
-	// at all, which is what says whether a newer codec is the better track
+	// audio is fields, not a sentence to parse back: the codec is the codec whether or not the track carries a language, and the bitrate is there at
+	// all, which is what says whether a newer codec is the better track
 	tracks := objects(t, row["audio"], "audio")
 	if len(tracks) != 1 {
 		t.Fatalf("audio = %v", row["audio"])
@@ -167,19 +158,16 @@ func TestLibraryEpisodesCarryQualityFacts(t *testing.T) {
 		t.Errorf("row = %v", row)
 	}
 
-	// the same facts reach a single series' listing, which is where A5 was
-	// found: series then episodes then a read per item
+	// the same facts reach a single series' listing, which is where A5 was found: series then episodes then a read per item
 	show := mustCall(t, cs, "library_episodes", map[string]any{"series": "Severance"})
 	first := objects(t, show["episodes"], "episodes")[0]
 	if number(t, first["width"], "width") != 1920 || first["video_codec"] != "h264" {
 		t.Errorf("a show's episode row lacks the quality facts: %v", first)
 	}
 
-	// asked for without them, the rows are the bare listing: no facts, and
-	// no path either - the longest field on the row, and one a reconcile
-	// working from season and episode numbers never reads. A sweep of a
-	// library of hundreds of thousands of episodes is tens of megabytes of
-	// paths nobody asked for.
+	// asked for without them, the rows are the bare listing: no facts, and no path either - the longest field on the row, and one a reconcile working
+	// from season and episode numbers never reads. A sweep of a library of hundreds of thousands of episodes is tens of megabytes of paths nobody
+	// asked for.
 	lean := mustCall(t, cs, "library_episodes", map[string]any{"library": "Shows", "quality": false})
 	leanRow := objects(t, lean["episodes"], "episodes")[0]
 	if leanRow["width"] != nil || leanRow["container"] != nil || leanRow["path"] != nil || leanRow["hdr"] != nil {
@@ -191,10 +179,8 @@ func TestLibraryEpisodesCarryQualityFacts(t *testing.T) {
 	}
 }
 
-// C6 again, on the batch: an exists check is asked "do you have it" to decide
-// keep-or-trash, and immediately after "is mine better" to decide
-// trash-or-upgrade. Answering only the first is a second read per series,
-// which for a folder spanning hundreds of shows is hundreds of round trips
+// C6 again, on the batch: an exists check is asked "do you have it" to decide keep-or-trash, and immediately after "is mine better" to decide
+// trash-or-upgrade. Answering only the first is a second read per series, which for a folder spanning hundreds of shows is hundreds of round trips
 // for facts the first read already had in its hand.
 func TestShowEpisodesExistCarriesQualityOnHits(t *testing.T) {
 	t.Parallel()
@@ -221,8 +207,7 @@ func TestShowEpisodesExistCarriesQualityOnHits(t *testing.T) {
 		t.Errorf("a hit lacks the codec or container: %v", hit)
 	}
 
-	// a miss has nothing to say about a file that is not there, and a batch
-	// is mostly misses: the facts stay off both the unknown episode and the
+	// a miss has nothing to say about a file that is not there, and a batch is mostly misses: the facts stay off both the unknown episode and the
 	// record with no file
 	for _, row := range []map[string]any{rows[1], rows[2]} {
 		if row["width"] != nil || row["size"] != nil || row["container"] != nil || row["hdr"] != nil {
@@ -230,17 +215,14 @@ func TestShowEpisodesExistCarriesQualityOnHits(t *testing.T) {
 		}
 	}
 
-	// and they are off by default, so the answer stays small for a caller
-	// that only asked whether the library holds the episode
+	// and they are off by default, so the answer stays small for a caller that only asked whether the library holds the episode
 	plain := mustCall(t, cs, "show_episodes_exist", map[string]any{"series_id": "sev", "episodes": batch})
 	if row := objects(t, plain["episodes"], "episodes")[0]; row["width"] != nil || row["size"] != nil || row["hdr"] != nil {
 		t.Errorf("quality was not asked for and came anyway: %v", row)
 	}
 
-	// the media sources are pulled only for the call that wanted them: they
-	// are the expensive half of an episode read. Each call also reads the
-	// whole series' paths, for files with no numbers that may be the
-	// episodes it found absent, and never their media sources
+	// the media sources are pulled only for the call that wanted them: they are the expensive half of an episode read. Each call also reads the whole
+	// series' paths, for files with no numbers that may be the episodes it found absent, and never their media sources
 	var asked []request
 	for _, r := range f.requests("/Shows/sev/Episodes") {
 		if !strings.Contains(r.Query, "Season=") {
@@ -263,8 +245,7 @@ func TestShowEpisodesExistCarriesQualityOnHits(t *testing.T) {
 	}
 }
 
-// Episodes the server knows of but holds no file for are left out of a bulk
-// read by default, because it answers "what is on disk".
+// Episodes the server knows of but holds no file for are left out of a bulk read by default, because it answers "what is on disk".
 func TestLibraryEpisodesSkipsRecordsWithNoFile(t *testing.T) {
 	t.Parallel()
 
@@ -287,8 +268,7 @@ func TestLibraryEpisodesSkipsRecordsWithNoFile(t *testing.T) {
 	}
 }
 
-// A series can be read on its own, and a season of it; a season without a
-// series is refused, because a season number means nothing across a library.
+// A series can be read on its own, and a season of it; a season without a series is refused, because a season number means nothing across a library.
 func TestLibraryEpisodesScopes(t *testing.T) {
 	t.Parallel()
 
@@ -321,9 +301,8 @@ func TestLibraryEpisodesScopes(t *testing.T) {
 	}
 }
 
-// C5, guarding A4: a batch of season and episode numbers is answered without
-// listing the series, and a file holding several episodes counts for each of
-// them.
+// C5, guarding A4: a batch of season and episode numbers is answered without listing the series, and a file holding several episodes counts for each
+// of them.
 func TestShowEpisodesExist(t *testing.T) {
 	t.Parallel()
 
@@ -366,9 +345,8 @@ func TestShowEpisodesExist(t *testing.T) {
 		t.Errorf("an unknown episode = %v", rows[1])
 	}
 
-	// the seasons asked about are the seasons read, not the whole series:
-	// that is read once, for its paths alone, only because something was
-	// absent and a file the server holds no numbers for may be it
+	// the seasons asked about are the seasons read, not the whole series: that is read once, for its paths alone, only because something was absent
+	// and a file the server holds no numbers for may be it
 	whole := 0
 	for _, r := range f.requests("/Shows/sev/Episodes") {
 		if strings.Contains(r.Query, "Season=") {
@@ -400,10 +378,8 @@ func TestShowEpisodesExist(t *testing.T) {
 	}
 }
 
-// A2 again, across the sweep rather than one series: audit_missing_episodes
-// can only see the gaps between files when the server keeps no record of a
-// series' run, and has to say so - otherwise a library it reports nothing
-// about reads as a library with nothing missing.
+// A2 again, across the sweep rather than one series: audit_missing_episodes can only see the gaps between files when the server keeps no record of a
+// series' run, and has to say so - otherwise a library it reports nothing about reads as a library with nothing missing.
 func TestAuditMissingEpisodesSaysHowMuchItKnows(t *testing.T) {
 	t.Parallel()
 
@@ -449,12 +425,9 @@ func TestAuditMissingEpisodesSaysHowMuchItKnows(t *testing.T) {
 	}
 }
 
-// A record for an episode the library lacks is told apart by LocationType
-// Virtual, not by an empty path: neither server's item carries an IsMissing
-// field, and a virtual record that arrives with a path anyway must not count
-// as a file the library holds. Counting one would drop the episode from what
-// show_missing reports, which is the silent under-report - the library looks
-// more complete than it is.
+// A record for an episode the library lacks is told apart by LocationType Virtual, not by an empty path: neither server's item carries an IsMissing
+// field, and a virtual record that arrives with a path anyway must not count as a file the library holds. Counting one would drop the episode from
+// what show_missing reports, which is the silent under-report - the library looks more complete than it is.
 func TestAVirtualRecordIsNotAFile(t *testing.T) {
 	t.Parallel()
 
@@ -490,11 +463,9 @@ func TestAVirtualRecordIsNotAFile(t *testing.T) {
 	}
 }
 
-// What the existence check costs. It reads a season at a time while that is
-// cheaper than the series, and gives up and reads the series once enough
-// seasons are asked about - the point of the tool being that "does S09E11
-// exist" should not pull a 240-episode show. The threshold is a judgement,
-// so it is pinned here rather than left to drift.
+// What the existence check costs. It reads a season at a time while that is cheaper than the series, and gives up and reads the series once enough
+// seasons are asked about - the point of the tool being that "does S09E11 exist" should not pull a 240-episode show. The threshold is a judgement, so
+// it is pinned here rather than left to drift.
 func TestShowEpisodesExistReadsOnlyWhatItNeeds(t *testing.T) {
 	t.Parallel()
 
@@ -547,10 +518,8 @@ func TestShowEpisodesExistReadsOnlyWhatItNeeds(t *testing.T) {
 	}
 }
 
-// A library holding the same show twice is ordinary - a tidy copy and a
-// messy one - and the fixtures do. A name that matches both is refused with
-// both, rather than one being picked and the answer quietly describing the
-// wrong files; a library narrows it when the caller has no id.
+// A library holding the same show twice is ordinary - a tidy copy and a messy one - and the fixtures do. A name that matches both is refused with
+// both, rather than one being picked and the answer quietly describing the wrong files; a library narrows it when the caller has no id.
 func TestShowEpisodesExistRefusesAnAmbiguousName(t *testing.T) {
 	t.Parallel()
 
@@ -578,12 +547,9 @@ func TestShowEpisodesExistRefusesAnAmbiguousName(t *testing.T) {
 	}
 }
 
-// C7: a reconcile asks after one series per show it found in the folder, and
-// a folder of thousands of releases spans hundreds of shows. One call per
-// show is hundreds of round trips, so the batch takes series as readily as
-// episodes - and the answer for one series cannot be allowed to depend on
-// the other thirty-four resolving, or a single ambiguous name costs the
-// whole page.
+// C7: a reconcile asks after one series per show it found in the folder, and a folder of thousands of releases spans hundreds of shows. One call per
+// show is hundreds of round trips, so the batch takes series as readily as episodes - and the answer for one series cannot be allowed to depend on
+// the other thirty-four resolving, or a single ambiguous name costs the whole page.
 func TestShowEpisodesExistAnswersSeveralSeries(t *testing.T) {
 	t.Parallel()
 
@@ -603,8 +569,7 @@ func TestShowEpisodesExistAnswersSeveralSeries(t *testing.T) {
 	if len(groups) != 4 {
 		t.Fatalf("asked after 4 series, answered %d: %v", len(groups), groups)
 	}
-	// the groups come back in the order asked, which is what lets a caller
-	// line them up with the releases it asked about
+	// the groups come back in the order asked, which is what lets a caller line them up with the releases it asked about
 	for i, want := range []string{"A", "B", "no such show", "C"} {
 		if got := text(groups[i]["series"]); got != want {
 			t.Errorf("group %d is for %q, want %q", i, got, want)
@@ -623,9 +588,8 @@ func TestShowEpisodesExistAnswersSeveralSeries(t *testing.T) {
 		t.Errorf("C answered nothing after the failure above it: %v", groups[3])
 	}
 
-	// the one that did not resolve says so on its own group, and says it
-	// rather than reporting the episodes absent - "we hold none of these" and
-	// "we could not look" send a reconcile in opposite directions
+	// the one that did not resolve says so on its own group, and says it rather than reporting the episodes absent - "we hold none of these" and "we
+	// could not look" send a reconcile in opposite directions
 	bad := groups[2]
 	if text(bad["error"]) == "" {
 		t.Errorf("an unresolvable series carried no error: %v", bad)
@@ -648,8 +612,7 @@ func TestShowEpisodesExistAnswersSeveralSeries(t *testing.T) {
 	}
 }
 
-// The two shapes are alternatives, not a mixture: silently ignoring half of
-// what was asked is worse than refusing it.
+// The two shapes are alternatives, not a mixture: silently ignoring half of what was asked is worse than refusing it.
 func TestShowEpisodesExistRefusesBothShapesAtOnce(t *testing.T) {
 	t.Parallel()
 
@@ -664,8 +627,7 @@ func TestShowEpisodesExistRefusesBothShapesAtOnce(t *testing.T) {
 		t.Errorf("mixing the shapes said: %s", msg)
 	}
 
-	// and a batch bigger than it will answer for names the limit, rather
-	// than timing out somewhere in the middle of it
+	// and a batch bigger than it will answer for names the limit, rather than timing out somewhere in the middle of it
 	big := make([]map[string]any, 0, 51)
 	for range 51 {
 		big = append(big, map[string]any{"series_id": "sev", "episodes": []map[string]any{{"season": 1, "episode": 1}}})
@@ -675,12 +637,9 @@ func TestShowEpisodesExistRefusesBothShapesAtOnce(t *testing.T) {
 	}
 }
 
-// The name path and show_resolve were asked the same question and disagreed:
-// resolve matched "24 Hours in A and E" to "24 Hours in A&E" at 1.0 while the
-// name path matched it to hundreds of series and committed to none. Scene
-// naming strips apostrophes, colons and ampersands, so a name path that needs
-// them punctuated the library's way fails on most real input - and every one
-// of these is a name that failed in the field.
+// The name path and show_resolve were asked the same question and disagreed: resolve matched "24 Hours in A and E" to "24 Hours in A&E" at 1.0 while
+// the name path matched it to hundreds of series and committed to none. Scene naming strips apostrophes, colons and ampersands, so a name path that
+// needs them punctuated the library's way fails on most real input - and every one of these is a name that failed in the field.
 func TestSeriesByNameFoldsPunctuationTheWayResolveDoes(t *testing.T) {
 	t.Parallel()
 
@@ -710,10 +669,8 @@ func TestSeriesByNameFoldsPunctuationTheWayResolveDoes(t *testing.T) {
 	}
 }
 
-// A refusal is read by a caller working through a batch of shows, and it is
-// competing for the same context the answers need. A loose name can match
-// most of a library; spelling all of those out made the error dearer than the
-// answer it replaced, and a batch of them worse than no batching at all.
+// A refusal is read by a caller working through a batch of shows, and it is competing for the same context the answers need. A loose name can match
+// most of a library; spelling all of those out made the error dearer than the answer it replaced, and a batch of them worse than no batching at all.
 func TestAnAmbiguousNameRefusesBriefly(t *testing.T) {
 	t.Parallel()
 
@@ -730,8 +687,7 @@ func TestAnAmbiguousNameRefusesBriefly(t *testing.T) {
 		"series": "Repeat", "episodes": []map[string]any{{"season": 1, "episode": 1}},
 	})
 
-	// it still says how many there were, and still hands over enough to
-	// choose between: the count is the fact, the long tail is not
+	// it still says how many there were, and still hands over enough to choose between: the count is the fact, the long tail is not
 	for _, want := range []string{"matches 40 series", "showing 5", "35 more not listed", "give series_id"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the refusal does not carry %q: %s", want, msg)
@@ -745,10 +701,8 @@ func TestAnAmbiguousNameRefusesBriefly(t *testing.T) {
 	}
 }
 
-// C8: the facts are not one thing. A reconcile comparing resolution and
-// bitrate across thousands of episodes pays, on every row, for a subtitle
-// list thirty languages long and a path it addresses nothing by - which is
-// most of the answer, and the answer is what runs out first.
+// C8: the facts are not one thing. A reconcile comparing resolution and bitrate across thousands of episodes pays, on every row, for a subtitle list
+// thirty languages long and a path it addresses nothing by - which is most of the answer, and the answer is what runs out first.
 func TestEpisodeFactsCanBeNarrowed(t *testing.T) {
 	t.Parallel()
 
@@ -774,22 +728,19 @@ func TestEpisodeFactsCanBeNarrowed(t *testing.T) {
 				t.Errorf("%s: asked for %s and did not get it: %v", tc.tool, field, row)
 			}
 		}
-		// what was not asked for is not there - including the two that cost
-		// the most
+		// what was not asked for is not there - including the two that cost the most
 		for _, gone := range []string{"path", "subtitles", "container", "runtime_s"} {
 			if row[gone] != nil {
 				t.Errorf("%s: %s was not asked for: %v", tc.tool, gone, row)
 			}
 		}
-		// what names the episode is never optional: a row nobody can line up
-		// against a release is not a smaller answer, it is no answer
+		// what names the episode is never optional: a row nobody can line up against a release is not a smaller answer, it is no answer
 		if row["id"] == nil || number(t, row["season"], "season") != 1 || number(t, row["episode"], "episode") != 1 {
 			t.Errorf("%s: narrowing dropped what identifies the row: %v", tc.tool, row)
 		}
 	}
 
-	// asking for facts is asking for the facts: fields alone turns them on,
-	// so a caller does not have to pass quality as well and wonder which wins
+	// asking for facts is asking for the facts: fields alone turns them on, so a caller does not have to pass quality as well and wonder which wins
 	only := mustCall(t, cs, "show_episodes_exist", map[string]any{
 		"series_id": "sev", "episodes": []map[string]any{{"season": 1, "episode": 1}}, "fields": []string{"height"},
 	})
@@ -797,16 +748,14 @@ func TestEpisodeFactsCanBeNarrowed(t *testing.T) {
 		t.Errorf("fields alone did not turn the facts on: %v", row)
 	}
 
-	// a field nobody has is refused, rather than quietly answering without
-	// it: a typo that drops the fact a decision turns on still looks like an
+	// a field nobody has is refused, rather than quietly answering without it: a typo that drops the fact a decision turns on still looks like an
 	// answer
 	msg := mustRefuse(t, cs, "library_episodes", map[string]any{"library": "Shows", "fields": []string{"width", "heigth"}})
 	if !strings.Contains(msg, "heigth") || !strings.Contains(msg, "video_codec") {
 		t.Errorf("a misspelled field said: %s", msg)
 	}
 
-	// and asked for nothing off the file, the file is not read: the media
-	// sources are the expensive half of the query
+	// and asked for nothing off the file, the file is not read: the media sources are the expensive half of the query
 	f.reset()
 	mustCall(t, cs, "library_episodes", map[string]any{"library": "Shows", "fields": []string{"runtime_s"}})
 	for _, r := range f.requests("/Items") {
@@ -816,12 +765,9 @@ func TestEpisodeFactsCanBeNarrowed(t *testing.T) {
 	}
 }
 
-// C9: a show held under two library entries is split by EPISODE, not
-// duplicated - one entry with season 1 and another with the rest is a shape a
-// folder rename leaves behind. Asked about the wrong half, an exists
-// check answers known:false for an episode the library is holding, which is
-// well-formed, confident and wrong. It has to say there is somewhere else to
-// look.
+// C9: a show held under two library entries is split by EPISODE, not duplicated - one entry with season 1 and another with the rest is a shape a
+// folder rename leaves behind. Asked about the wrong half, an exists check answers known:false for an episode the library is holding, which is
+// well-formed, confident and wrong. It has to say there is somewhere else to look.
 func TestShowEpisodesExistWarnsWhenAShowIsSplit(t *testing.T) {
 	t.Parallel()
 
@@ -856,14 +802,12 @@ func TestShowEpisodesExistWarnsWhenAShowIsSplit(t *testing.T) {
 		}
 	}
 
-	// the other entry comes back as an id, not only as prose: a caller
-	// working through hundreds of shows has to act on it, not read it
+	// the other entry comes back as an id, not only as prose: a caller working through hundreds of shows has to act on it, not read it
 	if others := texts(out["duplicate_entries"]); len(others) != 1 || others[0] != "split-b" {
 		t.Errorf("duplicate_entries = %v, want [split-b]", out["duplicate_entries"])
 	}
 
-	// and they come back even when nothing is absent: two entries holding the
-	// same episodes at different quality is the other half of this shape, and
+	// and they come back even when nothing is absent: two entries holding the same episodes at different quality is the other half of this shape, and
 	// the entry asked may not be the one worth comparing against
 	held := mustCall(t, cs, "show_episodes_exist", map[string]any{
 		"series_id": "split-a", "episodes": []map[string]any{{"season": 1, "episode": 1}},
@@ -885,15 +829,12 @@ func TestShowEpisodesExistWarnsWhenAShowIsSplit(t *testing.T) {
 	}
 }
 
-// C10: being the only candidate is not being a match. "Sentai Daishikkaku"
-// turned up exactly one series - a different show scoring 0.30 on the bare
-// word "Sentai" - and the answer was handed over with nothing on it to say
-// so. The caller went on to ask what that series was missing, and believed
+// C10: being the only candidate is not being a match. "Sentai Daishikkaku" turned up exactly one series - a different show scoring 0.30 on the bare
+// word "Sentai" - and the answer was handed over with nothing on it to say so. The caller went on to ask what that series was missing, and believed
 // the answer.
-// Several weak candidates are guesses, not an ambiguity: the refusal says
-// nothing matched well enough and lists them, rather than "matches 2
-// series ... narrow it with library", which read as two good matches of
-// which either would do.
+//
+// Several weak candidates are guesses, not an ambiguity: the refusal says nothing matched well enough and lists them, rather than "matches 2 series
+// ... narrow it with library", which read as two good matches of which either would do.
 func TestSeriesByNameRefusesSeveralGuesses(t *testing.T) {
 	t.Parallel()
 
@@ -934,10 +875,8 @@ func TestSeriesByNameRefusesALoneGuess(t *testing.T) {
 		}
 	}
 
-	// a release name spelling an initialism with spaces still finds the
-	// series the library spells with points - the search has to be asked for
-	// the closed-up spelling, because the servers fold the points but not
-	// the spaces
+	// a release name spelling an initialism with spaces still finds the series the library spells with points - the search has to be asked for the
+	// closed-up spelling, because the servers fold the points but not the spaces
 	out := mustCall(t, cs, "show_episodes_exist", map[string]any{
 		"series": "S W A T", "episodes": []map[string]any{{"season": 1, "episode": 1}},
 	})
@@ -946,10 +885,8 @@ func TestSeriesByNameRefusesALoneGuess(t *testing.T) {
 	}
 }
 
-// C11: the score belongs on the way out, not only in the refusal. A caller
-// deciding whether to keep a file has to be able to tell a 1.00 from a 0.92,
-// and the only way to see one used to be to make the query ambiguous on
-// purpose.
+// C11: the score belongs on the way out, not only in the refusal. A caller deciding whether to keep a file has to be able to tell a 1.00 from a 0.92,
+// and the only way to see one used to be to make the query ambiguous on purpose.
 func TestShowEpisodesExistReportsHowItMatched(t *testing.T) {
 	t.Parallel()
 
@@ -990,10 +927,8 @@ func TestShowEpisodesExistReportsHowItMatched(t *testing.T) {
 	}
 }
 
-// Every tool that reports audio reports it the same way. item_get used to say
-// "eng aac 6ch" while an episode row said {language, codec, channels,
-// bitrate}, and two tools disagreeing on the shape of one fact is how a
-// caller that read one gets the other wrong.
+// Every tool that reports audio reports it the same way. item_get used to say "eng aac 6ch" while an episode row said {language, codec, channels,
+// bitrate}, and two tools disagreeing on the shape of one fact is how a caller that read one gets the other wrong.
 func TestItemGetReportsAudioTheWayEpisodeRowsDo(t *testing.T) {
 	t.Parallel()
 
@@ -1021,10 +956,8 @@ func TestItemGetReportsAudioTheWayEpisodeRowsDo(t *testing.T) {
 	}
 }
 
-// C14: a download written over an existing path keeps the item's id and its
-// date_created, so every "what was added" view is blind to it. The file's own
-// timestamp is the only thing that moves, so without it an overwritten
-// episode stays invisible.
+// C14: a download written over an existing path keeps the item's id and its date_created, so every "what was added" view is blind to it. The file's
+// own timestamp is the only thing that moves, so without it an overwritten episode stays invisible.
 func TestEpisodeRowsCarryBothDates(t *testing.T) {
 	t.Parallel()
 
@@ -1038,8 +971,7 @@ func TestEpisodeRowsCarryBothDates(t *testing.T) {
 		t.Errorf("row carries %v and %v", row["date_created"], row["file_modified"])
 	}
 
-	// asked for on their own, they come without the rest: the cheap sweep for
-	// "what changed" is the whole point
+	// asked for on their own, they come without the rest: the cheap sweep for "what changed" is the whole point
 	narrow := mustCall(t, cs, "library_episodes", map[string]any{"library": "Shows", "fields": []string{"file_modified"}})
 	lean := objects(t, narrow["episodes"], "episodes")[0]
 	if text(lean["file_modified"]) == "" {
@@ -1051,8 +983,7 @@ func TestEpisodeRowsCarryBothDates(t *testing.T) {
 		}
 	}
 
-	// the changed-since filter reaches the server rather than being applied
-	// to a page after the fact
+	// the changed-since filter reaches the server rather than being applied to a page after the fact
 	f.reset()
 	mustCall(t, cs, "library_episodes", map[string]any{"library": "Shows", "saved_since": "2026-09-17T00:00:00Z"})
 	asked := f.requests("/Items")
@@ -1061,8 +992,7 @@ func TestEpisodeRowsCarryBothDates(t *testing.T) {
 	}
 }
 
-// library_items reads every item's files with it, so an uncapped limit was a
-// whole library in one answer. It is capped the way library_episodes is.
+// library_items reads every item's files with it, so an uncapped limit was a whole library in one answer. It is capped the way library_episodes is.
 func TestLibraryItemsCapsItsPage(t *testing.T) {
 	t.Parallel()
 
@@ -1080,18 +1010,13 @@ func TestLibraryItemsCapsItsPage(t *testing.T) {
 	}
 }
 
-// library_episodes reads one show as readily as a library: by name or by id,
-// the whole of it or one season - the specials as season 0 - and a season the
-// show does not have is no episodes, not the show's others. The show comes
-// back named at the top, and a name says how it was matched.
+// library_episodes reads one show as readily as a library: by name or by id, the whole of it or one season - the specials as season 0 - and a season
+// the show does not have is no episodes, not the show's others. The show comes back named at the top, and a name says how it was matched.
 func TestLibraryEpisodesOfOneShow(t *testing.T) {
 	t.Parallel()
 
 	sev := severance()
-	sev.episodes = append(sev.episodes,
-		ep{season: 2, number: 1, name: "Hello, Ms. Cobel", path: "/media/shows/Severance/Season 02/S02E01.mkv"},
-		ep{season: 0, number: 1, name: "Welcome to Lumon", path: "/media/shows/Severance/Specials/S00E01.mkv"},
-	)
+	sev.episodes = append(sev.episodes, ep{season: 2, number: 1, name: "Hello, Ms. Cobel", path: "/media/shows/Severance/Season 02/S02E01.mkv"}, ep{season: 0, number: 1, name: "Welcome to Lumon", path: "/media/shows/Severance/Specials/S00E01.mkv"})
 	expanse := &fakeSeries{id: "exp", name: "The Expanse", year: 2015, episodes: []ep{{season: 1, number: 1, name: "Dulcinea", path: "/media/shows/The Expanse/S01E01.mkv"}}}
 	cs := session(t, tvServer(t, sev, expanse), Options{})
 
@@ -1140,10 +1065,8 @@ func TestLibraryEpisodesOfOneShow(t *testing.T) {
 	}
 }
 
-// A show's name is matched the way show_episodes_exist matches it: a name
-// two shows answer to equally is refused naming both, a name that only
-// shares words with shows is refused naming the guesses, and neither is
-// read.
+// A show's name is matched the way show_episodes_exist matches it: a name two shows answer to equally is refused naming both, a name that only shares
+// words with shows is refused naming the guesses, and neither is read.
 func TestLibraryEpisodesRefusesAGuessOrATie(t *testing.T) {
 	t.Parallel()
 
@@ -1172,8 +1095,7 @@ func TestLibraryEpisodesRefusesAGuessOrATie(t *testing.T) {
 	}
 }
 
-// A name can be what another show's id is: Emby's ids are numbers, and 24 is
-// a show. Asked for "24" where one show has that id and another that name,
+// A name can be what another show's id is: Emby's ids are numbers, and 24 is a show. Asked for "24" where one show has that id and another that name,
 // neither is read in the other's place.
 func TestLibraryEpisodesRefusesAnIDThatIsAnotherShowsName(t *testing.T) {
 	t.Parallel()
@@ -1197,12 +1119,9 @@ func TestLibraryEpisodesRefusesAnIDThatIsAnotherShowsName(t *testing.T) {
 	}
 }
 
-// A show split across two entries that share its ids is answered whole by
-// both servers, either entry listing the other's episodes too, and an
-// episode in both folders comes back twice. The answer used to be whichever
-// copy the server listed last, and the other went unseen: here each row
-// answers for the asked entry's own copy where it has one, and names the
-// rest, with their facts when quality is asked for.
+// A show split across two entries that share its ids is answered whole by both servers, either entry listing the other's episodes too, and an episode
+// in both folders comes back twice. The answer used to be whichever copy the server listed last, and the other went unseen: here each row answers for
+// the asked entry's own copy where it has one, and names the rest, with their facts when quality is asked for.
 func TestShowEpisodesExistNamesEveryCopy(t *testing.T) {
 	t.Parallel()
 
@@ -1233,19 +1152,16 @@ func TestShowEpisodesExistNamesEveryCopy(t *testing.T) {
 	if rows[0]["other_copies"] != nil || rows[2]["other_copies"] != nil {
 		t.Errorf("an episode held once names other copies: %v, %v", rows[0]["other_copies"], rows[2]["other_copies"])
 	}
-	// the episode in both folders: the 360p copy speaks for the entry asked,
-	// and the 720p one in the renamed folder is named beside it
+	// the episode in both folders: the 360p copy speaks for the entry asked, and the 720p one in the renamed folder is named beside it
 	copies := objects(t, rows[1]["other_copies"], "other_copies")
-	if number(t, rows[1]["height"], "height") != 360 || len(copies) != 1 || text(copies[0]["id"]) != "w2-1-2" || text(copies[0]["series_id"]) != "w2" ||
-		number(t, copies[0]["height"], "height") != 720 || !strings.HasPrefix(text(copies[0]["path"]), "/media/shows/Zzyzx Wire (2002)/") {
+	if number(t, rows[1]["height"], "height") != 360 || len(copies) != 1 || text(copies[0]["id"]) != "w2-1-2" || text(copies[0]["series_id"]) != "w2" || number(t, copies[0]["height"], "height") != 720 || !strings.HasPrefix(text(copies[0]["path"]), "/media/shows/Zzyzx Wire (2002)/") {
 		t.Errorf("S01E02 = %v at %v, other copies %v: want the 360p copy with the 720p one named", rows[1]["id"], rows[1]["height"], copies)
 	}
 	if others := texts(out["duplicate_entries"]); !slices.Equal(others, []string{"w2"}) {
 		t.Errorf("duplicate_entries = %v, want w2", others)
 	}
 
-	// asked of the other entry, its own copy speaks; asked without quality,
-	// the copies are named without their facts; narrowed to one fact, they
+	// asked of the other entry, its own copy speaks; asked without quality, the copies are named without their facts; narrowed to one fact, they
 	// carry that one
 	out = mustCall(t, cs, "show_episodes_exist", map[string]any{"series_id": "w2", "episodes": ask[1:2]})
 	rows = objects(t, out["episodes"], "episodes")

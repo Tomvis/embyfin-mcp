@@ -6,10 +6,8 @@ import (
 	"testing"
 )
 
-// Both servers answer a search in their own order of how well each item
-// matches and ignore a sort asked for with it (seen live on both: "Dune",
-// newest first, came back oldest first). A query with a sort is sorted and
-// paged by the tool, over every match, by the sort's keys and the ones that
+// Both servers answer a search in their own order of how well each item matches and ignore a sort asked for with it (seen live on both: "Dune",
+// newest first, came back oldest first). A query with a sort is sorted and paged by the tool, over every match, by the sort's keys and the ones that
 // settle a tie.
 func TestLibraryItemsSortsASearch(t *testing.T) {
 	t.Parallel()
@@ -33,8 +31,7 @@ func TestLibraryItemsSortsASearch(t *testing.T) {
 	}{
 		{map[string]any{"query": "zzyzx", "sort": "year", "desc": true}, []string{"2", "1", "3"}},
 		{map[string]any{"query": "zzyzx", "sort": "year"}, []string{"3", "1", "2"}},
-		// by name, the two of one name by when they were added: the later
-		// first, as the whole order is reversed
+		// by name, the two of one name by when they were added: the later first, as the whole order is reversed
 		{map[string]any{"query": "zzyzx", "sort": "name", "desc": true}, []string{"2", "1", "3"}},
 		{map[string]any{"query": "zzyzx", "sort": "name"}, []string{"3", "1", "2"}},
 		// a page of the sorted matches

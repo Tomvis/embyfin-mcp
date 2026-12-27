@@ -9,10 +9,8 @@ import (
 	"time"
 )
 
-// healthServer is the made-up Emby of the task and log tests at once: a scan
-// a third done, a task that failed, three devices of which two are playing
-// and one is being re-encoded for, and a log with an error, a silence of two
-// minutes, an answer that took as long and a request never answered.
+// healthServer is the made-up Emby of the task and log tests at once: a scan a third done, a task that failed, three devices of which two are playing
+// and one is being re-encoded for, and a log with an error, a silence of two minutes, an answer that took as long and a request never answered.
 func healthServer(t *testing.T) *taskServer {
 	t.Helper()
 
@@ -41,8 +39,7 @@ func healthServer(t *testing.T) *taskServer {
 	return s
 }
 
-// One call says what is running, what failed, who is playing what and how,
-// and what the end of the log shows, with the counts in one line.
+// One call says what is running, what failed, who is playing what and how, and what the end of the log shows, with the counts in one line.
 func TestServerHealth(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +101,7 @@ func TestServerHealth(t *testing.T) {
 	}
 }
 
-// The stretch of log read and what counts as a gap or as slow are the
-// caller's to set, and each list is cut at limit while its count stays whole.
+// The stretch of log read and what counts as a gap or as slow are the caller's to set, and each list is cut at limit while its count stays whole.
 func TestServerHealthAsAsked(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +132,7 @@ func TestServerHealthAsAsked(t *testing.T) {
 	}
 }
 
-// A log that cannot be read leaves the rest of the answer standing, and
-// says so where the log's part would be.
+// A log that cannot be read leaves the rest of the answer standing, and says so where the log's part would be.
 func TestServerHealthWithoutTheLog(t *testing.T) {
 	t.Parallel()
 
@@ -163,15 +158,12 @@ func TestServerHealthWithoutTheLog(t *testing.T) {
 	}
 }
 
-// On Jellyfin a log line names an instant, which is what quiet is counted
-// from, and the answer says what its log cannot show.
+// On Jellyfin a log line names an instant, which is what quiet is counted from, and the answer says what its log cannot show.
 func TestServerHealthOnJellyfin(t *testing.T) {
 	t.Parallel()
 
 	written := time.Now().Add(-90 * time.Second).UTC()
-	log := "[" + written.Add(-2*time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [INF] [1] Example.Main: Startup complete\n" +
-		"[" + written.Add(-time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [ERR] [7] Example.Tasks.TaskManager: Error executing Scheduled Task\nExample.Data.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.\n" +
-		"[" + written.Format("2006-01-02 15:04:05.000 -07:00") + "] [WRN] [7] Example.Main: Slow going\n"
+	log := "[" + written.Add(-2*time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [INF] [1] Example.Main: Startup complete\n[" + written.Add(-time.Minute).Format("2006-01-02 15:04:05.000 -07:00") + "] [ERR] [7] Example.Tasks.TaskManager: Error executing Scheduled Task\nExample.Data.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.\n[" + written.Format("2006-01-02 15:04:05.000 -07:00") + "] [WRN] [7] Example.Main: Slow going\n"
 	f := newFakeServer(t)
 	f.jellyfin = true
 	f.mux.HandleFunc("GET /System/Info", func(w http.ResponseWriter, _ *http.Request) {

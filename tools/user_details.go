@@ -12,10 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// idsPerRequest is how many items a tool reads back by id in one request.
-// Jellyfin takes each id as a parameter of its own, about 37 bytes, and a
-// request line much past 8 KB is refused by a typical server or proxy: a user
-// with a couple of hundred series started failed the whole of user_stats
+// idsPerRequest is how many items a tool reads back by id in one request. Jellyfin takes each id as a parameter of its own, about 37 bytes, and a
+// request line much past 8 KB is refused by a typical server or proxy: a user with a couple of hundred series started failed the whole of user_stats
 // when they went in one request.
 const idsPerRequest = 100
 
@@ -24,12 +22,9 @@ type userRef struct {
 	User string `json:"user,omitempty" jsonschema:"user name or id; defaults to the first administrator"`
 }
 
-// titles counts items once per title. Copies of one film (or series, or
-// episode) in several places share their metadata provider ids, and Emby
-// keeps watch state and favourites by those ids, marking every copy at once,
-// where Jellyfin marks the one copy; counted by title, a film watched is one
-// film on both servers however many copies there are. An item with no
-// provider id is its own title.
+// titles counts items once per title. Copies of one film (or series, or episode) in several places share their metadata provider ids, and Emby keeps
+// watch state and favourites by those ids, marking every copy at once, where Jellyfin marks the one copy; counted by title, a film watched is one
+// film on both servers however many copies there are. An item with no provider id is its own title.
 type titles map[string]bool
 
 // titleKeys are the keys an item is known by: its type with each provider id.
@@ -80,8 +75,7 @@ func registerUserDetailTools(r *registry) {
 		MaxParentalRating *int     `json:"max_parental_rating,omitempty" jsonschema:"the server's rating score above which items are hidden, absent when nothing is hidden by rating. 0 is a limit, not none: Jellyfin scores G, TV-G and TV-Y 0, so an account held to those reads 0"`
 		LastLogin         string   `json:"last_login,omitempty"`
 		LastActivity      string   `json:"last_activity,omitempty"`
-		// how the account wants playback, which decides whether a file whose
-		// first audio track is in another language plays right for it
+		// how the account wants playback, which decides whether a file whose first audio track is in another language plays right for it
 		AudioLanguage         string `json:"audio_language,omitempty"    jsonschema:"preferred audio language (ISO 639-2, e.g. eng); absent means the server's default"`
 		SubtitleLanguage      string `json:"subtitle_language,omitempty" jsonschema:"preferred subtitle language; absent means the server's default"`
 		SubtitleMode          string `json:"subtitle_mode,omitempty"     jsonschema:"when subtitles show: Default, Always, OnlyForced, None, Smart (or HearingImpaired on Emby)"`
@@ -175,8 +169,7 @@ func registerUserDetailTools(r *registry) {
 		if err != nil {
 			return nil, statsOut{}, err
 		}
-		// one walk in the user's view, sorting each item by its watch state,
-		// rather than a filtered walk per number
+		// one walk in the user's view, sorting each item by its watch state, rather than a filtered walk per number
 		opts.UserID, opts.EnableUserData = u.ID, true
 
 		out := statsOut{User: u.Name}
@@ -184,9 +177,8 @@ func registerUserDetailTools(r *registry) {
 		genres := map[string]int{}
 		episodes := map[string]int{} // series id -> episodes watched
 		var plays []playsRow
-		// a title counts once per state, whichever of its copies carries it:
-		// Jellyfin marks the one copy watched, and the others come first in
-		// the sweep as often as not
+		// a title counts once per state, whichever of its copies carries it: Jellyfin marks the one copy watched, and the others come first in the
+		// sweep as often as not
 		played, favourited, inProgress := titles{}, titles{}, titles{}
 		var reads []embyfin.ReadResult
 		swept, err := client.ReadAll(ctx, opts, embyfin.ToAnswer, func(items []embyfin.Item) bool {
@@ -232,8 +224,7 @@ func registerUserDetailTools(r *registry) {
 		reads = append(reads, swept)
 		out.HoursWatched = math.Round(float64(ticks)/ticksPerMinute/60*10) / 10
 
-		// the series watched, for their names, genres and whether any
-		// episode is left
+		// the series watched, for their names, genres and whether any episode is left
 		out.SeriesStarted = len(episodes)
 		var series []seriesRow
 		// a batch at a time: see idsPerRequest

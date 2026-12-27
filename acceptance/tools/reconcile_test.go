@@ -9,10 +9,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// The tools a folder reconcile leans on, against real servers. The unit tests
-// run these against a canned server, which is exactly where they are weakest:
-// every matching bug found so far came from how a real server's search
-// behaves, not from the scoring.
+// The tools a folder reconcile leans on, against real servers. The unit tests run these against a canned server, which is exactly where they are
+// weakest: every matching bug found so far came from how a real server's search behaves, not from the scoring.
 
 // quality facts on the episodes an existence check finds, and only those.
 func TestShowEpisodesExistQuality(t *testing.T) {
@@ -29,8 +27,7 @@ func TestShowEpisodesExistQuality(t *testing.T) {
 	if fps := acctest.DecimalOr0(hit["frame_rate"]); fps < 4.9 || fps > 5.1 {
 		t.Errorf("frame_rate = %v, want the fixture's 5", hit["frame_rate"])
 	}
-	// never absent: the servers answer sdr for a test pattern, and unknown
-	// where they have not probed - either is a statement, a missing field is not
+	// never absent: the servers answer sdr for a test pattern, and unknown where they have not probed - either is a statement, a missing field is not
 	if hdr := acctest.Str(hit["hdr"]); hdr != "sdr" && hdr != "unknown" {
 		t.Errorf("hdr = %q on an SDR test pattern", hdr)
 	}
@@ -45,8 +42,7 @@ func TestShowEpisodesExistQuality(t *testing.T) {
 		}
 	}
 
-	// asked for particular facts, only those come back - and asking for them
-	// is asking for the facts, without quality as well
+	// asked for particular facts, only those come back - and asking for them is asking for the facts, without quality as well
 	narrow := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": sev, "episodes": ask, "fields": []string{"height", "frame_rate"}})
 	narrowed := acctest.Rows(t, narrow["episodes"], "episodes")
 	if len(narrowed) != 2 {
@@ -94,8 +90,7 @@ func TestShowEpisodesExistBatch(t *testing.T) {
 			t.Errorf("%s: %v", groups[i]["series"], groups[i])
 		}
 	}
-	// the one that did not resolve fails alone, and says so rather than
-	// reporting its episodes absent
+	// the one that did not resolve fails alone, and says so rather than reporting its episodes absent
 	bad := groups[2]
 	if acctest.Str(bad["error"]) == "" || len(acctest.Rows(t, bad["episodes"], "episodes")) != 0 || acctest.Num(t, bad["absent"], "absent") != 0 {
 		t.Errorf("an unresolvable series = %v", bad)
@@ -104,8 +99,7 @@ func TestShowEpisodesExistBatch(t *testing.T) {
 		t.Errorf("absent across the batch = %v, want 1", out["absent"])
 	}
 
-	// each query its own library, a name two series share failing on its
-	// own row, and the facts on every hit in the batch
+	// each query its own library, a name two series share failing on its own row, and the facts on every hit in the batch
 	out = suite.Call(t, "show_episodes_exist", map[string]any{"quality": true, "queries": []map[string]any{
 		{"series": "Severance", "library": "Messy Shows", "episodes": []map[string]any{{"season": 1, "episode": 3}}},
 		{"series": "Severance", "episodes": []map[string]any{{"season": 1, "episode": 1}}},
@@ -145,8 +139,8 @@ func TestShowEpisodesExistBatch(t *testing.T) {
 	}
 }
 
-// how a name was matched comes back with the answer, and a name that matches
-// nothing well enough is refused rather than answered about the nearest show.
+// how a name was matched comes back with the answer, and a name that matches nothing well enough is refused rather than answered about the nearest
+// show.
 func TestShowEpisodesExistMatching(t *testing.T) {
 	sev := findItem(t, "Shows", "Series", "Severance")
 	ep := []map[string]any{{"season": 1, "episode": 1}}
@@ -160,8 +154,7 @@ func TestShowEpisodesExistMatching(t *testing.T) {
 		t.Errorf("an id needs no matching: %v", byID["matched"])
 	}
 
-	// punctuation and accents the release name has and the library does not,
-	// each to the series it names
+	// punctuation and accents the release name has and the library does not, each to the series it names
 	for name, want := range map[string]string{"Sévérance": "Severance", "Breaking.Bad": "Breaking Bad", "The Expanse.": "The Expanse"} {
 		out, err := suite.Invoke("show_episodes_exist", map[string]any{"series": name, "library": "Shows", "episodes": ep})
 		if err != nil {
@@ -173,14 +166,12 @@ func TestShowEpisodesExistMatching(t *testing.T) {
 		}
 	}
 
-	// a spin-off does not resolve to its parent: the extra words are what say
-	// which show it is, so the only candidate is a guess, not a match
+	// a spin-off does not resolve to its parent: the extra words are what say which show it is, so the only candidate is a guess, not a match
 	if msg := suite.CallErr(t, "show_episodes_exist", map[string]any{"series": "Breaking Bad Insider", "library": "Shows", "episodes": ep}); !strings.Contains(msg, "nothing well enough") {
 		t.Errorf("a spin-off name was not refused: %s", msg)
 	}
-	// and a name sharing words with the shows that answer is none of them: the
-	// two Star Treks share its first two words, and neither is Picard, so both
-	// are offered back as guesses, not as a choice to narrow
+	// and a name sharing words with the shows that answer is none of them: the two Star Treks share its first two words, and neither is Picard, so
+	// both are offered back as guesses, not as a choice to narrow
 	msg := suite.CallErr(t, "show_episodes_exist", map[string]any{"series": "Star Trek Picard", "library": "Messy Shows", "episodes": ep})
 	for _, want := range []string{"nothing well enough", "the closest are", "Star Trek The Next Generation", "Star Trek: Deep Space Nine"} {
 		if !strings.Contains(msg, want) {
@@ -192,8 +183,8 @@ func TestShowEpisodesExistMatching(t *testing.T) {
 	}
 }
 
-// the fixtures hold Severance twice, a tidy copy and a messy one: every answer
-// about either names the other, and an absence says it may be there instead.
+// the fixtures hold Severance twice, a tidy copy and a messy one: every answer about either names the other, and an absence says it may be there
+// instead.
 func TestShowEpisodesExistDuplicates(t *testing.T) {
 	tidy := findItem(t, "Shows", "Series", "Severance")
 	messy := findItem(t, "Messy Shows", "Series", "Severance")
@@ -254,8 +245,7 @@ func TestLibraryEpisodesShapes(t *testing.T) {
 	}
 }
 
-// release names in the shapes that broke the parser, resolved against a real
-// server's search rather than a canned one.
+// release names in the shapes that broke the parser, resolved against a real server's search rather than a canned one.
 func TestShowResolveShapes(t *testing.T) {
 	for _, tc := range []struct{ name, library, want string }{
 		{"www.example.org    -    Severance.S01E01.1080p.WEB.H264-GROUP", "Shows", "Severance"},

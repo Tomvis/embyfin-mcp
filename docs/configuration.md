@@ -7,12 +7,14 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | Variable | Flag | What it does |
 |---|---|---|
 | `EMBYFIN_BACKEND` | `--backend`, `-b` | `emby`, the default, or `jellyfin` |
-| `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `http://nas:8096` |
+| `EMBYFIN_SERVER` | `--server`, `-s` | The media server's address, such as `https://nas:8920` |
 | `EMBYFIN_TOKEN` | `--token`, `-t` | The server's API key |
 | `EMBYFIN_CERTIFICATE_FINGERPRINT` | `--certificate-fingerprint` | For a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint |
-| `EMBYFIN_READ_ONLY` | `--read-only` | Load only tools that never change the server |
-| `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete; see below |
-| `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; see below |
+| `EMBYFIN_ALLOW_HTTP_FOR` | `--allow-http-for` | Talk over plain http to the servers listed and no other; see below |
+| `EMBYFIN_ALLOW_HTTP` | `--allow-http` | Talk to any server over plain http on the network; see below |
+| `EMBYFIN_ENABLE_WRITE` | `--enable-write` | Load the tools that change something; see below |
+| `EMBYFIN_ENABLE_DELETE` | `--enable-delete` | Load the tools that delete as well; needs `--enable-write` |
+| `EMBYFIN_ASK` | `--ask` | Ask the person before each call of a tool that writes or deletes; needs `--enable-write` |
 | `EMBYFIN_TOOLSETS` | `--toolsets` | Groups of tools to load, `core` by default; see [toolsets.md](toolsets.md) |
 | `EMBYFIN_ALLOW_TOOLS` | `--allow-tools` | Load these tools by name; see [toolsets.md](toolsets.md#allow-and-deny-lists) |
 | `EMBYFIN_DENY_TOOLS` | `--deny-tools` | Never load these tools |
@@ -20,7 +22,7 @@ Every option can be passed as a command-line flag, as an environment variable, o
 | `EMBYFIN_USER_ONLY` | `--user-only` | Act only for `EMBYFIN_USER`; see below |
 | `EMBYFIN_TMDB_TOKEN` | `--tmdb-token` | A TMDB key; see below |
 | `EMBYFIN_ANIME_LIST` | `--anime-list` | Where `audit_anime_ids` reads the Anime-Lists mapping: a URL or a file |
-| `EMBYFIN_LOG` | | How much to log; see below |
+| `EMBYFIN_LOG` | `--log` | How much to log; see below |
 | `EMBYFIN_LISTEN` | `--listen` | Serve over HTTP on this address, such as `:8080`, instead of stdio; see [service.md](service.md) |
 | `EMBYFIN_AUTH_TOKEN` | `--auth-token` | The bearer token an HTTP client must send; required with `--listen` |
 | `EMBYFIN_ALLOW_NO_AUTH` | `--allow-no-auth` | Serve HTTP with no token at all: anyone who can reach the port can use every tool |
@@ -34,9 +36,23 @@ An API key acts as the server, not as a user. So the tools that read or change w
 
 `EMBYFIN_USER` sets that default to another account. `EMBYFIN_USER_ONLY` also refuses any other account and narrows `user_list` and `item_last_watched` to it, for an instance that serves one person. Lookups the server answers only for an administrator still use the first one.
 
+### Plain http
+
+A server address on plain http is refused, because the API key would cross the network where anything on the way can read it. Use the server's https address.
+
+- A server on this machine, at `localhost` or `127.0.0.1`, is taken over http as before.
+- For a server that offers only http, on a network you trust, name it in `EMBYFIN_ALLOW_HTTP_FOR`: its address, or its host and port, such as `nas:8096`. Several are split by commas.
+- `EMBYFIN_ALLOW_HTTP` allows plain http for any server. Set one or the other, not both.
+
+### Writing
+
+A session only reads until `EMBYFIN_ENABLE_WRITE` is set. Without it a tool that changes something is absent from the tool list, not refused when called.
+
+`EMBYFIN_ENABLE_DELETE` and `EMBYFIN_ASK` each need it, and the server refuses to start with either alone.
+
 ### Deleting
 
-`EMBYFIN_ENABLE_DELETE` loads the seven tools that delete:
+`EMBYFIN_ENABLE_DELETE`, beside `EMBYFIN_ENABLE_WRITE`, loads the seven tools that delete:
 
 - `item_delete`, which removes the item's files, and a film's or a series' whole folder.
 - `item_orphans_delete`, `library_delete`, `playlist_delete`, `collection_delete`, `user_delete` and `plugin_uninstall`.
@@ -51,13 +67,13 @@ With `EMBYFIN_ASK` each call of a tool that writes or deletes stops and asks the
 - A client that cannot ask its user is refused the call. Over HTTP only a client on the newest protocol can be asked.
 - It loads nothing more. The tools that delete, `library_edit`'s `remove_paths`, `task_run` of anything but a scan and `plugin_install` still need `EMBYFIN_ENABLE_DELETE`: without it such a call is refused before anyone is asked, and with both set it asks too.
 - A delete tool called without `confirm` only says what it would remove, so that call is not asked about.
-- Beside `EMBYFIN_READ_ONLY` the server refuses to start: nothing is left to ask about.
+- Without `EMBYFIN_ENABLE_WRITE` the server refuses to start: nothing is loaded to ask about.
 
-`embyfin-mcp tools --ask` marks the tools that ask.
+`embyfin-mcp tools --enable-write --ask` marks the tools that ask.
 
 ### The TMDB key
 
-`EMBYFIN_TMDB_TOKEN` takes a TMDB API Read Access Token, or the older API Key. `EMBYFIN_TMDB_KEY` and `--tmdb-key` still work. It turns on:
+`EMBYFIN_TMDB_TOKEN` takes a TMDB API Read Access Token, or the older API Key. It turns on:
 
 - `audit_provider`: films' ids and runtimes, and episodes' runtimes, checked against TMDB.
 - `audit_missing_episodes` with `provider: true`: each series' whole run.
@@ -72,7 +88,7 @@ Answers are kept an hour. `provider_cache_clear` forgets them at once.
 
 ### Logging
 
-`EMBYFIN_LOG` sets the log level. It has no flag.
+`EMBYFIN_LOG` sets the log level. A word that is no level stops the start.
 
 - `WARN` is the default.
 - `INFO` adds a line for every call of a write or delete tool.
@@ -80,18 +96,18 @@ Answers are kept an hour. `provider_cache_clear` forgets them at once.
 
 ## The settings file
 
-Put a `.embyfin-mcp` file in your home folder for settings everywhere, or in the current folder for one project. The one in the current folder is read in place of the one at home.
+Put a `.embyfin-mcp` file in your home folder. No file in the current folder is read.
 
-Keys are the long flag names, written the way the environment writes them:
+Each line is `NAME=value`, named as the environment names it, with or without `EMBYFIN_`, or as the flag is:
 
 ```env
 BACKEND=jellyfin
-SERVER=http://nas:8096
+SERVER=https://nas:8920
 TOKEN=ey...
 TMDB_TOKEN=...
 ```
 
-A two-word flag takes an underscore: `TMDB_TOKEN` for `--tmdb-token`.
+A flag or an environment variable beats the file. A name in the file that is no setting stops the start, and says which.
 
 `--config` or `EMBYFIN_CONFIG` names the file to read, and it is then the only one read. Nothing in `~/.embyfin-mcp` reaches that run. A file that is named and is not there stops the server from starting.
 
@@ -100,7 +116,7 @@ A two-word flag takes an underscore: `TMDB_TOKEN` for `--tmdb-token`.
 From the shell, passing settings as environment variables:
 
 ```bash
-claude mcp add embyfin -e EMBYFIN_SERVER=http://nas:8096 -e EMBYFIN_TOKEN=... -- embyfin-mcp serve
+claude mcp add embyfin -e EMBYFIN_SERVER=https://nas:8920 -e EMBYFIN_TOKEN=... -- embyfin-mcp serve
 ```
 
 Or in `.mcp.json`:
@@ -113,9 +129,10 @@ Or in `.mcp.json`:
       "args": ["serve"],
       "env": {
         "EMBYFIN_BACKEND": "jellyfin",
-        "EMBYFIN_SERVER": "http://nas:8096",
+        "EMBYFIN_SERVER": "https://nas:8920",
         "EMBYFIN_TOKEN": "...",
-        "EMBYFIN_TOOLSETS": "curation"
+        "EMBYFIN_TOOLSETS": "curation",
+        "EMBYFIN_ENABLE_WRITE": "true"
       }
     }
   }

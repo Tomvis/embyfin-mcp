@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/sweep"
 )
 
-// TestEmbyReadSweep calls every Emby GET against the fixtures (see
-// sweep_test.go).
+// TestEmbyReadSweep calls every Emby GET against the fixtures (see sweep_test.go).
 //
 
 func TestEmbyReadSweep(t *testing.T) {
@@ -42,13 +41,11 @@ func TestEmbyReadSweep(t *testing.T) {
 	sessions := sdkacc.Must(embyc.Sessions.GetSessions(ctx, emby.GetSessionsOptions{})).Answer
 	devices := sdkacc.Must(embyc.Device.GetDevices(ctx)).Answer.Items
 	if len(people) == 0 || len(studios) == 0 || len(logs) == 0 || len(plugins) == 0 || len(sessions) == 0 || len(devices) == 0 || len(item.MediaSources) == 0 {
-		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d sessions, %d devices, %d media sources",
-			len(people), len(studios), len(logs), len(plugins), len(sessions), len(devices), len(item.MediaSources))
+		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d sessions, %d devices, %d media sources", len(people), len(studios), len(logs), len(plugins), len(sessions), len(devices), len(item.MediaSources))
 	}
 
 	director := people[slices.IndexFunc(people, func(p emby.BaseItemDto) bool { return p.Name == sdkacc.RidleyScott })]
-	// the Webhooks plugin Emby bundles is the one notification service, and
-	// has strings for its settings page
+	// the Webhooks plugin Emby bundles is the one notification service, and has strings for its settings page
 	webhooks := slices.IndexFunc(plugins, func(p emby.PluginsPluginInfo) bool { return p.Name == "Webhooks" })
 	if webhooks < 0 {
 		t.Fatalf("no Webhooks plugin among %+v", plugins)
@@ -70,10 +67,8 @@ func TestEmbyReadSweep(t *testing.T) {
 	}
 	// the catalogue the package routes read, once the server will fetch it
 	packages := embyPackages(ctx, t)
-	// the Live TV folder answers 500 (a null reference as it attaches the
-	// folder's people) until something has read the channel manager, and
-	// with the folder from then on: whatever the sweep's order, the manager
-	// is read first
+	// the Live TV folder answers 500 (a null reference as it attaches the folder's people) until something has read the channel manager, and with the
+	// folder from then on: whatever the sweep's order, the manager is read first
 	if _, err := embyc.LiveTv.GetLiveTvManageChannels(ctx, emby.GetLiveTvManageChannelsOptions{}); err != nil {
 		t.Fatal(err)
 	}
@@ -183,13 +178,11 @@ func TestEmbyReadSweep(t *testing.T) {
 		cases[name] = sweep.Case{Options: map[string]any{"UserId": adminID}}
 	}
 	cases["GetShowsByIdSimilar"] = sweep.Case{Options: map[string]any{"UserId": adminID}, Empty: "Emby finds no show like another among the fixtures, two of which are dramas"}
-	// an album is like another by its artist's other album, and a mix is
-	// made from music
+	// an album is like another by its artist's other album, and a mix is made from music
 	cases["GetAlbumsByIdSimilar"] = sweep.Case{Path: map[string]string{"Id": string(embyAlbum(t, musicID, sdkacc.DarkSide).Id)}, Options: map[string]any{"UserId": adminID}}
 	cases["GetItemsByIdInstantMix"] = sweep.Case{Path: map[string]string{"Id": string(album.Id)}}
-	// the by-name lists answer for a library read recursively: without one
-	// they list the names empty ({} for each), and /Trailers lists the
-	// user's libraries rather than nothing
+	// the by-name lists answer for a library read recursively: without one they list the names empty ({} for each), and /Trailers lists the user's
+	// libraries rather than nothing
 	for _, name := range []string{"GetOfficialRatings", "GetContainers", "GetYears"} {
 		cases[name] = sweep.Case{Options: map[string]any{"ParentId": moviesID, "Recursive": true}}
 	}
@@ -204,15 +197,13 @@ func TestEmbyReadSweep(t *testing.T) {
 	cases["GetAudioByIdStream"] = sweep.Case{Options: map[string]any{"Container": "mp3", "Static": true}}
 	cases["GetAudioByIdStreamByContainer"] = sweep.Case{Path: map[string]string{"Container": "mp3"}, Options: map[string]any{"Static": true}}
 	cases["GetAudioByIdByStreamFileName"] = sweep.Case{Path: map[string]string{"StreamFileName": "stream.mp3"}, Options: map[string]any{"Static": true}}
-	// universal audio needs a user, the instant mixes the artist or genre they
-	// are made from (UserId and Id, which the emby-undeclared-query workaround
-	// declares)
+	// universal audio needs a user, the instant mixes the artist or genre they are made from (UserId and Id, which the emby-undeclared-query
+	// workaround declares)
 	cases["GetAudioByIdUniversal"] = sweep.Case{Options: map[string]any{"UserId": adminID}}
 	cases["GetAudioByIdUniversalByContainer"] = sweep.Case{Path: map[string]string{"Container": "mp3"}, Options: map[string]any{"UserId": adminID}}
 	cases["GetArtistsInstantMix"] = sweep.Case{Options: map[string]any{"Id": musicArtists[0].Id}}
 	cases["GetMusicGenresInstantMix"] = sweep.Case{Options: map[string]any{"Id": musicGenres[0].Id}}
-	// the subtitle routes read the film with one, and the HLS subtitle
-	// playlist its media source (MediaSourceId, which the workaround declares)
+	// the subtitle routes read the film with one, and the HLS subtitle playlist its media source (MediaSourceId, which the workaround declares)
 	for _, name := range []string{
 		"GetItemsByIdByMediaSourceIdSubtitlesByIndexStreamByFormat", "GetItemsByIdByMediaSourceIdSubtitlesByIndexByStartPositionTicksStreamByFormat",
 		"GetVideosByIdByMediaSourceIdSubtitlesByIndexStreamByFormat", "GetVideosByIdByMediaSourceIdSubtitlesByIndexByStartPositionTicksStreamByFormat",
@@ -220,14 +211,12 @@ func TestEmbyReadSweep(t *testing.T) {
 		cases[name] = sweep.Case{Path: subtitle}
 	}
 	cases["GetVideosByIdSubtitlesM3u8"] = sweep.Case{Path: subtitle, Options: map[string]any{"MediaSourceId": subtitle["MediaSourceId"]}}
-	// a package from the catalogue, and the web strings of the Webhooks
-	// plugin in the language the wizard chose
+	// a package from the catalogue, and the web strings of the Webhooks plugin in the language the wizard chose
 	cases["GetPackagesByName"] = sweep.Case{Path: map[string]string{"Name": packages[0].Name}}
 	cases["GetPackagesUpdates"] = sweep.Case{MayBeEmpty: "the updates are the recorded catalogue's plugins newer than the ones the image ships, and an image newer than the recording has none"}
 	cases["GetWebStrings"] = sweep.Case{Options: map[string]any{"PluginId": plugins[webhooks].Id, "Locale": "en-US"}}
 	cases["GetWebStringset"] = sweep.Case{Options: map[string]any{"PluginId": plugins[webhooks].Id}}
-	// its notifier is keyed by the id GET /Notifications/Services lists, a
-	// route the document leaves out
+	// its notifier is keyed by the id GET /Notifications/Services lists, a route the document leaves out
 	cases["GetNotificationsServicesDefaults"] = sweep.Case{Options: map[string]any{"NotifierKey": "webhooknotifications", "UserId": adminID}}
 	// a playlist's sharing is answered only to a user session
 	cases["GetUsersItemAccess"] = sweep.Case{Status: 400, Options: map[string]any{"ItemId": playlist}, Why: embyNoUserOfKey}
@@ -235,9 +224,9 @@ func TestEmbyReadSweep(t *testing.T) {
 	sdkacc.RunSweep(t, "emby", embyc, fixtures, cases, embyMissingIDs)
 }
 
-// embyMissingIDs are ids of each kind that nothing on a test server has, in the form Emby gives that kind, and what Emby answers each. An
-// item is read the way the neutral client reads one in a user's view, and a gone one is a 404 there, which is how a deleted item is told
-// from an error; a task is a 404 too. A user and a media source are only noted: nothing of embyfin's reads either by its id.
+// embyMissingIDs are ids of each kind that nothing on a test server has, in the form Emby gives that kind, and what Emby answers each. An item is
+// read the way the neutral client reads one in a user's view, and a gone one is a 404 there, which is how a deleted item is told from an error; a
+// task is a 404 too. A user and a media source are only noted: nothing of embyfin's reads either by its id.
 var embyMissingIDs = map[string]sweep.Missing{
 	"ItemID":        {ID: "987654321", Operation: "GetUsersByUserIdItemsById", Want: "404"},
 	"TaskID":        {ID: "0123456789abcdef0123456789abcdef", Want: "404"},
@@ -260,8 +249,7 @@ const (
 	embyNoParty     = "no watch party is running"
 	embyNoBranding  = "no branding is set on a fresh server"
 	embyNoExtras    = "the fixture films have no intros, trailers, extras or additional parts"
-	// the proxy stores an answer this size as a placeholder, and serves the
-	// placeholder when it records one as well as when it replays it
+	// the proxy stores an answer this size as a placeholder, and serves the placeholder when it records one as well as when it replays it
 	embyReleaseNotes = "the release notes come from GitHub, whose answer is too large for a cassette: the provider proxy hands the server a placeholder in every mode, which it cannot read"
 )
 
@@ -344,8 +332,7 @@ var embySweepCases = map[string]sweep.Case{
 	// the server's routes
 	"GetUsersByUserIdTypedSettingsByKey": {Status: 500, Path: map[string]string{"Key": "home"}, Why: "the typed settings keys are undocumented, and the server answers 500 for one it does not have"},
 
-	// the GETs that answer, with nothing in it, on a fresh server and the
-	// fixtures: what they read is not there to read
+	// the GETs that answer, with nothing in it, on a fresh server and the fixtures: what they read is not there to read
 	"GetLiveTvInfo":                               {Empty: embyNoTuner},
 	"GetLiveTvChannelTags":                        {Empty: embyNoTuner},
 	"GetLiveTvChannelTagsPrefixes":                {Empty: embyNoTuner},

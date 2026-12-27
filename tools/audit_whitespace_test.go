@@ -10,8 +10,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// Which sort names were set, as each server says it: Emby lists a sort name
-// as it stands and locks one an edit set; Jellyfin lists its own reading of
+// Which sort names were set, as each server says it: Emby lists a sort name as it stands and locks one an edit set; Jellyfin lists its own reading of
 // the sort name and the one set apart, empty when none was.
 func TestSortNameSet(t *testing.T) {
 	t.Parallel()
@@ -33,8 +32,7 @@ func TestSortNameSet(t *testing.T) {
 	}
 }
 
-// whitespaceLibrary is a canned server holding one library, at a folder with
-// two spaces of its own, and the items given; answered in pages, and by id
+// whitespaceLibrary is a canned server holding one library, at a folder with two spaces of its own, and the items given; answered in pages, and by id
 // for the versions of an item held in several files.
 func whitespaceLibrary(t *testing.T, jellyfin bool, items []map[string]any) *fakeServer {
 	t.Helper()
@@ -91,10 +89,8 @@ func objectsOf(v any) []map[string]any {
 	return list
 }
 
-// whitespaceItems is a library with a space out of place in every place the
-// audit reads, and some that are not out of place at all. A film held in two
-// files is listed as Jellyfin lists it, one item naming its second file only
-// when asked by id, or as Emby does, each file an item of its own.
+// whitespaceItems is a library with a space out of place in every place the audit reads, and some that are not out of place at all. A film held in
+// two files is listed as Jellyfin lists it, one item naming its second file only when asked by id, or as Emby does, each file an item of its own.
 func whitespaceItems(jellyfin bool) []map[string]any {
 	show := "/zz/my  lib/Zzyzx Show\u00a0"
 	film := "/zz/my  lib/Zzyzx  Film (2001)"
@@ -104,12 +100,9 @@ func whitespaceItems(jellyfin bool) []map[string]any {
 			"MediaSources": []map[string]any{{"Path": "/zz/my  lib/Zzyzx Versions (2003)/Zzyzx Versions (2003).mkv"}, {"Path": "/zz/my  lib/Zzyzx Versions (2003)/Zzyzx Versions (2003) - 720p .mkv"}},
 		},
 	}
-	// sort names set by hand. Emby lists one as it stands, and locks one an
-	// edit set; Jellyfin lists its own reading of it - lowercased, articles
-	// and dashes dropped, numbers padded - and the one set apart. So
-	// Jellyfin's listing has two spaces in a sort name set with none, and in
-	// one it made from a name with none. One set with the name's own words
-	// and two spaces is judged all the same
+	// sort names set by hand. Emby lists one as it stands, and locks one an edit set; Jellyfin lists its own reading of it - lowercased, articles and
+	// dashes dropped, numbers padded - and the one set apart. So Jellyfin's listing has two spaces in a sort name set with none, and in one it made
+	// from a name with none. One set with the name's own words and two spaces is judged all the same
 	sorted := map[string]any{"Id": "m2", "SortName": "Zzyzx  Sorted", "LockedFields": []string{"SortName"}}
 	words := map[string]any{"Id": "m8", "Type": "Movie", "Name": "Zzyzx Words", "SortName": "Zzyzx  Words", "LockedFields": []string{"SortName"}, "Path": "/zz/my  lib/Zzyzx Words (2007)/Zzyzx Words (2007).mkv"}
 	dashed := map[string]any{"Id": "m6", "Type": "Movie", "Name": "Zzyzx Dashed", "SortName": "Zzyzx 2 - A Film", "LockedFields": []string{"SortName"}, "Path": "/zz/my  lib/Zzyzx Dashed (2005)/Zzyzx Dashed (2005).mkv"}
@@ -136,8 +129,7 @@ func whitespaceItems(jellyfin bool) []map[string]any {
 	maps.Copy(other, sorted)
 
 	return append(versions, []map[string]any{
-		// an episode met before its series: the folder is titled for the
-		// series once the series comes by
+		// an episode met before its series: the folder is titled for the series once the series comes by
 		{"Id": "e1", "Type": "Episode", "Name": "Pilot ", "SortName": "Pilot ", "SeriesName": "Zzyzx Show", "ParentIndexNumber": 1, "IndexNumber": 1, "Path": show + "/Season 01/Zzyzx Show S01E01 .mkv"},
 		{"Id": "e2", "Type": "Episode", "Name": "Title : Subtitle", "SortName": "Title : Subtitle", "SeriesName": "Zzyzx Show", "ParentIndexNumber": 1, "IndexNumber": 2, "Path": show + "/Season 01/Zzyzx Show S01E02.mkv"},
 		{"Id": "se1", "Type": "Season", "Name": "Season 1", "SortName": "0001", "Path": show + "/Season 01"},
@@ -148,8 +140,7 @@ func whitespaceItems(jellyfin bool) []map[string]any {
 			"Genres": []string{"Science  Fiction"}, "TagItems": []map[string]any{{"Name": "Zzyzx\u00a0Tag"}}, "Tags": []string{"Zzyzx\u00a0Tag"}, "Studios": []map[string]any{{"Name": "Zzyzx  Pictures"}},
 			"People": []map[string]any{{"Id": "p1", "Name": "Zzyzx  Person", "Type": "Director"}, {"Id": "p1", "Name": "Zzyzx  Person", "Type": "Writer"}},
 		},
-		// a sort name set by hand, and an original title with a tab in it,
-		// in the same folder as the film before it
+		// a sort name set by hand, and an original title with a tab in it, in the same folder as the film before it
 		other,
 		dashed,
 		words,
@@ -163,18 +154,15 @@ func whitespaceItems(jellyfin bool) []map[string]any {
 		// music: a track's album folder, and an artist with no folder
 		{"Id": "a1", "Type": "Audio", "Name": "Zzyzx Song", "Path": "/zz/my  lib/Zzyzx Artist/Zzyzx  Album/01 - Zzyzx Song.mp3"},
 		{"Id": "ar1", "Type": "MusicArtist", "Name": "Zzyzx Artist "},
-		// the people the server lists: one credited, one whose name is
-		// clean, and one no item of the library credits
+		// the people the server lists: one credited, one whose name is clean, and one no item of the library credits
 		{"Id": "p1", "Type": "Person", "Name": "Zzyzx  Person"},
 		{"Id": "p2", "Type": "Person", "Name": "Zzyzx Clean"},
 		{"Id": "p3", "Type": "Person", "Name": "Zzyzx  Nobody"},
 	}...)
 }
 
-// audit_whitespace through the tool: every place a name is read, each
-// problem once, a shared value or folder once with how many carry it, and
-// nothing reported for the library's own folder, the ideographic space, an
-// original title's French colon or a sort name the server made.
+// audit_whitespace through the tool: every place a name is read, each problem once, a shared value or folder once with how many carry it, and nothing
+// reported for the library's own folder, the ideographic space, an original title's French colon or a sort name the server made.
 func TestAuditWhitespace(t *testing.T) {
 	t.Parallel()
 
@@ -248,8 +236,7 @@ func TestAuditWhitespace(t *testing.T) {
 		check(sorted["m2"], map[string]any{"problem": "double_space", "text": "Zzyzx␣␣Sorted", "value": "Zzyzx  Sorted", "suggest": "Zzyzx Sorted", "fix": whitespaceFixes["sort_name"]})
 		// set with the name's own words, and still judged
 		check(sorted["m8"], map[string]any{"problem": "double_space", "text": "Zzyzx␣␣Words"})
-		// one Emby made from the name, with a space the name has not; on
-		// Jellyfin, where none was set, its own reading is not judged
+		// one Emby made from the name, with a space the name has not; on Jellyfin, where none was set, its own reading is not judged
 		if m9, judged := sorted["m9"]; judged == jellyfin {
 			t.Errorf("jellyfin %v: the sort name made from the name, with a space it has not = %v", jellyfin, m9)
 		} else if !jellyfin {
@@ -311,8 +298,7 @@ func TestAuditWhitespace(t *testing.T) {
 			t.Errorf("an unknown where = %q", refusal)
 		}
 
-		// audit_all counts every place but the file names, and says how
-		// many of those there are
+		// audit_all counts every place but the file names, and says how many of those there are
 		row, err := whitespaceAllRow(t.Context(), f.client(t), "")
 		if err != nil {
 			t.Fatal(err)
@@ -323,8 +309,7 @@ func TestAuditWhitespace(t *testing.T) {
 	}
 }
 
-// A person's fix on each server, as the live suites found them: Emby renames
-// a person in place, Jellyfin takes a renamed one off every item.
+// A person's fix on each server, as the live suites found them: Emby renames a person in place, Jellyfin takes a renamed one off every item.
 func TestPersonFix(t *testing.T) {
 	t.Parallel()
 
@@ -336,8 +321,7 @@ func TestPersonFix(t *testing.T) {
 	}
 }
 
-// A value that is spaces and nothing else has no name left once they are put
-// right: the row suggests nothing, and its fix says a name must be given,
+// A value that is spaces and nothing else has no name left once they are put right: the row suggests nothing, and its fix says a name must be given,
 // where it would otherwise say to rename to the suggestion.
 func TestAuditWhitespaceWithNothingLeftToSuggest(t *testing.T) {
 	t.Parallel()

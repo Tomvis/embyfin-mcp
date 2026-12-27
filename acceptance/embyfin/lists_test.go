@@ -55,6 +55,12 @@ func TestACollectionMadeChangedAndDeleted(t *testing.T) {
 	})
 	held := func() ([]string, error) { return client.CollectionMembers(ctx, id) }
 
+	// Jellyfin can save a new collection without the items it was made with, which is what KeepMembers is for: a caller follows the one with the
+	// other
+	if err := client.KeepMembers(ctx, id, []string{alien.ID}); err != nil {
+		t.Fatal(err)
+	}
+
 	if got := members(t, held, alien.ID); !slices.Equal(got, []string{alien.ID}) {
 		t.Fatalf("the new collection holds %v, want %s", got, alien.ID)
 	}
@@ -88,8 +94,8 @@ func TestACollectionMadeChangedAndDeleted(t *testing.T) {
 	}
 }
 
-// A playlist is made of two films in order, given a third, renamed, and loses the middle one, and reads back in the order it was put in. The
-// servers take a new playlist differently and one will not let a key read or rename one; the caller sees neither.
+// A playlist is made of two films in order, given a third, renamed, and loses the middle one, and reads back in the order it was put in. The servers
+// take a new playlist differently and one will not let a key read or rename one; the caller sees neither.
 func TestAPlaylistMadeChangedAndDeleted(t *testing.T) {
 	ctx := server(t)
 	alien, aliens, blade := film(t, sdkacc.Alien), film(t, sdkacc.Aliens), film(t, sdkacc.BladeRunner)

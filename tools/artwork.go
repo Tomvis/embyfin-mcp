@@ -41,9 +41,8 @@ func registerArtworkTools(r *registry) {
 			imgType = "Primary"
 		}
 		limit := mcpregistry.LimitOr(in.Limit, 10)
-		// an id no item has: Emby answers the image reads with a bare 500 and
-		// Jellyfin with a 404, neither of which says the id is wrong. A
-		// version's own id is an item's, whose images the server answers
+		// an id no item has: Emby answers the image reads with a bare 500 and Jellyfin with a 404, neither of which says the id is wrong. A version's
+		// own id is an item's, whose images the server answers
 		if _, _, err := client.ItemByIDOrVersion(ctx, in.ID); err != nil {
 			return nil, artworkOut{}, err
 		}
@@ -91,18 +90,15 @@ func registerArtworkTools(r *registry) {
 		Note     string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_artwork_set",
-		Description: "Apply a remote image as the item's poster/backdrop/etc. The server downloads whatever URL it is given - a candidate from item_artwork or any other - and the image it replaces is gone. " +
-			"When that image is a file beside the media (a film's poster.jpg in its folder), Emby DELETES it and keeps the new image in its own metadata folder; with the library's option to save artwork beside the media on, Emby writes the new image over the file instead, and Jellyfin deletes it, writes the new image as folder.jpg and writes the item's nfo beside the media again. Otherwise Jellyfin keeps the file. No tool puts a deleted or written-over file back. " +
-			"The answer names the file removed, written over or written, and where the server keeps the new image.",
+		Name:        "item_artwork_set",
+		Description: "Apply a remote image as the item's poster/backdrop/etc. The server downloads whatever URL it is given - a candidate from item_artwork or any other - and the image it replaces is gone. When that image is a file beside the media (a film's poster.jpg in its folder), Emby DELETES it and keeps the new image in its own metadata folder; with the library's option to save artwork beside the media on, Emby writes the new image over the file instead, and Jellyfin deletes it, writes the new image as folder.jpg and writes the item's nfo beside the media again. Otherwise Jellyfin keeps the file. No tool puts a deleted or written-over file back. The answer names the file removed, written over or written, and where the server keeps the new image.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in setIn) (*mcp.CallToolResult, setOut, error) {
 		imgType := in.Type
 		if imgType == "" {
 			imgType = "Primary"
 		}
 
-		// what is beside the media now, and the image of this type: what the
-		// apply may delete, write over, or write beside it
+		// what is beside the media now, and the image of this type: what the apply may delete, write over, or write beside it
 		it, err := client.ItemByID(ctx, in.ID)
 		if err != nil {
 			return nil, setOut{}, err
@@ -166,9 +162,8 @@ func registerArtworkTools(r *registry) {
 				out.Removed = old.Path
 				notes = append(notes, "the server deleted "+old.Path+", the image this one replaced, from beside the media")
 			case now != nil && mediapath.Trim(now.Path) == mediapath.Trim(old.Path):
-				// the set was answered, and the image is the file the old
-				// one was: Emby, saving artwork beside the media, wrote
-				// over it (seen on 4.10)
+				// the set was answered, and the image is the file the old one was: Emby, saving artwork beside the media, wrote over it (seen on
+				// 4.10)
 				out.Replaced = old.Path
 				notes = append(notes, "the server lists the new image as "+old.Path+", the file the image it replaced was: it wrote the new image over it")
 			}

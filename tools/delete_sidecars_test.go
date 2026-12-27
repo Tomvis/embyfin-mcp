@@ -7,12 +7,9 @@ import (
 	"time"
 )
 
-// A film sharing its folder takes, besides its own file, every nfo, subtitle
-// and piece of artwork whose name begins with its file's name whatever the
-// case - a neighbour's too, when the neighbour's name begins the same way -
-// and never a media file, the neighbour's or its own trailer. That is what
-// Emby 4.10 was seen to delete, by its own list of kinds (an .ass subtitle
-// goes, an .idx does not), and the refusal names exactly that.
+// A film sharing its folder takes, besides its own file, every nfo, subtitle and piece of artwork whose name begins with its file's name whatever the
+// case - a neighbour's too, when the neighbour's name begins the same way - and never a media file, the neighbour's or its own trailer. That is what
+// Emby 4.10 was seen to delete, by its own list of kinds (an .ass subtitle goes, an .idx does not), and the refusal names exactly that.
 func TestItemDeleteNamesTheSidecarsTheServerTakes(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +30,7 @@ func TestItemDeleteNamesTheSidecarsTheServerTakes(t *testing.T) {
 		disk.paths[dir+"/"+name] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -51,8 +48,7 @@ func TestItemDeleteNamesTheSidecarsTheServerTakes(t *testing.T) {
 			t.Errorf("the refusal names %s, which the server keeps: %s", name, msg)
 		}
 	}
-	// and it says which of them are not the film's own: Plugh II's sidecars,
-	// and a Plugh III fanart with no film beside it, go only because their
+	// and it says which of them are not the film's own: Plugh II's sidecars, and a Plugh III fanart with no film beside it, go only because their
 	// names begin with the film's
 	_, others, found := strings.Cut(msg, "Of those, ")
 	if !found {

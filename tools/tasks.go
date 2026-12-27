@@ -51,12 +51,10 @@ func taskRowOf(t *embyfin.Task) taskRow {
 	return row
 }
 
-// errorDetailMost is how much of a failure's full text task_get gives: a
-// stack names the code at fault in its first frames.
+// errorDetailMost is how much of a failure's full text task_get gives: a stack names the code at fault in its first frames.
 const errorDetailMost = 8000
 
-// stopChecks is how many times task_stop looks at a task it asked to stop,
-// a settle interval apart: fifteen seconds as a server is polled.
+// stopChecks is how many times task_stop looks at a task it asked to stop, a settle interval apart: fifteen seconds as a server is polled.
 const stopChecks = 60
 
 func registerTaskTools(r *registry) {
@@ -156,9 +154,8 @@ func registerTaskTools(r *registry) {
 		Note   string   `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "task_edit",
-		Description: "Change when one of the server's scheduled tasks starts by itself: triggers replaces every trigger the task has, and the answer gives them before and after, read back from the server. Times of day are the server's own clock. " +
-			"The task is not run by this, and nothing else about it changes. Giving a first trigger to a task that has none makes the server run a task nothing runs now, which is what task_run does: for any task but the library scan that needs --enable-delete, as task_run does. Moving, adding to or taking away the triggers of a task that already starts by itself does not.",
+		Name:        "task_edit",
+		Description: "Change when one of the server's scheduled tasks starts by itself: triggers replaces every trigger the task has, and the answer gives them before and after, read back from the server. Times of day are the server's own clock. The task is not run by this, and nothing else about it changes. Giving a first trigger to a task that has none makes the server run a task nothing runs now, which is what task_run does: for any task but the library scan that needs --enable-delete, as task_run does. Moving, adding to or taking away the triggers of a task that already starts by itself does not.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in taskEditIn) (*mcp.CallToolResult, taskEditOut, error) {
 		task, err := client.FindTask(ctx, in.Task)
 		if err != nil {

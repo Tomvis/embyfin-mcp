@@ -26,8 +26,8 @@ func TestTheAnswerRulesNameWhatToolsAnswer(t *testing.T) {
 	}
 }
 
-// What a tool answers is cleaned around the tool: text has what does not show taken out and is cut when longer than anything a tool means to send,
-// a path and a value to hand back are left exactly as held, and a server's words lose what an address in them may carry a key in.
+// What a tool answers is cleaned around the tool: text has what does not show taken out and is cut when longer than anything a tool means to send, a
+// path and a value to hand back are left exactly as held, and a server's words lose what an address in them may carry a key in.
 func TestAnAnswerIsCleanedAndItsHandlesAreNot(t *testing.T) {
 	t.Parallel()
 

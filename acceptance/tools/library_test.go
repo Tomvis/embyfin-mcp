@@ -22,8 +22,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// noLeftoverLibraries stops a test that counts the libraries when one an
-// earlier test made is still there, naming it: the earlier test's clean-up
+// noLeftoverLibraries stops a test that counts the libraries when one an earlier test made is still there, naming it: the earlier test's clean-up
 // says why it could not remove it, and the count here would only be wrong.
 func noLeftoverLibraries(t *testing.T) {
 	t.Helper()
@@ -63,14 +62,12 @@ func TestLibraryList(t *testing.T) {
 		if acctest.Str(row["id"]) == "" {
 			t.Errorf("%s has no id", l.Name)
 		}
-		// made without save_nfo, each keeps its server's own default:
-		// Jellyfin runs every saver for a library that lists none, Emby none
+		// made without save_nfo, each keeps its server's own default: Jellyfin runs every saver for a library that lists none, Emby none
 		if saves, ok := row["saves_nfo"].(bool); !ok || saves != isJellyfin() {
 			t.Errorf("%s saves_nfo = %v on %s", l.Name, row["saves_nfo"], backend)
 		}
 	}
-	// the servers list a folder of their own for the collections once there
-	// is one, and Emby one for the playlists too; nothing else is listed
+	// the servers list a folder of their own for the collections once there is one, and Emby one for the playlists too; nothing else is listed
 	for name, row := range got {
 		if slices.ContainsFunc(libraries, func(l libraryFixture) bool { return l.Name == name }) {
 			continue
@@ -88,8 +85,7 @@ func TestLibraryListRefusesAnArgument(t *testing.T) {
 	}
 }
 
-// serverFolders are the folders the servers list as libraries of their own
-// once a collection (both) or a playlist (Emby) is made, by the kind they
+// serverFolders are the folders the servers list as libraries of their own once a collection (both) or a playlist (Emby) is made, by the kind they
 // give each.
 var serverFolders = map[string]string{"Collections": "boxsets", "Playlists": "playlists"}
 
@@ -105,9 +101,8 @@ func TestLibraryGet(t *testing.T) {
 		t.Errorf("by id = %v, by name %v", byID, out)
 	}
 
-	// each library counted by its own kinds, exactly: a film library its
-	// films, a show library its series and episode files, the music its
-	// artists, albums and songs
+	// each library counted by its own kinds, exactly: a film library its films, a show library its series and episode files, the music its artists,
+	// albums and songs
 	for _, l := range libraries {
 		want := map[string]any{"Movie": float64(l.Items())}
 		switch l.Type {
@@ -120,18 +115,15 @@ func TestLibraryGet(t *testing.T) {
 		if counts := acctest.Object(t, got["type_counts"], "type_counts"); !reflect.DeepEqual(counts, want) {
 			t.Errorf("%s type_counts = %v, want %v", l.Name, counts, want)
 		}
-		// the item count is every item under it but the folders: on Jellyfin
-		// the counted kinds and the seasons; Emby keeps more items besides,
-		// and is never below them
+		// the item count is every item under it but the folders: on Jellyfin the counted kinds and the seasons; Emby keeps more items besides, and is
+		// never below them
 		sum := 0
 		for _, n := range want {
 			sum += acctest.NumOr0(n)
 		}
 		seasons := acctest.Num(t, suite.Call(t, "library_items", map[string]any{"library": l.Name, "types": "Season", "limit": 1})["total"], "total")
-		// Jellyfin keeps an artist with no folder of its own - one only the
-		// tags name, Various Artists and The Pink Floyd - among its metadata
-		// rather than under the library: counted among the library's kinds,
-		// and not among its items
+		// Jellyfin keeps an artist with no folder of its own - one only the tags name, Various Artists and The Pink Floyd - among its metadata rather
+		// than under the library: counted among the library's kinds, and not among its items
 		if isJellyfin() && l.Type == "music" {
 			sum -= 2
 		}
@@ -236,8 +228,7 @@ func TestLibrarySearch(t *testing.T) {
 	}
 }
 
-// Every order library_items offers, each read against the facts it orders
-// by rather than a list typed out here.
+// Every order library_items offers, each read against the facts it orders by rather than a list typed out here.
 func TestLibraryItemsSorts(t *testing.T) {
 	all := suite.Call(t, "library_items", map[string]any{"library": "Movies", "limit": 50})
 	byName := names(t, all["items"], "items")
@@ -251,8 +242,7 @@ func TestLibraryItemsSorts(t *testing.T) {
 		t.Errorf("desc without a sort = %v, want %v", got, acctest.Reversed(byName))
 	}
 
-	// premiered: TMDB's release dates, which for these films fall in the
-	// order of their years
+	// premiered: TMDB's release dates, which for these films fall in the order of their years
 	out = suite.Call(t, "library_items", map[string]any{"library": "Movies", "sort": "premiered", "limit": 50})
 	if got := names(t, out["items"], "items"); !slices.Equal(got, []string{"Alien", "Blade Runner", "Aliens", "Princess Mononoke", "The Thirteenth Floor", "Brüno", "Limitless", "Arrival", "Dune", "Dune: Part Two"}) {
 		t.Errorf("by premiere = %v", got)
@@ -269,11 +259,9 @@ func TestLibraryItemsSorts(t *testing.T) {
 		t.Errorf("by rating, highest first = %v", ratings)
 	}
 
-	// runtime: the messy shows' episodes, longest first - Deep Space Nine's
-	// broken file, whose duration claims twelve hours, then the longest
-	// episodes TMDB lists: The Next Generation's pilot, Deep Space Nine's,
-	// and Andor's file holding two episodes (with the seconds testenv.sh adds
-	// by episode)
+	// runtime: the messy shows' episodes, longest first - Deep Space Nine's broken file, whose duration claims twelve hours, then the longest
+	// episodes TMDB lists: The Next Generation's pilot, Deep Space Nine's, and Andor's file holding two episodes (with the seconds testenv.sh adds by
+	// episode)
 	out = suite.Call(t, "library_items", map[string]any{"library": "Messy Shows", "types": "Episode", "sort": "runtime", "desc": true, "limit": 50})
 	rows := acctest.Rows(t, out["items"], "items")
 	runtimes := make([]int, 0, len(rows))
@@ -290,8 +278,7 @@ func TestLibraryItemsSorts(t *testing.T) {
 		t.Errorf("at random = %v of %v, want every film once", got, out["total"])
 	}
 
-	// played: most recently played first, in a user's view. Played is
-	// what finishing a film sets, and marking one watched sets it too
+	// played: most recently played first, in a user's view. Played is what finishing a film sets, and marking one watched sets it too
 	first, second := findItem(t, "Movies", "Movie", "Princess Mononoke"), findItem(t, "Movies", "Movie", "Dune")
 	t.Cleanup(func() {
 		for _, id := range []string{first, second} {
@@ -310,8 +297,7 @@ func TestLibraryItemsSorts(t *testing.T) {
 	}
 }
 
-// An item part way through is in progress in the view of the user it is
-// part way through for, and nobody else's.
+// An item part way through is in progress in the view of the user it is part way through for, and nobody else's.
 func TestLibraryItemsInProgress(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	suite.Call(t, "item_set_state", map[string]any{"id": arrival, "user": "alice", "position_s": 30})
@@ -335,15 +321,13 @@ func TestLibraryItemsAddedSince(t *testing.T) {
 	for _, it := range everything {
 		stamps = append(stamps, stamp(t, it["added"]))
 	}
-	// newest first, across every row, the stamps read as times: as strings
-	// the fractions of a second of different lengths order wrongly
+	// newest first, across every row, the stamps read as times: as strings the fractions of a second of different lengths order wrongly
 	if !slices.IsSortedFunc(stamps, func(a, b time.Time) int { return b.Compare(a) }) {
 		t.Errorf("not newest first: %v", stamps)
 	}
 
-	// a limit keeps the newest: the three it answers are as new as the
-	// newest three of the whole list (films added in the same second may
-	// come in either order, so it is their stamps that are compared)
+	// a limit keeps the newest: the three it answers are as new as the newest three of the whole list (films added in the same second may come in
+	// either order, so it is their stamps that are compared)
 	out := suite.Call(t, "library_items", map[string]any{"library": "Movies", "added_since": since, "limit": 3})
 	items := acctest.Rows(t, out["items"], "items")
 	if len(items) != 3 || acctest.Num(t, out["total"], "total") != len(movies) {
@@ -404,8 +388,7 @@ func stamp(t *testing.T, v any) time.Time {
 	return at
 }
 
-// added_since cuts at the time given, and an item added before it is left
-// out: a film dated a month back is among those added in sixty days and not
+// added_since cuts at the time given, and an item added before it is left out: a film dated a month back is among those added in sixty days and not
 // in seven.
 func TestLibraryItemsAddedSinceCuts(t *testing.T) {
 	cube := findItem(t, "Messy Movies", "Movie", "Cube")
@@ -430,8 +413,7 @@ func TestLibraryItemsAddedSinceCuts(t *testing.T) {
 	}
 }
 
-// genres lists the genres a library's items carry: library_filters, by value
-// with how many carry each.
+// genres lists the genres a library's items carry: library_filters, by value with how many carry each.
 func genres(t *testing.T, args map[string]any) []string {
 	t.Helper()
 
@@ -457,13 +439,11 @@ func TestLibraryFiltersGenres(t *testing.T) {
 	if got := genres(t, map[string]any{"library": "Movies"}); !slices.Equal(got, want) {
 		t.Errorf("Movies genres = %v, want %v", got, want)
 	}
-	// the messy shows carry only what their nfo says, the two spellings of
-	// one genre as two
+	// the messy shows carry only what their nfo says, the two spellings of one genre as two
 	if got := genres(t, map[string]any{"library": "Messy Shows", "types": "Series"}); !slices.Equal(got, []string{"Animation", "Comedy", "Drama", "Science Fiction", "Science-Fiction"}) {
 		t.Errorf("Messy Shows genres = %v, want Animation, Comedy, Drama, Science Fiction and Science-Fiction", got)
 	}
-	// across every library, the films and series: the music is left out
-	// unless asked for by its kind
+	// across every library, the films and series: the music is left out unless asked for by its kind
 	if got := genres(t, nil); !slices.Equal(got, []string{"Action", "Animation", "Comedy", "Drama", "Horror", "Mystery", "Science Fiction", "Science-Fiction", "Thriller"}) {
 		t.Errorf("every library's genres = %v", got)
 	}
@@ -482,15 +462,13 @@ func TestLibraryFiltersGenres(t *testing.T) {
 	}
 }
 
-// library_filters with no library reads every library's films and series,
-// and an unknown library is refused.
+// library_filters with no library reads every library's films and series, and an unknown library is refused.
 func TestLibraryFiltersEverywhere(t *testing.T) {
 	out := suite.Call(t, "library_filters", nil)
 	if n, want := acctest.Num(t, out["items_scanned"], "items_scanned"), len(movies)+messyMovies()+len(shows)+messySeries; n != want {
 		t.Errorf("every library's filters read %d items, want the %d films and series", n, want)
 	}
-	// Science Fiction on four clean films and The Expanse; on the messy Dune,
-	// Interstellar, Stargate and Blade Runner (once or twice, as the server
+	// Science Fiction on four clean films and The Expanse; on the messy Dune, Interstellar, Stargate and Blade Runner (once or twice, as the server
 	// stores it); and on the messy Andor and Deep Space Nine
 	want := 4 + 1 + 4 + 2
 	if !versionsMerged() {
@@ -504,8 +482,7 @@ func TestLibraryFiltersEverywhere(t *testing.T) {
 	}
 }
 
-// A part of a name that matches nobody exactly answers with the people it
-// could mean, and nothing else (TestPersonGet has Scott, whose word matches
+// A part of a name that matches nobody exactly answers with the people it could mean, and nothing else (TestPersonGet has Scott, whose word matches
 // more than one).
 func TestPersonGetCandidates(t *testing.T) {
 	out := suite.Call(t, "person_get", map[string]any{"person": "Villeneuve"})
@@ -518,8 +495,7 @@ func TestPersonGetCandidates(t *testing.T) {
 	}
 }
 
-// library_scan picks up a file added after the first scan: the one thing a
-// scan test has to prove. A scan of every library does, and so does a scan
+// library_scan picks up a file added after the first scan: the one thing a scan test has to prove. A scan of every library does, and so does a scan
 // of one - which leaves another library's new file where it is.
 func TestLibraryScanPicksUpNewFiles(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -527,8 +503,7 @@ func TestLibraryScanPicksUpNewFiles(t *testing.T) {
 	}
 	have, messyHave := typeCount(t, "Movies", "Movie"), typeCount(t, "Messy Movies", "Movie")
 
-	// copies of an existing film under new titles, so the scanner has a real
-	// container to probe
+	// copies of an existing film under new titles, so the scanner has a real container to probe
 	raw := fixtureVideo(t, "movies", "Princess Mononoke (1997)", "Princess Mononoke (1997).mp4")
 	stageFilm := func(library, title string) string {
 		dir := filepath.Join(testenv.DataDir(), library, title)
@@ -544,9 +519,7 @@ func TestLibraryScanPicksUpNewFiles(t *testing.T) {
 				_ = os.RemoveAll(dir)
 			}
 		}
-		// and wait for the scan to finish: it refreshes every playlist and
-		// collection, which renumbers Emby's playlist entries under a later
-		// test
+		// and wait for the scan to finish: it refreshes every playlist and collection, which renumbers Emby's playlist entries under a later test
 		if err := scanUntil("Movies", have); err != nil {
 			t.Errorf("putting Movies back: %v", err)
 		}
@@ -571,8 +544,7 @@ func TestLibraryScanPicksUpNewFiles(t *testing.T) {
 		t.Errorf("the most recently added film = %v, want Collateral", got)
 	}
 
-	// a scan of one library, named by its id, picks up its new file and
-	// leaves another library's alone
+	// a scan of one library, named by its id, picks up its new file and leaves another library's alone
 	eventHorizon = stageFilm("movies", "Event Horizon (1997)")
 	triangle = stageFilm("messy-movies", "Triangle (2009)")
 	id := acctest.Str(suite.Call(t, "library_get", map[string]any{"library": "Movies"})["id"])
@@ -594,10 +566,8 @@ func TestLibraryScanPicksUpNewFiles(t *testing.T) {
 	}
 }
 
-// A library through its whole life, checking what it holds at each step:
-// created over one folder and scanned, moved to another folder and scanned
-// again, renamed, deleted. Its folders are its own, laid out here, and its
-// fetchers are off, so nothing else is disturbed and no provider is asked.
+// A library through its whole life, checking what it holds at each step: created over one folder and scanned, moved to another folder and scanned
+// again, renamed, deleted. Its folders are its own, laid out here, and its fetchers are off, so nothing else is disturbed and no provider is asked.
 func TestLibraryLifecycle(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -623,9 +593,8 @@ func TestLibraryLifecycle(t *testing.T) {
 
 	holds := func(want ...string) {
 		t.Helper()
-		// what a library holds settles when the scan the last change asked
-		// for has run; on Jellyfin only the full library scan drops an item
-		// under a folder taken out, and it takes as long as it takes
+		// what a library holds settles when the scan the last change asked for has run; on Jellyfin only the full library scan drops an item under a
+		// folder taken out, and it takes as long as it takes
 		if err := suite.WaitForExpectedScan(isJellyfin()); err != nil {
 			t.Fatal(err)
 		}
@@ -661,10 +630,8 @@ func TestLibraryLifecycle(t *testing.T) {
 		t.Errorf("library_get = %v", got)
 	}
 
-	// on Jellyfin the rename starts a scan of every library, which gives the
-	// library its new id; it runs to its end before the library goes, or
-	// the delete cuts short the fetches it makes for the library's films
-	// at a different point each time
+	// on Jellyfin the rename starts a scan of every library, which gives the library its new id; it runs to its end before the library goes, or the
+	// delete cuts short the fetches it makes for the library's films at a different point each time
 	out = suite.Call(t, "library_edit", map[string]any{"library": name, "name": "Lifecycle Renamed"})
 	name = "Lifecycle Renamed"
 	if acctest.Str(out["id"]) == "" || acctest.Str(out["name"]) != name {
@@ -684,15 +651,13 @@ func TestLibraryLifecycle(t *testing.T) {
 	}
 }
 
-// library_create and library_delete: the harness already created five, so
-// this creates a sixth over an existing folder and removes it again.
+// library_create and library_delete: the harness already created five, so this creates a sixth over an existing folder and removes it again.
 func TestLibraryCreateAndDelete(t *testing.T) {
 	out := suite.Call(t, "library_create", map[string]any{"name": "Scratch", "type": "movies", "paths": []any{"/media/messy-movies"}})
 	if acctest.Str(out["name"]) != "Scratch" || acctest.Str(out["collection_type"]) != "movies" {
 		t.Errorf("library_create = %v", out)
 	}
-	// without save_nfo the servers keep their own: Jellyfin runs every saver
-	// for a library that lists none, Emby lists none and saves none
+	// without save_nfo the servers keep their own: Jellyfin runs every saver for a library that lists none, Emby lists none and saves none
 	if acctest.BoolOf(out["saves_nfo"]) != isJellyfin() {
 		t.Errorf("library_create saves_nfo = %v on %s", out["saves_nfo"], backend)
 	}
@@ -715,8 +680,7 @@ func TestLibraryCreateAndDelete(t *testing.T) {
 	if !found {
 		t.Fatal("Scratch is not listed after library_create")
 	}
-	// read by that id before any scan of its own: both servers count in it
-	// what its folder already holds, the messy films Messy Movies scanned
+	// read by that id before any scan of its own: both servers count in it what its folder already holds, the messy films Messy Movies scanned
 	got := suite.Call(t, "library_get", map[string]any{"library": acctest.Str(out["id"])})
 	if acctest.Str(got["name"]) != "Scratch" {
 		t.Errorf("library_get %v = %v, want Scratch", out["id"], got)
@@ -725,8 +689,7 @@ func TestLibraryCreateAndDelete(t *testing.T) {
 		t.Errorf("library_get Scratch counts %v, want the %d messy films", got["type_counts"], messyMovies())
 	}
 
-	// a name another library holds but for its case is refused before
-	// anything is made: Jellyfin would have made it SCRATCH2 and Emby a second
+	// a name another library holds but for its case is refused before anything is made: Jellyfin would have made it SCRATCH2 and Emby a second
 	// library its names cannot tell apart
 	if msg := suite.CallErr(t, "library_create", map[string]any{"name": "SCRATCH", "type": "movies", "paths": []any{"/media/disc-src"}}); !strings.Contains(msg, `a library named "Scratch" already exists`) {
 		t.Errorf("a name another library holds but for its case: %s", msg)
@@ -759,11 +722,8 @@ func TestLibraryCreateAndDelete(t *testing.T) {
 	}
 }
 
-// Every kind of library the tool names can be made, and says it is that kind
-// (on Jellyfin a mixed one has no kind to say); save_nfo false is kept on
-// Jellyfin too,
-// whose own default is on; and a folder the server cannot see is refused
-// with nothing made.
+// Every kind of library the tool names can be made, and says it is that kind (on Jellyfin a mixed one has no kind to say); save_nfo false is kept on
+// Jellyfin too, whose own default is on; and a folder the server cannot see is refused with nothing made.
 func TestLibraryCreateKinds(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -811,8 +771,7 @@ func TestLibraryCreateKinds(t *testing.T) {
 	}
 }
 
-// library_edit checks what it can before changing anything, and when the
-// server refuses a step after others landed, says which landed. A library is
+// library_edit checks what it can before changing anything, and when the server refuses a step after others landed, says which landed. A library is
 // edited by its id as readily as by its name.
 func TestLibraryEditRefusals(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -838,8 +797,7 @@ func TestLibraryEditRefusals(t *testing.T) {
 		t.Errorf("the refused edits changed the library: %v", got)
 	}
 
-	// nfo saving lands first, then the server refuses a folder it cannot
-	// see: the answer says what landed, and it has
+	// nfo saving lands first, then the server refuses a folder it cannot see: the answer says what landed, and it has
 	msg := suite.CallErr(t, "library_edit", map[string]any{"library": id, "save_nfo": true, "add_paths": []any{"/media/does-not-exist"}})
 	if !strings.Contains(msg, "adding /media/does-not-exist") || !strings.Contains(msg, "already done before it failed: nfo saving on") {
 		t.Errorf("a refusal after a change landed: %s", msg)
@@ -866,8 +824,7 @@ func TestLibraryEditRefusals(t *testing.T) {
 	}
 }
 
-// save_nfo writes an edit back to an nfo beside the media file, and only
-// while it is on; switching it leaves the library's other options as they
+// save_nfo writes an edit back to an nfo beside the media file, and only while it is on; switching it leaves the library's other options as they
 // were, and switching it back on writes again.
 func TestLibraryNfoSaving(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -984,10 +941,8 @@ func libraryOptions(t *testing.T, name string) map[string]any {
 	return nil
 }
 
-// library_items with a query and a sort: both servers answer a search in
-// their own order of how well each item matches and ignore the sort, so
-// "Dune, newest first" came back oldest first. The tool sorts the matches
-// itself.
+// library_items with a query and a sort: both servers answer a search in their own order of how well each item matches and ignore the sort, so "Dune,
+// newest first" came back oldest first. The tool sorts the matches itself.
 func TestLibraryItemsSortsASearch(t *testing.T) {
 	out := suite.Call(t, "library_items", map[string]any{"library": "Movies", "query": "Dune", "sort": "year", "desc": true})
 	if got := names(t, out["items"], "items"); !slices.Equal(got, []string{"Dune: Part Two", "Dune"}) {

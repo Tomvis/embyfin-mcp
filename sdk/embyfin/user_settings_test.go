@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// Every account's settings come back as the server sent them, a setting the typed model does not know included, on the route each server lists
-// its accounts on. A setting with no value and the account's PIN are left out.
+// Every account's settings come back as the server sent them, a setting the typed model does not know included, on the route each server lists its
+// accounts on. A setting with no value and the account's PIN are left out.
 func TestUserSettingsAreTheServersOwn(t *testing.T) {
 	t.Parallel()
 

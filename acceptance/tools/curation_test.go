@@ -74,8 +74,7 @@ func TestLibraryItems(t *testing.T) {
 		t.Errorf("1982 and 1997 science fiction = %v", got)
 	}
 
-	// tags: none of the films carries one until one is put on two of them,
-	// and either of two tags matches
+	// tags: none of the films carries one until one is put on two of them, and either of two tags matches
 	alien, arrival := findItem(t, "Movies", "Movie", "Alien"), findItem(t, "Movies", "Movie", "Arrival")
 	suite.Call(t, "item_edit", map[string]any{"ids": []any{alien}, "add_tags": []any{"zzyzx-tagged"}})
 	suite.Call(t, "item_edit", map[string]any{"ids": []any{arrival}, "add_tags": []any{"zzyzx-other"}})
@@ -183,10 +182,8 @@ func TestLibraryFilters(t *testing.T) {
 		t.Errorf("the provider filled no ratings or studios: %v %v", out["official_ratings"], out["studios"])
 	}
 
-	// the messy series carry only what their nfo says, and nothing else:
-	// Severance's and both The Wires' Drama, Andor's and Deep Space Nine's
-	// Science Fiction, .hack//Liminality's Science-Fiction, the Asterix
-	// series' and .hack//SIGN's Animation, and Red Dwarf's Comedy
+	// the messy series carry only what their nfo says, and nothing else: Severance's and both The Wires' Drama, Andor's and Deep Space Nine's Science
+	// Fiction, .hack//Liminality's Science-Fiction, the Asterix series' and .hack//SIGN's Animation, and Red Dwarf's Comedy
 	out = suite.Call(t, "library_filters", map[string]any{"library": "Messy Shows", "types": "Series"})
 	if g := valueCounts(t, out["genres"], "genres"); len(g) != 5 || g["Drama"] != 3 || g["Science Fiction"] != 2 || g["Science-Fiction"] != 1 || g["Animation"] != 2 || g["Comedy"] != 1 {
 		t.Errorf("Messy Shows genres = %v, want Drama on three, Science Fiction and Animation on two, and Science-Fiction and Comedy on one each", g)
@@ -199,8 +196,7 @@ func TestLibraryFilters(t *testing.T) {
 	}
 }
 
-// library_edit names each change it made, finds the library by its name in
-// any case, and refuses what it cannot do before doing any of it. That the
+// library_edit names each change it made, finds the library by its name in any case, and refuses what it cannot do before doing any of it. That the
 // folders and the name really change on the server is TestLibraryLifecycle's.
 func TestLibraryEdit(t *testing.T) {
 	created := suite.Call(t, "library_create", map[string]any{"name": "Edit Me", "type": "tvshows", "paths": []any{"/media/messy-shows"}})
@@ -261,8 +257,7 @@ func TestItemEditMany(t *testing.T) {
 	t.Cleanup(func() {
 		for id, b := range before {
 			suite.Undo(t, "item_edit", map[string]any{"ids": []any{id}, "genres": b["genres"], "tags": b["tags"], "studios": b["studios"]})
-			// item_edit sets a rating and cannot clear one, and the messy
-			// films' nfos give them none
+			// item_edit sets a rating and cannot clear one, and the messy films' nfos give them none
 			updateItem(t, id, map[string]any{"OfficialRating": acctest.Str(b["official_rating"])})
 			if got := suite.Call(t, "item_get", map[string]any{"id": id}); acctest.Str(got["official_rating"]) != acctest.Str(b["official_rating"]) {
 				t.Errorf("%s's rating is left %q, was %q", got["name"], got["official_rating"], b["official_rating"])
@@ -324,8 +319,7 @@ func TestItemEditMany(t *testing.T) {
 	}
 }
 
-// audit_spelling finds variants the batch editor plants, metadata_rename
-// merges them, and the audit comes back clean.
+// audit_spelling finds variants the batch editor plants, metadata_rename merges them, and the audit comes back clean.
 func TestAuditSpellingAndMetadataRename(t *testing.T) {
 	dune := findItem(t, "Messy Movies", "Movie", "Dune")
 	interstellar := findItem(t, "Messy Movies", "Movie", "Interstellar")
@@ -336,13 +330,11 @@ func TestAuditSpellingAndMetadataRename(t *testing.T) {
 				"ids": []any{id}, "remove_genres": []any{"Science-Fiction"}, "remove_tags": []any{"Sci-Fi", "Sci Fi"}, "remove_studios": []any{"Syncopy", "Syncopy Films"},
 			})
 		}
-		// the merge below takes the Despecialized Edition's spelling too: put
-		// it back
+		// the merge below takes the Despecialized Edition's spelling too: put it back
 		suite.Undo(t, "item_edit", map[string]any{"ids": []any{despecialized}, "genres": []any{"Science-Fiction"}})
 	})
 
-	// the one the fixtures carry to start with: the Despecialized Edition's
-	// nfo spells the genre Science-Fiction where the other films say Science
+	// the one the fixtures carry to start with: the Despecialized Edition's nfo spells the genre Science-Fiction where the other films say Science
 	// Fiction
 	out := suite.Call(t, "audit_spelling", map[string]any{"library": "Messy Movies"})
 	lasting := acctest.Rows(t, out["groups"], "groups")
@@ -444,10 +436,8 @@ func TestAuditSpellingAndMetadataRename(t *testing.T) {
 	}
 }
 
-// What makes two spellings one group and what does not. A letter or a swap
-// apart is a near group once both are six letters or more; two apart only
-// at twelve or more and starting with the same word; and a value cut short
-// of another is a studio's kind alone. A merge can differ only in case.
+// What makes two spellings one group and what does not. A letter or a swap apart is a near group once both are six letters or more; two apart only at
+// twelve or more and starting with the same word; and a value cut short of another is a studio's kind alone. A merge can differ only in case.
 func TestAuditSpellingKinds(t *testing.T) {
 	dune := findItem(t, "Messy Movies", "Movie", "Dune")
 	interstellar := findItem(t, "Messy Movies", "Movie", "Interstellar")
@@ -486,10 +476,8 @@ func TestAuditSpellingKinds(t *testing.T) {
 
 		return got
 	}
-	// The same tag in two cases is a group where the server keeps both:
-	// Jellyfin keeps each item's tags as they were given, and Emby keeps a
-	// tag in the case it was first given in, whatever case it is given in
-	// after, so on Emby there is only ever the one spelling
+	// The same tag in two cases is a group where the server keeps both: Jellyfin keeps each item's tags as they were given, and Emby keeps a tag in
+	// the case it was first given in, whatever case it is given in after, so on Emby there is only ever the one spelling
 	cases := isJellyfin()
 	if tags := acctest.Strs(t, suite.Call(t, "item_get", map[string]any{"id": interstellar})["tags"], "tags"); slices.Contains(tags, "sci-fi") != cases || !slices.Contains(tags, "Sci-Fi") && !cases {
 		t.Errorf("Interstellar given sci-fi holds %v", tags)
@@ -510,15 +498,13 @@ func TestAuditSpellingKinds(t *testing.T) {
 			t.Errorf("group %q = %v, want %s keeping %s", key, g, want.kind, want.keep)
 		}
 	}
-	// and nothing else: two letters out of sixteen with the first words
-	// apart, two out of ten, one out of four, and a tag cut short of
-	// another are all left alone
+	// and nothing else: two letters out of sixteen with the first words apart, two out of ten, one out of four, and a tag cut short of another are
+	// all left alone
 	if len(got) != len(groups) {
 		t.Errorf("tag groups = %v, want the %d above alone", slices.Sorted(maps.Keys(got)), len(groups))
 	}
 
-	// the case merge: from matched exactly as spelled, so the one film
-	// carrying the lower case is the one changed, and on Emby none is
+	// the case merge: from matched exactly as spelled, so the one film carrying the lower case is the one changed, and on Emby none is
 	out := suite.Call(t, "metadata_rename", map[string]any{"field": "tags", "from": "sci-fi", "to": "Sci-Fi", "library": "Messy Movies"})
 	want := []string{"Interstellar"}
 	if !cases {
@@ -539,10 +525,8 @@ func TestAuditSpellingKinds(t *testing.T) {
 }
 
 func TestAuditQuality(t *testing.T) {
-	// the messy films are 360p rips, Princess Mononoke's in MPEG-4 part 2,
-	// the loose DVD a 480p MPEG-2 VOB, and the Blade Runner files really are
-	// 1080p and 2160p. Jellyfin reads the DVD kept whole as the 480p MPEG-2
-	// disc it is; Emby never probes it
+	// the messy films are 360p rips, Princess Mononoke's in MPEG-4 part 2, the loose DVD a 480p MPEG-2 VOB, and the Blade Runner files really are
+	// 1080p and 2160p. Jellyfin reads the DVD kept whole as the 480p MPEG-2 disc it is; Emby never probes it
 	out := suite.Call(t, "audit_quality", map[string]any{"library": "Messy Movies"})
 	got := findings(t, out)
 	want := []string{"Alien", "Alien", "Arrival", "Coyote vs. Acme", "Dune", "Interstellar", "Memento", "Moon", "Princess Mononoke", "Star Wars: Episode IV - A New Hope (Despecialized Edition)", "Stargate: Continuum"}
@@ -575,9 +559,8 @@ func TestAuditQuality(t *testing.T) {
 	if n := acctest.Num(t, out["items_scanned"], "items_scanned"); n != messyMoviesShown() {
 		t.Errorf("scanned %d, want %d", n, messyMoviesShown())
 	}
-	// the Blu-ray kept whole was never probed, nor on Emby the DVD, so they
-	// have no picture to judge, and it says so rather than passing for a
-	// good copy
+	// the Blu-ray kept whole was never probed, nor on Emby the DVD, so they have no picture to judge, and it says so rather than passing for a good
+	// copy
 	rows := acctest.Rows(t, out["unprobed"], "unprobed")
 	unprobed := make([]string, 0, len(rows))
 	for _, u := range rows {
@@ -623,11 +606,9 @@ func TestAuditQuality(t *testing.T) {
 		t.Errorf("a floor of 1 kbps flagged %d films", n)
 	}
 
-	// episodes too, named by series and number, the lowest first:
-	// .hack//Liminality's 160x90 before the 360p rest. Every messy episode
-	// is below 720p but the copy of The Wire's second in its renamed folder,
-	// which Emby shows as a version of the 360p one and so judges both by;
-	// the featurette Emby takes for an episode is no episode to replace
+	// episodes too, named by series and number, the lowest first: .hack//Liminality's 160x90 before the 360p rest. Every messy episode is below 720p
+	// but the copy of The Wire's second in its renamed folder, which Emby shows as a version of the 360p one and so judges both by; the featurette
+	// Emby takes for an episode is no episode to replace
 	out = suite.Call(t, "audit_quality", map[string]any{"library": "Messy Shows"})
 	if n, scanned := acctest.Num(t, out["total_findings"], "total_findings"), acctest.Num(t, out["items_scanned"], "items_scanned"); n != messyEpisodesJudged()-1 || scanned != messyEpisodesJudged() {
 		t.Errorf("messy episodes = %d of %d, want all but one of %d", n, scanned, messyEpisodesJudged())
@@ -658,8 +639,7 @@ func TestAuditMissingEpisodes(t *testing.T) {
 	if got := findings(t, out); !slices.Equal(got, []string{"Andor", "Star Trek The Next Generation", "Star Trek: Deep Space Nine"}) {
 		t.Fatalf("series with gaps = %v, want Andor, Star Trek The Next Generation and Star Trek: Deep Space Nine", got)
 	}
-	// Andor has E04's file held as E05, and Jellyfin also takes its E02E03
-	// file for E02 alone (its nfo ends the run there), where Emby holds both;
+	// Andor has E04's file held as E05, and Jellyfin also takes its E02E03 file for E02 alone (its nfo ends the run there), where Emby holds both;
 	// Deep Space Nine holds seasons 1 and 3 and nothing of season 2
 	andor := "missing between the episodes on disk: S01E04"
 	if isJellyfin() {
@@ -683,9 +663,8 @@ func TestAuditMissingEpisodes(t *testing.T) {
 	if capped := suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Messy Shows", "limit": 1}); len(acctest.Rows(t, capped["findings"], "findings")) != 1 || acctest.Num(t, capped["total_findings"], "total_findings") != 3 {
 		t.Errorf("limit 1 = %v", capped)
 	}
-	// the sweep says how much of the answer it could know. Neither server
-	// records a series' full run out of the box, so a series it does not list
-	// is not a series proved complete, and the answer has to say so.
+	// the sweep says how much of the answer it could know. Neither server records a series' full run out of the box, so a series it does not list is
+	// not a series proved complete, and the answer has to say so.
 	known, ok := out["runs_known"].(bool)
 	if !ok {
 		t.Fatalf("runs_known is %T, want a bool", out["runs_known"])
@@ -697,16 +676,14 @@ func TestAuditMissingEpisodes(t *testing.T) {
 		t.Errorf("the note does not warn that absence is not completeness: %q", out["note"])
 	}
 
-	// the clean shows hold their episodes from the first without gaps, and
-	// with no provider asked that is all that can be said of them
+	// the clean shows hold their episodes from the first without gaps, and with no provider asked that is all that can be said of them
 	out = suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Shows"})
 	if n := acctest.Num(t, out["total_findings"], "total_findings"); n != 0 || acctest.BoolOf(out["runs_known"]) || acctest.Num(t, out["items_scanned"], "items_scanned") != showEpisodes() {
 		t.Errorf("the clean shows = %v, want no gap in %d episodes and runs_known false", out, showEpisodes())
 	}
 
-	// with the provider, TMDB's run says what the messy Severance lacks
-	// after its last file (season one has nine episodes, and we hold three),
-	// and the unidentified Star Trek is a series nobody can be asked about
+	// with the provider, TMDB's run says what the messy Severance lacks after its last file (season one has nine episodes, and we hold three), and
+	// the unidentified Star Trek is a series nobody can be asked about
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/tv/95396")
 	out = suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Messy Shows", "provider": true})
 	found := map[string]string{}
@@ -715,26 +692,23 @@ func TestAuditMissingEpisodes(t *testing.T) {
 		found[title(acctest.Str(f["name"]))] = acctest.Str(f["detail"])
 		runKnown[title(acctest.Str(f["name"]))] = acctest.BoolOf(f["run_known"])
 	}
-	// every show's run is not known - the unidentified ones' is not - so a
-	// show not listed is not known to be complete, and the answer says so;
-	// each finding says whether its own show's run is known
+	// every show's run is not known - the unidentified ones' is not - so a show not listed is not known to be complete, and the answer says so; each
+	// finding says whether its own show's run is known
 	if acctest.BoolOf(out["runs_known"]) || !strings.Contains(acctest.Str(out["note"]), "could not be read") || acctest.Str(out["order"]) != "TMDB aired order" {
 		t.Errorf("with the provider runs_known = %v, note %q, order %v", out["runs_known"], out["note"], out["order"])
 	}
 	if !runKnown["Severance"] || runKnown["Star Trek The Next Generation"] {
 		t.Errorf("run_known by show = %v, want Severance's known and Star Trek's not", runKnown)
 	}
-	// the sixteen aired episodes of its first two seasons past the three
-	// files, the first twelve by name; TMDB's third season is empty
+	// the sixteen aired episodes of its first two seasons past the three files, the first twelve by name; TMDB's third season is empty
 	if d := found["Severance"]; d != "listed by TMDB without a file: S01E04, S01E05, S01E06, S01E07, S01E08, S01E09, S02E01, S02E02, S02E03, S02E04, S02E05, S02E06 and 4 more" {
 		t.Errorf("Severance = %q, want TMDB's run past the three files", d)
 	}
 	if d := found["Star Trek The Next Generation"]; !strings.Contains(d, "between the episodes on disk: S01E02") || strings.Contains(d, "TMDB") {
 		t.Errorf("Star Trek = %q, want its gap alone", d)
 	}
-	// every messy series but Severance, The Wire and Red Dwarf carries no
-	// id a provider knows it by (.hack//Liminality's AniDB id is not one
-	// TMDB is asked by), bar the Asterix series, whose ids are a film's
+	// every messy series but Severance, The Wire and Red Dwarf carries no id a provider knows it by (.hack//Liminality's AniDB id is not one TMDB is
+	// asked by), bar the Asterix series, whose ids are a film's
 	rows := acctest.Rows(t, out["unknown"], "unknown")
 	unknown := make([]string, 0, len(rows))
 	for _, u := range rows {
@@ -749,8 +723,7 @@ func TestAuditMissingEpisodes(t *testing.T) {
 		}
 	}
 	slices.Sort(unknown)
-	// the A Knight of the Seven Kingdoms pair, two folders named alike, is
-	// one show, named by its first entry
+	// the A Knight of the Seven Kingdoms pair, two folders named alike, is one show, named by its first entry
 	var judged []string
 	for _, s := range unmatchedShows {
 		if s != "A Knight of the Seven Kingdoms" {
@@ -762,10 +735,8 @@ func TestAuditMissingEpisodes(t *testing.T) {
 		t.Errorf("unknown = %v, want %v", unknown, wantUnknown)
 	}
 
-	// paged two shows at a time, the walk to the end asks after every show
-	// once and finds what the one call found. The Wire's two entries are one
-	// show, asked after once, and so are the A Knight of the Seven Kingdoms
-	// pair's
+	// paged two shows at a time, the walk to the end asks after every show once and finds what the one call found. The Wire's two entries are one
+	// show, asked after once, and so are the A Knight of the Seven Kingdoms pair's
 	shows := messySeries - 2
 	var paged, pagedUnknown []string
 	offset, pages := 0, 0
@@ -804,8 +775,7 @@ func TestAuditUnwatched(t *testing.T) {
 	if users := acctest.Strs(t, out["users"], "users"); !slices.Contains(users, "root") || !slices.Contains(users, "alice") {
 		t.Errorf("users = %v", users)
 	}
-	// oldest additions first, and the films added together by name, so a
-	// limit keeps the same ones each call
+	// oldest additions first, and the films added together by name, so a limit keeps the same ones each call
 	if got := names(t, out["findings"], "findings"); !slices.Equal(got, []string{"Alien", "Aliens", "Arrival", "Blade Runner", "Brüno", "Dune", "Dune: Part Two", "Limitless", "Princess Mononoke", "The Thirteenth Floor"}) {
 		t.Errorf("unwatched in order = %v", got)
 	}
@@ -849,8 +819,7 @@ func TestAuditUnwatched(t *testing.T) {
 	}
 }
 
-// A person's credits, films and series, oldest first. Answering a part of a
-// name with candidates is TestPersonGetCandidates'.
+// A person's credits, films and series, oldest first. Answering a part of a name with candidates is TestPersonGetCandidates'.
 func TestPersonGet(t *testing.T) {
 	out := suite.Call(t, "person_get", map[string]any{"person": "denis villeneuve"})
 	if acctest.Str(out["name"]) != "Denis Villeneuve" || acctest.Str(out["id"]) == "" {
@@ -884,8 +853,7 @@ func TestPersonGet(t *testing.T) {
 		t.Errorf("by id with types=Series = %v", byID)
 	}
 
-	// a series credit, from the provider's cast of the clean Breaking Bad:
-	// Jellyfin credits him as its producer too
+	// a series credit, from the provider's cast of the clean Breaking Bad: Jellyfin credits him as its producer too
 	cranston := suite.Call(t, "person_get", map[string]any{"person": "Bryan Cranston"})
 	var walter bool
 	for _, c := range acctest.Rows(t, cranston["credits"], "credits") {

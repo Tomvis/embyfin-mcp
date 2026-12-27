@@ -4,7 +4,7 @@ A library whose folder is renamed or removed can leave its items behind. No libr
 
 Deleting an item deletes its file, so they are only removed once their folder is gone.
 
-1. Load the tools with `--toolsets admin --enable-delete`, without `--read-only`. Deleting is off by default.
+1. Load the tools with `--toolsets admin --enable-write --enable-delete`. Writing and deleting are off by default.
 2. `audit_orphans` lists them by folder, and says whether the server can still see each folder.
 3. `item_orphans_delete folder=...` shows what it would delete. Nothing is deleted without `confirm=true`.
 4. `item_orphans_delete folder=... confirm=true` deletes up to `limit` items a call, 2,000 by default. Call it again until `remaining` is 0.

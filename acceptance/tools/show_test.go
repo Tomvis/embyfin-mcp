@@ -16,8 +16,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// A series' seasons by number, each with an id that reads back as that
-// season of that series.
+// A series' seasons by number, each with an id that reads back as that season of that series.
 func TestShowSeasons(t *testing.T) {
 	id := findItem(t, "Shows", "Series", "Severance")
 	out := suite.Call(t, "show_seasons", map[string]any{"series_id": id})
@@ -48,8 +47,7 @@ func TestShowSeasons(t *testing.T) {
 	}
 }
 
-// A show's episodes through library_episodes: by name or by id, the whole
-// show or one season of it, each row carrying the quality facts as numbers,
+// A show's episodes through library_episodes: by name or by id, the whole show or one season of it, each row carrying the quality facts as numbers,
 // which is what deciding "is my copy better than the library's" reads (A5).
 func TestLibraryEpisodesOfAShow(t *testing.T) {
 	bb := findItem(t, "Shows", "Series", "Breaking Bad")
@@ -90,8 +88,7 @@ func TestLibraryEpisodesOfAShow(t *testing.T) {
 		t.Errorf("by id = %v %v %v", byID["series"], byID["matched"], numbers(byID))
 	}
 
-	// Severance is held twice, a tidy copy and a messy one: its name alone is
-	// refused naming both, and a library says which
+	// Severance is held twice, a tidy copy and a messy one: its name alone is refused naming both, and a library says which
 	msg := suite.CallErr(t, "library_episodes", map[string]any{"series": "Severance"})
 	if !strings.Contains(msg, "matches 2 series") || strings.Count(msg, "Severance (2022)") != 2 || !strings.Contains(msg, "give series_id") {
 		t.Errorf("Severance by name alone = %s", msg)
@@ -109,8 +106,7 @@ func TestLibraryEpisodesOfAShow(t *testing.T) {
 		}
 	}
 
-	// the tidy Severance's id is no series in Messy Shows: a library narrows
-	// a name, and an id it does not hold there is read as a name nothing has
+	// the tidy Severance's id is no series in Messy Shows: a library narrows a name, and an id it does not hold there is read as a name nothing has
 	if refused := suite.CallErr(t, "library_episodes", map[string]any{"series": sev, "library": "Messy Shows"}); !strings.Contains(refused, fmt.Sprintf("no series named %q", sev)) {
 		t.Errorf("a series id with a library it is not in: %s", refused)
 	}
@@ -122,8 +118,7 @@ func TestLibraryEpisodesOfAShow(t *testing.T) {
 		}
 	}
 
-	// the refusals: the show twice over, a season with no show, a fact that
-	// is no fact, and an id nothing has
+	// the refusals: the show twice over, a season with no show, a fact that is no fact, and an id nothing has
 	for want, args := range map[string]map[string]any{
 		"give series or series_id, not both":                              {"series": "Breaking Bad", "series_id": bb},
 		"season needs series or series_id":                                {"season": 1},
@@ -138,8 +133,7 @@ func TestLibraryEpisodesOfAShow(t *testing.T) {
 	}
 }
 
-// assertQualityFacts checks an episode row carries what the scan probed: the
-// numbers a comparison needs, not a string to parse back (A5, C6).
+// assertQualityFacts checks an episode row carries what the scan probed: the numbers a comparison needs, not a string to parse back (A5, C6).
 func assertQualityFacts(t *testing.T, row map[string]any) {
 	t.Helper()
 
@@ -159,8 +153,7 @@ func assertQualityFacts(t *testing.T, row map[string]any) {
 	}
 }
 
-// A3 and C4: every episode in a library in one paged read, with the quality
-// facts, and page boundaries that neither drop a row nor repeat one.
+// A3 and C4: every episode in a library in one paged read, with the quality facts, and page boundaries that neither drop a row nor repeat one.
 func TestLibraryEpisodes(t *testing.T) {
 	out := suite.Call(t, "library_episodes", map[string]any{"library": "Shows"})
 	total := acctest.Num(t, out["total"], "total")
@@ -174,8 +167,7 @@ func TestLibraryEpisodes(t *testing.T) {
 		assertQualityFacts(t, row)
 	}
 
-	// paged two at a time by offset, the whole library comes back once each;
-	// the next page starts at offset + limit
+	// paged two at a time by offset, the whole library comes back once each; the next page starts at offset + limit
 	seen := map[string]bool{}
 	for offset := 0; offset < total; offset += 2 {
 		page := suite.Call(t, "library_episodes", map[string]any{"library": "Shows", "limit": 2, "offset": offset})
@@ -198,8 +190,7 @@ func TestLibraryEpisodes(t *testing.T) {
 		t.Errorf("past the end = %v", past)
 	}
 
-	// with no library, every library's: the clean shows' and the messy ones'.
-	// A limit past the most one page holds is not refused; the page is capped
+	// with no library, every library's: the clean shows' and the messy ones'. A limit past the most one page holds is not refused; the page is capped
 	// at a thousand, which the whole server here does not reach
 	everything := suite.Call(t, "library_episodes", map[string]any{"quality": false, "limit": 5000})
 	if n := acctest.Num(t, everything["total"], "total"); n != showEpisodes()+messyEpisodes() || len(acctest.Rows(t, everything["episodes"], "episodes")) != n {
@@ -227,8 +218,7 @@ func TestLibraryEpisodes(t *testing.T) {
 	if !slices.Equal(season2, []int{1, 2}) {
 		t.Errorf("season 2 read = episodes %v, want [1 2]", season2)
 	}
-	// with_file false keeps episodes the server knows of and holds no file
-	// for; neither server keeps such a record here, so it is the same read
+	// with_file false keeps episodes the server knows of and holds no file for; neither server keeps such a record here, so it is the same read
 	withRecords := suite.Call(t, "library_episodes", map[string]any{"series_id": sev, "with_file": false, "quality": false})
 	if a, b := episodeKeys(t, withRecords), episodeKeys(t, suite.Call(t, "library_episodes", map[string]any{"series_id": sev, "quality": false})); !slices.Equal(a, b) || len(a) != 4 {
 		t.Errorf("with_file false = %v, with files only %v", a, b)
@@ -248,12 +238,9 @@ func episodeKeys(t *testing.T, out map[string]any) []string {
 	return keys
 }
 
-// A season read with fields narrowed to runtime_s answers each file's own
-// runtime and nothing else: the messy Severance's first two run TMDB's 59
-// and 57 minutes (and the seconds testenv.sh adds by episode) and its third
-// five seconds, and .hack//Liminality's last a second to its season's three
-// minutes. No file is set against its season's other files:
-// runtime_multiple is gone, and asking for it is refused.
+// A season read with fields narrowed to runtime_s answers each file's own runtime and nothing else: the messy Severance's first two run TMDB's 59 and
+// 57 minutes (and the seconds testenv.sh adds by episode) and its third five seconds, and .hack//Liminality's last a second to its season's three
+// minutes. No file is set against its season's other files: runtime_multiple is gone, and asking for it is refused.
 func TestLibraryEpisodesRuntimes(t *testing.T) {
 	sev := findItem(t, "Messy Shows", "Series", "Severance")
 	var hack string
@@ -287,8 +274,7 @@ func TestLibraryEpisodesRuntimes(t *testing.T) {
 	}
 }
 
-// A4 and C5: a batch of season and episode numbers answered without listing
-// the series.
+// A4 and C5: a batch of season and episode numbers answered without listing the series.
 func TestShowEpisodesExist(t *testing.T) {
 	sev := findItem(t, "Shows", "Series", "Severance")
 	out := suite.Call(t, "show_episodes_exist", map[string]any{
@@ -312,8 +298,7 @@ func TestShowEpisodesExist(t *testing.T) {
 		t.Errorf("absent = %v, want 1", out["absent"])
 	}
 
-	// by name rather than by id. The fixtures hold Severance twice - a tidy
-	// copy in Shows and a messy one in Messy Shows - so the bare name is
+	// by name rather than by id. The fixtures hold Severance twice - a tidy copy in Shows and a messy one in Messy Shows - so the bare name is
 	// ambiguous and has to be refused with both, and a library narrows it.
 	msg := suite.CallErr(t, "show_episodes_exist", map[string]any{"series": "Severance", "episodes": []map[string]any{{"season": 2, "episode": 1}}})
 	for _, want := range []string{"matches 2 series", "give series_id", "library"} {
@@ -329,8 +314,7 @@ func TestShowEpisodesExist(t *testing.T) {
 		t.Errorf("by name = %v", byName)
 	}
 
-	// a hit asked for its facts says its file's runtime: the messy
-	// Severance's third episode runs five seconds
+	// a hit asked for its facts says its file's runtime: the messy Severance's third episode runs five seconds
 	messy := findItem(t, "Messy Shows", "Series", "Severance")
 	out = suite.Call(t, "show_episodes_exist", map[string]any{"series_id": messy, "fields": []string{"runtime_s"}, "episodes": []map[string]any{{"season": 1, "episode": 3}, {"season": 1, "episode": 4}}})
 	got := acctest.Rows(t, out["episodes"], "episodes")
@@ -392,8 +376,7 @@ func TestShowResolve(t *testing.T) {
 		}
 	}
 
-	// a year the name does not carry: the right one is a match on the title
-	// and the year, a wrong one marks the match down
+	// a year the name does not carry: the right one is a match on the title and the year, a wrong one marks the match down
 	expanse := findItem(t, "Shows", "Series", "The Expanse")
 	for year, want := range map[int]struct {
 		score float64
@@ -421,8 +404,7 @@ func TestShowResolve(t *testing.T) {
 		}
 	}
 
-	// across libraries the name is both copies of Severance; a limit keeps
-	// the first
+	// across libraries the name is both copies of Severance; a limit keeps the first
 	both := acctest.Rows(t, suite.Call(t, "show_resolve", map[string]any{"title": "Severance"})["candidates"], "candidates")
 	if len(both) != 2 {
 		t.Fatalf("Severance across libraries = %v, want the tidy and the messy copy", both)
@@ -433,13 +415,10 @@ func TestShowResolve(t *testing.T) {
 	}
 }
 
-// A1 and A2, and C1 and C3: what a series is missing, and - when that cannot
-// be established - an answer that says so instead of an empty list.
+// A1 and A2, and C1 and C3: what a series is missing, and - when that cannot be established - an answer that says so instead of an empty list.
 //
-// Neither server records a series' run out of the box (Emby 4.10 dropped the
-// import, stock Jellyfin needs the TheTVDB plugin), so the run comes from
-// TMDB, which the suite always has a key and recordings for. The clean
-// Severance holds the first two episodes of each of its two seasons; TMDB, as
+// Neither server records a series' run out of the box (Emby 4.10 dropped the import, stock Jellyfin needs the TheTVDB plugin), so the run comes from
+// TMDB, which the suite always has a key and recordings for. The clean Severance holds the first two episodes of each of its two seasons; TMDB, as
 // recorded, lists nine and ten, and an empty third season.
 func TestShowMissing(t *testing.T) {
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/tv/95396/season/2")
@@ -465,10 +444,8 @@ func TestShowMissing(t *testing.T) {
 		t.Errorf("gaps on disk = %v and seasons %v, want none", out["gaps_on_disk"], out["season_gaps_on_disk"])
 	}
 
-	// Star Trek The Next Generation holds E01 and E03 of season one and no
-	// ids at all: nothing can be asked, which the answer says rather than
-	// answering with an empty list, and the gap between its files is the fact
-	// that survives
+	// Star Trek The Next Generation holds E01 and E03 of season one and no ids at all: nothing can be asked, which the answer says rather than
+	// answering with an empty list, and the gap between its files is the fact that survives
 	tng := findItem(t, "Messy Shows", "Series", "Star Trek The Next Generation")
 	out = suite.Call(t, "show_missing", map[string]any{"series_id": tng})
 	if !acctest.IsBool(out["supported"], false) || out["missing"] != nil || acctest.Str(out["source"]) != "none" || !strings.Contains(acctest.Str(out["reason"]), "identify it first") {
@@ -479,8 +456,7 @@ func TestShowMissing(t *testing.T) {
 		t.Errorf("gaps_on_disk = %v, want S01E02 alone", gaps)
 	}
 
-	// Star Trek: Deep Space Nine holds an episode of seasons 1 and 3 and
-	// skips the whole second season between them
+	// Star Trek: Deep Space Nine holds an episode of seasons 1 and 3 and skips the whole second season between them
 	ds9 := findItem(t, "Messy Shows", "Series", "Star Trek: Deep Space Nine")
 	out = suite.Call(t, "show_missing", map[string]any{"series_id": ds9})
 	if seasons := out["season_gaps_on_disk"]; fmt.Sprint(seasons) != "[2]" || out["gaps_on_disk"] != nil {
@@ -505,17 +481,13 @@ func missingKeys(t *testing.T, out map[string]any) []string {
 	return got
 }
 
-// stagedShows is the TV library TestStagedShows lays out and takes away
-// again: shapes the lasting fixtures do not hold, in a library of their own
-// so no other library's counts move.
+// stagedShows is the TV library TestStagedShows lays out and takes away again: shapes the lasting fixtures do not hold, in a library of their own so
+// no other library's counts move.
 const stagedShows = "Staged Shows"
 
-// Shapes a series takes that the lasting fixtures do not: specials, a file
-// holding two episodes, more seasons than one call reads one at a time, and
-// a show TMDB is asked after by its TVDB or IMDb id because the show carries
-// no TMDB one. Star Trek: Deep Space Nine is laid out with a special, an
-// episode of each of its first four seasons and a two-episode file; The
-// Expanse twice, a copy known by its TVDB id alone and one by its IMDb id
+// Shapes a series takes that the lasting fixtures do not: specials, a file holding two episodes, more seasons than one call reads one at a time, and
+// a show TMDB is asked after by its TVDB or IMDb id because the show carries no TMDB one. Star Trek: Deep Space Nine is laid out with a special, an
+// episode of each of its first four seasons and a two-episode file; The Expanse twice, a copy known by its TVDB id alone and one by its IMDb id
 // alone, each holding the two episodes the tidy copy does.
 func TestStagedShows(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -618,8 +590,7 @@ func TestStagedShows(t *testing.T) {
 	})
 
 	t.Run("more seasons than are read one at a time", func(t *testing.T) {
-		// five seasons asked after is past the three read one at a time, so
-		// the series is read whole; the answer is the same either way
+		// five seasons asked after is past the three read one at a time, so the series is read whole; the answer is the same either way
 		ask := []map[string]any{{"season": 4, "episode": 1}, {"season": 0, "episode": 1}, {"season": 2, "episode": 1}, {"season": 5, "episode": 1}, {"season": 1, "episode": 3}, {"season": 3, "episode": 2}}
 		out := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": ds9ID, "episodes": ask})
 		rows := acctest.Rows(t, out["episodes"], "episodes")
@@ -634,9 +605,8 @@ func TestStagedShows(t *testing.T) {
 	})
 
 	t.Run("a run found by another provider's id", func(t *testing.T) {
-		// TMDB is asked which of its shows the TVDB or IMDb id is, and the
-		// run it names is The Expanse's: the copy holding the same two
-		// episodes as the tidy one is missing what the tidy one is
+		// TMDB is asked which of its shows the TVDB or IMDb id is, and the run it names is The Expanse's: the copy holding the same two episodes as
+		// the tidy one is missing what the tidy one is
 		needsTMDBRecording(t, "GET api.themoviedb.org/3/find/280619?external_source=tvdb_id")
 		needsTMDBRecording(t, "GET api.themoviedb.org/3/find/tt3230854?external_source=imdb_id")
 		tidy := suite.Call(t, "show_missing", map[string]any{"series_id": findItem(t, "Shows", "Series", "The Expanse")})
@@ -657,10 +627,8 @@ func TestStagedShows(t *testing.T) {
 	})
 }
 
-// The clean The Expanse holds the first of TMDB's specials, in Season 00,
-// beside its first two episodes. Season 0 is a season like the others to the
-// tools that list them, and no part of a run to the ones that look for what
-// is missing: the specials have no order for a gap to be in, and TMDB lists
+// The clean The Expanse holds the first of TMDB's specials, in Season 00, beside its first two episodes. Season 0 is a season like the others to the
+// tools that list them, and no part of a run to the ones that look for what is missing: the specials have no order for a gap to be in, and TMDB lists
 // dozens the library is not missing in any sense a caller acts on.
 func TestSpecialsInAShow(t *testing.T) {
 	expanse := findItem(t, "Shows", "Series", "The Expanse")
@@ -686,8 +654,7 @@ func TestSpecialsInAShow(t *testing.T) {
 		t.Errorf("specials 1 and 2 = %v, want the first held", exists)
 	}
 
-	// nothing on disk is a gap, and nothing TMDB lists among the specials is
-	// missing
+	// nothing on disk is a gap, and nothing TMDB lists among the specials is missing
 	plain := suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Shows"})
 	if acctest.Num(t, plain["total_findings"], "total_findings") != 0 || acctest.Num(t, plain["items_scanned"], "items_scanned") != showEpisodes() {
 		t.Errorf("from the files = %v, want none of the %d episodes a gap", plain, showEpisodes())

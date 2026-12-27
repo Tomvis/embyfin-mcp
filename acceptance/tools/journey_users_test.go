@@ -13,12 +13,10 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// Journeys in another user's name: a restricted user's own playlists, what a
-// playlist holds when an album or a season is added to it, and a parental
+// Journeys in another user's name: a restricted user's own playlists, what a playlist holds when an album or a season is added to it, and a parental
 // rating that hides a film from someone who had already watched it.
 
-// playlistNames reads a playlist's entries by name in one user's view (root's
-// when user is empty).
+// playlistNames reads a playlist's entries by name in one user's view (root's when user is empty).
 func playlistNames(t *testing.T, playlist, user string) []string {
 	t.Helper()
 
@@ -30,9 +28,8 @@ func playlistNames(t *testing.T, playlist, user string) []string {
 	return names(t, suite.Call(t, "playlist_get", args)["entries"], "entries")
 }
 
-// A user who may see films and music keeps playlists of her own: made,
-// added to, reordered, renamed and trimmed in her name, each change visible
-// to her and to root. What she cannot see her playlists cannot take.
+// A user who may see films and music keeps playlists of her own: made, added to, reordered, renamed and trimmed in her name, each change visible to
+// her and to root. What she cannot see her playlists cannot take.
 func TestARestrictedUsersPlaylists(t *testing.T) {
 	dune := findItem(t, "Movies", "Movie", "Dune")
 	dune2 := findItem(t, "Movies", "Movie", "Dune: Part Two")
@@ -83,10 +80,8 @@ func TestARestrictedUsersPlaylists(t *testing.T) {
 		}
 	}
 
-	// an episode from Shows, which alice cannot see: a playlist of hers takes
-	// only what she can see, on both servers (left to themselves, Emby kept
-	// it where only root saw it and Jellyfin showed it to her), and nothing
-	// is added to it
+	// an episode from Shows, which alice cannot see: a playlist of hers takes only what she can see, on both servers (left to themselves, Emby kept
+	// it where only root saw it and Jellyfin showed it to her), and nothing is added to it
 	if msg := suite.CallErr(t, "playlist_edit", map[string]any{"playlist": pl, "user": "alice", "add_items": []any{pilot}}); !strings.Contains(msg, "alice cannot see Pilot ("+pilot+")") || !strings.Contains(msg, "takes only what they can see") {
 		t.Errorf("adding what alice cannot see: %s", msg)
 	}
@@ -107,8 +102,7 @@ func TestARestrictedUsersPlaylists(t *testing.T) {
 	}
 }
 
-// Audio playlists hold tracks, and an album or a season added to a playlist
-// adds what it holds, each once.
+// Audio playlists hold tracks, and an album or a season added to a playlist adds what it holds, each once.
 func TestPlaylistsOfTracksAndSeasons(t *testing.T) {
 	belgrade := findItem(t, "Music", "Audio", "Belgrade")
 	valkyrie := findItem(t, "Music", "Audio", "Valkyrie")
@@ -126,8 +120,7 @@ func TestPlaylistsOfTracksAndSeasons(t *testing.T) {
 		}
 	}
 
-	// the album is four tracks, two of them already there: the playlist
-	// holds each of the album's once more
+	// the album is four tracks, two of them already there: the playlist holds each of the album's once more
 	out := suite.Call(t, "playlist_edit", map[string]any{"playlist": pl, "user": "alice", "add_items": []any{polygon}})
 	want := []string{"Belgrade", "Valkyrie", "Belgrade", "Valkyrie", "Solid Gold", "Private Dancer"}
 	if acctest.Num(t, out["added"], "added") != 4 {
@@ -155,8 +148,7 @@ func TestPlaylistsOfTracksAndSeasons(t *testing.T) {
 	}
 }
 
-// ratingValue is the number a server ranks a parental rating by, which is
-// what a user's limit is set in: the servers number their scales differently.
+// ratingValue is the number a server ranks a parental rating by, which is what a user's limit is set in: the servers number their scales differently.
 func ratingValue(t *testing.T, name string) int {
 	t.Helper()
 
@@ -178,8 +170,7 @@ func ratingValue(t *testing.T, name string) int {
 	return 0
 }
 
-// limitAlice lets alice watch nothing rated above the named rating until the
-// test ends. No tool sets a user's policy, so it goes to the HTTP API.
+// limitAlice lets alice watch nothing rated above the named rating until the test ends. No tool sets a user's policy, so it goes to the HTTP API.
 func limitAlice(t *testing.T, rating string) int {
 	t.Helper()
 
@@ -209,18 +200,14 @@ func limitAlice(t *testing.T, rating string) int {
 	return value
 }
 
-// A film rated above what a user may watch is gone from everything in her
-// name: user_get says where her limit is, library_items leaves the film out,
-// item_set_state will not touch it, a playlist of hers will not take it,
-// user_stats no longer counts her having watched it and item_last_watched no
-// longer names her. Dune: Part Two, because it has no copy elsewhere for
-// Emby's by-title watch state to reach.
+// A film rated above what a user may watch is gone from everything in her name: user_get says where her limit is, library_items leaves the film out,
+// item_set_state will not touch it, a playlist of hers will not take it, user_stats no longer counts her having watched it and item_last_watched no
+// longer names her. Dune: Part Two, because it has no copy elsewhere for Emby's by-title watch state to reach.
 func TestAParentalRatingLimit(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Dune: Part Two")
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	rating := acctest.Str(suite.Call(t, "item_get", map[string]any{"id": film})["official_rating"])
-	// put back through the HTTP API: item_edit takes an empty rating for no
-	// edit at all, so a film that had none would have stayed R
+	// put back through the HTTP API: item_edit takes an empty rating for no edit at all, so a film that had none would have stayed R
 	t.Cleanup(func() {
 		updateItem(t, film, map[string]any{"OfficialRating": rating})
 		if out, err := suite.Invoke("item_get", map[string]any{"id": film}); err != nil || acctest.Str(out["official_rating"]) != rating {
@@ -253,8 +240,7 @@ func TestAParentalRatingLimit(t *testing.T) {
 	if out := suite.Call(t, "item_edit", map[string]any{"ids": []any{film}, "official_rating": "R"}); !slices.Equal(acctest.Strs(t, out["changed"], "changed"), []string{"OfficialRating"}) {
 		t.Errorf("item_edit official_rating = %v", out)
 	}
-	// what the limit hides is every film rated above it, by the number the
-	// server ranks each rating by; a film with no rating is not hidden
+	// what the limit hides is every film rated above it, by the number the server ranks each rating by; a film with no rating is not hidden
 	limit := ratingValue(t, "PG-13")
 	all := acctest.Num(t, suite.Call(t, "library_items", map[string]any{"library": "Movies", "limit": 50})["total"], "total")
 	hidden := 0
@@ -296,12 +282,9 @@ func TestAParentalRatingLimit(t *testing.T) {
 		t.Errorf("item_last_watched reports alice (played %v) on a film above her limit", played)
 	}
 
-	// a collection of Arrival and the hidden film, cleared in her name: Emby
-	// leaves the hidden film watched, and reads it before and after to say
-	// so; Jellyfin clears it, which it will not answer in her name, and the
-	// answer says the mark reaches what her view leaves out (both seen on
-	// the servers: Emby 4.10, Jellyfin 12.1). Neither says the mark reached
-	// only what she sees, nor all that is stored
+	// a collection of Arrival and the hidden film, cleared in her name: Emby leaves the hidden film watched, and reads it before and after to say so;
+	// Jellyfin clears it, which it will not answer in her name, and the answer says the mark reaches what her view leaves out (both seen on the
+	// servers: Emby 4.10, Jellyfin 12.1). Neither says the mark reached only what she sees, nor all that is stored
 	coll := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Alice Limited Films", "item_ids": []any{arrival, film}})["id"])
 	deleteLater(t, "collection_delete", "collection", coll)
 	cleared := suite.Call(t, "item_set_state", map[string]any{"id": coll, "user": "alice", "watched": false})
@@ -314,8 +297,7 @@ func TestAParentalRatingLimit(t *testing.T) {
 	if strings.Contains(note, "reaches all") || strings.Contains(note, "is not marked") || slices.Contains(changed, film) {
 		t.Errorf("clearing a collection for alice, one of its two films hidden from her: note %q, copies_changed %v", note, changed)
 	}
-	if isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1: Jellyfin's mark in their name can reach items their view leaves out") ||
-		!isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1 rows: the 1 items it leaves out") {
+	if isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1: Jellyfin's mark in their name can reach items their view leaves out") || !isJellyfin() && !strings.Contains(note, "the server stores 2 items under Zzyzx Alice Limited Films, and alice's view shows 1 rows: the 1 items it leaves out") {
 		t.Errorf("clearing a collection for alice on %s: note %q", backend, note)
 	}
 	setPolicy(t, os.Getenv("EMBYFIN_TEST_USER_ID"), func(p map[string]any) { p["MaxParentalRating"] = nil })

@@ -14,9 +14,8 @@ import (
 	"github.com/katbyte/go-kt/pointer"
 )
 
-// jfFiles lists a library's items of one kind with their media sources,
-// keyed by path below the library's folder ("Alien (1979)/Alien (1979).mp4",
-// or the folder itself for a disc kept whole).
+// jfFiles lists a library's items of one kind with their media sources, keyed by path below the library's folder ("Alien (1979)/Alien (1979).mp4", or
+// the folder itself for a disc kept whole).
 func jfFiles(t *testing.T, l sdkacc.LibraryFixture, kind jf.BaseItemKind) map[string]*jf.BaseItemDto {
 	t.Helper()
 
@@ -59,8 +58,7 @@ func jfStreams(src *jf.MediaSourceInfo, typ jf.MediaStreamType) []*jf.MediaStrea
 	return out
 }
 
-// jfVideo checks a source's picture: the size, codec and rate ffmpeg wrote,
-// and the range Jellyfin reads it as (SDR, which it names twice).
+// jfVideo checks a source's picture: the size, codec and rate ffmpeg wrote, and the range Jellyfin reads it as (SDR, which it names twice).
 func jfVideo(t *testing.T, where string, src *jf.MediaSourceInfo, codec string, width, height int, fps float32, aspect string) {
 	t.Helper()
 
@@ -69,15 +67,12 @@ func jfVideo(t *testing.T, where string, src *jf.MediaSourceInfo, codec string, 
 		t.Errorf("%s: %d video streams, want 1: %+v", where, len(v), src)
 		return
 	}
-	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps ||
-		v[0].VideoRange != jf.VideoRangeSDR || v[0].VideoRangeType != jf.VideoRangeTypeSDR || v[0].AspectRatio != aspect {
-		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q/%q, aspect %q; want %s %dx%d at %v fps, SDR, %s",
-			where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].VideoRangeType, v[0].AspectRatio, codec, width, height, fps, aspect)
+	if v[0].Codec != codec || v[0].Width != width || v[0].Height != height || v[0].RealFrameRate != fps || v[0].AverageFrameRate != fps || v[0].VideoRange != jf.VideoRangeSDR || v[0].VideoRangeType != jf.VideoRangeTypeSDR || v[0].AspectRatio != aspect {
+		t.Errorf("%s: video %s %dx%d at %v/%v fps, range %q/%q, aspect %q; want %s %dx%d at %v fps, SDR, %s", where, v[0].Codec, v[0].Width, v[0].Height, v[0].RealFrameRate, v[0].AverageFrameRate, v[0].VideoRange, v[0].VideoRangeType, v[0].AspectRatio, codec, width, height, fps, aspect)
 	}
 }
 
-// jfAudio checks a source's sound: the codec, the channels, and the language
-// tag (ffmpeg's "und" for an untagged track, nothing for a track in a
+// jfAudio checks a source's sound: the codec, the channels, and the language tag (ffmpeg's "und" for an untagged track, nothing for a track in a
 // container with no language field at all).
 func jfAudio(t *testing.T, where string, src *jf.MediaSourceInfo, codec, language string, channels int) {
 	t.Helper()
@@ -88,11 +83,9 @@ func jfAudio(t *testing.T, where string, src *jf.MediaSourceInfo, codec, languag
 	}
 }
 
-// TestJFMediaStreams reads what Jellyfin says of the files themselves, the
-// fields the quality, language and disc audits read, as the SDK decodes them:
-// the size, codec, frame rate and range of the picture, the codec and
-// language of the sound, a subtitle beside a film, a film held as two files,
-// a disc kept whole and one copied in loose, and a file holding two episodes.
+// TestJFMediaStreams reads what Jellyfin says of the files themselves, the fields the quality, language and disc audits read, as the SDK decodes
+// them: the size, codec, frame rate and range of the picture, the codec and language of the sound, a subtitle beside a film, a film held as two
+// files, a disc kept whole and one copied in loose, and a file holding two episodes.
 //
 
 func TestJFMediaStreams(t *testing.T) {
@@ -106,10 +99,8 @@ func TestJFMediaStreams(t *testing.T) {
 		it := jfFile(t, clean, "Alien (1979)/Alien (1979).mp4")
 		src := &it.MediaSources[0]
 		if it.VideoType != jf.VideoTypeVideoFile || src.Container != "mp4" || src.Size == 0 || src.Bitrate == 0 || it.RunTimeTicks/10_000_000 != 117*60 {
-			// to the second: the sound's last packet runs a few milliseconds
-			// past the picture, as in any file
-			t.Errorf("%s is a %s, its source %s, %d bytes at %d b/s, running %d ticks; want a video file, an mp4 of TMDB's 117 minutes",
-				sdkacc.Alien, it.VideoType, src.Container, src.Size, src.Bitrate, it.RunTimeTicks)
+			// to the second: the sound's last packet runs a few milliseconds past the picture, as in any file
+			t.Errorf("%s is a %s, its source %s, %d bytes at %d b/s, running %d ticks; want a video file, an mp4 of TMDB's 117 minutes", sdkacc.Alien, it.VideoType, src.Container, src.Size, src.Bitrate, it.RunTimeTicks)
 		}
 		jfVideo(t, sdkacc.Alien, src, "h264", 1280, 720, 5, "16:9")
 		jfAudio(t, sdkacc.Alien, src, "aac", "und", 1)
@@ -118,12 +109,10 @@ func TestJFMediaStreams(t *testing.T) {
 		}
 	})
 	t.Run("Subtitle", func(t *testing.T) {
-		// the .eng.srt beside the film is an external stream, listed first,
-		// its language read from the name and kept as the three-letter code
+		// the .eng.srt beside the film is an external stream, listed first, its language read from the name and kept as the three-letter code
 		src := &jfFile(t, clean, "The Thirteenth Floor (1999)/The Thirteenth Floor (1999).mp4").MediaSources[0]
 		s := jfStreams(src, jf.MediaStreamTypeSubtitle)
-		if len(s) != 1 || s[0].Codec != "subrip" || s[0].Language != "eng" || !pointer.From(s[0].IsExternal) || s[0].Index != 0 ||
-			!strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English - SUBRIP - External" {
+		if len(s) != 1 || s[0].Codec != "subrip" || s[0].Language != "eng" || !pointer.From(s[0].IsExternal) || s[0].Index != 0 || !strings.HasSuffix(s[0].Path, ".eng.srt") || s[0].DisplayTitle != "English - SUBRIP - External" {
 			t.Errorf("%s's subtitles = %+v, want the one external English srt", sdkacc.ThirteenthFloor, s)
 		}
 	})
@@ -138,8 +127,7 @@ func TestJFMediaStreams(t *testing.T) {
 		jfAudio(t, "the Despecialized Edition", &jfFile(t, messy, "Star Wars Episode IV - A New Hope Despecialized Edition (1977)/Star Wars Episode IV - A New Hope Despecialized Edition (1977).mp4").MediaSources[0], "aac", "deu", 1)
 	})
 	t.Run("TwoVersions", func(t *testing.T) {
-		// Jellyfin folds the files of a film's folder into one film, at the
-		// largest of them, with a source for each named after its suffix
+		// Jellyfin folds the files of a film's folder into one film, at the largest of them, with a source for each named after its suffix
 		it := jfFile(t, messy, "Blade Runner (1982)/Blade Runner (1982) - 2160p.mp4")
 		if _, ok := messy["Blade Runner (1982)/Blade Runner (1982) - 1080p.mp4"]; ok || it.Name != sdkacc.BladeRunner || len(it.MediaSources) != 2 {
 			t.Fatalf("Blade Runner = %s with %d sources, and the 1080p file listed on its own %t; want one film of two sources", it.Name, len(it.MediaSources), ok)
@@ -152,10 +140,8 @@ func TestJFMediaStreams(t *testing.T) {
 			t.Fatalf("Blade Runner's sources = %+v, want one named 1080p and one 2160p", it.MediaSources)
 		}
 		jfVideo(t, "Blade Runner's 1080p", byName["1080p"], "h264", 1920, 1080, 24, "16:9")
-		// the upscale: HEVC 10-bit at 60 frames a second, which Jellyfin reads
-		// as HDR, HDR10 narrowly, from its colour tags
-		if v := jfStreams(byName["2160p"], jf.MediaStreamTypeVideo); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 ||
-			v[0].VideoRange != jf.VideoRangeHDR || v[0].VideoRangeType != jf.VideoRangeTypeHDR10 || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
+		// the upscale: HEVC 10-bit at 60 frames a second, which Jellyfin reads as HDR, HDR10 narrowly, from its colour tags
+		if v := jfStreams(byName["2160p"], jf.MediaStreamTypeVideo); len(v) != 1 || v[0].Codec != "hevc" || v[0].Width != 3840 || v[0].Height != 2160 || v[0].AverageFrameRate != 60 || v[0].BitDepth != 10 || v[0].VideoRange != jf.VideoRangeHDR || v[0].VideoRangeType != jf.VideoRangeTypeHDR10 || v[0].ColorTransfer != "smpte2084" || v[0].ColorPrimaries != "bt2020" {
 			t.Errorf("Blade Runner's 2160p = %+v, want 10-bit HEVC at 60 fps, HDR10 by its colour tags", v)
 		}
 		if !strings.HasSuffix(byName["1080p"].Path, " - 1080p.mp4") || !strings.HasSuffix(byName["2160p"].Path, " - 2160p.mp4") {
@@ -169,8 +155,7 @@ func TestJFMediaStreams(t *testing.T) {
 		}
 	})
 	t.Run("DiscKeptWhole", func(t *testing.T) {
-		// a Blu-ray kept as its BDMV tree is one film at its folder, of the
-		// BluRay type, which the scan does not probe: no container, no stream
+		// a Blu-ray kept as its BDMV tree is one film at its folder, of the BluRay type, which the scan does not probe: no container, no stream
 		it := jfFile(t, messy, "Cube (1997)")
 		if it.Name != "Cube (1997)" || it.VideoType != jf.VideoTypeBluRay || len(it.MediaSources) != 1 {
 			t.Errorf("Cube = %s, a %s with %d sources; want one BluRay film", it.Name, it.VideoType, len(it.MediaSources))
@@ -178,8 +163,7 @@ func TestJFMediaStreams(t *testing.T) {
 		if src := &it.MediaSources[0]; src.VideoType != jf.VideoTypeBluRay || src.Container != "" || src.Path != sdkacc.SDKMessyMovies.Folder+"/Cube (1997)" || len(src.MediaStreams) != 0 {
 			t.Errorf("Cube's source = %+v, want the unprobed BluRay folder", src)
 		}
-		// a DVD kept as its VIDEO_TS tree is one film at its folder too, of
-		// the Dvd type, named by its nfo - and this one Jellyfin does probe,
+		// a DVD kept as its VIDEO_TS tree is one film at its folder too, of the Dvd type, named by its nfo - and this one Jellyfin does probe,
 		// reading the title set's VOB as the DVD's picture
 		moon := jfFile(t, messy, "Moon (2009)")
 		if moon.Name != "Moon" || moon.VideoType != jf.VideoTypeDvd || len(moon.MediaSources) != 1 || moon.MediaSources[0].Path != sdkacc.SDKMessyMovies.Folder+"/Moon (2009)" {
@@ -188,9 +172,8 @@ func TestJFMediaStreams(t *testing.T) {
 		jfVideo(t, "Moon", &moon.MediaSources[0], "mpeg2video", 720, 480, 25, "1.5:1")
 	})
 	t.Run("LooseDisc", func(t *testing.T) {
-		// a DVD's VOB copied in on its own is a film of that one file: MPEG-2
-		// at the DVD's own size and rate, the shape read as 1.5:1 since the
-		// file says nothing of it, and stereo sound untagged altogether
+		// a DVD's VOB copied in on its own is a film of that one file: MPEG-2 at the DVD's own size and rate, the shape read as 1.5:1 since the file
+		// says nothing of it, and stereo sound untagged altogether
 		it := jfFile(t, messy, "Coyote vs. Acme (2026)/VTS_01_1.VOB")
 		src := &it.MediaSources[0]
 		if it.VideoType != jf.VideoTypeVideoFile || src.Container != "mpeg" {
@@ -200,8 +183,7 @@ func TestJFMediaStreams(t *testing.T) {
 		jfAudio(t, "the loose VOB", src, "mp2", "", 2)
 	})
 	t.Run("Episodes", func(t *testing.T) {
-		// the file named for two episodes holds a run, which Jellyfin takes
-		// from its nfo (ending at 2) over its name (ending at 3)
+		// the file named for two episodes holds a run, which Jellyfin takes from its nfo (ending at 2) over its name (ending at 3)
 		const run = "Andor (2022)/Season 01/Andor S01E02E03.mp4"
 		if two := jfFile(t, episodes, run); sdkacc.Number(two.ParentIndexNumber) != 1 || sdkacc.Number(two.IndexNumber) != 2 || two.IndexNumberEnd != 2 {
 			t.Errorf("Andor S01E02E03 is S%02dE%02d-%02d, want S01E02-02 from its nfo", sdkacc.Number(two.ParentIndexNumber), sdkacc.Number(two.IndexNumber), two.IndexNumberEnd)

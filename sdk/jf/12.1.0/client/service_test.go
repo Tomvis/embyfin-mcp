@@ -9,9 +9,8 @@ import (
 	"github.com/katbyte/go-kt/version"
 )
 
-// Jellyfin is sent the key in one MediaBrowser Authorization header, beside
-// who is asking and the version running, and in no header of Emby's: Jellyfin
-// 12 answers 401 to a key sent only as X-Emby-Token.
+// Jellyfin is sent the key in one MediaBrowser Authorization header, beside who is asking and the version running, and in no header of Emby's:
+// Jellyfin 12 answers 401 to a key sent only as X-Emby-Token.
 func TestTheKeyIsSentAsJellyfinReadsIt(t *testing.T) {
 	t.Parallel()
 

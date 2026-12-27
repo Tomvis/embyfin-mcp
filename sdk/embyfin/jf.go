@@ -10,9 +10,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-// Jellyfin DTOs to neutral types, one function per DTO. Jellyfin's enums are
-// named string types in the typed client; the neutral types keep them as the
-// plain strings both servers send.
+// Jellyfin DTOs to neutral types, one function per DTO. Jellyfin's enums are named string types in the typed client; the neutral types keep them as
+// the plain strings both servers send.
 
 func itemsFromJF(dtos []jf.BaseItemDto) []Item {
 	items := make([]Item, 0, len(dtos))
@@ -103,9 +102,8 @@ func mediaStreamFromJF(d *jf.MediaStream) MediaStream {
 		Type: string(d.Type), Codec: d.Codec, Language: d.Language, Width: d.Width, Height: d.Height,
 		BitRate: int64(d.BitRate), Channels: d.Channels, DisplayTitle: d.DisplayTitle, IsExternal: pointer.From(d.IsExternal),
 		IsForced: pointer.From(d.IsForced),
-		// the servers give both; AverageFrameRate is the one over the whole
-		// file, RealFrameRate the container's nominal one, and either is
-		// enough to tell 23.976 from 60
+		// the servers give both; AverageFrameRate is the one over the whole file, RealFrameRate the container's nominal one, and either is enough to
+		// tell 23.976 from 60
 		FrameRate:       cmp.Or(d.AverageFrameRate, d.RealFrameRate),
 		ColourTransfer:  d.ColorTransfer,
 		ColourPrimaries: d.ColorPrimaries,
@@ -249,8 +247,7 @@ func logFileFromJF(d *jf.LogFile) LogFile {
 
 func systemInfoFromJF(d *jf.SystemInfo) *SystemInfo {
 	return &SystemInfo{
-		// SystemArchitecture is not read: Jellyfin 12.2 answers X64 on an
-		// arm64 machine, where its own log says Arm64
+		// SystemArchitecture is not read: Jellyfin 12.2 answers X64 on an arm64 machine, where its own log says Arm64
 		ServerName: d.ServerName, Version: d.Version, ID: d.Id, OperatingSystem: d.OperatingSystem,
 		HasPendingRestart: d.HasPendingRestart, HasUpdateAvailable: d.HasUpdateAvailable,
 		IsShuttingDown: d.IsShuttingDown, CanSelfRestart: d.CanSelfRestart,

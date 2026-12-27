@@ -37,10 +37,8 @@ func TestEmbyPlaylists(t *testing.T) {
 		return err
 	})
 
-	// the first playlist on a server creates its playlists folder, which
-	// queues a library scan; the scan validates every playlist and saves each
-	// as it found it, so an add that lands meanwhile is answered, logged and
-	// saved, then lost. Wait out a scan the create started.
+	// the first playlist on a server creates its playlists folder, which queues a library scan; the scan validates every playlist and saves each as
+	// it found it, so an add that lands meanwhile is answered, logged and saved, then lost. Wait out a scan the create started.
 	if sdkacc.Poll(3*time.Second, func() bool {
 		task := embyScanTask(ctx, t)
 		return task.State != "Idle" || (task.LastExecutionResult != nil && !task.LastExecutionResult.EndTimeUtc.Equal(since.Time))
@@ -86,9 +84,8 @@ func TestEmbyPlaylists(t *testing.T) {
 		t.Fatalf("after moving the second entry to the top = %+v", items.Items)
 	}
 
-	// refreshing the playlist (a library scan does) reads it back from its
-	// file and numbers the entries 1..n in order, so an entry id read before
-	// a refresh names another entry, or none, after it
+	// refreshing the playlist (a library scan does) reads it back from its file and numbers the entries 1..n in order, so an entry id read before a
+	// refresh names another entry, or none, after it
 	if _, err := embyc.ItemRefresh.PostItemsByIdRefresh(ctx, emby.ItemID(id), emby.BaseRefreshRequest{}, emby.PostItemsByIdRefreshOptions{
 		Recursive: new(true), MetadataRefreshMode: emby.MetadataRefreshModeDefault, ImageRefreshMode: emby.MetadataRefreshModeDefault,
 	}); err != nil {
@@ -101,8 +98,7 @@ func TestEmbyPlaylists(t *testing.T) {
 		t.Fatalf("after a refresh = %+v", items.Items)
 	}
 
-	// and a move or removal of an entry id the playlist does not hold is
-	// answered 204 and changes nothing
+	// and a move or removal of an entry id the playlist does not hold is answered 204 and changes nothing
 	if _, err := embyc.Playlist.PostPlaylistsByIdItemsByItemIdMoveByNewIndex(ctx, emby.ItemID(id), 99, 1); err != nil {
 		t.Errorf("moving an unknown entry = %v", err)
 	}
@@ -133,11 +129,9 @@ func TestEmbyCollections(t *testing.T) {
 	ctx := skipUnlessEmby(t)
 	a, b, c := embyMovie(t, sdkacc.Alien), embyMovie(t, sdkacc.Aliens), embyMovie(t, sdkacc.BladeRunner)
 
-	// the name is fixed because Emby looks it up on TMDB (the Collections
-	// folder has the TheMovieDb fetcher on) and that search is in the
-	// cassette. A second run against the same container, after the first
-	// removed its libraries, can meet a FOREIGN KEY constraint (HTTP 500)
-	// on this create: the make targets use a fresh container.
+	// the name is fixed because Emby looks it up on TMDB (the Collections folder has the TheMovieDb fetcher on) and that search is in the cassette. A
+	// second run against the same container, after the first removed its libraries, can meet a FOREIGN KEY constraint (HTTP 500) on this create: the
+	// make targets use a fresh container.
 	const name = "SDK Collection"
 	var created *emby.CollectionsCollectionCreationResult
 	if err := embyRetry500(func() (err error) {
@@ -186,8 +180,7 @@ func TestEmbyCollections(t *testing.T) {
 	if got := members(); !slices.Equal(got, []string{string(b.Id), string(c.Id)}) {
 		t.Errorf("after removing members = %v", got)
 	}
-	// removing an item the collection does not hold is answered 204 and
-	// changes nothing, which is why sdk/embyfin checks membership first
+	// removing an item the collection does not hold is answered 204 and changes nothing, which is why sdk/embyfin checks membership first
 	if _, err := embyc.Collection.DeleteCollectionsByIdItems(ctx, emby.ItemID(id), []emby.ItemID{a.Id}); err != nil {
 		t.Errorf("removing a non-member = %v", err)
 	}

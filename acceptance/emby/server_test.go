@@ -17,12 +17,9 @@ import (
 	"github.com/katbyte/go-kt/pointer"
 )
 
-// embyPackages reads the package catalogue, which Emby fetches from its
-// repository. The container asks for it as it starts, before the suite's
-// provider proxy is listening, and a fetch that failed makes Emby refuse that
-// host for half a minute or so after ("Cancelling connection ... due to a
-// previous timeout", a 500), so the read is asked again until the refusal
-// has passed. Any other failure is one.
+// embyPackages reads the package catalogue, which Emby fetches from its repository. The container asks for it as it starts, before the suite's
+// provider proxy is listening, and a fetch that failed makes Emby refuse that host for half a minute or so after ("Cancelling connection ... due to a
+// previous timeout", a 500), so the read is asked again until the refusal has passed. Any other failure is one.
 func embyPackages(ctx context.Context, t *testing.T) []emby.PackageInfo {
 	t.Helper()
 
@@ -96,9 +93,8 @@ func TestEmbyLogsAndActivity(t *testing.T) {
 		}
 	}
 
-	// (TotalRecordCount is 0 whatever the list holds; a device is listed
-	// once a user has authenticated from it, which an API key never does,
-	// and the testenv script's login is always there)
+	// (TotalRecordCount is 0 whatever the list holds; a device is listed once a user has authenticated from it, which an API key never does, and the
+	// testenv script's login is always there)
 	devices := sdkacc.Must(embyc.Device.GetDevices(ctx)).Answer
 	if !slices.ContainsFunc(devices.Items, func(d emby.DevicesDeviceInfo) bool {
 		return d.Name == "testenv" && d.Id != "" && d.AppName != "" && d.LastUserId == adminID && !d.DateLastActivity.IsZero()
@@ -133,8 +129,7 @@ func TestEmbyConfiguration(t *testing.T) {
 	if len(plugins) == 0 || plugins[0].Id == "" || plugins[0].Name == "" || plugins[0].Version == "" {
 		t.Errorf("GetPlugins = %+v", plugins)
 	}
-	// the package catalogue is fetched from Emby's repository, through the
-	// proxy
+	// the package catalogue is fetched from Emby's repository, through the proxy
 	if packages := embyPackages(ctx, t); len(packages) == 0 || packages[0].Name == "" || packages[0].Guid == "" {
 		t.Errorf("GetPackages = %+v", packages)
 	}
@@ -169,9 +164,8 @@ func TestEmbyConfiguration(t *testing.T) {
 	if drives := sdkacc.Must(embyc.Environment.GetEnvironmentDrives(ctx)).Answer; len(drives) == 0 {
 		t.Error("GetEnvironmentDrives listed nothing")
 	}
-	// /Environment/ParentPath answers the bare path, not the JSON string the
-	// spec promises, and labels it JSON all the same: the model is the text
-	// as it was sent (the emby-parent-path-text workaround)
+	// /Environment/ParentPath answers the bare path, not the JSON string the spec promises, and labels it JSON all the same: the model is the text as
+	// it was sent (the emby-parent-path-text workaround)
 	if parent := pointer.From(sdkacc.Must(embyc.Environment.GetEnvironmentParentPath(ctx, "/media/movies")).Answer); parent != "/media" {
 		t.Errorf("GetEnvironmentParentPath(/media/movies) = %q", parent)
 	}
@@ -181,9 +175,8 @@ func TestEmbyConfiguration(t *testing.T) {
 		t.Errorf("GetDisplayPreferencesById = %+v", prefs)
 	}
 
-	// the Emby-only families a bare server can answer
-	// (the server sends Name, Id and Events per category; the spec's Type
-	// and Category are not among them)
+	// the Emby-only families a bare server can answer (the server sends Name, Id and Events per category; the spec's Type and Category are not among
+	// them)
 	if types := sdkacc.Must(embyc.Notifications.GetNotificationsTypes(ctx)).Answer; len(types) == 0 || types[0].Name == "" {
 		t.Errorf("GetNotificationsTypes = %+v", types)
 	}

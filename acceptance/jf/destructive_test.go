@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// TestJFDeleteItem removes a movie the test laid out itself, in a library of
-// its own, so nothing the rest of the suite asserts on can disappear.
+// TestJFDeleteItem removes a movie the test laid out itself, in a library of its own, so nothing the rest of the suite asserts on can disappear.
 //
 
 func TestJFDeleteItem(t *testing.T) {
@@ -53,10 +52,8 @@ func TestJFDeleteItem(t *testing.T) {
 	}
 }
 
-// TestJFDeleteItems removes several items in one call (DELETE /Items with
-// ids, the route item_orphans_delete takes), from a library of its own: two
-// films at once, then a film beside an id the server does not know, either
-// way round, which Jellyfin does not treat alike.
+// TestJFDeleteItems removes several items in one call (DELETE /Items with ids, the route item_orphans_delete takes), from a library of its own: two
+// films at once, then a film beside an id the server does not know, either way round, which Jellyfin does not treat alike.
 //
 
 func TestJFDeleteItems(t *testing.T) {
@@ -108,8 +105,7 @@ func TestJFDeleteItems(t *testing.T) {
 		t.Fatalf("after deleting %s and %s together: %s gone %t, %s gone %t, %s gone %t, %s gone %t", a, b, a, gone(a), b, gone(b), c, gone(c), d, gone(d))
 	}
 
-	// an unknown id stops the batch where it stands, with a 404: what came
-	// before it is deleted, what comes after it is not
+	// an unknown id stops the batch where it stands, with a 404: what came before it is deleted, what comes after it is not
 	if err := del(string(films[c].Id), unknown); !client.IsNotFound(err) {
 		t.Errorf("deleting %s and then an unknown id = %v, want a 404", c, err)
 	}
@@ -122,8 +118,7 @@ func TestJFDeleteItems(t *testing.T) {
 	if gone(d) {
 		t.Errorf("%s, after the unknown id, was deleted", d)
 	}
-	// an id that is not one at all is dropped, and a call with no id left
-	// deletes nothing
+	// an id that is not one at all is dropped, and a call with no id left deletes nothing
 	if err := del("not-an-id"); err != nil {
 		t.Errorf("deleting a malformed id = %v", err)
 	}

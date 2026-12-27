@@ -25,7 +25,8 @@ type pluginServer struct {
 	// pending is the server saying a change waits for a restart, and landsAfter how many reads of its info an install takes to show
 	pending    bool
 	landsAfter int
-	// cannotRestart is a server that can only stop; awayFor is how many times it does not answer whether it is up after a restart, -1 for it never going away
+	// cannotRestart is a server that can only stop; awayFor is how many times it does not answer whether it is up after a restart, -1 for it never
+	// going away
 	cannotRestart bool
 	awayFor       int
 	away          int
@@ -237,8 +238,8 @@ func (s *pluginServer) tools(t *testing.T, opts Options) *mcp.ClientSession {
 	return hostRegistry(t, r)
 }
 
-// The catalogue is the plugins for a server, each with the version installed and the newest finished one this server can run; the server
-// itself, a withdrawn plugin and one for another program are left out, and an installed plugin the catalogue lacks is named.
+// The catalogue is the plugins for a server, each with the version installed and the newest finished one this server can run; the server itself, a
+// withdrawn plugin and one for another program are left out, and an installed plugin the catalogue lacks is named.
 func TestPluginCatalog(t *testing.T) {
 	t.Parallel()
 
@@ -292,22 +293,22 @@ func TestPluginCatalog(t *testing.T) {
 	}
 }
 
-// A plugin is installed only with deletes on, from the catalogue alone, at the newest version this server can run unless another is named, and
-// the answer says whether the server was seen to have it.
+// A plugin is installed only with deletes on, from the catalogue alone, at the newest version this server can run unless another is named, and the
+// answer says whether the server was seen to have it.
 func TestPluginInstall(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	if msg := mustRefuse(t, session(t, s.fakeServer, Options{}), "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was installed") {
+	if msg := mustRefuse(t, session(t, s.fakeServer, Options{EnableWrite: true}), "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || !strings.Contains(msg, "Nothing was installed") {
 		t.Errorf("an install with deletes off = %q", msg)
 	}
 	// under --ask too, and before anyone is asked
-	asking, person := askingSession(t, s.fakeServer, Options{Ask: true}, "accept")
+	asking, person := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true}, "accept")
 	if msg := mustRefuse(t, asking, "plugin_install", map[string]any{"plugin": "Xyzzy Reports"}); !strings.Contains(msg, "without --enable-delete") || len(person.seen()) != 0 {
 		t.Errorf("an install with deletes off under --ask = %q, after asking %q", msg, person.seen())
 	}
 
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	for _, c := range []struct {
 		args map[string]any
 		want string
@@ -360,8 +361,8 @@ func TestPluginInstall(t *testing.T) {
 	}
 }
 
-// A plugin's settings are given with its credentials hidden, and changed one setting at a time: only a setting it has, to a value of the kind
-// it holds, with every other setting sent back as it came.
+// A plugin's settings are given with its credentials hidden, and changed one setting at a time: only a setting it has, to a value of the kind it
+// holds, with every other setting sent back as it came.
 func TestPluginSettings(t *testing.T) {
 	t.Parallel()
 
@@ -460,7 +461,7 @@ func TestPluginUninstall(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	if msg := mustRefuse(t, cs, "plugin_uninstall", map[string]any{"plugin": "Zzyzx Subtitles"}); !strings.Contains(msg, "refusing to uninstall Zzyzx Subtitles 1.9.0.0 without confirm=true") || !strings.Contains(msg, "the server's catalogue offers it") {
 		t.Errorf("an uninstall without confirm = %q", msg)
 	}
@@ -482,7 +483,7 @@ func TestPluginUninstall(t *testing.T) {
 	// Jellyfin takes one out by its version, and refuses one that came with it
 	jf := newPluginServer(t)
 	jf.jellyfin = true
-	cs = jf.tools(t, Options{EnableDelete: true})
+	cs = jf.tools(t, Options{EnableWrite: true, EnableDelete: true})
 	if msg := mustRefuse(t, cs, "plugin_uninstall", map[string]any{"plugin": "Plugh Metadata", "confirm": true}); !strings.Contains(msg, "came with the server") {
 		t.Errorf("an uninstall of a plugin that came with the server = %q", msg)
 	}
@@ -492,8 +493,8 @@ func TestPluginUninstall(t *testing.T) {
 	}
 }
 
-// Jellyfin lists a plugin once for each version it keeps. The one it runs is the plugin, a move down takes the newer version out, and an
-// uninstall takes them all.
+// Jellyfin lists a plugin once for each version it keeps. The one it runs is the plugin, a move down takes the newer version out, and an uninstall
+// takes them all.
 func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	t.Parallel()
 
@@ -504,7 +505,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	s.jellyfin = true
 	s.plugins = append(s.plugins, map[string]any{"Name": "Zzyzx Subtitles", "Version": "1.10.0.0", "Id": id, "CanUninstall": true, "Status": "Restart"})
 	s.plugins[0]["Status"] = "Superseded"
-	cs := s.tools(t, Options{EnableDelete: true})
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
 
 	if rows := objects(t, mustCall(t, cs, "plugin_catalog", map[string]any{"plugin": "Zzyzx Subtitles"})["plugins"], "plugins"); len(rows) != 1 || rows[0]["installed"] != "1.10.0.0" || rows[0]["update"] != nil {
 		t.Errorf("the catalogue's row for a plugin kept at two versions = %v", rows)
@@ -531,7 +532,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	down := newPluginServer(t)
 	down.jellyfin = true
 	down.plugins[0]["Version"] = "1.10.0.0"
-	out := mustCall(t, down.tools(t, Options{EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles", "version": "1.9.0.0"})
+	out := mustCall(t, down.tools(t, Options{EnableWrite: true, EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles", "version": "1.9.0.0"})
 	if out["version"] != "1.9.0.0" || out["was"] != "1.10.0.0" || fmt.Sprint(out["removed"]) != "[1.10.0.0]" || !boolean(t, out["landed"], "landed") {
 		t.Errorf("a move down = %v", out)
 	}
@@ -542,7 +543,7 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	// a move up leaves the older one to the server, which drops it as it starts
 	up := newPluginServer(t)
 	up.jellyfin = true
-	out = mustCall(t, up.tools(t, Options{EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles"})
+	out = mustCall(t, up.tools(t, Options{EnableWrite: true, EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles"})
 	if out["version"] != "1.10.0.0" || out["was"] != "1.9.0.0" || out["removed"] != nil || len(up.uninstalls) != 0 {
 		t.Errorf("a move up = %v, taking out %v", out, up.uninstalls)
 	}
@@ -589,7 +590,7 @@ func TestThePluginToolsAsk(t *testing.T) {
 	t.Parallel()
 
 	s := newPluginServer(t)
-	cs, a := askingSession(t, s.fakeServer, Options{Ask: true, EnableDelete: true}, "decline")
+	cs, a := askingSession(t, s.fakeServer, Options{EnableWrite: true, Ask: true, EnableDelete: true}, "decline")
 	for _, c := range []struct {
 		tool string
 		args map[string]any
@@ -598,7 +599,7 @@ func TestThePluginToolsAsk(t *testing.T) {
 		{"plugin_install", map[string]any{"plugin": "Xyzzy Reports"}, "It runs code from outside inside the server."},
 		{"plugin_uninstall", map[string]any{"plugin": "Hand Made", "confirm": true}, "The plugin stops at the server's next start."},
 		{"plugin_config_edit", map[string]any{"plugin": "Zzyzx Subtitles", "set": map[string]any{"ApiKey": "new", "Enabled": false}}, "It can change or remove what is there."},
-		{"server_restart", map[string]any{}, "Every stream and running task ends."},
+		{"server_restart", map[string]any{}, "Nobody is watching now. No task is running."},
 	} {
 		mustRefuse(t, cs, c.tool, c.args)
 
@@ -613,6 +614,26 @@ func TestThePluginToolsAsk(t *testing.T) {
 	if q := a.seen(); len(q) != 4 {
 		t.Errorf("the person was asked %d times: %q", len(q), q)
 	}
+
+	// a restart of a busy server is refused before anyone is asked, and one told to go on says how many are watching
+	s.playing, s.running = 2, true
+	if msg := mustRefuse(t, cs, "server_restart", map[string]any{}); !strings.Contains(msg, "2 playing") || len(a.seen()) != 4 {
+		t.Errorf("a restart of a busy server = %q, after %d questions", msg, len(a.seen()))
+	}
+	mustRefuse(t, cs, "server_restart", map[string]any{"even_if_busy": true})
+	if q := a.seen(); len(q) != 5 || !strings.Contains(q[len(q)-1], "2 are watching now and are cut off. It ends Scan media library.") {
+		t.Errorf("a restart of a busy server asked %q", q)
+	}
+	s.playing, s.running = 1, false
+	mustRefuse(t, cs, "server_restart", map[string]any{"even_if_busy": true})
+	if q := a.seen(); !strings.Contains(q[len(q)-1], "1 is watching now and is cut off. No task is running.") {
+		t.Errorf("a restart with one watching asked %q", q[len(q)-1])
+	}
+	s.cannotRestart = true
+	if msg := mustRefuse(t, cs, "server_restart", map[string]any{}); !strings.Contains(msg, "cannot restart itself") || len(a.seen()) != 6 {
+		t.Errorf("a restart of a server that can only stop = %q, after %d questions", msg, len(a.seen()))
+	}
+
 	for _, q := range a.seen() {
 		t.Log(q)
 	}

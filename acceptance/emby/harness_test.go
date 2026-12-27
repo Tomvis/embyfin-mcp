@@ -60,8 +60,7 @@ func removeLibraries() {
 	}
 }
 
-// embyLibraryID resolves a library name to its ItemId, "" when absent. Emby
-// 4.10 identifies a library by Id and answers 500, "Unrecognized Guid
+// embyLibraryID resolves a library name to its ItemId, "" when absent. Emby 4.10 identifies a library by Id and answers 500, "Unrecognized Guid
 // format", to a Name.
 func embyLibraryID(ctx context.Context, name string) (emby.ItemID, error) {
 	folders, err := embyc.LibraryStructure.GetLibraryVirtualFoldersQuery(ctx, emby.GetLibraryVirtualFoldersQueryOptions{})
@@ -77,8 +76,7 @@ func embyLibraryID(ctx context.Context, name string) (emby.ItemID, error) {
 	return "", nil
 }
 
-// embyDeleteVirtualFolder removes a library by name, a no-op when it is
-// already gone.
+// embyDeleteVirtualFolder removes a library by name, a no-op when it is already gone.
 func embyDeleteVirtualFolder(ctx context.Context, name string) error {
 	id, err := embyLibraryID(ctx, name)
 	if err != nil || id == "" {
@@ -89,11 +87,9 @@ func embyDeleteVirtualFolder(ctx context.Context, name string) error {
 	return err
 }
 
-// embyRetry500 runs a write again, two seconds apart, while the server
-// answers 500: Emby saves items with a delete-and-insert inside a
-// transaction, and a playlist or collection write that lands while a
-// background refresh is rewriting one of its members fails a FOREIGN KEY
-// constraint rather than waiting. Any other outcome is returned as is.
+// embyRetry500 runs a write again, two seconds apart, while the server answers 500: Emby saves items with a delete-and-insert inside a transaction,
+// and a playlist or collection write that lands while a background refresh is rewriting one of its members fails a FOREIGN KEY constraint rather than
+// waiting. Any other outcome is returned as is.
 func embyRetry500(f func() error) error {
 	var err error
 	for range 15 {

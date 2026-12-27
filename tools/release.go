@@ -15,8 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// scoreSeries scores a library series against a parsed release, weighing the
-// year when both sides know one.
+// scoreSeries scores a library series against a parsed release, weighing the year when both sides know one.
 func scoreSeries(rel naming.Release, it *embyfin.Item) (score float64, matchedOn string) {
 	score, how := naming.Score(rel.Title, it.Name)
 	if it.OriginalTitle != "" {
@@ -41,10 +40,8 @@ func scoreSeries(rel naming.Release, it *embyfin.Item) (score float64, matchedOn
 	return math.Round(score*100) / 100, how
 }
 
-// runWarning says when a server does not read a name's run of episodes as a
-// run, or when whether it does has not been checked: a file so named is
-// listed as its first episode alone, and the rest of the run as missing. ""
-// for a name with no run, or one the server reads.
+// runWarning says when a server does not read a name's run of episodes as a run, or when whether it does has not been checked: a file so named is
+// listed as its first episode alone, and the rest of the run as missing. "" for a name with no run, or one the server reads.
 func runWarning(rel naming.Release, backend embyfin.Backend) string {
 	style := rel.RunStyle()
 	if style == "" {
@@ -62,8 +59,7 @@ func runWarning(rel naming.Release, backend embyfin.Backend) string {
 	return ""
 }
 
-// runRest is what follows the second episode of a run in a message: "" for a
-// run of two, " to E05" for a longer one.
+// runRest is what follows the second episode of a run in a message: "" for a run of two, " to E05" for a longer one.
 func runRest(rel naming.Release) string {
 	if rel.EpisodeEnd <= rel.Episode+1 {
 		return ""
@@ -95,15 +91,12 @@ func abs(n int) int {
 	return n
 }
 
-// resolveSearchTerms are what to ask the server for a parsed title: the title
-// itself, then shorter heads of it, because a library spelling the show
+// resolveSearchTerms are what to ask the server for a parsed title: the title itself, then shorter heads of it, because a library spelling the show
 // "24 Hours in A&E" matches no search for "24 Hours in A and E".
 func resolveSearchTerms(title string) []string {
 	terms := []string{title}
-	// "S W A T" is how a release name spells the library's "S.W.A.T.", and
-	// the servers' search finds neither from the other: it folds the points
-	// but not the spaces. Asking for the closed-up spelling as well is what
-	// makes the series findable at all.
+	// "S W A T" is how a release name spells the library's "S.W.A.T.", and the servers' search finds neither from the other: it folds the points but
+	// not the spaces. Asking for the closed-up spelling as well is what makes the series findable at all.
 	if closed := naming.Normalise(title); closed != "" && !strings.EqualFold(closed, title) {
 		terms = append(terms, closed)
 	}
@@ -117,8 +110,7 @@ func resolveSearchTerms(title string) []string {
 	return terms
 }
 
-// seriesCandidate is one series the library holds that a name could mean,
-// and how sure we are of it.
+// seriesCandidate is one series the library holds that a name could mean, and how sure we are of it.
 type seriesCandidate struct {
 	SeriesID  string  `json:"series_id"`
 	Name      string  `json:"name"`
@@ -131,23 +123,19 @@ type seriesCandidate struct {
 	RunnerUpName string  `json:"runner_up,omitempty"`
 }
 
-// rankSeries asks the server's search for a parsed name and scores what comes
-// back, for the names the index cannot place (see matchSeries),
-// best first. It also hands back every series it saw, scored or not, because
-// a caller that has to choose one wants to know whether the search found a
+// rankSeries asks the server's search for a parsed name and scores what comes back, for the names the index cannot place (see matchSeries), best
+// first. It also hands back every series it saw, scored or not, because a caller that has to choose one wants to know whether the search found a
 // single thing or a hundred.
 func rankSeries(ctx context.Context, client *embyfin.Client, rel naming.Release, parent string) ([]seriesCandidate, []embyfin.Item, error) {
-	// ask for the title, then for shorter heads of it until something scores
-	// well enough to stop looking
+	// ask for the title, then for shorter heads of it until something scores well enough to stop looking
 	best := 0.0
 	seen := []embyfin.Item{}
 	scored := map[string]seriesCandidate{}
 	for _, term := range resolveSearchTerms(rel.Title) {
 		items, _, err := client.Search(ctx, embyfin.SearchOptions{
 			SearchTerm: term, IncludeItemTypes: "Series", ParentID: parent, Limit: 50,
-			// the ids too, as the index reads them: a series resolved through
-			// this search is the one asked whether the library holds it under
-			// another entry, and without its ids that question answers "no"
+			// the ids too, as the index reads them: a series resolved through this search is the one asked whether the library holds it under another
+			// entry, and without its ids that question answers "no"
 			Fields: "Path,ProductionYear,OriginalTitle,ProviderIds",
 		})
 		if err != nil {
@@ -200,9 +188,8 @@ func registerResolveTools(r *registry) {
 		Candidates []seriesCandidate `json:"candidates"                   jsonschema:"the library's series that could be it, best first"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "show_resolve",
-		Description: "Which series in the library is this release name? Reads the title, year, season and episode out of a scene name (dots for spaces, S03E07, the encode and group after it) and returns the library's series that could be it, best first, each scored. " +
-			"Scores below about 0.9 are guesses: a caller should ask rather than act on one. Pass the id it returns to show_episodes_exist or show_missing.",
+		Name:        "show_resolve",
+		Description: "Which series in the library is this release name? Reads the title, year, season and episode out of a scene name (dots for spaces, S03E07, the encode and group after it) and returns the library's series that could be it, best first, each scored. Scores below about 0.9 are guesses: a caller should ask rather than act on one. Pass the id it returns to show_episodes_exist or show_missing.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in resolveIn) (*mcp.CallToolResult, resolveOut, error) {
 		if strings.TrimSpace(in.Title) == "" {
 			return nil, resolveOut{}, errors.New("a title is required")

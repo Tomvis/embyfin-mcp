@@ -14,10 +14,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The path arithmetic the orphan tools stand on. The near miss is the shape a
-// rename leaves: a folder renamed to a name that starts with the old one, where
-// a string prefix check would call everything in the new library an orphan of
-// the old one.
+// The path arithmetic the orphan tools stand on. The near miss is the shape a rename leaves: a folder renamed to a name that starts with the old one,
+// where a string prefix check would call everything in the new library an orphan of the old one.
 func TestOrphanPaths(t *testing.T) {
 	t.Parallel()
 
@@ -36,8 +34,7 @@ func TestOrphanPaths(t *testing.T) {
 	}
 }
 
-// orphanItem is an item as the MediaBrowser API lists one, as much as the
-// orphan tools read.
+// orphanItem is an item as the MediaBrowser API lists one, as much as the orphan tools read.
 type orphanItem struct {
 	ID       string `json:"Id"`
 	Name     string `json:"Name"`
@@ -46,10 +43,8 @@ type orphanItem struct {
 	ParentID string `json:"ParentId,omitempty"`
 }
 
-// orphanServer is a canned server with two libraries and the leftovers of a
-// renamed one, the way a rename leaves them: two copies of a film and a folder
-// for each, under the old folder name, which the server can no longer find and
-// which is a string prefix of the new one.
+// orphanServer is a canned server with two libraries and the leftovers of a renamed one, the way a rename leaves them: two copies of a film and a
+// folder for each, under the old folder name, which the server can no longer find and which is a string prefix of the new one.
 type orphanServer struct {
 	*fakeServer
 
@@ -96,8 +91,7 @@ func newOrphanServer(t *testing.T, jellyfin bool) *orphanServer {
 	return o
 }
 
-// newOrphanServerOf is a canned server with the libraries given and nothing
-// else: the caller fills in the items and what is on disk.
+// newOrphanServerOf is a canned server with the libraries given and nothing else: the caller fills in the items and what is on disk.
 func newOrphanServerOf(t *testing.T, jellyfin bool, libraries []map[string]any) *orphanServer {
 	t.Helper()
 
@@ -110,8 +104,7 @@ func newOrphanServerOf(t *testing.T, jellyfin bool, libraries []map[string]any) 
 		_ = json.NewEncoder(w).Encode(libraries)
 	})
 	o.mux.HandleFunc("GET /Items", o.list)
-	// the administrator whose view a playlist is read in, for the lists a
-	// delete would take items out of
+	// the administrator whose view a playlist is read in, for the lists a delete would take items out of
 	admin := []map[string]any{{"Id": "u1", "Name": "Quux", "Policy": map[string]any{"IsAdministrator": true, "EnableAllFolders": true}}}
 	o.mux.HandleFunc("GET /Users/Query", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, map[string]any{"Items": admin, "TotalRecordCount": len(admin)})
@@ -133,8 +126,7 @@ func newOrphanServerOf(t *testing.T, jellyfin bool, libraries []map[string]any) 
 	return o
 }
 
-// values reads a query parameter the way either server spells it - Emby's
-// Ids=a,b or Jellyfin's ids=a&ids=b - as one list.
+// values reads a query parameter the way either server spells it - Emby's Ids=a,b or Jellyfin's ids=a&ids=b - as one list.
 func values(r *http.Request, name string) []string {
 	var out []string
 	for k, vs := range r.URL.Query() {
@@ -199,9 +191,8 @@ func (o *orphanServer) validate(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "not found", http.StatusNotFound)
 }
 
-// deleteBatch answers a batch delete the way each server does: Emby skips an
-// id it cannot find and takes a folder's items with it, Jellyfin stops at the
-// first id it cannot find with the ones before it already gone.
+// deleteBatch answers a batch delete the way each server does: Emby skips an id it cannot find and takes a folder's items with it, Jellyfin stops at
+// the first id it cannot find with the ones before it already gone.
 func (o *orphanServer) deleteBatch(w http.ResponseWriter, r *http.Request) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -224,8 +215,8 @@ func (o *orphanServer) deleteBatch(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// remove deletes an item, and on Emby what a folder holds; the caller holds
-// mu. A refused id is refused when it is named, not when its folder takes it.
+// remove deletes an item, and on Emby what a folder holds; the caller holds mu. A refused id is refused when it is named, not when its folder takes
+// it.
 func (o *orphanServer) remove(id string, direct bool) bool {
 	if direct && o.refuse[id] {
 		return false
@@ -283,8 +274,7 @@ func TestAuditOrphans(t *testing.T) {
 	o := newOrphanServer(t, false)
 	out := mustCall(t, session(t, o.fakeServer, Options{}), "audit_orphans", nil)
 
-	// the five leftovers and the recording; not the library items, and not a
-	// trailer with no folder
+	// the five leftovers and the recording; not the library items, and not a trailer with no folder
 	if number(t, out["total_findings"], "total_findings") != 6 {
 		t.Errorf("total_findings = %v", out["total_findings"])
 	}
@@ -319,9 +309,7 @@ func TestAuditOrphans(t *testing.T) {
 		if types := strings.Split(q.Get("IncludeItemTypes"), ","); !slices.Contains(types, "Episode") || !slices.Contains(types, "Folder") || slices.Contains(types, "AudioBook") {
 			t.Errorf("the sweep asks for the wrong kinds of item: %v", types)
 		}
-		// the cheap order and big pages (and the overlap each request
-		// re-reads): on a large library the default order made a sweep take
-		// half an hour
+		// the cheap order and big pages (and the overlap each request re-reads): on a large library the default order made a sweep take half an hour
 		if q.Get("SortBy") != "DateCreated,SortName" || q.Get("Limit") != "10100" {
 			t.Errorf("the sweep reads in the slow order or small pages: %s", req.Query)
 		}
@@ -335,7 +323,7 @@ func TestItemOrphansDelete(t *testing.T) {
 	// a collection holding one of the leftovers and a film that stays
 	o.items = append(o.items, orphanItem{ID: "c9", Name: "Zzyzx Docs", Type: "BoxSet", Path: "/config/collections/Zzyzx Docs [boxset]"})
 	o.members = map[string][]string{"c9": {"o1", "m1"}}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	for folder, want := range map[string]string{
 		"":                         "full path",
@@ -396,8 +384,7 @@ func TestItemOrphansDelete(t *testing.T) {
 	}
 }
 
-// A folder that comes back mid-run - a share remounted - holds real files
-// again, so the next batch is never sent.
+// A folder that comes back mid-run - a share remounted - holds real files again, so the next batch is never sent.
 func TestItemOrphansDeleteStopsWhenTheFolderReturns(t *testing.T) {
 	t.Parallel()
 
@@ -410,7 +397,7 @@ func TestItemOrphansDeleteStopsWhenTheFolderReturns(t *testing.T) {
 			o.dirs["/data/doc"] = true
 		}
 	}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true})
 	if number(t, out["deleted"], "deleted") != 50 || number(t, out["remaining"], "remaining") != 15 || !strings.Contains(text(out["stopped"]), "can still see") {
@@ -418,9 +405,8 @@ func TestItemOrphansDeleteStopsWhenTheFolderReturns(t *testing.T) {
 	}
 }
 
-// Jellyfin answers 400 at the first id it cannot find, having deleted the ones
-// before it: the batch is settled one id at a time, and an item that will not
-// go is reported rather than lost in the count.
+// Jellyfin answers 400 at the first id it cannot find, having deleted the ones before it: the batch is settled one id at a time, and an item that
+// will not go is reported rather than lost in the count.
 func TestItemOrphansDeleteOnJellyfin(t *testing.T) {
 	t.Parallel()
 
@@ -432,7 +418,7 @@ func TestItemOrphansDeleteOnJellyfin(t *testing.T) {
 			o.items = slices.DeleteFunc(o.items, func(it orphanItem) bool { return it.ID == "o1" })
 		}
 	}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true, "limit": 5})
 	if number(t, out["deleted"], "deleted") != 4 || number(t, out["remaining"], "remaining") != 1 {
@@ -442,8 +428,7 @@ func TestItemOrphansDeleteOnJellyfin(t *testing.T) {
 	if len(failed) != 1 || text(failed[0]["id"]) != "f2" || text(failed[0]["path"]) != "/data/doc/Other Doc (2019)" {
 		t.Errorf("failed = %v", failed)
 	}
-	// what the server answered the batch with is said, not dropped once the
-	// items settled one by one
+	// what the server answered the batch with is said, not dropped once the items settled one by one
 	if errs := texts(out["batch_errors"]); len(errs) != 1 || !strings.Contains(errs[0], "400") {
 		t.Errorf("batch_errors = %v, want the batch's 400", out["batch_errors"])
 	}
@@ -460,16 +445,14 @@ func TestItemOrphansDeleteOnJellyfin(t *testing.T) {
 	}
 }
 
-// A server that takes a folder's items with it can carry off an item it would
-// not delete on its own. Against a real server that left a run reporting
-// seven failures where two were real, so what failed is read back before any
-// of it is reported.
+// A server that takes a folder's items with it can carry off an item it would not delete on its own. Against a real server that left a run reporting
+// seven failures where two were real, so what failed is read back before any of it is reported.
 func TestItemOrphansDeleteReadsBackWhatFailed(t *testing.T) {
 	t.Parallel()
 
 	o := newOrphanServer(t, false)
 	o.refuse["o3"] = true // the server will not delete it when it is named
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "item_orphans_delete", map[string]any{"folder": "/data/doc", "confirm": true})
 	if number(t, out["deleted"], "deleted") != 5 || number(t, out["remaining"], "remaining") != 0 || out["failed"] != nil {
@@ -480,10 +463,8 @@ func TestItemOrphansDeleteReadsBackWhatFailed(t *testing.T) {
 	}
 }
 
-// The folder an orphan is reported under is the deepest one holding it that
-// the server can no longer see. Climbing to just below the top named /mnt
-// for a disk that was mounted at /mnt/old, said the server could see it (it
-// can: /mnt is there), lumped an unrelated removed tree in with it, and
+// The folder an orphan is reported under is the deepest one holding it that the server can no longer see. Climbing to just below the top named /mnt
+// for a disk that was mounted at /mnt/old, said the server could see it (it can: /mnt is there), lumped an unrelated removed tree in with it, and
 // item_orphans_delete then refused the very folder the audit named.
 func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 	t.Parallel()
@@ -494,8 +475,7 @@ func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 	})
 	o.items = []orphanItem{
 		{ID: "m1", Name: "Zzyzx Kept", Type: "Movie", Path: "/media/films/Zzyzx Kept (2001)/Zzyzx Kept (2001).mkv"},
-		// a disk that was mounted at /mnt/old: the mount point is still
-		// there, the library's folder on it is not
+		// a disk that was mounted at /mnt/old: the mount point is still there, the library's folder on it is not
 		{ID: "tv", Name: "tv", Type: "Folder", Path: "/mnt/old/tv", ParentID: "gone"},
 		{ID: "s1", Name: "Zzyzx Show", Type: "Series", Path: "/mnt/old/tv/Zzyzx Show", ParentID: "tv"},
 		{ID: "e1", Name: "Pilot", Type: "Episode", Path: "/mnt/old/tv/Zzyzx Show/Season 01/Zzyzx Show S01E01.mkv", ParentID: "s1"},
@@ -507,7 +487,7 @@ func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 	}
 	o.dirs = map[string]bool{"/media": true, "/media/films": true, "/media/tv": true, "/mnt": true, "/mnt/old": true, "/mnt/other": true, "/mnt/rec": true}
 	o.files = map[string]bool{"/mnt/rec/news.ts": true}
-	cs := session(t, o.fakeServer, Options{EnableDelete: true})
+	cs := session(t, o.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	out := mustCall(t, cs, "audit_orphans", nil)
 	got := map[string]string{}
@@ -540,8 +520,7 @@ func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 		}
 	}
 
-	// and it still refuses what it always did: a folder the server can see,
-	// one holding a library, one inside a library
+	// and it still refuses what it always did: a folder the server can see, one holding a library, one inside a library
 	for folder, want := range map[string]string{
 		"/mnt":                           "can still see",
 		"/mnt/old":                       "can still see",
@@ -566,8 +545,7 @@ func TestAuditOrphansNamesTheFolderThatIsGone(t *testing.T) {
 	}
 }
 
-// A check the server cannot answer is taken for neither answer: the folder
-// is reported as unknown, with why, and nothing below it is guessed at.
+// A check the server cannot answer is taken for neither answer: the folder is reported as unknown, with why, and nothing below it is guessed at.
 func TestAuditOrphansSaysWhenTheServerCannotBeAsked(t *testing.T) {
 	t.Parallel()
 
@@ -587,10 +565,8 @@ func TestAuditOrphansSaysWhenTheServerCannotBeAsked(t *testing.T) {
 	}
 }
 
-// The paths were compared as written, so on a server whose disk ignores case
-// a library added as /data/Films whose items the server stores under
-// /data/films read as every film in it orphaned. The disk is asked whether
-// it ignores case; where it tells case apart, the two are different folders.
+// The paths were compared as written, so on a server whose disk ignores case a library added as /data/Films whose items the server stores under
+// /data/films read as every film in it orphaned. The disk is asked whether it ignores case; where it tells case apart, the two are different folders.
 func TestAuditOrphansAsksWhetherTheDiskIgnoresCase(t *testing.T) {
 	t.Parallel()
 

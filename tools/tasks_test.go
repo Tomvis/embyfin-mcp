@@ -12,11 +12,9 @@ import (
 	"time"
 )
 
-// taskServer is a server with four scheduled tasks: a scan running a third
-// of the way through, a hidden clean-up with every kind of trigger, a
-// plugin's task that failed with a long stack, and one nothing starts.
-// Posted triggers replace a task's, and a stop leaves the scan cancelling
-// for as many reads as stopsAfter says.
+// taskServer is a server with four scheduled tasks: a scan running a third of the way through, a hidden clean-up with every kind of trigger, a
+// plugin's task that failed with a long stack, and one nothing starts. Posted triggers replace a task's, and a stop leaves the scan cancelling for as
+// many reads as stopsAfter says.
 type taskServer struct {
 	*fakeServer
 
@@ -30,8 +28,7 @@ type taskServer struct {
 
 const taskStack = "Example.Plugin.CalculatorException: the calculator could not start\n   at Example.Plugin.Calculators.BaseCalculator..ctor()\n"
 
-// taskLongError is a failure's full text as a server gives it: the stack,
-// and far more of it than anyone reads.
+// taskLongError is a failure's full text as a server gives it: the stack, and far more of it than anyone reads.
 var taskLongError = taskStack + strings.Repeat("   at Example.Frame()\n", 500)
 
 func newTaskServer(t *testing.T) *taskServer {
@@ -95,9 +92,8 @@ func newTaskServer(t *testing.T) *taskServer {
 	return s
 }
 
-// A task is listed with how far it has got, what starts it in words, and
-// how its last run went; task_get adds the failure in full, cut where it
-// runs long.
+// A task is listed with how far it has got, what starts it in words, and how its last run went; task_get adds the failure in full, cut where it runs
+// long.
 func TestTaskListAndGet(t *testing.T) {
 	t.Parallel()
 
@@ -136,15 +132,13 @@ func TestTaskListAndGet(t *testing.T) {
 	}
 }
 
-// task_edit replaces what starts a task, sends the server its ticks, and
-// answers with the triggers before and after as the server lists them. A
-// first trigger for a task nothing starts is refused without the delete
-// tools, as starting it by hand is.
+// task_edit replaces what starts a task, sends the server its ticks, and answers with the triggers before and after as the server lists them. A first
+// trigger for a task nothing starts is refused without the delete tools, as starting it by hand is.
 func TestTaskEdit(t *testing.T) {
 	t.Parallel()
 
 	s := newTaskServer(t)
-	cs := session(t, s.fakeServer, Options{})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
 	out := mustCall(t, cs, "task_edit", map[string]any{"task": "Calculate statistics", "triggers": []any{"Daily 6:00", "weekly sunday 04:15, for at most 2h", "every 90m", "at  startup"}})
 	if !slices.Equal(texts(out["before"]), []string{"daily 00:00"}) || !slices.Equal(texts(out["after"]), []string{"daily 06:00", "weekly Sunday 04:15, for at most 2h", "every 1h30m", "at startup"}) || out["edited"] != "Calculate statistics" {
 		t.Errorf("task_edit = %v", out)
@@ -189,7 +183,7 @@ func TestTaskEdit(t *testing.T) {
 	s.mu.Unlock()
 
 	// with them it is, and the library scan needs none either way
-	withDelete := session(t, s.fakeServer, Options{EnableDelete: true})
+	withDelete := session(t, s.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 	if out := mustCall(t, withDelete, "task_edit", map[string]any{"task": "Back up", "triggers": []any{"daily 03:00"}}); !slices.Equal(texts(out["after"]), []string{"daily 03:00"}) {
 		t.Errorf("a first trigger with the delete tools = %v", out)
 	}
@@ -219,8 +213,7 @@ func mustJSON(t *testing.T, v any) []byte {
 	return raw
 }
 
-// task_stop asks nothing of a task that is not running, and of one that is
-// says whether it stopped or is still cancelling.
+// task_stop asks nothing of a task that is not running, and of one that is says whether it stopped or is still cancelling.
 func TestTaskStop(t *testing.T) {
 	t.Parallel()
 

@@ -7,8 +7,7 @@ import (
 	"testing"
 )
 
-// fileItem is one file an Emby stores as an item of its own: a film, whose
-// one version is the file. A nil video is a file never probed.
+// fileItem is one file an Emby stores as an item of its own: a film, whose one version is the file. A nil video is a file never probed.
 func fileItem(id, name string, year int, path string, video map[string]any, extra ...map[string]any) map[string]any {
 	streams := []map[string]any{}
 	runtime := int64(60)
@@ -46,10 +45,8 @@ func running(width, height, seconds int) map[string]any {
 	return p
 }
 
-// embyShowing is a canned Emby holding each group's films as the items it
-// stores, one a file, and showing each group as one item: the first file is
-// the one listed in a user's view, and the single read of any of them names
-// every file as a version, as Emby 4.10 does.
+// embyShowing is a canned Emby holding each group's films as the items it stores, one a file, and showing each group as one item: the first file is
+// the one listed in a user's view, and the single read of any of them names every file as a version, as Emby 4.10 does.
 func embyShowing(t *testing.T, groups ...[]map[string]any) *fakeServer {
 	t.Helper()
 
@@ -108,10 +105,8 @@ func embyShowing(t *testing.T, groups ...[]map[string]any) *fakeServer {
 	return f
 }
 
-// Emby stores each version of a film as an item of its own and shows them as
-// one film only in a user's view: audit_quality judged each stored file on
-// its own, and a 360p version beside a 2160p one was a worklist entry the
-// description promised it would not be. Judged as shown, the film is its best
+// Emby stores each version of a film as an item of its own and shows them as one film only in a user's view: audit_quality judged each stored file on
+// its own, and a 360p version beside a 2160p one was a worklist entry the description promised it would not be. Judged as shown, the film is its best
 // file; the facts that cannot be trusted are still listed file by file.
 func TestEmbyQualityJudgesEveryVersion(t *testing.T) {
 	t.Parallel()
@@ -131,16 +126,14 @@ func TestEmbyQualityJudgesEveryVersion(t *testing.T) {
 	if n := number(t, out["items_scanned"], "items_scanned"); n != 2 {
 		t.Errorf("items_scanned = %d, want the 2 films Emby shows", n)
 	}
-	// the version never probed is a file whose facts are unknown, whatever
-	// the film it is shown as
+	// the version never probed is a file whose facts are unknown, whatever the film it is shown as
 	unprobed := objects(t, out["unprobed"], "unprobed")
 	if len(unprobed) != 1 || unprobed[0]["id"] != "31" || !strings.HasSuffix(text(unprobed[0]["path"]), "1080p.mp4") {
 		t.Errorf("unprobed = %v, want the 1080p file", unprobed)
 	}
 }
 
-// audit_language: any version of an item counts, and on Emby the versions
-// are stored apart, so one read alone lacked what another version has.
+// audit_language: any version of an item counts, and on Emby the versions are stored apart, so one read alone lacked what another version has.
 func TestEmbyLanguageReadsEveryVersion(t *testing.T) {
 	t.Parallel()
 
@@ -165,8 +158,7 @@ func TestEmbyLanguageReadsEveryVersion(t *testing.T) {
 	}
 }
 
-// Two files of one episode Emby shows as its versions are one episode, not
-// the same title filed twice in a season.
+// Two files of one episode Emby shows as its versions are one episode, not the same title filed twice in a season.
 func TestEmbyEpisodeVersionsAreNotDuplicates(t *testing.T) {
 	t.Parallel()
 
@@ -192,10 +184,8 @@ func TestEmbyEpisodeVersionsAreNotDuplicates(t *testing.T) {
 	}
 }
 
-// item_get lists every file the server shows an item in: on Emby only the
-// single read in a user's view names them, and the item read by id alone
-// carried its own file and nothing of the other - a film matched to another
-// film's ids read as that film, one file, and no word of the real one.
+// item_get lists every file the server shows an item in: on Emby only the single read in a user's view names them, and the item read by id alone
+// carried its own file and nothing of the other - a film matched to another film's ids read as that film, one file, and no word of the real one.
 func TestItemGetListsEveryVersion(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +231,7 @@ func TestItemGetListsEveryVersion(t *testing.T) {
 	}
 }
 
-// The versions and duplicates audits say when what they group is probably
-// two films on one id rather than one film's copies: a list that reads as
+// The versions and duplicates audits say when what they group is probably two films on one id rather than one film's copies: a list that reads as
 // "keep the best" deletes a film.
 func TestVersionsAndDuplicatesWarnOfAnotherFilm(t *testing.T) {
 	t.Parallel()
@@ -286,8 +275,7 @@ func TestVersionsAndDuplicatesWarnOfAnotherFilm(t *testing.T) {
 	}
 }
 
-// quality_compare between two items that may be two films says so as a
-// caveat, and still compares.
+// quality_compare between two items that may be two films says so as a caveat, and still compares.
 func TestQualityCompareCaveatsTwoFilms(t *testing.T) {
 	t.Parallel()
 

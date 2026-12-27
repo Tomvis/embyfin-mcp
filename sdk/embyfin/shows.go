@@ -7,8 +7,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
 )
 
-// Seasons lists a series' seasons. userID is optional but lets the server
-// include watch state.
+// Seasons lists a series' seasons. userID is optional but lets the server include watch state.
 func (c *Client) Seasons(ctx context.Context, seriesID, userID string) ([]Item, error) {
 	if c.isEmby() {
 		res, err := c.emby.TvShows.GetShowsByIdSeasons(ctx, emby.ItemID(seriesID), emby.GetShowsByIdSeasonsOptions{UserId: emby.UserID(userID), Fields: FieldsDefault})
@@ -27,16 +26,13 @@ func (c *Client) Seasons(ctx context.Context, seriesID, userID string) ([]Item, 
 	return itemsFromJF(res.Answer.Items), nil
 }
 
-// EpisodeOptions scopes an episode query. The zero value asks for every
-// episode of the series with the default fields.
+// EpisodeOptions scopes an episode query. The zero value asks for every episode of the series with the default fields.
 type EpisodeOptions struct {
 	SeasonID string // one season, by item id
 	Season   *int   // one season, by number; nil is every season, 0 the specials
 	UserID   string // user context, so the server includes watch state
-	// Missing asks for only the episodes the library lacks. Jellyfin filters
-	// on it; Emby 4.10 has no such parameter and answers every episode, so a
-	// caller tells the missing ones by Path and IsMissing whichever server
-	// answered.
+	// Missing asks for only the episodes the library lacks. Jellyfin filters on it; Emby 4.10 has no such parameter and answers every episode, so a
+	// caller tells the missing ones by Path and IsMissing whichever server answered.
 	Missing    bool
 	Fields     string // override FieldsDefault
 	Limit      int
@@ -80,15 +76,11 @@ func (c *Client) Episodes(ctx context.Context, seriesID string, opts EpisodeOpti
 	return itemsFromJF(res.Answer.Items), nil
 }
 
-// EpisodesAndRecords lists a series' episodes, including the records the
-// server keeps for episodes it has no file for.
+// EpisodesAndRecords lists a series' episodes, including the records the server keeps for episodes it has no file for.
 //
-// The two servers differ on how to ask. Emby 4.10 has no missing filter and
-// answers with everything it holds, records included, so one query does it.
-// Jellyfin honours IsMissing: asked for the missing ones it answers with
-// only those, and its default view may leave them out altogether, so both
-// questions are put and the answers merged. Asking Jellyfin only for the
-// missing ones is the trap: the caller then sees no episode with a file and
+// The two servers differ on how to ask. Emby 4.10 has no missing filter and answers with everything it holds, records included, so one query does it.
+// Jellyfin honours IsMissing: asked for the missing ones it answers with only those, and its default view may leave them out altogether, so both
+// questions are put and the answers merged. Asking Jellyfin only for the missing ones is the trap: the caller then sees no episode with a file and
 // concludes the library holds nothing.
 func (c *Client) EpisodesAndRecords(ctx context.Context, seriesID string) ([]Item, error) {
 	held, err := c.Episodes(ctx, seriesID, EpisodeOptions{})

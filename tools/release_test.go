@@ -8,16 +8,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/naming"
 )
 
-// and so show_resolve finds a series by a title in any script, and a release
-// name carrying one
+// and so show_resolve finds a series by a title in any script, and a release name carrying one
 func TestShowResolveReadsEveryScript(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "slovo", name: "Слово пацана. Кровь на асфальте", year: 2023},
-		&fakeSeries{id: "titan", name: "進撃の巨人", year: 2013},
-		&fakeSeries{id: "nisi", name: "Το Νησί", year: 2010},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "slovo", name: "Слово пацана. Кровь на асфальте", year: 2023}, &fakeSeries{id: "titan", name: "進撃の巨人", year: 2013}, &fakeSeries{id: "nisi", name: "Το Νησί", year: 2010}), Options{})
 
 	for _, tc := range []struct{ release, want string }{
 		{"進撃の巨人 S01E01 1080p WEB H264-GROUP", "titan"},
@@ -37,16 +32,11 @@ func TestShowResolveReadsEveryScript(t *testing.T) {
 	}
 }
 
-// A show with a slash in its name resolves to itself, not to whatever the
-// half after the slash names.
+// A show with a slash in its name resolves to itself, not to whatever the half after the slash names.
 func TestAShowNamedWithASlashIsNotAPath(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "sv", name: "Sweet/Vicious", year: 2016, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Sweet Vicious/S01E01.mkv"}}},
-		&fakeSeries{id: "vicious", name: "Vicious", year: 2013, episodes: []ep{{season: 1, number: 1, name: "Anniversary", path: "/media/shows/Vicious/S01E01.mkv"}}},
-		&fakeSeries{id: "nt", name: "Nip/Tuck", year: 2003, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Nip Tuck/S01E01.mkv"}}},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "sv", name: "Sweet/Vicious", year: 2016, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Sweet Vicious/S01E01.mkv"}}}, &fakeSeries{id: "vicious", name: "Vicious", year: 2013, episodes: []ep{{season: 1, number: 1, name: "Anniversary", path: "/media/shows/Vicious/S01E01.mkv"}}}, &fakeSeries{id: "nt", name: "Nip/Tuck", year: 2003, episodes: []ep{{season: 1, number: 1, name: "Pilot", path: "/media/shows/Nip Tuck/S01E01.mkv"}}}), Options{})
 
 	for name, want := range map[string]string{"Sweet/Vicious": "sv", "Nip/Tuck": "nt", "Sweet/Vicious S01E01 1080p WEB H264-GROUP": "sv"} {
 		out := mustCall(t, cs, "show_episodes_exist", map[string]any{"series": name, "episodes": []map[string]any{{"season": 1, "episode": 1}}})
@@ -56,8 +46,7 @@ func TestAShowNamedWithASlashIsNotAPath(t *testing.T) {
 	}
 }
 
-// show_resolve turns the corpus into library series, scores the right one
-// first, and hands back what it read so a caller can see what it understood.
+// show_resolve turns the corpus into library series, scores the right one first, and hands back what it read so a caller can see what it understood.
 func TestShowResolve(t *testing.T) {
 	t.Parallel()
 
@@ -98,14 +87,12 @@ func TestShowResolve(t *testing.T) {
 		}
 	}
 
-	// the season and episode come back too, so a caller can go straight on to
-	// asking whether the library holds them
+	// the season and episode come back too, so a caller can go straight on to asking whether the library holds them
 	out := mustCall(t, cs, "show_resolve", map[string]any{"title": "9-1-1-S09E16 HDTV X264-NGP"})
 	if number(t, out["parsed_season"], "parsed_season") != 9 || number(t, out["parsed_episode"], "parsed_episode") != 16 {
 		t.Errorf("parsed S%vE%v, want S09E16", out["parsed_season"], out["parsed_episode"])
 	}
-	// the specials are season 0, and a name numbering one carries a season:
-	// left out as a 0, S00E03 read as a name with no season in it at all
+	// the specials are season 0, and a name numbering one carries a season: left out as a 0, S00E03 read as a name with no season in it at all
 	out = mustCall(t, cs, "show_resolve", map[string]any{"title": "9-1-1.S00E03.1080p.WEB"})
 	if number(t, out["parsed_season"], "parsed_season") != 0 || number(t, out["parsed_episode"], "parsed_episode") != 3 {
 		t.Errorf("parsed S%vE%v, want S00E03", out["parsed_season"], out["parsed_episode"])
@@ -129,8 +116,7 @@ func TestShowResolve(t *testing.T) {
 		t.Errorf("the namesake scored %v against %v", second, first)
 	}
 
-	// a title the library does not hold comes back empty rather than with a
-	// bad guess dressed up as an answer
+	// a title the library does not hold comes back empty rather than with a bad guess dressed up as an answer
 	out = mustCall(t, cs, "show_resolve", map[string]any{"title": "Nothing.We.Hold.S01E01.1080p"})
 	for _, c := range objects(t, out["candidates"], "candidates") {
 		if got := score(t, c); got >= 0.9 {
@@ -147,10 +133,7 @@ func TestShowResolve(t *testing.T) {
 func TestShowResolveUsesTheYear(t *testing.T) {
 	t.Parallel()
 
-	cs := session(t, tvServer(t,
-		&fakeSeries{id: "old", name: "Battlestar Galactica", year: 1978},
-		&fakeSeries{id: "new", name: "Battlestar Galactica", year: 2004},
-	), Options{})
+	cs := session(t, tvServer(t, &fakeSeries{id: "old", name: "Battlestar Galactica", year: 1978}, &fakeSeries{id: "new", name: "Battlestar Galactica", year: 2004}), Options{})
 
 	out := mustCall(t, cs, "show_resolve", map[string]any{"title": "Battlestar.Galactica.2004.S01E01.1080p.BluRay.x264"})
 	cands := objects(t, out["candidates"], "candidates")
@@ -168,10 +151,8 @@ func TestShowResolveUsesTheYear(t *testing.T) {
 	}
 }
 
-// A name with no title in it is refused rather than searched for, because a
-// search for nothing is a search for everything - and so is a name that is
-// nothing but the season, episode, encode and group, which used to be
-// searched for as if it were the title.
+// A name with no title in it is refused rather than searched for, because a search for nothing is a search for everything - and so is a name that is
+// nothing but the season, episode, encode and group, which used to be searched for as if it were the title.
 func TestShowResolveRefusesATitlelessName(t *testing.T) {
 	t.Parallel()
 
@@ -192,15 +173,12 @@ func TestShowResolveRefusesATitlelessName(t *testing.T) {
 // fmt is used by the corpus table's failure messages.
 var _ = fmt.Sprintf
 
-// The contract this tool answers under, written down because a caller acting
-// on more than it says would do real damage: show_resolve reads a NAME. It
+// The contract this tool answers under, written down because a caller acting on more than it says would do real damage: show_resolve reads a NAME. It
 // says which series a name is for, never that a file is what its name claims.
 //
-// Executables padded to a plausible size and named as clean releases are a
-// real shape in download folders. They parse as perfectly good episode names -
-// the title is cut at the season marker long before the extension matters -
-// and a caller that treated "it resolved" as "it is an episode" would move
-// malware into the library it was meant to fill.
+// Executables padded to a plausible size and named as clean releases are a real shape in download folders. They parse as perfectly good episode
+// names - the title is cut at the season marker long before the extension matters - and a caller that treated "it resolved" as "it is an episode"
+// would move malware into the library it was meant to fill.
 func TestShowResolveReadsANameNotAFile(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +195,7 @@ func TestShowResolveReadsANameNotAFile(t *testing.T) {
 		if len(cands) == 0 || cands[0]["series_id"] != "911" {
 			t.Fatalf("%s resolved to %v", name, cands)
 		}
-		// identical to the .mkv, and that is the point: the answer is about
-		// the name, so nothing in it can be read as evidence about the bytes
+		// identical to the .mkv, and that is the point: the answer is about the name, so nothing in it can be read as evidence about the bytes
 		if score(t, cands[0]) != score(t, objects(t, media["candidates"], "candidates")[0]) {
 			t.Errorf("%s scored differently from the same name on a .mkv, which would read as a judgement about the file", name)
 		}

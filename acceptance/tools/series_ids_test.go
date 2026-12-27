@@ -9,10 +9,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// Every tool taking a series id refuses the id of a film or an episode, and
-// says what it is. show_missing given Arrival's id read its TMDB id as a
-// series' and reported the gaps of whatever show TMDB numbers 329865; the
-// others answered with nothing, which reads as a series with no seasons or no
+// Every tool taking a series id refuses the id of a film or an episode, and says what it is. show_missing given Arrival's id read its TMDB id as a
+// series' and reported the gaps of whatever show TMDB numbers 329865; the others answered with nothing, which reads as a series with no seasons or no
 // episodes.
 func TestSeriesIDsNameASeries(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Arrival")

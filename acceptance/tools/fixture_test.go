@@ -13,8 +13,7 @@ import (
 	mediaacc "github.com/katbyte/embyfin-mcp/lib/acceptance"
 )
 
-// The catalogue the script laid out is what the server holds: every clean
-// film and show with the ids, genre and director its nfo carried, which is
+// The catalogue the script laid out is what the server holds: every clean film and show with the ids, genre and director its nfo carried, which is
 // what every other test here assumes.
 func TestFixturesAreWhatTheScriptLaidOut(t *testing.T) {
 	for _, m := range movies {
@@ -27,8 +26,7 @@ func TestFixturesAreWhatTheScriptLaidOut(t *testing.T) {
 		if acctest.Str(got["overview"]) == "" {
 			t.Errorf("%s has no overview", m.Title)
 		}
-		// the nfo's genre alone: the providers add none to a film whose nfo
-		// names one
+		// the nfo's genre alone: the providers add none to a film whose nfo names one
 		if genres := acctest.Strs(t, got["genres"], "genres"); !slices.Equal(genres, []string{m.Genre}) {
 			t.Errorf("%s genres = %v, want [%s]", m.Title, genres, m.Genre)
 		}
@@ -63,10 +61,8 @@ func TestFixturesAreWhatTheScriptLaidOut(t *testing.T) {
 		}
 	}
 
-	// the messy series, each at its own folder: the ids its nfo named and the
-	// episode files in that folder. Both servers answer a series' episodes
-	// with those of every entry sharing its ids, so a folder's own are read
-	// by path
+	// the messy series, each at its own folder: the ids its nfo named and the episode files in that folder. Both servers answer a series' episodes
+	// with those of every entry sharing its ids, so a folder's own are read by path
 	for _, s := range messyShows {
 		path := "/media/messy-shows/" + s.Folder
 		var got map[string]any

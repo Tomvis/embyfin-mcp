@@ -7,10 +7,8 @@ import (
 	"testing"
 )
 
-// A session says how what it plays reaches the device, and of a transcode
-// what is re-encoded, into what, on what and why; details adds the file's
-// own facts and every part of the transcode. Emby says of the decoder and
-// the encoder whether each is hardware.
+// A session says how what it plays reaches the device, and of a transcode what is re-encoded, into what, on what and why; details adds the file's own
+// facts and every part of the transcode. Emby says of the decoder and the encoder whether each is hardware.
 func TestSessionListSaysHowItPlays(t *testing.T) {
 	t.Parallel()
 
@@ -37,8 +35,7 @@ func TestSessionListSaysHowItPlays(t *testing.T) {
 			{"Id": "s3", "Client": "Zzyzx Web", "DeviceName": "Browser", "LastActivityDate": "2026-01-01T00:00:00.0000000Z"},
 		})
 	})
-	// the file behind what the first session plays, read again for details;
-	// the second's item has gone since
+	// the file behind what the first session plays, read again for details; the second's item has gone since
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("Ids") != "m1" {
 			writeJSON(t, w, page())
@@ -86,12 +83,10 @@ func TestSessionListSaysHowItPlays(t *testing.T) {
 	if source["container"] != "mkv" || source["video_codec"] != "hevc" || number(t, source["width"], "width") != 3840 || number(t, source["height"], "height") != 2160 || len(objects(t, source["audio"], "audio")) != 1 {
 		t.Errorf("the file being played = %v", source)
 	}
-	if transcode["video_codec"] != "h264" || boolean(t, transcode["video_direct"], "video_direct") || !boolean(t, transcode["audio_direct"], "audio_direct") || transcode["completion_percent"] != 41.3 || !boolean(t, transcode["encoder_hardware"], "encoder_hardware") || !boolean(t, transcode["decoder_hardware"], "decoder_hardware") ||
-		transcode["video_encoder"] != "h264_nvenc" || transcode["hardware_acceleration"] != "nvenc" || len(texts(transcode["reasons"])) != 1 || number(t, transcode["bitrate"], "bitrate") != 8_000_000 {
+	if transcode["video_codec"] != "h264" || boolean(t, transcode["video_direct"], "video_direct") || !boolean(t, transcode["audio_direct"], "audio_direct") || transcode["completion_percent"] != 41.3 || !boolean(t, transcode["encoder_hardware"], "encoder_hardware") || !boolean(t, transcode["decoder_hardware"], "decoder_hardware") || transcode["video_encoder"] != "h264_nvenc" || transcode["hardware_acceleration"] != "nvenc" || len(texts(transcode["reasons"])) != 1 || number(t, transcode["bitrate"], "bitrate") != 8_000_000 {
 		t.Errorf("the transcode = %v", transcode)
 	}
-	// an item gone since it began to play has no file to read, and that is
-	// no failure; nor is a session playing nothing
+	// an item gone since it began to play has no file to read, and that is no failure; nor is a session playing nothing
 	if d := object(t, rows[1]["details"], "details"); d["source"] != nil || d["transcode"] != nil {
 		t.Errorf("details of a session whose item is gone = %v", rows[1]["details"])
 	}
@@ -100,8 +95,7 @@ func TestSessionListSaysHowItPlays(t *testing.T) {
 	}
 }
 
-// What a server is doing to a stream, on one line. Jellyfin names the kind
-// of acceleration and says nothing of the decoder or the encoder.
+// What a server is doing to a stream, on one line. Jellyfin names the kind of acceleration and says nothing of the decoder or the encoder.
 func TestTranscodeSummary(t *testing.T) {
 	t.Parallel()
 
@@ -137,30 +131,19 @@ func TestTranscodeSummary(t *testing.T) {
 	}
 }
 
-// server_info says whether the server waits for a restart or has an update
-// out, and reads from the top of its log what its API does not give: the
-// processors it counted, when it started, where it keeps things. A server
-// whose logs begin with no start says that, rather than nothing.
+// server_info says whether the server waits for a restart or has an update out, and reads from the top of its log what its API does not give: the
+// processors it counted, when it started, where it keeps things. A server whose logs begin with no start says that, rather than nothing.
 func TestServerInfoReadsTheStartOfTheLog(t *testing.T) {
 	t.Parallel()
 
-	const start = "2026-01-05 08:00:00.201 Info Main: Emby Server 4.10.1.0\n" +
-		"\tOperating system: Linux version 6.1 (...)\n" +
-		"\tOS/Process: x64/x64\n" +
-		"\tProcessor count: 16\n" +
-		"\tData path: /config\n" +
-		"2026-01-05 08:00:00.202 Info Main: Logs path: /config/logs\n"
+	const start = "2026-01-05 08:00:00.201 Info Main: Emby Server 4.10.1.0\n\tOperating system: Linux version 6.1 (...)\n\tOS/Process: x64/x64\n\tProcessor count: 16\n\tData path: /config\n2026-01-05 08:00:00.202 Info Main: Logs path: /config/logs\n"
 	server := func(logs map[string]string) *fakeServer {
 		f := newFakeServer(t)
 		f.mux.HandleFunc("GET /System/Info", func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(t, w, map[string]any{"ServerName": "Zzyzx", "Version": "4.10.1.0", "OperatingSystem": "Linux", "HasPendingRestart": true, "HasUpdateAvailable": false, "CanSelfRestart": true})
 		})
 		f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(t, w, page(
-				map[string]any{"Name": "embyserver.txt", "DateModified": "2026-01-06T09:00:00Z"},
-				map[string]any{"Name": "embyserver-63900000000.txt", "DateModified": "2026-01-05T23:59:59Z"},
-				map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "DateModified": "2026-01-06T10:00:00Z"},
-			))
+			writeJSON(t, w, page(map[string]any{"Name": "embyserver.txt", "DateModified": "2026-01-06T09:00:00Z"}, map[string]any{"Name": "embyserver-63900000000.txt", "DateModified": "2026-01-05T23:59:59Z"}, map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "DateModified": "2026-01-06T10:00:00Z"}))
 		})
 		f.mux.HandleFunc("GET /System/Logs/{name}", func(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.WriteString(w, logs[r.PathValue("name")])

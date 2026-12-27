@@ -39,15 +39,11 @@ func groupIDs(groups [][]embyfin.Item) [][]string {
 	return out
 }
 
-// Entries whose AniDB ids differ are two works, whatever id they share: a
-// special held as its own series carries its parent's TMDB or TVDB id, and
-// grouped with the parent unmarked it read as a second copy of it, which
-// invites deleting a series of other episodes. Kept apart silently instead,
-// a copy of the show beside the special was never listed, and an entry with
-// no AniDB id joined one side or the other by the order the ids came in. So
-// they are one group, every member saying which AniDB id it is and that only
-// entries of one can be copies; a placeholder AniDB id splits nothing, and a
-// placeholder provider id joins nothing.
+// Entries whose AniDB ids differ are two works, whatever id they share: a special held as its own series carries its parent's TMDB or TVDB id, and
+// grouped with the parent unmarked it read as a second copy of it, which invites deleting a series of other episodes. Kept apart silently instead, a
+// copy of the show beside the special was never listed, and an entry with no AniDB id joined one side or the other by the order the ids came in. So
+// they are one group, every member saying which AniDB id it is and that only entries of one can be copies; a placeholder AniDB id splits nothing, and
+// a placeholder provider id joins nothing.
 func TestAniDBIdsSayWhichEntriesAreWorksApart(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +91,8 @@ func TestAniDBIdsSayWhichEntriesAreWorksApart(t *testing.T) {
 		}
 	}
 
-	// one of two entries of one AniDB id matched wrong - its folder names
-	// another show, dated years off - is said beside the split, which alone
-	// reads as though the two may be copies
+	// one of two entries of one AniDB id matched wrong - its folder names another show, dated years off - is said beside the split, which alone reads
+	// as though the two may be copies
 	right := series("right", map[string]string{"Tmdb": "12971", "AniDB": "1530"})
 	right.ProductionYear, right.Path = 1989, "/tv/Dragon Ball Z (1989)"
 	wrong := series("wrong", map[string]string{"Tmdb": "12971", "AniDB": "1530"})
@@ -114,9 +109,8 @@ func TestAniDBIdsSayWhichEntriesAreWorksApart(t *testing.T) {
 		}
 	}
 
-	// an entry with no AniDB id, its folder naming another show and year,
-	// is held against the entries of each AniDB id, where it said only that
-	// it carries none
+	// an entry with no AniDB id, its folder naming another show and year, is held against the entries of each AniDB id, where it said only that it
+	// carries none
 	plain := series("plain", map[string]string{"Tmdb": "12971"})
 	plain.ProductionYear, plain.Path = 1989, "/tv/Zzyzx Show (2004)"
 	groups = groupByProviderID([]embyfin.Item{right, trunks, plain})
@@ -142,10 +136,8 @@ func TestAniDBIdsSayWhichEntriesAreWorksApart(t *testing.T) {
 	}
 }
 
-// A series' folder named by a title TMDB lists for the series - an anime's
-// romanised title beside its English one - is the series: two copies of one
-// show, one folder romanised, were said to be one matched wrong. Without a
-// token the folder is none of the titles the entries go by, and still said.
+// A series' folder named by a title TMDB lists for the series - an anime's romanised title beside its English one - is the series: two copies of one
+// show, one folder romanised, were said to be one matched wrong. Without a token the folder is none of the titles the entries go by, and still said.
 func TestSeriesFoldersReadByTMDBsTitles(t *testing.T) {
 	t.Parallel()
 
@@ -164,7 +156,7 @@ func TestSeriesFoldersReadByTMDBsTitles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: rewrite{target}})}
+	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: rewrite{target}})}
 	copies := []embyfin.Item{
 		{Type: "Series", Name: "Zzyzx Titans", ProductionYear: 2013, Path: "/tv/Zzyzx Titans (2013)", ProviderIDs: map[string]string{"Tmdb": "91001"}},
 		{Type: "Series", Name: "Zzyzx Titans", ProductionYear: 2013, Path: "/tv/Kyojin no Zzyzx (2013)", ProviderIDs: map[string]string{"Tmdb": "91001"}},
@@ -172,18 +164,15 @@ func TestSeriesFoldersReadByTMDBsTitles(t *testing.T) {
 	if w := duplicateWarning(t.Context(), withTMDB, copies); w != "" {
 		t.Errorf("a romanised folder TMDB lists = %q", w)
 	}
-	// without one it is only a title the entry does not go by, which may be
-	// a translation: "may", saying TMDB was not asked
+	// without one it is only a title the entry does not go by, which may be a translation: "may", saying TMDB was not asked
 	if w := duplicateWarning(t.Context(), nil, copies); !strings.HasPrefix(w, "may not be copies of one series") || !strings.Contains(w, "TMDB was not asked") {
 		t.Errorf("without a token = %q", w)
 	}
 }
 
-// A group sharing an id whose members are dated years apart, or a series
-// whose folder names another year, is probably a remake or a reboot matched
-// to the original's id rather than copies: the warning says so of series as
-// well as films. A show split across two folders by a rename is copies, and
-// a group of episodes has no year to hold against another.
+// A group sharing an id whose members are dated years apart, or a series whose folder names another year, is probably a remake or a reboot matched to
+// the original's id rather than copies: the warning says so of series as well as films. A show split across two folders by a rename is copies, and a
+// group of episodes has no year to hold against another.
 func TestDuplicateWarningSeriesAndYears(t *testing.T) {
 	t.Parallel()
 
@@ -225,13 +214,10 @@ func TestDuplicateWarningSeriesAndYears(t *testing.T) {
 	}
 }
 
-// Entries sharing an id whose runtimes are far apart are not copies, though
-// every path names the one film: two films sharing an IMDb id ran 4 minutes
-// and 64 and were grouped as copies, which is a wrong id on one of them. More
-// than twice the length is no cut of one film; more than 15% apart - once a
-// PAL copy's 4% is allowed for - is two cuts at most, or a wrong id. Runtimes
-// closer, a PAL copy's included, say nothing, and a series has no runtime of
-// its own to hold against another.
+// Entries sharing an id whose runtimes are far apart are not copies, though every path names the one film: two films sharing an IMDb id ran 4 minutes
+// and 64 and were grouped as copies, which is a wrong id on one of them. More than twice the length is no cut of one film; more than 15% apart - once
+// a PAL copy's 4% is allowed for - is two cuts at most, or a wrong id. Runtimes closer, a PAL copy's included, say nothing, and a series has no
+// runtime of its own to hold against another.
 func TestDuplicateWarningRuntimes(t *testing.T) {
 	t.Parallel()
 
@@ -258,15 +244,12 @@ func TestDuplicateWarningRuntimes(t *testing.T) {
 			t.Errorf("films of %v minutes = %q, want %q", tc.runtimes, got, tc.want)
 		}
 	}
-	// a file naming a title the entry does not go by, more than twice as
-	// long or as short: the lengths say it, and "probably"
+	// a file naming a title the entry does not go by, more than twice as long or as short: the lengths say it, and "probably"
 	cut := []embyfin.Item{film(117), {Type: typeMovie, Name: "Alien", ProductionYear: 1979, Path: "/m/Zzyzx Qux (1979)/Zzyzx Qux (1979).mkv", RunTimeTicks: 4 * ticksPerMinute}}
-	if got := duplicateWarning(t.Context(), nil, cut); !strings.HasPrefix(got, "probably not copies of one film: the entries run 4 min and 117 min, more than twice as long, which no two cuts of one film are: one file is cut short or a sample") ||
-		!strings.Contains(got, `The paths say more: "Zzyzx Qux (1979).mkv" is named for "Zzyzx Qux" (1979), not Alien (1979)`) {
+	if got := duplicateWarning(t.Context(), nil, cut); !strings.HasPrefix(got, "probably not copies of one film: the entries run 4 min and 117 min, more than twice as long, which no two cuts of one film are: one file is cut short or a sample") || !strings.Contains(got, `The paths say more: "Zzyzx Qux (1979).mkv" is named for "Zzyzx Qux" (1979), not Alien (1979)`) {
 		t.Errorf("a 4-minute file naming another title beside a 117-minute one = %q", got)
 	}
-	// episodes too, in their own words: a file holding two episodes shares
-	// the first one's id, and runs twice as long
+	// episodes too, in their own words: a file holding two episodes shares the first one's id, and runs twice as long
 	eps := []embyfin.Item{{Type: typeEpisode, Name: "Pilot", RunTimeTicks: 22 * ticksPerMinute}, {Type: typeEpisode, Name: "Pilot", RunTimeTicks: 3 * ticksPerMinute}}
 	if got := duplicateWarning(t.Context(), nil, eps); got != "probably not copies of one episode: the entries run 3 min and 22 min, more than twice as long: one file is cut short or a sample, or holds more than one episode, or one of the ids is wrong - compare the files before keeping either" {
 		t.Errorf("one episode's id on 22 minutes and 3 = %q", got)
@@ -294,10 +277,8 @@ func TestDuplicateWarningRuntimes(t *testing.T) {
 	}
 }
 
-// audit_multiple_versions and audit_duplicates hold a file's title against
-// the item's with its numbers in it: a film's second part, or its sequel,
-// merged in as a version or matched to its id is warned of. Without a token
-// it is a title the film does not go by, which may be one it goes by that
+// audit_multiple_versions and audit_duplicates hold a file's title against the item's with its numbers in it: a film's second part, or its sequel,
+// merged in as a version or matched to its id is warned of. Without a token it is a title the film does not go by, which may be one it goes by that
 // no list holds: "may".
 func TestVersionWarningKeepsNumbersApart(t *testing.T) {
 	t.Parallel()
@@ -319,18 +300,14 @@ func TestVersionWarningKeepsNumbersApart(t *testing.T) {
 	}
 }
 
-// The version warning reads a file as audit_file_path reads a path. A file
-// named for a title TMDB lists for the film - its title in another country -
-// or one TMDB's search finds the film itself by is the film, and so is a
-// file named "Franchise (Year) - Title", whose title follows the year; each
-// was warned of as another film merged in. Without a token those TMDB knows
-// are warned of still, as audit_file_path reports them; a sequel merged in
-// is warned of either way; and a TMDB that cannot answer leaves the warning
-// standing and says why.
+// The version warning reads a file as audit_file_path reads a path. A file named for a title TMDB lists for the film - its title in another country -
+// or one TMDB's search finds the film itself by is the film, and so is a file named "Franchise (Year) - Title", whose title follows the year; each
+// was warned of as another film merged in. Without a token those TMDB knows are warned of still, as audit_file_path reports them; a sequel merged in
+// is warned of either way; and a TMDB that cannot answer leaves the warning standing and says why.
 func TestVersionWarningReadsTitlesAsTheFilePathAuditDoes(t *testing.T) {
 	t.Parallel()
 
-	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: titlesTMDB(t)})}
+	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: titlesTMDB(t)})}
 	film := func(name string, year int, tmdbID string, versions ...string) *embyfin.Item {
 		it := &embyfin.Item{Type: typeMovie, Name: name, ProductionYear: year, ProviderIDs: map[string]string{"Tmdb": tmdbID}}
 		for _, v := range versions {
@@ -352,8 +329,7 @@ func TestVersionWarningReadsTitlesAsTheFilePathAuditDoes(t *testing.T) {
 	}{
 		{"a title TMDB lists for the film", mononoke, withTMDB, false},
 		{"a title TMDB lists, with no token", mononoke, nil, true},
-		// TMDB's search answering with the film, but under no title like the
-		// file's, settles nothing: it matches loosely
+		// TMDB's search answering with the film, but under no title like the file's, settles nothing: it matches loosely
 		{"a title TMDB's search answers the film for", arrival, withTMDB, true},
 		{"a title TMDB's search answers, with no token", arrival, nil, true},
 		{"the title after the year", franchise, nil, false},
@@ -371,16 +347,14 @@ func TestVersionWarningReadsTitlesAsTheFilePathAuditDoes(t *testing.T) {
 	}
 
 	// TMDB not answering: the warning stands, and says so
-	down := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: failingTransport{}})}
+	down := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: failingTransport{}})}
 	if w := versionWarning(t.Context(), down, mononoke); !strings.HasPrefix(w, "may not be one film") || !strings.Contains(w, "TMDB could not be asked") {
 		t.Errorf("with TMDB down = %q", w)
 	}
 }
 
-// franchiseTMDB is a canned TMDB for a title shaped "Franchise (Year)
-// Subtitle": searched by the franchise word alone, it answers with the film
-// the item is matched to among others; by the whole title, with the film the
-// file is. Nothing in it is a real film.
+// franchiseTMDB is a canned TMDB for a title shaped "Franchise (Year) Subtitle": searched by the franchise word alone, it answers with the film the
+// item is matched to among others; by the whole title, with the film the file is. Nothing in it is a real film.
 func franchiseTMDB(t *testing.T) http.RoundTripper {
 	t.Helper()
 
@@ -412,14 +386,10 @@ func franchiseTMDB(t *testing.T) http.RoundTripper {
 	return rewrite{target}
 }
 
-// A file named "Franchise (Year) Subtitle" is read by its whole title. Read
-// by the franchise word alone, TMDB's search for it answered with the film
-// the item is matched to - one of a dozen films the word begins - and the
-// file of another film merged in was cleared as a copy: in the version
-// warning, in item_get and audit_duplicates, and in audit_file_path. Asked by
-// the whole title, TMDB names the film the file is, and the warning stands
-// with a token as without one; the file of the film itself, read whole, is
-// its own title and no warning at all.
+// A file named "Franchise (Year) Subtitle" is read by its whole title. Read by the franchise word alone, TMDB's search for it answered with the film
+// the item is matched to - one of a dozen films the word begins - and the file of another film merged in was cleared as a copy: in the version
+// warning, in item_get and audit_duplicates, and in audit_file_path. Asked by the whole title, TMDB names the film the file is, and the warning
+// stands with a token as without one; the file of the film itself, read whole, is its own title and no warning at all.
 func TestAFranchiseTitleIsReadWhole(t *testing.T) {
 	t.Parallel()
 
@@ -432,7 +402,7 @@ func TestAFranchiseTitleIsReadWhole(t *testing.T) {
 		}
 	}
 
-	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: franchiseTMDB(t)})}
+	withTMDB := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: franchiseTMDB(t)})}
 	versions := func(name string, id string) *embyfin.Item {
 		own := "/zz/films/" + name + " (2016)/" + name + " (2016).mkv"
 		return &embyfin.Item{
@@ -440,8 +410,7 @@ func TestAFranchiseTitleIsReadWhole(t *testing.T) {
 			MediaSources: []embyfin.MediaSource{{Path: own}, {Path: "/zz/films/Zzyzx (2016) Unlimited - Mechs/Zzyzx (2016) Unlimited - Mechs.mkv"}},
 		}
 	}
-	// quoted as TMDB is asked by it, whole; "probably" when TMDB gives the
-	// title to another film, "may" without a token to ask
+	// quoted as TMDB is asked by it, whole; "probably" when TMDB gives the title to another film, "may" without a token to ask
 	for check, want := range map[*titleCheck]string{withTMDB: "probably not one film", nil: "may not be one film"} {
 		if w := versionWarning(t.Context(), check, versions("Zzyzx v Quux: Dawn", "90001")); !strings.HasPrefix(w, want) || !strings.Contains(w, `named for "Zzyzx Unlimited - Mechs" (2016)`) {
 			t.Errorf("token %v: another film merged in = %q", check != nil, w)
@@ -459,12 +428,12 @@ func TestAFranchiseTitleIsReadWhole(t *testing.T) {
 			"Path": "/zz/films/Zzyzx (2016) Unlimited - Mechs/Zzyzx (2016) Unlimited - Mechs.mkv", "RunTimeTicks": 78 * ticksPerMinute,
 		}))
 	})
-	for _, opts := range []Options{{TMDBKey: "k", ProviderTransport: franchiseTMDB(t)}, {}} {
+	for _, opts := range []Options{{TMDBToken: "k", ProviderTransport: franchiseTMDB(t)}, {}} {
 		rows := objects(t, mustCall(t, session(t, f, opts), "audit_file_path", map[string]any{"library": "Zzyzx Films"})["findings"], "findings")
 		if len(rows) != 1 || !strings.HasPrefix(texts(rows[0]["problems"])[0], `title: the path is named "Zzyzx Unlimited - Mechs", `) || text(rows[0]["title_in_file"]) != "Zzyzx Unlimited - Mechs" {
-			t.Fatalf("token %v: findings = %v", opts.TMDBKey != "", rows)
+			t.Fatalf("token %v: findings = %v", opts.TMDBToken != "", rows)
 		}
-		if opts.TMDBKey != "" && text(rows[0]["path_tmdb"]) != "90002 Zzyzx Unlimited: Mechs (2016)" {
+		if opts.TMDBToken != "" && text(rows[0]["path_tmdb"]) != "90002 Zzyzx Unlimited: Mechs (2016)" {
 			t.Errorf("with a token the row = %v, want the film TMDB finds by the whole title", rows[0])
 		}
 	}
@@ -477,8 +446,7 @@ func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("connection refused")
 }
 
-// Folders whose names differ by a number are two shows: a year, a sequel's
-// numeral. Only the spelling around the numbers is folded.
+// Folders whose names differ by a number are two shows: a year, a sequel's numeral. Only the spelling around the numbers is folded.
 func TestAuditDuplicateSeriesKeepsNumbersApart(t *testing.T) {
 	t.Parallel()
 
@@ -498,18 +466,12 @@ func TestAuditDuplicateSeriesKeepsNumbersApart(t *testing.T) {
 	}
 }
 
-// editionTMDB is a canned TMDB for files named "Title (Year) Words", the
-// words after the year an edition's label or the rest of another film's
-// title. Alien and Princess Mononoke answer as TMDB does; films 90020
-// (Zzyzx, 2021), 90021 (Zzyzx: Part Two, 2024), 90030 (Zzyzx, 1982), 90040
-// (Zzyzx, 2016, titled La Zzyzx in its Spanish translation), 90050 (Zzyzx,
-// 1979, in a collection with 90051, Quux Returns, whose runtime TMDB fails to
-// answer, and 90052, Zzyzx Resurrection), 90060 (Zzyzx, 2016) beside 90061
-// (Zzyzx: Ultimate Edition), and
-// 90070 (Quux, listed as "Zzyzx 2" too), 90053 (in 90050's collection),
-// 90092 (Zzyzx, whose details TMDB fails to answer) beside 90093 (Zzyzx Quux
-// Rising) are none real. asked counts the asks made: a search by its query
-// and year, anything else by its path.
+// editionTMDB is a canned TMDB for files named "Title (Year) Words", the words after the year an edition's label or the rest of another film's title.
+// Alien and Princess Mononoke answer as TMDB does; films 90020 (Zzyzx, 2021), 90021 (Zzyzx: Part Two, 2024), 90030 (Zzyzx, 1982), 90040 (Zzyzx, 2016,
+// titled La Zzyzx in its Spanish translation), 90050 (Zzyzx, 1979, in a collection with 90051, Quux Returns, whose runtime TMDB fails to answer, and
+// 90052, Zzyzx Resurrection), 90060 (Zzyzx, 2016) beside 90061 (Zzyzx: Ultimate Edition), and 90070 (Quux, listed as "Zzyzx 2" too), 90053 (in
+// 90050's collection), 90092 (Zzyzx, whose details TMDB fails to answer) beside 90093 (Zzyzx Quux Rising) are none real. asked counts the asks made:
+// a search by its query and year, anything else by its path.
 func editionTMDB(t *testing.T) (transport http.RoundTripper, asked func(query string) int) {
 	t.Helper()
 
@@ -616,16 +578,11 @@ func versionsOfFilm(name string, year int, tmdbID string, paths ...string) *emby
 	return it
 }
 
-// Words after a file's year that follow one of the film's own titles are an
-// edition's, and the path is searched by the title before the year. Read as
-// a franchise's subtitle, "Alien (1979) Directors Cut" held as Alien dated
-// 1986 was searched as "Alien Directors Cut", found nothing, and was said to
-// be named by hand - where the search by "Alien" finds this very film, and
-// the year the item holds is the one to check. A translated copy with an
-// edition word ("Mononoke-hime (1997) Remastered", "- Criterion"), its title
-// one TMDB lists for the film, was a finding the same way: the whole title
-// is asked first when the words before the year are none the film goes by,
-// and the words before the year when that finds nothing.
+// Words after a file's year that follow one of the film's own titles are an edition's, and the path is searched by the title before the year. Read as
+// a franchise's subtitle, "Alien (1979) Directors Cut" held as Alien dated 1986 was searched as "Alien Directors Cut", found nothing, and was said to
+// be named by hand - where the search by "Alien" finds this very film, and the year the item holds is the one to check. A translated copy with an
+// edition word ("Mononoke-hime (1997) Remastered", "- Criterion"), its title one TMDB lists for the film, was a finding the same way: the whole title
+// is asked first when the words before the year are none the film goes by, and the words before the year when that finds nothing.
 func TestAnEditionAfterTheYearIsNotTheTitle(t *testing.T) {
 	t.Parallel()
 
@@ -641,7 +598,7 @@ func TestAnEditionAfterTheYearIsNotTheTitle(t *testing.T) {
 		film("criterion", "Princess Mononoke", "もののけ姫", 1997, "128", "Mononoke-hime (1997) - Criterion"),
 	}
 	transport, _ := editionTMDB(t)
-	rows := filePathRows(t, Options{TMDBKey: "k", ProviderTransport: transport}, films...)
+	rows := filePathRows(t, Options{TMDBToken: "k", ProviderTransport: transport}, films...)
 	if len(rows) != 1 || text(rows[0]["id"]) != "alien" {
 		t.Fatalf("with a token, findings = %v, want Alien's year alone", rows)
 	}
@@ -652,8 +609,7 @@ func TestAnEditionAfterTheYearIsNotTheTitle(t *testing.T) {
 		t.Errorf("Alien's diagnosis = %q, want %q", rows[0]["diagnosis"], want)
 	}
 
-	// without a token the translated copies are titles the film does not go
-	// by, quoted whole: which words are an edition's is not known
+	// without a token the translated copies are titles the film does not go by, quoted whole: which words are an edition's is not known
 	rows = filePathRows(t, Options{}, films...)
 	named := map[string]string{}
 	for _, r := range rows {
@@ -664,7 +620,7 @@ func TestAnEditionAfterTheYearIsNotTheTitle(t *testing.T) {
 	}
 
 	// the version warning reads them alike
-	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
+	check := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})}
 	for _, it := range []*embyfin.Item{
 		versionsOfFilm("Alien", 1979, "348", "/m/Alien (1979)/Alien (1979).mkv", "/m/Alien (1979) Directors Cut/Alien (1979) Directors Cut.mkv"),
 		versionsOfFilm("Princess Mononoke", 1997, "128", "/m/Princess Mononoke (1997)/Princess Mononoke (1997).mkv", "/m/Mononoke-hime (1997) Remastered/Mononoke-hime (1997) Remastered.mkv"),
@@ -675,27 +631,20 @@ func TestAnEditionAfterTheYearIsNotTheTitle(t *testing.T) {
 	}
 }
 
-// A file whose words before its year are the film's, and whose words after
-// are more, is asked of TMDB by its whole title in no year - the year filter
-// hides "Zzyzx: Part Two" (2024) when asked for 2021 - and by the films of
-// the film's own TMDB collection, and is another film only when TMDB names
-// one of another id by it. "Zzyzx (2021) Part Two" merged into Zzyzx was
-// cleared by its first word; so was "Zzyzx (1979) - Quux Returns", whose
-// whole title TMDB's search finds nothing by, though Quux Returns is the next
-// film of Zzyzx's collection. An entry of its own whose title begins with the
-// film's is probably another film when it carries a number the film's lacks
-// ("Zzyzx: Part Two") or sits in the film's collection ("Zzyzx
-// Resurrection"). A file whose words after its year are an edition's alone
-// ("Zzyzx (2016) Ultimate Edition", "Zzyzx (1982) - Final Cut") is asked
-// nothing and stays quiet: the film's own title, year and an edition's words
-// can only be the film, or an edition TMDB lists apart. Without a token none can be
-// told apart and none is warned; with TMDB down the file is said to be
-// unchecked, where it came out clean. Each whole title is searched once.
+// A file whose words before its year are the film's, and whose words after are more, is asked of TMDB by its whole title in no year - the year filter
+// hides "Zzyzx: Part Two" (2024) when asked for 2021 - and by the films of the film's own TMDB collection, and is another film only when TMDB names
+// one of another id by it. "Zzyzx (2021) Part Two" merged into Zzyzx was cleared by its first word; so was "Zzyzx (1979) - Quux Returns", whose whole
+// title TMDB's search finds nothing by, though Quux Returns is the next film of Zzyzx's collection. An entry of its own whose title begins with the
+// film's is probably another film when it carries a number the film's lacks ("Zzyzx: Part Two") or sits in the film's collection ("Zzyzx
+// Resurrection"). A file whose words after its year are an edition's alone ("Zzyzx (2016) Ultimate Edition", "Zzyzx (1982) - Final Cut") is asked
+// nothing and stays quiet: the film's own title, year and an edition's words can only be the film, or an edition TMDB lists apart. Without a token
+// none can be told apart and none is warned; with TMDB down the file is said to be unchecked, where it came out clean. Each whole title is searched
+// once.
 func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 	t.Parallel()
 
 	transport, asked := editionTMDB(t)
-	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
+	check := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})}
 	partTwo := versionsOfFilm("Zzyzx", 2021, "90020", "/zz/Zzyzx (2021)/Zzyzx (2021).mkv", "/zz/Zzyzx (2021) Part Two/Zzyzx (2021) Part Two.mkv")
 	collected := versionsOfFilm("Zzyzx", 1979, "90050", "/zz/Zzyzx (1979)/Zzyzx (1979).mkv", "/zz/Zzyzx (1979) - Quux Returns/Zzyzx (1979) - Quux Returns.mkv")
 	ultimate := versionsOfFilm("Zzyzx", 2016, "90060", "/zz/Zzyzx (2016)/Zzyzx (2016).mkv", "/zz/Zzyzx (2016) Ultimate Edition/Zzyzx (2016) Ultimate Edition.mkv")
@@ -729,7 +678,7 @@ func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 	}
 
 	// TMDB not answering leaves the file unchecked, and says so
-	down := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: failingTransport{}})}
+	down := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: failingTransport{}})}
 	want := `may not be one film: "Zzyzx (2021) Part Two.mkv" names "Zzyzx Part Two" read whole, and TMDB could not be asked whether that is another film. Compare the files before keeping one over another (TMDB could not be asked: `
 	if w := versionWarning(t.Context(), down, partTwo); !strings.HasPrefix(w, want) {
 		t.Errorf("with TMDB down = %q, want %q", w, want)
@@ -767,7 +716,7 @@ func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 		film("collected", "Zzyzx (1979) - Quux Returns", 1979, "90050"),
 		film("cut", "Zzyzx (1982) - Final Cut", 1982, "90030"),
 	}
-	rows := filePathRows(t, Options{TMDBKey: "k", ProviderTransport: transport}, films...)
+	rows := filePathRows(t, Options{TMDBToken: "k", ProviderTransport: transport}, films...)
 	byID := map[string]map[string]any{}
 	for _, r := range rows {
 		byID[text(r["id"])] = r
@@ -775,9 +724,7 @@ func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 	if len(rows) != 2 || byID["cut"] != nil {
 		t.Fatalf("with a token, findings = %v, want the part two and the collection's film", rows)
 	}
-	if r := byID["collected"]; texts(r["problems"])[0] != `title: "Zzyzx (1979) - Quux Returns.mkv" names "Quux Returns", TMDB's film 90051 Quux Returns (1986), another film of the series in TMDB's collection of Zzyzx: another film matched to this one's ids` ||
-		text(r["path_tmdb"]) != "90051 Quux Returns (1986)" || text(r["item_tmdb"]) != "90050" ||
-		!strings.Contains(text(r["diagnosis"]), "TMDB could not be asked how long its 90051 runs") {
+	if r := byID["collected"]; texts(r["problems"])[0] != `title: "Zzyzx (1979) - Quux Returns.mkv" names "Quux Returns", TMDB's film 90051 Quux Returns (1986), another film of the series in TMDB's collection of Zzyzx: another film matched to this one's ids` || text(r["path_tmdb"]) != "90051 Quux Returns (1986)" || text(r["item_tmdb"]) != "90050" || !strings.Contains(text(r["diagnosis"]), "TMDB could not be asked how long its 90051 runs") {
 		t.Errorf("the collection's film = %v", r)
 	}
 	if r := byID["two"]; texts(r["problems"])[0] != `title: "Zzyzx (2021) Part Two.mkv" names "Zzyzx Part Two": TMDB lists 90021 Zzyzx: Part Two (2024), numbered Two, as a film of its own, not Zzyzx: another film matched to this one's ids` || text(r["path_tmdb"]) != "90021 Zzyzx: Part Two (2024)" {
@@ -788,20 +735,18 @@ func TestAFileNamedForAnotherFilmAfterTheYear(t *testing.T) {
 	}
 }
 
-// The words before a file's year, asked after its whole title, are held to
-// the same title, not the prefix rule's likeness: a film matched wrong to
-// Quux, which TMDB lists as "Zzyzx 2" too, was cleared by a file named
-// "Zzyzx (2019) Remastered", "Zzyzx" and "Zzyzx 2" scoring 0.91.
+// The words before a file's year, asked after its whole title, are held to the same title, not the prefix rule's likeness: a film matched wrong to
+// Quux, which TMDB lists as "Zzyzx 2" too, was cleared by a file named "Zzyzx (2019) Remastered", "Zzyzx" and "Zzyzx 2" scoring 0.91.
 func TestTheWordsBeforeTheYearAreHeldToTheSameTitle(t *testing.T) {
 	t.Parallel()
 
 	transport, _ := editionTMDB(t)
-	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
+	check := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})}
 	wrong := versionsOfFilm("Quux", 2019, "90070", "/zz/Quux (2019)/Quux (2019).mkv", "/zz/Zzyzx (2019) Remastered/Zzyzx (2019) Remastered.mkv")
 	if w := versionWarning(t.Context(), check, wrong); !strings.HasPrefix(w, `may not be one film: "Zzyzx (2019) Remastered.mkv" is named for "Zzyzx Remastered" (2019), not Quux (2019)`) {
 		t.Errorf("a film matched wrong to one TMDB lists as Zzyzx 2 = %q", w)
 	}
-	rows := filePathRows(t, Options{TMDBKey: "k", ProviderTransport: transport}, map[string]any{
+	rows := filePathRows(t, Options{TMDBToken: "k", ProviderTransport: transport}, map[string]any{
 		"Id": "wrong", "Name": "Quux", "Type": "Movie", "ProductionYear": 2019, "ProviderIds": map[string]any{"Tmdb": "90070"},
 		"Path": wrong.MediaSources[1].Path, "RunTimeTicks": 117 * ticksPerMinute,
 	})
@@ -810,17 +755,14 @@ func TestTheWordsBeforeTheYearAreHeldToTheSameTitle(t *testing.T) {
 	}
 }
 
-// A file named by the film's title in one of TMDB's translations is the film
-// when TMDB's search finds the film by it: "La Zzyzx" finds Zzyzx, whose
-// Spanish translation is titled so, and TMDB lists it among no alternative
-// titles. It was warned of as probably another film merged in. A title the
-// search finds the film by that is in no translation is still in doubt -
-// "may", saying what was asked - and so is any without a token.
+// A file named by the film's title in one of TMDB's translations is the film when TMDB's search finds the film by it: "La Zzyzx" finds Zzyzx, whose
+// Spanish translation is titled so, and TMDB lists it among no alternative titles. It was warned of as probably another film merged in. A title the
+// search finds the film by that is in no translation is still in doubt - "may", saying what was asked - and so is any without a token.
 func TestATranslatedTitleIsTheFilm(t *testing.T) {
 	t.Parallel()
 
 	transport, _ := editionTMDB(t)
-	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
+	check := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})}
 	translated := versionsOfFilm("Zzyzx", 2016, "90040", "/zz/Zzyzx (2016)/Zzyzx (2016).mkv", "/zz/La Zzyzx (2016)/La Zzyzx (2016).mkv")
 	unknown := versionsOfFilm("Zzyzx", 2016, "90040", "/zz/Zzyzx (2016)/Zzyzx (2016).mkv", "/zz/Quux Zzyzx (2016)/Quux Zzyzx (2016).mkv")
 	if w := versionWarning(t.Context(), check, translated); w != "" {
@@ -840,14 +782,13 @@ func TestATranslatedTitleIsTheFilm(t *testing.T) {
 			"Path": "/zz/films/" + folder + " (2016)/" + folder + " (2016).mkv", "RunTimeTicks": 116 * ticksPerMinute,
 		}
 	}
-	rows := filePathRows(t, Options{TMDBKey: "k", ProviderTransport: transport}, film("translated", "La Zzyzx"), film("unknown", "Quux Zzyzx"))
+	rows := filePathRows(t, Options{TMDBToken: "k", ProviderTransport: transport}, film("translated", "La Zzyzx"), film("unknown", "Quux Zzyzx"))
 	if len(rows) != 1 || text(rows[0]["id"]) != "unknown" || !strings.Contains(text(rows[0]["diagnosis"]), "answers with this very film, TMDB 90040 Zzyzx (2016), but under no title like the path's") {
 		t.Errorf("findings = %v, want the title in no translation alone, found as the film under another title", rows)
 	}
 }
 
-// recorded is the body of a TMDB answer the acceptance suite recorded, by
-// its cassette key.
+// recorded is the body of a TMDB answer the acceptance suite recorded, by its cassette key.
 func recorded(t *testing.T, key string) string {
 	t.Helper()
 
@@ -874,10 +815,8 @@ func recorded(t *testing.T, key string) string {
 	return ""
 }
 
-// A collection's parts are films, and TMDB answers each one's title and
-// original title; the document declared a series' name and original_name,
-// and every part decoded untitled. Decoded from the recorded answer for
-// Alien's collection, every part carries the title and year TMDB gave it.
+// A collection's parts are films, and TMDB answers each one's title and original title; the document declared a series' name and original_name, and
+// every part decoded untitled. Decoded from the recorded answer for Alien's collection, every part carries the title and year TMDB gave it.
 func TestACollectionsPartsDecodeWithTheirTitles(t *testing.T) {
 	t.Parallel()
 
@@ -899,7 +838,7 @@ func TestACollectionsPartsDecodeWithTheirTitles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	titles := newProviderTitles(Options{TMDBKey: "k", ProviderTransport: rewrite{target}})
+	titles := newProviderTitles(Options{TMDBToken: "k", ProviderTransport: rewrite{target}})
 	parts, err := titles.CollectionParts(t.Context(), "348")
 	if err != nil {
 		t.Fatal(err)
@@ -933,12 +872,9 @@ func TestACollectionsPartsDecodeWithTheirTitles(t *testing.T) {
 	}
 }
 
-// A film's title that is the item's and a number alone - "Part Two", "2",
-// "II", "Chapter Two", "Vol. 3" - is a numbered film of its own; a number
-// among other words ("The Two Towers", "Six Feet Under", "Two: The Return")
-// or a year ("2049") is a title's, and was read as the film's number. The
-// item's title and an edition's words alone is an edition's; any other words
-// ("in the Air" past Up) are another film's.
+// A film's title that is the item's and a number alone - "Part Two", "2", "II", "Chapter Two", "Vol. 3" - is a numbered film of its own; a number
+// among other words ("The Two Towers", "Six Feet Under", "Two: The Return") or a year ("2049") is a title's, and was read as the film's number. The
+// item's title and an edition's words alone is an edition's; any other words ("in the Air" past Up) are another film's.
 func TestAnEntrysNumberPastTheFilmsTitle(t *testing.T) {
 	t.Parallel()
 
@@ -966,12 +902,9 @@ func TestAnEntrysNumberPastTheFilmsTitle(t *testing.T) {
 	}
 }
 
-// The file names a library holds, and what the whole-title reading takes
-// from each: the year, the title read whole ("" when nothing follows the year
-// but a renamer's or a release's words), and whether TMDB is asked about it -
-// only when the words before the year are the film's own title and real
-// words follow. Radarr's and TRaSH's names read "Alien Bluray-1080p" and
-// "Alien FraMeSToR" as titles, and every film of a library so named was
+// The file names a library holds, and what the whole-title reading takes from each: the year, the title read whole ("" when nothing follows the year
+// but a renamer's or a release's words), and whether TMDB is asked about it - only when the words before the year are the film's own title and real
+// words follow. Radarr's and TRaSH's names read "Alien Bluray-1080p" and "Alien FraMeSToR" as titles, and every film of a library so named was
 // searched for, its collection read, and warned of when TMDB was down.
 func TestTheWholeTitleAFileNameReads(t *testing.T) {
 	t.Parallel()
@@ -998,8 +931,7 @@ func TestTheWholeTitleAFileNameReads(t *testing.T) {
 		{"Alien (1979) REPACK Bluray-1080p.mkv", alien, 1979, "", false},
 		{"Alien (1979) - 1080p.mkv", alien, 1979, "", false},
 		{"Alien (1979) Bluray-1080p-GROUP.mkv", alien, 1979, "", false},
-		// language, dub and 3D tags, a stacked file's part, a disc's, and
-		// an extra's word
+		// language, dub and 3D tags, a stacked file's part, a disc's, and an extra's word
 		{"Alien (1979) German-DL 1080p.mkv", alien, 1979, "", false},
 		{"Alien (1979) VOSTFR.mkv", alien, 1979, "", false},
 		{"Alien (1979) MULTi.mkv", alien, 1979, "", false},
@@ -1022,19 +954,15 @@ func TestTheWholeTitleAFileNameReads(t *testing.T) {
 		{"Alien (1979) Disc 2.mkv", alien, 1979, "", false},
 		{"Alien (1979) Sample.mkv", alien, 1979, "", false},
 		{"Alien (1979) - Trailer.mkv", alien, 1979, "", false},
-		// an edition's words alone after the year: read whole, and asked
-		// nothing, as they can only be the film or an edition of it
+		// an edition's words alone after the year: read whole, and asked nothing, as they can only be the film or an edition of it
 		{"Alien (1979) Directors Cut.mkv", alien, 1979, "Alien Directors Cut", false},
 		{"Alien (1979) Directors Cut Bluray-1080p-GROUP.mkv", alien, 1979, "Alien Directors Cut", false},
 		{"Alien (1979) - Ultimate Edition.mkv", alien, 1979, "Alien Ultimate Edition", false},
-		// words of a title after the year: asked about when the words
-		// before it are the film's - "Part 2", the number set apart, can
-		// name a sequel
+		// words of a title after the year: asked about when the words before it are the film's - "Part 2", the number set apart, can name a sequel
 		{"Alien (1979) - Aliens.mkv", alien, 1979, "Alien Aliens", true},
 		{"Alien (1979) Part 2.mkv", alien, 1979, "Alien Part 2", true},
 		{"Dune (2021) Part Two.mkv", &embyfin.Item{Type: typeMovie, Name: "Dune", ProductionYear: 2021}, 2021, "Dune Part Two", true},
-		// the words before the year none of the film's titles: read by the
-		// path's title check instead
+		// the words before the year none of the film's titles: read by the path's title check instead
 		{"Mononoke-hime (1997) Remastered.mkv", &embyfin.Item{Type: typeMovie, Name: "Princess Mononoke", ProductionYear: 1997}, 1997, "Mononoke-hime Remastered", false},
 		{"Mononoke-hime (1997) - Criterion.mkv", &embyfin.Item{Type: typeMovie, Name: "Princess Mononoke", ProductionYear: 1997}, 1997, "Mononoke-hime Criterion", false},
 		{"Zzyzx (2016) Unlimited - Mechs.mkv", &embyfin.Item{Type: typeMovie, Name: "Zzyzx v Quux: Dawn", ProductionYear: 2016}, 2016, "Zzyzx Unlimited - Mechs", false},
@@ -1052,12 +980,9 @@ func TestTheWholeTitleAFileNameReads(t *testing.T) {
 	}
 }
 
-// item_get's warning and audit_file_path's row read one file the same way:
-// neither says another film where the other says this very film, and a doubt
-// in one is a doubt in the other. A file whose title is the film's and whose
-// year is not was "probably a different film" to item_get, while
-// audit_file_path's search found this very film by the file's title and year
-// and said the item's year was the one to check.
+// item_get's warning and audit_file_path's row read one file the same way: neither says another film where the other says this very film, and a doubt
+// in one is a doubt in the other. A file whose title is the film's and whose year is not was "probably a different film" to item_get, while
+// audit_file_path's search found this very film by the file's title and year and said the item's year was the one to check.
 func TestItemGetAndTheFilePathAuditAgree(t *testing.T) {
 	t.Parallel()
 
@@ -1074,9 +999,7 @@ func TestItemGetAndTheFilePathAuditAgree(t *testing.T) {
 	for _, token := range []bool{true, false} {
 		fixtures := []fixture{
 			{"year", "Alien", 1986, "348", "Alien (1979)", "the year the item holds is the one to check", "the year the film holds is the one to check, not its file", "TMDB's search finds this very film, TMDB 348, by the path's title and year"},
-			// another film of exactly the film's name: the row can't tell
-			// which the file is with no runtime to go by, and the warning
-			// doubts
+			// another film of exactly the film's name: the row can't tell which the file is with no runtime to go by, and the warning doubts
 			{"other", "Zzyzx", 2000, "90080", "Zzyzx (1990)", "a film of the same name as the item's TMDB 90080: can't tell which the file is", "may be a different film", "TMDB gives the path's title and year to its film 90081 Zzyzx (1990), another film of the same name"},
 			{"none", "Quux", 2005, "90082", "Quux (1995)", "TMDB's search finds no film by the path's title and year", "may be a different film", "another film, or the item's year is wrong"},
 			{"two", "Zzyzx", 2021, "90020", "Zzyzx (2021) Part Two", "numbered Two, as a film of its own", "probably a different film", "numbered Two"},
@@ -1086,11 +1009,10 @@ func TestItemGetAndTheFilePathAuditAgree(t *testing.T) {
 		}
 		opts, check := Options{}, (*titleCheck)(nil)
 		if token {
-			opts = Options{TMDBKey: "k", ProviderTransport: transport}
+			opts = Options{TMDBToken: "k", ProviderTransport: transport}
 			check = &titleCheck{titles: newProviderTitles(opts)}
 		} else {
-			// without a token: a year apart is a doubt either way, and a
-			// title after the year is not asked about
+			// without a token: a year apart is a doubt either way, and a title after the year is not asked about
 			fixtures = []fixture{
 				{"year", "Alien", 1986, "348", "Alien (1979)", "year: path says 1979, metadata says 1986", "may be a different film", "another film, or the item's year is wrong"},
 				{"two", "Zzyzx", 2021, "90020", "Zzyzx (2021) Part Two", "", "", ""},
@@ -1119,8 +1041,7 @@ func TestItemGetAndTheFilePathAuditAgree(t *testing.T) {
 			if another := strings.Contains(row, "another film matched to this one's ids") || strings.Contains(row, "matched to another film than the one on disk"); another != strings.HasPrefix(got, "probably") {
 				t.Errorf("token %v, %s: the row %q and the warning %q disagree", token, f.file, row, got)
 			}
-			// nor does the row's own title problem, beside a diagnosis that
-			// allows an edition
+			// nor does the row's own title problem, beside a diagnosis that allows an edition
 			if f.id == "titled" && !strings.Contains(row, `the path's title is the item's with "Ultimate Edition" added: an edition, a subtitle, or another film`) {
 				t.Errorf("token %v, %s: the title problem beside an edition's diagnosis = %q", token, f.file, row)
 			}
@@ -1140,12 +1061,9 @@ func filePathOut(t *testing.T, opts Options, films ...map[string]any) map[string
 	return mustCall(t, session(t, f, opts), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 }
 
-// A film found by its title read whole is kept though TMDB fails to say
-// whether it is of this one's series, and the failure is said beside it, where
-// the finding was dropped with it. TMDB failing for every file leaves them
-// unasked, and the answer says how many; a collection is read once for every
-// film of it; and TMDB failing three times in a row stops the asking at once,
-// rather than every file waiting out its own timeout.
+// A film found by its title read whole is kept though TMDB fails to say whether it is of this one's series, and the failure is said beside it, where
+// the finding was dropped with it. TMDB failing for every file leaves them unasked, and the answer says how many; a collection is read once for every
+// film of it; and TMDB failing three times in a row stops the asking at once, rather than every file waiting out its own timeout.
 func TestTheWholeTitleAskingSaysWhatItCouldNotAsk(t *testing.T) {
 	t.Parallel()
 
@@ -1157,23 +1075,21 @@ func TestTheWholeTitleAskingSaysWhatItCouldNotAsk(t *testing.T) {
 		}
 	}
 	rising := film("rising", "Zzyzx (2012) Quux Rising", 2012, "90092")
-	rows := objects(t, filePathOut(t, Options{TMDBKey: "k", ProviderTransport: transport}, rising)["findings"], "findings")
-	if len(rows) != 1 || !strings.HasPrefix(texts(rows[0]["problems"])[0], `title: "Zzyzx (2012) Quux Rising.mkv" names "Zzyzx Quux Rising", TMDB's film 90093 Zzyzx Quux Rising (2014), not Zzyzx: another film matched`) ||
-		!strings.Contains(text(rows[0]["diagnosis"]), "TMDB could not be asked whether it is a film of this one's series") {
+	rows := objects(t, filePathOut(t, Options{TMDBToken: "k", ProviderTransport: transport}, rising)["findings"], "findings")
+	if len(rows) != 1 || !strings.HasPrefix(texts(rows[0]["problems"])[0], `title: "Zzyzx (2012) Quux Rising.mkv" names "Zzyzx Quux Rising", TMDB's film 90093 Zzyzx Quux Rising (2014), not Zzyzx: another film matched`) || !strings.Contains(text(rows[0]["diagnosis"]), "TMDB could not be asked whether it is a film of this one's series") {
 		t.Errorf("a finding beside a failed collection lookup = %v", rows)
 	}
-	check := &titleCheck{titles: newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})}
+	check := &titleCheck{titles: newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})}
 	if w := versionWarning(t.Context(), check, versionsOfFilm("Zzyzx", 2012, "90092", "/zz/Zzyzx (2012)/Zzyzx (2012).mkv", "/zz/films/Zzyzx (2012) Quux Rising/Zzyzx (2012) Quux Rising.mkv")); !strings.HasPrefix(w, "probably not one film") || !strings.Contains(w, "(TMDB could not be asked: ") {
 		t.Errorf("the version warning beside a failed collection lookup = %q", w)
 	}
 
-	out := filePathOut(t, Options{TMDBKey: "k", ProviderTransport: failingTransport{}}, film("two", "Zzyzx (2021) Part Two", 2021, "90020"), film("cut", "Zzyzx (1982) - Final Cut", 1982, "90030"))
-	if n := number(t, out["total_findings"], "total_findings"); n != 0 || !strings.Contains(text(out["note"]), "TMDB could not be asked about 1 of the 1 films read this call") ||
-		!strings.Contains(text(out["note"]), "1 of the 1 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them") {
+	out := filePathOut(t, Options{TMDBToken: "k", ProviderTransport: failingTransport{}}, film("two", "Zzyzx (2021) Part Two", 2021, "90020"), film("cut", "Zzyzx (1982) - Final Cut", 1982, "90030"))
+	if n := number(t, out["total_findings"], "total_findings"); n != 0 || !strings.Contains(text(out["note"]), "TMDB could not be asked about 1 of the 1 films read this call") || !strings.Contains(text(out["note"]), "1 of the 1 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them") {
 		t.Errorf("with TMDB down = %v", out)
 	}
 
-	titles := newProviderTitles(Options{TMDBKey: "k", ProviderTransport: transport})
+	titles := newProviderTitles(Options{TMDBToken: "k", ProviderTransport: transport})
 	for _, id := range []string{"90050", "90053"} {
 		parts, err := titles.CollectionParts(t.Context(), id)
 		if err != nil || len(parts) != 3 {
@@ -1185,20 +1101,18 @@ func TestTheWholeTitleAskingSaysWhatItCouldNotAsk(t *testing.T) {
 	}
 
 	calls := &countingTransport{}
-	broken := newProviderTitles(Options{TMDBKey: "k", ProviderTransport: calls})
+	broken := newProviderTitles(Options{TMDBToken: "k", ProviderTransport: calls})
 	var last error
 	for i := range 5 {
 		_, last = broken.Search(t.Context(), "movie", fmt.Sprintf("Zzyzx %d", i), 0)
 	}
-	// the breaker (tmdb.Breaker) counts reads, each tried triesPerRead
-	// times before it fails: three failed reads, and the rest are not sent
+	// the breaker (tmdb.Breaker) counts reads, each tried triesPerRead times before it fails: three failed reads, and the rest are not sent
 	if n, want := int(calls.n.Load()), breakerReads*triesPerRead(); n != want || last == nil || !strings.Contains(last.Error(), "TMDB not asked") {
 		t.Errorf("after TMDB failed, %d asks reached it and the last said %v; want %d and the breaker", n, last, want)
 	}
 }
 
-// breakerReads is how many reads in a row TMDB fails before the breaker
-// every TMDB read goes through (tmdb.Breaker) stops the asking.
+// breakerReads is how many reads in a row TMDB fails before the breaker every TMDB read goes through (tmdb.Breaker) stops the asking.
 const breakerReads = 3
 
 // countingTransport is a provider that cannot be reached, counting the asks.
@@ -1210,16 +1124,11 @@ func (c *countingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("connection refused")
 }
 
-// Each call asks TMDB about films it has not asked before, up to its limit,
-// films TMDB failed to answer before after those never asked, and says how
-// many are left; an answer an earlier call got is read again for nothing.
-// The limit took the same first films in sweep order every call, and the
-// answers were kept, so the films past it were never asked. And with TMDB
-// failing one film in a hundred, a call asked the failed ones first, three in
-// a row tripped the breaker, and the films past the limit were never reached
-// while those kept failing; the note counted neither. Here TMDB always fails
-// the same ten of a thousand films: two calls reach every other one, the
-// notes count what is left, and four calls stay there.
+// Each call asks TMDB about films it has not asked before, up to its limit, films TMDB failed to answer before after those never asked, and says how
+// many are left; an answer an earlier call got is read again for nothing. The limit took the same first films in sweep order every call, and the
+// answers were kept, so the films past it were never asked. And with TMDB failing one film in a hundred, a call asked the failed ones first, three in
+// a row tripped the breaker, and the films past the limit were never reached while those kept failing; the note counted neither. Here TMDB always
+// fails the same ten of a thousand films: two calls reach every other one, the notes count what is left, and four calls stay there.
 func TestTheWholeTitleAskingGoesOnWhereItStopped(t *testing.T) {
 	t.Parallel()
 
@@ -1263,7 +1172,7 @@ func TestTheWholeTitleAskingGoesOnWhereItStopped(t *testing.T) {
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, page(films...))
 	})
-	cs := session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}})
+	cs := session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}})
 	reached := func() int {
 		mu.Lock()
 		defer mu.Unlock()
@@ -1276,8 +1185,7 @@ func TestTheWholeTitleAskingGoesOnWhereItStopped(t *testing.T) {
 		failed, all string
 	}{
 		{wholeLimit - 5, "TMDB could not be asked about 5 of the 500 films read this call", "call again to continue: 505 of the 1000 films whose file names more than the film after its year are still to ask (one call asks TMDB about at most 500 not asked before), 5 of them ones TMDB failed on, which calling again retries"},
-		// every film asked: what is left TMDB failed on, and calling again
-		// only retries it, which the note does not call going on
+		// every film asked: what is left TMDB failed on, and calling again only retries it, which the note does not call going on
 		{2*wholeLimit - 10, "TMDB could not be asked about 5 of the 995 films read this call", "10 of the 1000 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them"},
 		{2*wholeLimit - 10, "TMDB could not be asked about 10 of the 1000 films read this call", "10 of the 1000 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them"},
 		{2*wholeLimit - 10, "TMDB could not be asked about 10 of the 1000 films read this call", "10 of the 1000 films whose file names more than the film after its year are ones TMDB failed on, and every other one is asked; calling again retries them"},
@@ -1289,13 +1197,12 @@ func TestTheWholeTitleAskingGoesOnWhereItStopped(t *testing.T) {
 	}
 }
 
-// An ask the caller gave up on says nothing of TMDB: cancelled asks tripped
-// the breaker, and the next caller's asks all failed at once.
+// An ask the caller gave up on says nothing of TMDB: cancelled asks tripped the breaker, and the next caller's asks all failed at once.
 func TestACancelledAskDoesNotTripTheBreaker(t *testing.T) {
 	t.Parallel()
 
 	calls := &countingTransport{}
-	titles := newProviderTitles(Options{TMDBKey: "k", ProviderTransport: calls})
+	titles := newProviderTitles(Options{TMDBToken: "k", ProviderTransport: calls})
 	gone, cancel := context.WithCancel(t.Context())
 	cancel()
 	for i := range 2 * breakerReads {

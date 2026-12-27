@@ -21,20 +21,17 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys through the files on disk: an episode imported into a gap, a copy
-// upgraded in place, how far a delete reaches, a show held twice put back
-// together, and episodes imported into a show whose run TMDB knows. Each lays
-// out what it needs, checks every tool along the chain agrees with the one
-// before, and takes it all away again.
+// Journeys through the files on disk: an episode imported into a gap, a copy upgraded in place, how far a delete reaches, a show held twice put back
+// together, and episodes imported into a show whose run TMDB knows. Each lays out what it needs, checks every tool along the chain agrees with the
+// one before, and takes it all away again.
 
 // hostPath is where a path the server reads (/media/...) sits on this machine.
 func hostPath(serverPath string) string {
 	return filepath.Join(testenv.DataDir(), strings.TrimPrefix(serverPath, "/media/"))
 }
 
-// scanUntilTrue asks for a scan of one library until check holds
-// (suite.ScanUntilTrue), for a change a count of series or films cannot see,
-// and fails the test when none brings it about.
+// scanUntilTrue asks for a scan of one library until check holds (suite.ScanUntilTrue), for a change a count of series or films cannot see, and fails
+// the test when none brings it about.
 func scanUntilTrue(t *testing.T, library string, check func() bool) {
 	t.Helper()
 
@@ -54,8 +51,7 @@ func episodeNfo(title string, season, episode int) []byte {
 `, title, season, episode)
 }
 
-// held answers whether a series holds one episode, and the id it holds it
-// under.
+// held answers whether a series holds one episode, and the id it holds it under.
 func held(t *testing.T, seriesID string, season, episode int) (exists bool, id string) {
 	t.Helper()
 
@@ -65,14 +61,11 @@ func held(t *testing.T, seriesID string, season, episode int) (exists bool, id s
 	return acctest.BoolOf(row["exists"]), acctest.Str(row["id"])
 }
 
-// A missing episode imported the way a downloader does it: the release name
-// resolved to the series, the gap confirmed three ways, the destination read
-// before writing, the file and its nfo written, the library scanned. Every
-// tool that called the episode missing then says it is there, and the path
-// that was free names the item now at it.
+// A missing episode imported the way a downloader does it: the release name resolved to the series, the gap confirmed three ways, the destination
+// read before writing, the file and its nfo written, the library scanned. Every tool that called the episode missing then says it is there, and the
+// path that was free names the item now at it.
 //
-// Star Trek The Next Generation holds episodes 1 and 3 of its first season
-// and no ids, so the gap between its files is the fact every tool agrees on
+// Star Trek The Next Generation holds episodes 1 and 3 of its first season and no ids, so the gap between its files is the fact every tool agrees on
 // without asking a provider.
 func TestImportingAMissingEpisode(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -150,8 +143,7 @@ func TestImportingAMissingEpisode(t *testing.T) {
 	})
 	env.WriteFile(t, file, fixtureVideo(t, "messy-shows", show, "Season 01", show+" S01E01.mp4"))
 	env.WriteFile(t, nfo, episodeNfo("The Naked Now", 1, 2))
-	// written and not yet scanned: on the disk and in no item, and taken
-	// all the same - a second write there replaces it
+	// written and not yet scanned: on the disk and in no item, and taken all the same - a second write there replaces it
 	if mid := plan(); !acctest.IsBool(mid["exists"], true) || !acctest.IsBool(mid["in_library"], false) || !acctest.IsBool(mid["on_disk"], true) {
 		t.Errorf("plan_check between the write and the scan = %v, want the file on disk and in no item", mid)
 	}
@@ -180,18 +172,13 @@ func TestImportingAMissingEpisode(t *testing.T) {
 	}
 }
 
-// A copy upgraded in place: audit_quality lists the rip, plan_check shows
-// the path taken and by how much the file grows, the file is written over,
-// and the library scanned. The one episode saved since then is the upgraded
-// one, audit_quality has let go of it, and library_episodes reads the new
-// picture. The item is the same one throughout, so what people did with it -
-// watched it, put it in a playlist - is still there. (Which copy is better is
-// quality_compare's, and TestQualityCompare's.)
+// A copy upgraded in place: audit_quality lists the rip, plan_check shows the path taken and by how much the file grows, the file is written over,
+// and the library scanned. The one episode saved since then is the upgraded one, audit_quality has let go of it, and library_episodes reads the new
+// picture. The item is the same one throughout, so what people did with it - watched it, put it in a playlist - is still there. (Which copy is better
+// is quality_compare's, and TestQualityCompare's.)
 //
-// The episode is staged, 360p, beside the messy Severance's own, so the
-// upgrade leaves nothing behind: an episode written over in place stays
-// "replaced" on Emby for good, its file newer than the server's first sight
-// of it.
+// The episode is staged, 360p, beside the messy Severance's own, so the upgrade leaves nothing behind: an episode written over in place stays
+// "replaced" on Emby for good, its file newer than the server's first sight of it.
 func TestUpgradingACopyInPlace(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -229,8 +216,7 @@ func TestUpgradingACopyInPlace(t *testing.T) {
 		t.Fatalf("audit_quality says %q of the rip, want it listed as 360p", d)
 	}
 
-	// alice has watched it and it sits in a playlist, which an upgrade in
-	// place keeps: the item is the same one
+	// alice has watched it and it sits in a playlist, which an upgrade in place keeps: the item is the same one
 	suite.Call(t, "item_set_state", map[string]any{"id": rip, "user": "alice", "watched": true})
 	suite.PutBack(t, "item_set_state", map[string]any{"id": rip, "user": "alice", "watched": false})
 	pl := acctest.Str(suite.Call(t, "playlist_create", map[string]any{"name": "Zzyzx Upgrade", "item_ids": []any{rip}, "media_type": "Video"})["id"])
@@ -285,8 +271,7 @@ func TestUpgradingACopyInPlace(t *testing.T) {
 	start := time.Now().Add(-2 * time.Second).UTC().Format(time.RFC3339)
 	env.WriteFile(t, file, incoming)
 	if !isJellyfin() {
-		// Emby judges a file by what it read at the last scan, and has not
-		// read this one yet
+		// Emby judges a file by what it read at the last scan, and has not read this one yet
 		for _, r := range acctest.RowsOf(suite.Call(t, "audit_quality", map[string]any{"library": "Messy Shows"})["replaced"]) {
 			if acctest.Str(r["id"]) == rip {
 				t.Errorf("audit_quality calls the file replaced before any scan read it: %v", r)
@@ -301,8 +286,7 @@ func TestUpgradingACopyInPlace(t *testing.T) {
 		}
 		return ids
 	}
-	// the scan saves the item before it has probed the new file, so what
-	// settles it is the picture the server reads
+	// the scan saves the item before it has probed the new file, so what settles it is the picture the server reads
 	height := func() int {
 		for _, e := range acctest.Rows(t, suite.Call(t, "library_episodes", map[string]any{"series_id": messy, "season": 1})["episodes"], "episodes") {
 			if acctest.Str(e["id"]) == rip {
@@ -335,8 +319,7 @@ func TestUpgradingACopyInPlace(t *testing.T) {
 		}
 	}
 
-	// the same item, still watched by alice, still in the playlist, and her
-	// counts as they were
+	// the same item, still watched by alice, still in the playlist, and her counts as they were
 	if _, id := held(t, messy, 1, 4); id != rip {
 		t.Errorf("S01E04 is item %s after the upgrade, was %s", id, rip)
 	}
@@ -351,8 +334,7 @@ func TestUpgradingACopyInPlace(t *testing.T) {
 	}
 }
 
-// removedPaths reads item_delete's removed list as paths, a folder ending in
-// "/".
+// removedPaths reads item_delete's removed list as paths, a folder ending in "/".
 func removedPaths(t *testing.T, out map[string]any) []string {
 	t.Helper()
 
@@ -370,13 +352,10 @@ func removedPaths(t *testing.T, out map[string]any) []string {
 	return got
 }
 
-// How far item_delete reaches, which is the same on both servers (probed on
-// Emby 4.10 and Jellyfin 12.1): a film alone in its folder takes the folder
-// with it - every version, the nfo, the artwork, the subtitle, the trailer -
-// a series or a season takes its folder, and an episode takes its own file
-// and the ones named after it. Without confirm the tool refuses and says what
-// would go; with it, the answer lists what went, and that is what left the
-// disk.
+// How far item_delete reaches, which is the same on both servers (probed on Emby 4.10 and Jellyfin 12.1): a film alone in its folder takes the folder
+// with it - every version, the nfo, the artwork, the subtitle, the trailer - a series or a season takes its folder, and an episode takes its own file
+// and the ones named after it. Without confirm the tool refuses and says what would go; with it, the answer lists what went, and that is what left
+// the disk.
 func TestHowFarADeleteReaches(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -397,8 +376,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 		for label, src := range cuts {
 			env.WriteFile(t, filepath.Join(folder, name+" - "+label+".mp4"), fixtureVideo(t, "messy-movies", messyBladeRunner, src))
 		}
-		// everything a film's folder gathers besides the film: its poster, an
-		// nfo (with no ids, which would join it to the messy Dune), a subtitle
+		// everything a film's folder gathers besides the film: its poster, an nfo (with no ids, which would join it to the messy Dune), a subtitle
 		// and a trailer
 		env.WriteFile(t, filepath.Join(folder, "poster.jpg"), fixtureVideo(t, "messy-movies", messyBladeRunner, "poster.jpg"))
 		env.WriteFile(t, filepath.Join(folder, "movie.nfo"), movieNfo("Dune", 1984, "", ""))
@@ -412,8 +390,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 		if err := scanUntil("Messy Movies", have+added); err != nil {
 			t.Fatal(err)
 		}
-		// the search answers with the messy Dune as well, the film its nfo
-		// says is this one in a folder saying 2021, so the folder decides
+		// the search answers with the messy Dune as well, the film its nfo says is this one in a folder saying 2021, so the folder decides
 		var ids, paths []string
 		for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": "Messy Movies", "query": "Dune"})["items"], "items") {
 			if strings.Contains(acctest.Str(it["path"]), "/"+name+"/") {
@@ -425,8 +402,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 			t.Fatalf("library_items holds %v for the two cuts, want %d entries", paths, added)
 		}
 
-		// both files are one film to both servers - Jellyfin's one entry, and
-		// on Emby two entries it shows as one film's versions - so deleting
+		// both files are one film to both servers - Jellyfin's one entry, and on Emby two entries it shows as one film's versions - so deleting
 		// either takes the folder, both files and the poster with it
 		server := "/media/messy-movies/" + name
 		msg := suite.CallErr(t, "item_delete", map[string]any{"id": ids[0]})
@@ -470,9 +446,8 @@ func TestHowFarADeleteReaches(t *testing.T) {
 		}
 	})
 
-	// a series staged beside the lasting ones: deleting it takes its folder,
-	// and every other series in the library - its item, its folder, every
-	// file in it - is left as it was
+	// a series staged beside the lasting ones: deleting it takes its folder, and every other series in the library - its item, its folder, every file
+	// in it - is left as it was
 	t.Run("a series", func(t *testing.T) {
 		have := typeCount(t, "Messy Shows", "Series")
 		root := filepath.Join(testenv.DataDir(), "messy-shows")
@@ -483,8 +458,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		// what the rest of the library holds, on disk and on the server, to
-		// hold it to after the delete
+		// what the rest of the library holds, on disk and on the server, to hold it to after the delete
 		onDisk := func() map[string][]byte {
 			out := map[string][]byte{}
 			_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -537,8 +511,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 			t.Errorf("the refusal for a series: %s", msg)
 		}
 
-		// the answer names the series and its folder; every episode file in
-		// the folder goes with it
+		// the answer names the series and its folder; every episode file in the folder goes with it
 		out := suite.Call(t, "item_delete", map[string]any{"id": id, "confirm": true})
 		if d := acctest.Str(out["deleted"]); !strings.HasPrefix(d, "DuckTales") || !strings.Contains(d, server) {
 			t.Errorf("item_delete of a series = %v", out)
@@ -559,9 +532,8 @@ func TestHowFarADeleteReaches(t *testing.T) {
 			}
 		}
 
-		// and the rest of the library is untouched: nothing removed outside
-		// the series' folder, every other folder and file as it was, and the
-		// server holding every other series as it did
+		// and the rest of the library is untouched: nothing removed outside the series' folder, every other folder and file as it was, and the server
+		// holding every other series as it did
 		for _, p := range got {
 			if !strings.HasPrefix(p, server+"/") {
 				t.Errorf("removed names %s, outside the series' folder", p)
@@ -586,8 +558,7 @@ func TestHowFarADeleteReaches(t *testing.T) {
 		}
 	})
 
-	// a second season staged in the messy Severance: deleting it takes its
-	// folder and leaves the series, its first season and every file of it
+	// a second season staged in the messy Severance: deleting it takes its folder and leaves the series, its first season and every file of it
 	t.Run("a season", func(t *testing.T) {
 		sev := findItem(t, "Messy Shows", "Series", "Severance")
 		show := filepath.Join(testenv.DataDir(), "messy-shows", "Severance")
@@ -653,10 +624,8 @@ func TestHowFarADeleteReaches(t *testing.T) {
 		}
 	})
 
-	// one episode held twice, the way a second download of it lands: the
-	// messy Severance's Half Loop again as S01E05, with an nfo of its own and
-	// a subtitle. audit_duplicate_episodes finds the pair, and deleting the
-	// copy takes its three files and nothing of the episode it copies
+	// one episode held twice, the way a second download of it lands: the messy Severance's Half Loop again as S01E05, with an nfo of its own and a
+	// subtitle. audit_duplicate_episodes finds the pair, and deleting the copy takes its three files and nothing of the episode it copies
 	t.Run("an episode held twice", func(t *testing.T) {
 		sev := findItem(t, "Messy Shows", "Series", "Severance")
 		season := filepath.Join(testenv.DataDir(), "messy-shows", "Severance", "Season 01")
@@ -719,16 +688,11 @@ func TestHowFarADeleteReaches(t *testing.T) {
 	})
 }
 
-// One show held twice, put back together with the tools: audit_duplicates'
-// folder_groups find A Knight of the Seven Kingdoms in two folders a space
-// and a letter's case apart, and every tool that takes a show by name
-// refuses it as a tie between the two. plan_check places the second folder's
-// episode under the first show, the file is moved there, and item_delete
-// removes the emptied show, naming its own folder and nothing of the one kept
-// a space and a letter's case away. After a scan the name finds one show
-// holding both episodes, and the audit has nothing to report. Neither show
-// carries an id, so the folder names are the only thing that says they are
-// one, and show_episodes_exist reads them by the audit's own rule.
+// One show held twice, put back together with the tools: audit_duplicates' folder_groups find A Knight of the Seven Kingdoms in two folders a space
+// and a letter's case apart, and every tool that takes a show by name refuses it as a tie between the two. plan_check places the second folder's
+// episode under the first show, the file is moved there, and item_delete removes the emptied show, naming its own folder and nothing of the one kept
+// a space and a letter's case away. After a scan the name finds one show holding both episodes, and the audit has nothing to report. Neither show
+// carries an id, so the folder names are the only thing that says they are one, and show_episodes_exist reads them by the audit's own rule.
 func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -756,18 +720,14 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 	if there, _ := held(t, keepID, 1, 2); there {
 		t.Fatal("the show to keep already holds S01E02")
 	}
-	// neither carries an id, and show_episodes_exist finds the other by its
-	// folder, beside this one and a space and a letter's case away: the
-	// episode absent here is not proof the library lacks it
-	if out := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": keepID, "episodes": []map[string]any{{"season": 1, "episode": 2}}}); !slices.Equal(acctest.Strs(t, out["duplicate_entries"], "duplicate_entries"), []string{dropID}) ||
-		!strings.Contains(acctest.Str(out["warning"]), "id "+dropID+" at "+acctest.Str(drop["path"])) {
+	// neither carries an id, and show_episodes_exist finds the other by its folder, beside this one and a space and a letter's case away: the episode
+	// absent here is not proof the library lacks it
+	if out := suite.Call(t, "show_episodes_exist", map[string]any{"series_id": keepID, "episodes": []map[string]any{{"season": 1, "episode": 2}}}); !slices.Equal(acctest.Strs(t, out["duplicate_entries"], "duplicate_entries"), []string{dropID}) || !strings.Contains(acctest.Str(out["warning"]), "id "+dropID+" at "+acctest.Str(drop["path"])) {
 		t.Errorf("show_episodes_exist on the show held twice = %v, warning %q: want the other folder's entry named", out["duplicate_entries"], out["warning"])
 	}
-	// and the name is a tie: show_resolve scores both alike, and a tool
-	// taking the show by name refuses to pick one, naming both
+	// and the name is a tie: show_resolve scores both alike, and a tool taking the show by name refuses to pick one, naming both
 	cands := acctest.Rows(t, suite.Call(t, "show_resolve", map[string]any{"title": name, "library": "Messy Shows"})["candidates"], "candidates")
-	if len(cands) < 2 || acctest.Decimal(t, cands[0]["score"], "score") != acctest.Decimal(t, cands[1]["score"], "score") ||
-		!slices.Equal(acctest.Sorted([]string{acctest.Str(cands[0]["series_id"]), acctest.Str(cands[1]["series_id"])}), acctest.Sorted([]string{keepID, dropID})) {
+	if len(cands) < 2 || acctest.Decimal(t, cands[0]["score"], "score") != acctest.Decimal(t, cands[1]["score"], "score") || !slices.Equal(acctest.Sorted([]string{acctest.Str(cands[0]["series_id"]), acctest.Str(cands[1]["series_id"])}), acctest.Sorted([]string{keepID, dropID})) {
 		t.Errorf("show_resolve = %v, want the pair first at one score", cands)
 	}
 	byName := map[string]map[string]any{
@@ -792,8 +752,7 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 	}
 	suite.Call(t, "item_set_state", map[string]any{"id": watched, "user": "alice", "watched": true})
 	t.Cleanup(func() {
-		// the delete below takes this episode, and its state with it (the
-		// restored episode's is cleared further down)
+		// the delete below takes this episode, and its state with it (the restored episode's is cleared further down)
 		suite.UndoIfThere(t, watched, "item_set_state", map[string]any{"id": watched, "user": "alice", "watched": false})
 	})
 
@@ -828,9 +787,8 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 		if err := scanUntil("Messy Shows", have); err != nil {
 			t.Error(err)
 		}
-		// alice's watched state went with the item the delete took, and Emby
-		// hands it back to the episode the restored file makes (it keys the
-		// state by more than the id), so it is cleared there as well
+		// alice's watched state went with the item the delete took, and Emby hands it back to the episode the restored file makes (it keys the state
+		// by more than the id), so it is cleared there as well
 		out, err := suite.Invoke("library_items", map[string]any{"library": "Messy Shows", "types": "Series", "limit": 50})
 		if err != nil {
 			t.Error(err)
@@ -857,8 +815,7 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// the emptied show goes with the tool: its own folder, and nothing of
-	// the kept one, which holds the file just moved
+	// the emptied show goes with the tool: its own folder, and nothing of the kept one, which holds the file just moved
 	msg := suite.CallErr(t, "item_delete", map[string]any{"id": dropID})
 	if folder, names := wouldRemove(t, msg); folder != acctest.Str(drop["path"]) || !slices.Equal(names, []string{"Season 01"}) || strings.Contains(msg, acctest.Str(keep["path"])) {
 		t.Errorf("the refusal for the emptied show would take %q %v: %s", folder, names, msg)
@@ -898,9 +855,8 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 		t.Errorf("show_episodes_exist by name after the merge = %v", res)
 	}
 
-	// the moved file is a new item in the kept show, and what alice had
-	// watched was the item the delete took: her watched state does not
-	// follow the file on either server
+	// the moved file is a new item in the kept show, and what alice had watched was the item the delete took: her watched state does not follow the
+	// file on either server
 	moved := acctest.Str(ep["id"])
 	if moved == watched {
 		t.Errorf("the moved episode kept its id %s", moved)
@@ -912,11 +868,9 @@ func TestAShowHeldTwicePutBackTogether(t *testing.T) {
 	}
 }
 
-// An episode imported into a show whose run TMDB knows: what TMDB lists and
-// the library lacks starts one episode later, in audit_missing_episodes and
-// in show_missing alike. Then one file holding the next two episodes, which
-// the library holds as both. The messy Severance, which names its TMDB id in
-// its nfo and holds the first three episodes of its first season.
+// An episode imported into a show whose run TMDB knows: what TMDB lists and the library lacks starts one episode later, in audit_missing_episodes and
+// in show_missing alike. Then one file holding the next two episodes, which the library holds as both. The messy Severance, which names its TMDB id
+// in its nfo and holds the first three episodes of its first season.
 func TestAnImportLeavesTheProvidersList(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -936,8 +890,7 @@ func TestAnImportLeavesTheProvidersList(t *testing.T) {
 		})
 	})
 
-	// the first of what TMDB lists without a file, by the audit and by
-	// show_missing
+	// the first of what TMDB lists without a file, by the audit and by show_missing
 	const listedBy = "listed by TMDB without a file: "
 	firstListed := func() string {
 		for _, f := range acctest.Rows(t, suite.Call(t, "audit_missing_episodes", map[string]any{"library": "Messy Shows", "provider": true})["findings"], "findings") {
@@ -968,8 +921,7 @@ func TestAnImportLeavesTheProvidersList(t *testing.T) {
 		t.Errorf("after importing S01E04 TMDB's list starts at %s in the audit and %s in show_missing, want S01E05", l, m)
 	}
 
-	// one file for the next two, its nfo ending the run at the second: no
-	// title, which neither server needs to number it
+	// one file for the next two, its nfo ending the run at the second: no title, which neither server needs to number it
 	env.WriteFile(t, filepath.Join(season, staged[2]), ep)
 	env.WriteFile(t, filepath.Join(season, staged[3]), []byte(`<?xml version="1.0" encoding="utf-8"?>
 <episodedetails>

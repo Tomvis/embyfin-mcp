@@ -11,12 +11,9 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// The 2025 series Asterix & Obelix: The Big Fight, its tvshow.nfo carrying
-// the ids of the 1989 film Asterix and the Big Fight: TMDB 11625, which TMDB
-// numbers as a film, and the film's IMDb id. Read as a series' number, 11625
-// is Common Law, and its run came back as what the series was missing -
-// two episodes of a 1996 sitcom, confidently. The IMDb id says what the ids
-// are, and the run is not read.
+// The 2025 series Asterix & Obelix: The Big Fight, its tvshow.nfo carrying the ids of the 1989 film Asterix and the Big Fight: TMDB 11625, which TMDB
+// numbers as a film, and the film's IMDb id. Read as a series' number, 11625 is Common Law, and its run came back as what the series was missing -
+// two episodes of a 1996 sitcom, confidently. The IMDb id says what the ids are, and the run is not read.
 func TestAShowHoldingAFilmsIDs(t *testing.T) {
 	needsTMDBRecording(t, "GET api.themoviedb.org/3/find/tt0096842?external_source=imdb_id")
 	asterix := findItem(t, "Messy Shows", "Series", "Asterix & Obelix: The Big Fight")
@@ -52,8 +49,7 @@ func TestAShowHoldingAFilmsIDs(t *testing.T) {
 		t.Errorf("the series' unknown row = %q, want the film's ids named", reason)
 	}
 
-	// the other audits have nothing to say that is wrong: it is matched, its
-	// path names it, and audit_provider reads films alone
+	// the other audits have nothing to say that is wrong: it is matched, its path names it, and audit_provider reads films alone
 	unmatched := missing(t, "provider_id", map[string]any{"library": "Messy Shows", "missing": "tvdb"})
 	var detail string
 	for _, f := range acctest.Rows(t, unmatched["findings"], "findings") {
@@ -72,8 +68,7 @@ func TestAShowHoldingAFilmsIDs(t *testing.T) {
 	if msg := suite.CallErr(t, "audit_provider", map[string]any{"library": "Messy Shows", "types": "Series"}); !strings.Contains(msg, "types must be among Movie, Episode") {
 		t.Errorf("audit_provider over series = %s", msg)
 	}
-	// and the film's TMDB number, looked up as a series, finds the series
-	// holding it; looked up as the film it is, nothing
+	// and the film's TMDB number, looked up as a series, finds the series holding it; looked up as the film it is, nothing
 	found := acctest.Rows(t, suite.Call(t, "item_find_by_metadata_id", map[string]any{"metadata_provider": "tmdb", "id": "11625", "type": "series"})["items"], "items")
 	if len(found) != 1 || acctest.Str(found[0]["id"]) != asterix || acctest.Str(found[0]["type"]) != "Series" {
 		t.Errorf("tmdb 11625 = %v, want the series holding the film's number", found)
@@ -83,11 +78,9 @@ func TestAShowHoldingAFilmsIDs(t *testing.T) {
 	}
 }
 
-// Red Dwarf, held from its third season on: its files are S03E01 to E03, and
-// its tvshow.nfo carries its ids. Nothing on disk says seasons one and two
-// are missing - there is no gap between files of one season - so without a
-// provider the run is unknown and nothing is claimed; with one, the whole run
-// before the third season is listed.
+// Red Dwarf, held from its third season on: its files are S03E01 to E03, and its tvshow.nfo carries its ids. Nothing on disk says seasons one and two
+// are missing - there is no gap between files of one season - so without a provider the run is unknown and nothing is claimed; with one, the whole
+// run before the third season is listed.
 func TestAShowHeldFromALaterSeason(t *testing.T) {
 	dwarf := findItem(t, "Messy Shows", "Series", "Red Dwarf")
 	rows := acctest.Rows(t, suite.Call(t, "show_seasons", map[string]any{"series_id": dwarf})["seasons"], "seasons")

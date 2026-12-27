@@ -11,8 +11,7 @@ import (
 	"github.com/katbyte/go-kt/version"
 )
 
-// Emby is sent the key twice over, as it reads it: alone in X-Emby-Token, and
-// in X-Emby-Authorization beside who is asking and the version running.
+// Emby is sent the key twice over, as it reads it: alone in X-Emby-Token, and in X-Emby-Authorization beside who is asking and the version running.
 func TestTheKeyIsSentAsEmbyReadsIt(t *testing.T) {
 	t.Parallel()
 
@@ -37,8 +36,7 @@ func TestTheKeyIsSentAsEmbyReadsIt(t *testing.T) {
 	}
 }
 
-// A refusal says what it most often means on a server of one's own, and an
-// answer that is neither says nothing more than the server did.
+// A refusal says what it most often means on a server of one's own, and an answer that is neither says nothing more than the server did.
 func TestARefusalSaysWhatToCheck(t *testing.T) {
 	t.Parallel()
 
@@ -59,8 +57,7 @@ func TestARefusalSaysWhatToCheck(t *testing.T) {
 	}
 }
 
-// A redirect is followed, and the key stays with the server it was given
-// for: sent on to another host, it would be handed to whoever answered there.
+// A redirect is followed, and the key stays with the server it was given for: sent on to another host, it would be handed to whoever answered there.
 func TestTheKeyDoesNotFollowARedirectToAnotherHost(t *testing.T) {
 	t.Parallel()
 

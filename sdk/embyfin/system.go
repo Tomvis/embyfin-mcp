@@ -21,20 +21,16 @@ type SystemInfo struct {
 	Version         string `json:"Version"`
 	ID              string `json:"Id"`
 	OperatingSystem string `json:"OperatingSystem"`
-	// HasPendingRestart says a change is waiting for the server to be
-	// restarted: a plugin installed or updated, a setting that only a
-	// start reads
+	// HasPendingRestart says a change is waiting for the server to be restarted: a plugin installed or updated, a setting that only a start reads
 	HasPendingRestart  bool `json:"HasPendingRestart"`
 	HasUpdateAvailable bool `json:"HasUpdateAvailable"`
 	IsShuttingDown     bool `json:"IsShuttingDown"`
 	CanSelfRestart     bool `json:"CanSelfRestart"`
-	// Paths are where the server says it keeps things, by kind: data, logs,
-	// cache, metadata, transcodes. Emby 4.10 sends none
+	// Paths are where the server says it keeps things, by kind: data, logs, cache, metadata, transcodes. Emby 4.10 sends none
 	Paths map[string]string `json:"Paths,omitempty"`
 }
 
-// systemPaths gathers the paths a server names, leaving out the ones it
-// does not.
+// systemPaths gathers the paths a server names, leaving out the ones it does not.
 func systemPaths(data, logs, cache, metadata, transcodes string) map[string]string {
 	paths := map[string]string{}
 	for name, path := range map[string]string{"data": data, "logs": logs, "cache": cache, "metadata": metadata, "transcodes": transcodes} {
@@ -46,12 +42,9 @@ func systemPaths(data, logs, cache, metadata, transcodes string) map[string]stri
 	return paths
 }
 
-// LogStartup reads what the server wrote of itself at the top of its log as
-// it started (serverlog.Startup): the processors it counted, when it
-// started, where it keeps things. The newest of its own logs that begins
-// with a start is read, looking no further back than a few: a server begins
-// a new log each midnight, and those begin with none. nil when none of them
-// does.
+// LogStartup reads what the server wrote of itself at the top of its log as it started (serverlog.Startup): the processors it counted, when it
+// started, where it keeps things. The newest of its own logs that begins with a start is read, looking no further back than a few: a server begins a
+// new log each midnight, and those begin with none. nil when none of them does.
 func (c *Client) LogStartup(ctx context.Context) (*serverlog.Startup, error) {
 	files, err := c.LogFiles(ctx)
 	if err != nil {
@@ -84,8 +77,7 @@ func (c *Client) LogStartup(ctx context.Context) (*serverlog.Startup, error) {
 	return nil, nil //nolint:nilnil // no log that begins with a start is an answer, not a failure
 }
 
-// startupLogsMost is how many logs back a start is looked for: a server up
-// for a week has seven logs since its last.
+// startupLogsMost is how many logs back a start is looked for: a server up for a week has seven logs since its last.
 const startupLogsMost = 12
 
 func (c *Client) readStartup(ctx context.Context, name string, format serverlog.Format) (*serverlog.Startup, error) {
@@ -247,12 +239,10 @@ type Plugin struct {
 	Name        string `json:"Name"`
 	Version     string `json:"Version"`
 	Description string `json:"Description,omitempty"`
-	// Status is Jellyfin's word for whether the plugin is running: Active,
-	// Restart (waiting for one), Disabled, NotSupported, Malfunctioned,
+	// Status is Jellyfin's word for whether the plugin is running: Active, Restart (waiting for one), Disabled, NotSupported, Malfunctioned,
 	// Superseded, Deleted. Emby has none
 	Status string `json:"Status,omitempty"`
-	// Bundled says the plugin came with the server and cannot be taken
-	// out, which Jellyfin alone says
+	// Bundled says the plugin came with the server and cannot be taken out, which Jellyfin alone says
 	Bundled bool `json:"Bundled,omitempty"`
 	// HasSettings says the plugin keeps a settings file the server hands out (PluginConfig). One without may still have settings it keeps its own way
 	HasSettings bool `json:"HasSettings,omitempty"`
@@ -289,17 +279,14 @@ func (c *Client) Plugins(ctx context.Context) ([]Plugin, error) {
 type LogFile struct {
 	Name string `json:"Name"`
 	Size int64  `json:"Size"`
-	// DateCreated and DateModified are when the server says the file was
-	// begun and last written to, as instants: the log's own lines may
-	// carry no zone, and these do
+	// DateCreated and DateModified are when the server says the file was begun and last written to, as instants: the log's own lines may carry no
+	// zone, and these do
 	DateCreated  string `json:"DateCreated,omitempty"`
 	DateModified string `json:"DateModified"`
 }
 
-// ServerOwn says whether the file is the server's own log - Emby's
-// embyserver.txt and the embyserver-<n>.txt it leaves at each restart and
-// midnight, Jellyfin's log_<date>.log - and not a transcode's or a hardware
-// probe's beside it.
+// ServerOwn says whether the file is the server's own log - Emby's embyserver.txt and the embyserver-<n>.txt it leaves at each restart and midnight,
+// Jellyfin's log_<date>.log - and not a transcode's or a hardware probe's beside it.
 func (f *LogFile) ServerOwn() bool {
 	n := strings.ToLower(f.Name)
 
@@ -333,14 +320,11 @@ func (c *Client) LogFiles(ctx context.Context) ([]LogFile, error) {
 	return files, nil
 }
 
-// LogStream opens a named server log to be read from its start to its end.
-// Neither server serves a part of one, so a reader that wants its last hour
+// LogStream opens a named server log to be read from its start to its end. Neither server serves a part of one, so a reader that wants its last hour
 // reads it all.
 //
-// Emby hands a log out with the hosts and addresses in it replaced by
-// placeholders (host1, host2) and its tokens blanked, unless raw asks for it
-// as it is on disk: then it names the clients, and wraps each address in
-// marks no screen shows. Jellyfin has the one form, as on disk.
+// Emby hands a log out with the hosts and addresses in it replaced by placeholders (host1, host2) and its tokens blanked, unless raw asks for it as
+// it is on disk: then it names the clients, and wraps each address in marks no screen shows. Jellyfin has the one form, as on disk.
 func (c *Client) LogStream(ctx context.Context, name string, raw bool) (io.ReadCloser, error) {
 	if c.isEmby() {
 		var sanitize []bool
@@ -362,11 +346,9 @@ func (c *Client) LogStream(ctx context.Context, name string, raw bool) (io.ReadC
 	return res.HttpResponse.Body, nil
 }
 
-// LogTail is the last lines of a named server log file, at most n of them.
-// The log is read through to its end keeping only its tail (tailLines), so a
-// log of any size answers its true last lines: a cap on how much of it is read
-// would answer lines from the middle of a big one, and could cut the last of
-// them in two.
+// LogTail is the last lines of a named server log file, at most n of them. The log is read through to its end keeping only its tail (tailLines), so a
+// log of any size answers its true last lines: a cap on how much of it is read would answer lines from the middle of a big one, and could cut the
+// last of them in two.
 func (c *Client) LogTail(ctx context.Context, name string, n int) (string, error) {
 	body, err := c.LogStream(ctx, name, false)
 	if err != nil {
@@ -383,18 +365,14 @@ func (c *Client) LogTail(ctx context.Context, name string, n int) (string, error
 }
 
 const (
-	// maxLogLine is how much of one log line a tail keeps: the start of a
-	// longer one (a stack or a request dumped on one line), marked "..."
+	// maxLogLine is how much of one log line a tail keeps: the start of a longer one (a stack or a request dumped on one line), marked "..."
 	maxLogLine = 64 << 10
-	// maxTailBytes bounds a tail however many lines are asked for: it holds
-	// the last lines that fit
+	// maxTailBytes bounds a tail however many lines are asked for: it holds the last lines that fit
 	maxTailBytes = 16 << 20
 )
 
-// tailLines reads r to its end and returns its last n lines joined by
-// newlines, as the file ends them: a carriage return before the newline
-// goes, blank lines at the very end do not count (one inside does), and a line
-// longer than maxLogLine keeps its start. Only the tail is ever held, at most
+// tailLines reads r to its end and returns its last n lines joined by newlines, as the file ends them: a carriage return before the newline goes,
+// blank lines at the very end do not count (one inside does), and a line longer than maxLogLine keeps its start. Only the tail is ever held, at most
 // n lines and about maxTailBytes.
 func tailLines(r io.Reader, n int) (string, error) {
 	if n <= 0 {

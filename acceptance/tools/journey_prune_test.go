@@ -15,24 +15,16 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// Journeys that prune: one copy of a film held twice, an item whose files are
-// already gone, and one season of a show. Each checks the delete reached what
-// it should and nothing else - on disk, on the server, and in what users and
-// lists held - and takes what it staged away again.
+// Journeys that prune: one copy of a film held twice, an item whose files are already gone, and one season of a show. Each checks the delete reached
+// what it should and nothing else - on disk, on the server, and in what users and lists held - and takes what it staged away again.
 
-// One film held twice, pruned to one: the audit finds the pair,
-// quality_compare says which copy is worse, and item_delete takes it - its
-// folder and nothing else. The copy kept is left whole on disk and on the
-// server, alice's watch state and favourite on the film stay, her counts do
-// not move, and the collection and playlist that held the pruned copy let go
-// of it rather than taking the kept one in its place.
+// One film held twice, pruned to one: the audit finds the pair, quality_compare says which copy is worse, and item_delete takes it - its folder and
+// nothing else. The copy kept is left whole on disk and on the server, alice's watch state and favourite on the film stay, her counts do not move,
+// and the collection and playlist that held the pruned copy let go of it rather than taking the kept one in its place.
 //
-// The pair is the clean Aliens staged twice in the messy library, a 720p copy
-// and a 360p one sharing its TMDB id. Emby shows the two as one film, and
-// shows it by the copy it scanned first; Jellyfin shows both. Emby is where
-// a delete could reach too far - the item read in a user's view lists every
-// copy's file as its versions - so the worse copy is deleted both ways there:
-// once as the copy Emby does not show, once as the one it does.
+// The pair is the clean Aliens staged twice in the messy library, a 720p copy and a 360p one sharing its TMDB id. Emby shows the two as one film, and
+// shows it by the copy it scanned first; Jellyfin shows both. Emby is where a delete could reach too far - the item read in a user's view lists every
+// copy's file as its versions - so the worse copy is deleted both ways there: once as the copy Emby does not show, once as the one it does.
 func TestPruningOneCopyOfAFilm(t *testing.T) {
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	dune := findItem(t, "Movies", "Movie", "Dune")
@@ -44,8 +36,7 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 
 	for _, c := range []struct {
 		name string
-		// worseFirst scans the worse copy in before the better, which makes
-		// it the one Emby shows for the film
+		// worseFirst scans the worse copy in before the better, which makes it the one Emby shows for the film
 		worseFirst bool
 		list       string
 	}{
@@ -64,8 +55,7 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 					t.Error(err)
 				}
 			})
-			// the better copy is the clean one as it is; the worse carries
-			// the same nfo over a 360p rip
+			// the better copy is the clean one as it is; the worse carries the same nfo over a 360p rip
 			stageBetter := func() {
 				copyFixture(t, filepath.Join(testenv.DataDir(), "movies", "Aliens (1986)"), filepath.Join(messy, better))
 			}
@@ -136,9 +126,8 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 				t.Fatalf("quality_compare = %v by %v, want the 720p copy better by resolution", v["verdict"], v["decided_by"])
 			}
 
-			// alice has watched the film and made it a favourite, on both
-			// copies (Emby marks every copy of a film at once); the state a
-			// run before this one left on the same paths is cleared first
+			// alice has watched the film and made it a favourite, on both copies (Emby marks every copy of a film at once); the state a run before
+			// this one left on the same paths is cleared first
 			unmarkLater(t, "alice", keep)
 			for _, id := range []string{prune, keep} {
 				suite.Call(t, "item_set_state", map[string]any{"id": id, "user": "alice", "watched": false, "favourite": false})
@@ -153,8 +142,7 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 					t.Fatalf("alice's %s went from %v to %v marking the film, want one more", field, stats[field], marked[field])
 				}
 			}
-			// the pruned copy in a collection and a playlist, each beside
-			// another film
+			// the pruned copy in a collection and a playlist, each beside another film
 			pl := acctest.Str(suite.Call(t, "playlist_create", map[string]any{"name": c.list, "item_ids": []any{prune, dune}, "media_type": "Video"})["id"])
 			deleteLater(t, "playlist_delete", "playlist", pl)
 			col := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": c.list, "item_ids": []any{prune, arrival}})["id"])
@@ -163,8 +151,7 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 				t.Fatalf("the collection holds %d, want 2", n)
 			}
 
-			// the refusal names the worse copy's folder, and nothing of the
-			// better's or the clean library's
+			// the refusal names the worse copy's folder, and nothing of the better's or the clean library's
 			server := "/media/messy-movies/" + worse
 			msg := suite.CallErr(t, "item_delete", map[string]any{"id": prune})
 			if !strings.Contains(msg, "would remove the folder "+server+" with everything in it") || strings.Contains(msg, better) || strings.Contains(msg, "/media/movies/") {
@@ -241,10 +228,8 @@ func TestPruningOneCopyOfAFilm(t *testing.T) {
 	}
 }
 
-// An item whose files someone already took off the disk: the server still
-// holds it, the delete says it can find no folder and will remove the record
-// alone, and with confirm it does - nothing on disk goes, and nothing else in
-// the library.
+// An item whose files someone already took off the disk: the server still holds it, the delete says it can find no folder and will remove the record
+// alone, and with confirm it does - nothing on disk goes, and nothing else in the library.
 func TestDeletingWhatIsAlreadyGone(t *testing.T) {
 	messy := filepath.Join(testenv.DataDir(), "messy-movies")
 	const name = "The Lord of the Rings The Two Towers (2002)"
@@ -294,10 +279,8 @@ func TestDeletingWhatIsAlreadyGone(t *testing.T) {
 	}
 }
 
-// One season of a show deleted: its folder goes with every episode and nfo
-// in it, and the show, its other season and their files stay. The show is
-// the messy Deep Space Nine - seasons 1 and 3, no ids - copied into a
-// library of its own, so nothing a delete could reach is a fixture.
+// One season of a show deleted: its folder goes with every episode and nfo in it, and the show, its other season and their files stay. The show is
+// the messy Deep Space Nine - seasons 1 and 3, no ids - copied into a library of its own, so nothing a delete could reach is a fixture.
 func TestDeletingASeason(t *testing.T) {
 	root := filepath.Join(testenv.DataDir(), "seasons")
 	const show = "Star Trek Deep Space Nine (1993)"

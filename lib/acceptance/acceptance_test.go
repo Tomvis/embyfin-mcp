@@ -10,8 +10,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeServer is an MCP server of three tools: a task list whose scan goes
-// idle after a few asks, an item read that knows one item, and a write that
+// fakeServer is an MCP server of three tools: a task list whose scan goes idle after a few asks, an item read that knows one item, and a write that
 // counts its calls.
 func fakeServer(t *testing.T) (s *Suite, scans, puts *atomic.Int32) {
 	t.Helper()
@@ -48,8 +47,7 @@ func fakeServer(t *testing.T) (s *Suite, scans, puts *atomic.Int32) {
 		return nil, out(in), nil
 	})
 
-	// the run's own context, not the test's: a test's is cancelled before
-	// its clean-ups run, which is when a put-back calls
+	// the run's own context, not the test's: a test's is cancelled before its clean-ups run, which is when a put-back calls
 	connected, err := acctest.Connect(context.WithoutCancel(t.Context()), srv)
 	if err != nil {
 		t.Fatal(err)
@@ -96,8 +94,7 @@ func TestScans(t *testing.T) {
 	}
 }
 
-// A change to an item is put back while the item is there, and left alone
-// once the item is gone: there is nothing to put back onto.
+// A change to an item is put back while the item is there, and left alone once the item is gone: there is nothing to put back onto.
 func TestUndoIfThere(t *testing.T) {
 	t.Parallel()
 

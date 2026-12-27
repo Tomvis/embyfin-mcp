@@ -66,8 +66,7 @@ func registerPlaylistTools(r *registry) {
 		if err != nil {
 			return nil, getOut{}, err
 		}
-		// the fingerprint is of every entry, which is what a change checks;
-		// a user's own view needs no whole read, only the fingerprint does
+		// the fingerprint is of every entry, which is what a change checks; a user's own view needs no whole read, only the fingerprint does
 		held, err := client.PlaylistHeld(ctx, pl.ID)
 		if in.User == "" {
 			if err != nil {
@@ -110,9 +109,8 @@ func registerPlaylistTools(r *registry) {
 		Fingerprint string `json:"fingerprint" jsonschema:"the playlist's entries as they are now, their ids and items in order, named in one value: pass it to playlist_edit, which needs it to remove or move an entry of an item the playlist holds more than once and refuses a change when the playlist is no longer so"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "playlist_create",
-		Description: "Create a new playlist for a user, optionally pre-filled with items, of which the user must be able to see every one. A series, season, album or artist given as an item puts every item under it in the playlist, an entry each, rather than itself. " +
-			"On Emby the first playlist made on a server starts a library scan, which drops items whose files are gone and re-reads changed files. It checks a moment later that the playlist still holds what it was made with, sending what it lost once more, and answers how many entries it holds.",
+		Name:        "playlist_create",
+		Description: "Create a new playlist for a user, optionally pre-filled with items, of which the user must be able to see every one. A series, season, album or artist given as an item puts every item under it in the playlist, an entry each, rather than itself. On Emby the first playlist made on a server starts a library scan, which drops items whose files are gone and re-reads changed files. It checks a moment later that the playlist still holds what it was made with, sending what it lost once more, and answers how many entries it holds.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, createOut, error) {
 		user, err := r.resolveUser(ctx, in.User)
 		if err != nil {
@@ -171,11 +169,8 @@ func registerPlaylistTools(r *registry) {
 		Fingerprint  string         `json:"fingerprint"             jsonschema:"the playlist's entries as they are now, their ids and items in order, named in one value: pass it to playlist_edit, which needs it to remove or move an entry of an item the playlist holds more than once and refuses a change when the playlist is no longer so"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "playlist_edit",
-		Description: "Change a playlist: rename it, append items to it, take entries out of it (the items stay in the library), or move one of its entries to another position (1 is the top), naming the entry by its entry id and the item it holds, both from playlist_get. Entries are taken out first, then items appended, then the entry moved, then the playlist renamed; a move goes in a call of its own, with no add_items or remove_entries. " +
-			"Appended items must each be ones the user acting on the playlist can see. A series, season, album or artist puts every item under it in, an entry each; an item already there gets a second entry. It checks a moment later that the entries stayed (a library scan saves a playlist as it found it, on Emby), sending what was lost once more, and answers how many the playlist gained. " +
-			"An entry id names a place in the playlist, and the places are numbered again as it changes: Emby 4.11 numbers the entries 1 to n a moment after every add or removal, 4.10 when it refreshes the playlist (a library scan does), so read entry ids just before, from playlist_get or the last answer; an entry id the playlist does not hold, or one holding another item now, is refused with nothing removed or moved. An entry of an item the playlist holds more than once also needs the playlist's fingerprint, since an old id of one of its entries can name another, and a fingerprint given is refused when the playlist has changed since. On Jellyfin an item's entries share its id, so removing one entry of an item the playlist holds twice removes both: that is refused unless all_copies is given. Before a removal the playlist is read twice, a moment apart, and the removal refused when the two differ; a removal a library scan undoes by saving the playlist back as it was is sent once more, for the entries at the places asked for, and anything added meanwhile is left in and named in appeared. " +
-			"Emby moves the entry in place. Jellyfin's move is refused to an API key, so there every entry from the lower of the two positions to the end is taken out and put back in the new order, which gives them new entry ids; if putting them back fails, the error names each item taken out, in order, to add again. The answer names each entry taken out, by its item's id and name and where it was, so it can be put back, and lists the entries as they are after, with the fingerprint.",
+		Name:        "playlist_edit",
+		Description: "Change a playlist: rename it, append items to it, take entries out of it (the items stay in the library), or move one of its entries to another position (1 is the top), naming the entry by its entry id and the item it holds, both from playlist_get. Entries are taken out first, then items appended, then the entry moved, then the playlist renamed; a move goes in a call of its own, with no add_items or remove_entries. Appended items must each be ones the user acting on the playlist can see. A series, season, album or artist puts every item under it in, an entry each; an item already there gets a second entry. It checks a moment later that the entries stayed (a library scan saves a playlist as it found it, on Emby), sending what was lost once more, and answers how many the playlist gained. An entry id names a place in the playlist, and the places are numbered again as it changes: Emby 4.11 numbers the entries 1 to n a moment after every add or removal, 4.10 when it refreshes the playlist (a library scan does), so read entry ids just before, from playlist_get or the last answer; an entry id the playlist does not hold, or one holding another item now, is refused with nothing removed or moved. An entry of an item the playlist holds more than once also needs the playlist's fingerprint, since an old id of one of its entries can name another, and a fingerprint given is refused when the playlist has changed since. On Jellyfin an item's entries share its id, so removing one entry of an item the playlist holds twice removes both: that is refused unless all_copies is given. Before a removal the playlist is read twice, a moment apart, and the removal refused when the two differ; a removal a library scan undoes by saving the playlist back as it was is sent once more, for the entries at the places asked for, and anything added meanwhile is left in and named in appeared. Emby moves the entry in place. Jellyfin's move is refused to an API key, so there every entry from the lower of the two positions to the end is taken out and put back in the new order, which gives them new entry ids; if putting them back fails, the error names each item taken out, in order, to add again. The answer names each entry taken out, by its item's id and name and where it was, so it can be put back, and lists the entries as they are after, with the fingerprint.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		switch {
 		case in.Name == "" && in.MoveEntryID == "" && len(in.AddItems) == 0 && len(in.RemoveEntries) == 0:
@@ -200,8 +195,7 @@ func registerPlaylistTools(r *registry) {
 		if err != nil {
 			return nil, editOut{}, err
 		}
-		// the appended items are checked before anything is changed, so a
-		// refusal changes nothing
+		// the appended items are checked before anything is changed, so a refusal changes nothing
 		if err := visibleToAll(ctx, client, user, in.AddItems); err != nil {
 			return nil, editOut{}, err
 		}
@@ -237,8 +231,7 @@ func registerPlaylistTools(r *registry) {
 			out.Changed = append(out.Changed, "took out "+membersSaid(gone))
 		}
 		if len(in.AddItems) > 0 {
-			// counted by what the playlist holds before and after, not by
-			// what was asked: the server may fold or drop an entry
+			// counted by what the playlist holds before and after, not by what was asked: the server may fold or drop an entry
 			before, rerr := client.PlaylistHeld(ctx, pl.ID)
 			if rerr != nil {
 				return nil, editOut{}, failed("reading the playlist before adding to it", rerr)
@@ -318,10 +311,8 @@ func registerPlaylistTools(r *registry) {
 	})
 }
 
-// visibleToAll checks that the user a playlist is changed for can see every
-// item going into it. Neither server does: Emby keeps the item in the
-// playlist where only an administrator sees it, and Jellyfin keeps it and
-// shows it to the restricted user, so a playlist was a way round the
+// visibleToAll checks that the user a playlist is changed for can see every item going into it. Neither server does: Emby keeps the item in the
+// playlist where only an administrator sees it, and Jellyfin keeps it and shows it to the restricted user, so a playlist was a way round the
 // libraries an account was given. item_set_state checks the same (visibleTo).
 func visibleToAll(ctx context.Context, client *embyfin.Client, user *embyfin.User, ids []string) error {
 	for _, id := range ids {

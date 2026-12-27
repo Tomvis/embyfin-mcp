@@ -14,27 +14,23 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// diskState is a canned server's disk: the paths it holds, folders ending
-// in "/", and what a delete of each item takes off it.
+// diskState is a canned server's disk: the paths it holds, folders ending in "/", and what a delete of each item takes off it.
 type diskState struct {
 	mu      sync.Mutex
 	paths   map[string]bool
 	deletes map[string][]string // item id -> paths the server removes (a folder takes what is under it)
 	deleted []string
 
-	// what the server says beside the disk: the scan task's state ("" for
-	// Idle), whether it answers the task list at all, whether a library is
-	// being scanned on its own, the collections and what each holds, the
-	// items under a folder item, and whether a user's view of an item fails
+	// what the server says beside the disk: the scan task's state ("" for Idle), whether it answers the task list at all, whether a library is being
+	// scanned on its own, the collections and what each holds, the items under a folder item, and whether a user's view of an item fails
 	scan        string
 	tasksFail   bool
 	refreshing  bool
 	collections map[string][]string
 	under       map[string][]map[string]any
 	viewFails   bool
-	// deleteFails answers a delete with a 500 after it has taken the files,
-	// as a server failing part way does; unreadable is a folder whose
-	// listing the server answers with a 500
+	// deleteFails answers a delete with a 500 after it has taken the files, as a server failing part way does; unreadable is a folder whose listing
+	// the server answers with a 500
 	deleteFails bool
 	unreadable  string
 	// refused is what the server answers the delete of an item with, a 404, taking nothing
@@ -78,8 +74,7 @@ func (d *diskState) remove(id string) {
 	}
 }
 
-// deleteServer is a canned Emby whose disk item_delete reads before and
-// after a delete, with the items given.
+// deleteServer is a canned Emby whose disk item_delete reads before and after a delete, with the items given.
 func deleteServer(t *testing.T, items map[string]map[string]any, disk *diskState) *fakeServer {
 	t.Helper()
 
@@ -167,9 +162,8 @@ func deleteServer(t *testing.T, items map[string]map[string]any, disk *diskState
 	return f
 }
 
-// A delete the server answers with an error can have taken the files all
-// the same: the answer was the server's error alone. The disk and the
-// server's list are read back, and the error says what went.
+// A delete the server answers with an error can have taken the files all the same: the answer was the server's error alone. The disk and the server's
+// list are read back, and the error says what went.
 func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 	t.Parallel()
 
@@ -181,7 +175,7 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 		deleteFails: true,
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5", "confirm": true})
 	for _, want := range []string{"the delete of Zzyzx answered an error", "database is locked", "Read back, the server still lists it", "from the disk, these went: " + folder} {
@@ -190,9 +184,8 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 		}
 	}
 
-	// a folder that could not be read before: what went is not known, and
-	// said so, with whether the item's own file is still there - not that
-	// it had nothing on disk to take
+	// a folder that could not be read before: what went is not known, and said so, with whether the item's own file is still there - not that it had
+	// nothing on disk to take
 	const other = "/zz/films/Plugh (2002)"
 	items["6"] = map[string]any{"Id": "6", "Name": "Plugh", "Type": "Movie", "Path": other + "/Plugh (2002).mkv"}
 	disk.mu.Lock()
@@ -212,7 +205,7 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 	})
 	lf.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page()) })
 	idleScans(t, lf)
-	lr := &registry{client: lf.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	lr := &registry{client: lf.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerLibraryTools(lr)
 	msg = mustRefuse(t, hostRegistry(t, lr), "library_delete", map[string]any{"library": "Zzyzx Films", "confirm": true})
 	if !strings.Contains(msg, "the delete of the Zzyzx Films library failed, and it is still listed, read back") || !strings.Contains(msg, "database table is locked") {
@@ -220,8 +213,8 @@ func TestAFailedDeleteSaysWhatWent(t *testing.T) {
 	}
 }
 
-// Emby will not delete an item whose folder is gone from the disk when that folder held another item too, and lets them both go with the folder's
-// own item (seen live on 4.10 and 4.11). The error for the refused delete names that item, and deleting it says what goes: the items under it, and
+// Emby will not delete an item whose folder is gone from the disk when that folder held another item too, and lets them both go with the folder's own
+// item (seen live on 4.10 and 4.11). The error for the refused delete names that item, and deleting it says what goes: the items under it, and
 // nothing on disk.
 func TestADeleteRefusedForAGoneFolderNamesItsItem(t *testing.T) {
 	t.Parallel()
@@ -241,7 +234,7 @@ func TestADeleteRefusedForAGoneFolderNamesItsItem(t *testing.T) {
 	}
 	disk.under = map[string][]map[string]any{"9": {items["7"], items["8"]}}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -273,12 +266,9 @@ func TestADeleteRefusedForAGoneFolderNamesItsItem(t *testing.T) {
 	}
 }
 
-// item_delete says what the delete takes off the disk, which is more than
-// the item's own file: both servers delete a film's whole folder when the
-// film is alone in it (its nfo, its artwork, its extras and every version),
-// and an episode takes the files named after it (seen live on both). Without
-// confirm it refuses, saying what it would remove; with it, the answer lists
-// what was removed, read before and after.
+// item_delete says what the delete takes off the disk, which is more than the item's own file: both servers delete a film's whole folder when the
+// film is alone in it (its nfo, its artwork, its extras and every version), and an episode takes the files named after it (seen live on both).
+// Without confirm it refuses, saying what it would remove; with it, the answer lists what was removed, read before and after.
 func TestItemDeleteSaysWhatItRemoves(t *testing.T) {
 	t.Parallel()
 
@@ -305,7 +295,7 @@ func TestItemDeleteSaysWhatItRemoves(t *testing.T) {
 		disk.paths[p] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -350,16 +340,13 @@ func TestItemDeleteSaysWhatItRemoves(t *testing.T) {
 	}
 }
 
-// A delete while a library scan runs can be undone for a while: a scan that
-// read the item's folder before the delete lists the item again when it
-// finishes, pointing at files that are gone, until the next scan (seen on
-// Jellyfin 12.1). item_delete says so when a scan was running, and says
+// A delete while a library scan runs can be undone for a while: a scan that read the item's folder before the delete lists the item again when it
+// finishes, pointing at files that are gone, until the next scan (seen on Jellyfin 12.1). item_delete says so when a scan was running, and says
 // nothing of it when none was.
 func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 	t.Parallel()
 
-	// the scan of every library is a task; the scan of one library is not,
-	// and shows only as the library's progress (seen on Emby 4.10, where the
+	// the scan of every library is a task; the scan of one library is not, and shows only as the library's progress (seen on Emby 4.10, where the
 	// task stayed idle throughout)
 	for _, tc := range []struct {
 		scan       string
@@ -376,7 +363,7 @@ func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 		}
 		disk := &diskState{paths: map[string]bool{"/zz/": true, "/zz/films/": true, folder + "/": true, folder + "/Zzyzx (2001).mkv": true}, deletes: map[string][]string{"5": {folder + "/"}}, scan: tc.scan, refreshing: tc.refreshing}
 		f := deleteServer(t, items, disk)
-		r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+		r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 		registerItemTools(r)
 		cs := hostRegistry(t, r)
 
@@ -387,12 +374,11 @@ func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 		}
 	}
 
-	// a task list the server will not give: whether the delete could come
-	// back is not known, so nothing is deleted
+	// a task list the server will not give: whether the delete could come back is not known, so nothing is deleted
 	items := map[string]map[string]any{"5": {"Id": "5", "Name": "Zzyzx", "Type": "Movie", "Path": "/zz/films/Zzyzx (2001)/Zzyzx (2001).mkv"}}
 	disk := &diskState{paths: map[string]bool{"/zz/": true, "/zz/films/": true, "/zz/films/Zzyzx (2001)/": true, "/zz/films/Zzyzx (2001)/Zzyzx (2001).mkv": true}, tasksFail: true}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	if msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5", "confirm": true}); !strings.Contains(msg, "could not tell whether a scan was running, so Zzyzx was not deleted") {
 		t.Errorf("a task list that failed: %s", msg)
@@ -402,12 +388,9 @@ func TestItemDeleteSaysWhenAScanWasRunning(t *testing.T) {
 	}
 }
 
-// What a delete takes that its file does not say: a folder item - a series -
-// goes whole with every item the server holds under it, counted; the items
-// leave the collections that held them, named before and after; a view of
-// the item that fails, which hides its other versions, stops the delete
-// rather than understate it; and a folder that cannot be read is said to be
-// unknown, which confirm deletes all the same.
+// What a delete takes that its file does not say: a folder item - a series - goes whole with every item the server holds under it, counted; the items
+// leave the collections that held them, named before and after; a view of the item that fails, which hides its other versions, stops the delete
+// rather than understate it; and a folder that cannot be read is said to be unknown, which confirm deletes all the same.
 func TestItemDeleteSaysWhatGoesWithIt(t *testing.T) {
 	t.Parallel()
 
@@ -431,7 +414,7 @@ func TestItemDeleteSaysWhatGoesWithIt(t *testing.T) {
 		}},
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 
@@ -464,8 +447,7 @@ func TestItemDeleteSaysWhatGoesWithIt(t *testing.T) {
 	}
 }
 
-// A folder with more in it than a refusal lists is still counted whole: the
-// count is the tree's, not the listing's.
+// A folder with more in it than a refusal lists is still counted whole: the count is the tree's, not the listing's.
 func TestItemDeleteCountsABigFolder(t *testing.T) {
 	t.Parallel()
 
@@ -476,7 +458,7 @@ func TestItemDeleteCountsABigFolder(t *testing.T) {
 		disk.paths[fmt.Sprintf("%s/extras/still%04d.jpg", folder, i)] = true
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	msg := mustRefuse(t, hostRegistry(t, r), "item_delete", map[string]any{"id": "5"})
 	if want := fmt.Sprintf("with everything in it, %d files and folders", treeMax+12); !strings.Contains(msg, want) || !strings.Contains(msg, fmt.Sprintf("of %d in all", treeMax+12)) {
@@ -484,9 +466,8 @@ func TestItemDeleteCountsABigFolder(t *testing.T) {
 	}
 }
 
-// The libraries not read leave it unknown whether a film shares its folder,
-// which is the difference between its file going and the whole folder going:
-// the plan is an error, not the smaller answer.
+// The libraries not read leave it unknown whether a film shares its folder, which is the difference between its file going and the whole folder
+// going: the plan is an error, not the smaller answer.
 func TestADeletePlanNeedsTheLibraries(t *testing.T) {
 	t.Parallel()
 
@@ -500,13 +481,9 @@ func TestADeletePlanNeedsTheLibraries(t *testing.T) {
 	}
 }
 
-// Emby lists a copy of the same film in another folder as one of its
-// versions. Deleting the plain copy said it would leave the collection
-// holding the Director's Cut, which stayed, with its place in the list: a
-// version goes, and its lists with it, only where its file is one the delete
-// takes. And a collection or a playlist is not deleted here: the server's
-// delete of one as an item leaves what it holds, which the answer counted as
-// going.
+// Emby lists a copy of the same film in another folder as one of its versions. Deleting the plain copy said it would leave the collection holding the
+// Director's Cut, which stayed, with its place in the list: a version goes, and its lists with it, only where its file is one the delete takes. And a
+// collection or a playlist is not deleted here: the server's delete of one as an item leaves what it holds, which the answer counted as going.
 func TestItemDeleteNamesOnlyWhatGoes(t *testing.T) {
 	t.Parallel()
 
@@ -534,7 +511,7 @@ func TestItemDeleteNamesOnlyWhatGoes(t *testing.T) {
 		collections: map[string][]string{"c1": {"26"}},
 	}
 	f := deleteServer(t, items, disk)
-	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableDelete: true}}
+	r := &registry{client: f.client(t), settle: time.Millisecond, opts: Options{EnableWrite: true, EnableDelete: true}}
 	registerItemTools(r)
 	cs := hostRegistry(t, r)
 

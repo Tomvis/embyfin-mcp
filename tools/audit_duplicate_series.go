@@ -14,22 +14,16 @@ import (
 
 // Two folders for one show: audit_duplicates' folder_groups.
 //
-// A rename that differs only in spacing, case or an accent leaves the old
-// folder behind and the server builds a SECOND series from it, splitting the
-// episodes across two entries that answer separately. Sharing an id cannot
-// see it when the second entry carries no provider id - which is the usual
+// A rename that differs only in spacing, case or an accent leaves the old folder behind and the server builds a SECOND series from it, splitting the
+// episodes across two entries that answer separately. Sharing an id cannot see it when the second entry carries no provider id - which is the usual
 // case, because nothing matched it.
 //
-// It answers the opposite question too, and that matters as much: told that
-// two folders collide, a caller can stop guessing from its own generated
-// strings. One session concluded a show had split over a composed against a
-// combining accent when it had not.
+// It answers the opposite question too, and that matters as much: told that two folders collide, a caller can stop guessing from its own generated
+// strings. One session concluded a show had split over a composed against a combining accent when it had not.
 
-// folderKey is what two folder names have in common when they are the same
-// name written differently: case, spacing, accents and the punctuation a
-// rename tends to move. Letters and digits of every script are kept (see
-// wordRune): folded away, 進撃の巨人 and 鬼滅の刃 were one name, and so was
-// every other folder named in Japanese beside them.
+// folderKey is what two folder names have in common when they are the same name written differently: case, spacing, accents and the punctuation a
+// rename tends to move. Letters and digits of every script are kept (see wordRune): folded away, 進撃の巨人 and 鬼滅の刃 were one name, and so was every other
+// folder named in Japanese beside them.
 func folderKey(name string) string {
 	var b strings.Builder
 	space, latin := false, false
@@ -40,8 +34,7 @@ func folderKey(name string) string {
 		}
 		switch {
 		case !word:
-			// every run of anything else is one separator: "A  - B", "A - B"
-			// and "A-B" are the same name
+			// every run of anything else is one separator: "A - B", "A - B" and "A-B" are the same name
 			space = true
 		case spelling != "":
 			if space && b.Len() > 0 {
@@ -56,8 +49,7 @@ func folderKey(name string) string {
 	return b.String()
 }
 
-// folderOut is what the folder rule found: how many series were read, how
-// many pairs of folders name one show, and the first of them up to a limit.
+// folderOut is what the folder rule found: how many series were read, how many pairs of folders name one show, and the first of them up to a limit.
 type folderOut struct {
 	Scanned int
 	Found   int
@@ -78,10 +70,8 @@ type folderGroup struct {
 	Series []folderRow `json:"series" jsonschema:"the entries built from those folders"`
 }
 
-// duplicateFolders is audit_duplicates' folder rule over one library, or
-// every library: the series whose folders name one show, up to limit of them.
-// It reads nothing when the types asked for leave series out, since it finds
-// series alone, and types left empty asks for them.
+// duplicateFolders is audit_duplicates' folder rule over one library, or every library: the series whose folders name one show, up to limit of them.
+// It reads nothing when the types asked for leave series out, since it finds series alone, and types left empty asks for them.
 func duplicateFolders(ctx context.Context, client *embyfin.Client, library, types string, limit int) (folderOut, error) {
 	if types != "" && !slices.ContainsFunc(strings.Split(types, ","), func(t string) bool { return strings.EqualFold(strings.TrimSpace(t), "Series") }) {
 		return folderOut{Groups: []folderGroup{}}, nil
@@ -100,19 +90,15 @@ func duplicateFolders(ctx context.Context, client *embyfin.Client, library, type
 			if it.Path == "" {
 				continue
 			}
-			// split on either separator: a server on Windows answers with
-			// backslashes, whatever this runs on
+			// split on either separator: a server on Windows answers with backslashes, whatever this runs on
 			folder := mediapath.Base(it.Path)
 			name := folderKey(folder)
-			// a name that folds to nothing ("???") says nothing to compare,
-			// and would otherwise meet every other one like it
+			// a name that folds to nothing ("???") says nothing to compare, and would otherwise meet every other one like it
 			if name == "" {
 				continue
 			}
-			// the parent is part of the key: a clean library and a messy
-			// one holding the same show are two folders of the same name
-			// and nothing is wrong with that. A rename leaves its twin
-			// beside it.
+			// the parent is part of the key: a clean library and a messy one holding the same show are two folders of the same name and nothing is
+			// wrong with that. A rename leaves its twin beside it.
 			key := folderKey(mediapath.Dir(it.Path)) + "/" + name
 			byKey[key] = append(byKey[key], folderRow{
 				SeriesID: it.ID, Name: it.Name, Year: it.ProductionYear,

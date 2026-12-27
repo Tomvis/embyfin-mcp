@@ -1,6 +1,6 @@
 # The tools
 
-There are 100 tools: 65 read, 28 write and 7 delete. `embyfin-mcp tools --toolsets all --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
+There are 100 tools: 65 read, 28 write and 7 delete. `embyfin-mcp tools --toolsets all --enable-write --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
 
 ## What holds for every tool
 
@@ -27,7 +27,7 @@ There are 100 tools: 65 read, 28 write and 7 delete. `embyfin-mcp tools --toolse
 - `server_log_search`: the log between two times or over its last stretch, filtered. It answers as entries, counts, a histogram, the gaps of a freeze, or the slow answers.
 - `server_config`: the server's own settings, in groups.
 - `server_config_edit`: on Jellyfin, the settings that tune trickplay images and scanning, and no others.
-- `server_restart`: restart the server and wait for it to come back. It is refused while anything is playing or a task is running, unless told otherwise.
+- `server_restart`: restart the server and wait for it to come back. It is refused while anything is playing or a task is running, unless told otherwise. With `--ask` the question says how many are watching.
 
 ## Plugins
 
@@ -127,7 +127,7 @@ A plugin change takes hold when the server next starts. `plugin_uninstall` is un
 
 ## Deleting
 
-Seven tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set. With `--ask` beside it, each call asks the person first.
+Seven tools delete, and none of them can be undone. They load only when `--enable-delete` or `EMBYFIN_ENABLE_DELETE` is set beside `--enable-write`. With `--ask` as well, each call asks the person first.
 
 - `item_delete` permanently removes the item's files.
   - A film alone in its folder, or a series, goes with the whole folder.
@@ -145,4 +145,4 @@ Seven tools delete, and none of them can be undone. They load only when `--enabl
 
 The same switch also allows `library_edit`'s `remove_paths`, `task_run` of anything but a scan, and `plugin_install`, which has the server run code from outside.
 
-`--read-only` loads the 65 read tools and nothing else. A write tool is then absent from the tool list, not refused when called. It is refused beside `--ask`, which asks the person before each write.
+Without `--enable-write` a session loads the 65 read tools and nothing else. A write tool is then absent from the tool list, not refused when called.

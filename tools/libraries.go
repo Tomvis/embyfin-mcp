@@ -28,15 +28,13 @@ func summariseLibrary(f *embyfin.VirtualFolder) librarySummary {
 // saveNfoSchema describes save_nfo for library_create and library_edit.
 const saveNfoSchema = "write each edit of an item's metadata to an nfo beside its media file, over any nfo of that name already there (the library's Nfo metadata saver): Emby names it after the media file, Jellyfin movie.nfo or tvshow.nfo. Off, an edit lives only in the server's database, and on Emby a scan that finds a file written over reads the nfo beside it over the edit"
 
-// containerTypes are the item types that hold other items rather than being
-// media: left out of a library's item count.
+// containerTypes are the item types that hold other items rather than being media: left out of a library's item count.
 const containerTypes = "Folder,CollectionFolder,UserRootFolder,AggregateFolder,BoxSet,Playlist"
 
 // searchTypesAll is the search default when no single library kind applies.
 const searchTypesAll = "Movie,Series"
 
-// countedTypes are the item types library_get reports counts for: a music
-// library is counted by its artists, albums and songs, everything else by its
+// countedTypes are the item types library_get reports counts for: a music library is counted by its artists, albums and songs, everything else by its
 // films, series and episodes.
 func countedTypes(folder *embyfin.VirtualFolder) []string {
 	if folder != nil && folder.CollectionType == "music" {
@@ -46,8 +44,8 @@ func countedTypes(folder *embyfin.VirtualFolder) []string {
 	return []string{typeMovie, "Series", "Episode"}
 }
 
-// defaultSearchTypes picks the item types a search should return when the caller
-// did not say: the library's own kind, or movies and series across everything.
+// defaultSearchTypes picks the item types a search should return when the caller did not say: the library's own kind, or movies and series across
+// everything.
 func defaultSearchTypes(folder *embyfin.VirtualFolder) string {
 	if folder == nil {
 		return searchTypesAll
@@ -65,9 +63,8 @@ func defaultSearchTypes(folder *embyfin.VirtualFolder) string {
 	}
 }
 
-// accessLost is the names of the accounts among given, by id, that do not see
-// a library now: the ones a Jellyfin rename, which gives the library a new
-// id, took it from.
+// accessLost is the names of the accounts among given, by id, that do not see a library now: the ones a Jellyfin rename, which gives the library a
+// new id, took it from.
 func accessLost(ctx context.Context, client *embyfin.Client, given []string, folder *embyfin.VirtualFolder) ([]string, error) {
 	users, err := client.Users(ctx)
 	if err != nil {
@@ -144,8 +141,7 @@ func registerLibraryTools(r *registry) {
 			return nil, out, nil
 		}
 
-		// the recursive listing includes the library's own folders and, on
-		// Jellyfin, the collections its items belong to; neither is an item
+		// the recursive listing includes the library's own folders and, on Jellyfin, the collections its items belong to; neither is an item
 		_, total, err := client.Search(ctx, embyfin.SearchOptions{ParentID: folder.ItemID, Limit: 1, ExcludeItemTypes: containerTypes})
 		if err != nil {
 			return nil, libraryGetOut{}, err
@@ -175,10 +171,8 @@ func registerLibraryTools(r *registry) {
 		AlreadyRunning []string `json:"already_running,omitempty" jsonschema:"the scans the server showed running when this one was asked for"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_scan",
-		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. " +
-			"What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. " +
-			"Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for.",
+		Name:        "library_scan",
+		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in scanIn) (*mcp.CallToolResult, scanOut, error) {
 		folder, err := client.FindLibrary(ctx, in.Library)
 		if err != nil {
@@ -195,8 +189,7 @@ func registerLibraryTools(r *registry) {
 			}
 			return nil, scanOut{Started: true, Note: everyNote, AlreadyRunning: running}, nil
 		}
-		// a library with no id has no folder of its own to refresh yet; the
-		// scan of every library is what gives it one
+		// a library with no id has no folder of its own to refresh yet; the scan of every library is what gives it one
 		if folder.ItemID == "" {
 			if err := client.RefreshLibrary(ctx); err != nil {
 				return nil, scanOut{}, err
@@ -225,18 +218,14 @@ func registerLibraryTools(r *registry) {
 		Note string `json:"note,omitempty" jsonschema:"what the new library shares with the others, and what the answer could not read back"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_create",
-		Description: "Create a library over folders on the server; it has its id at once. save_nfo: " + saveNfoSchema + ". Left out, save_nfo is the server's own default: Emby saves no nfo, and Jellyfin saves one for every item edited, beside the media, over any already there; saves_nfo in the answer says which. " +
-			"providers left off builds the library from its files and their nfo sidecars alone. scan=true reads what the folders hold straight away (or run library_scan after): on Jellyfin that is a scan of every library, which drops items whose files are gone anywhere on the server and cancels a scan under way. " +
-			"A folder another library already reads, or one inside or around it, is read twice: its items are listed once in each library, and on Emby, which keeps watch state by provider id, the copies share it; note names any such folder. library_delete removes the library again, and the items it made with it.",
+		Name:        "library_create",
+		Description: "Create a library over folders on the server; it has its id at once. save_nfo: " + saveNfoSchema + ". Left out, save_nfo is the server's own default: Emby saves no nfo, and Jellyfin saves one for every item edited, beside the media, over any already there; saves_nfo in the answer says which. providers left off builds the library from its files and their nfo sidecars alone. scan=true reads what the folders hold straight away (or run library_scan after): on Jellyfin that is a scan of every library, which drops items whose files are gone anywhere on the server and cancels a scan under way. A folder another library already reads, or one inside or around it, is read twice: its items are listed once in each library, and on Emby, which keeps watch state by provider id, the copies share it; note names any such folder. library_delete removes the library again, and the items it made with it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, createOut, error) {
 		if in.Name == "" || len(in.Paths) == 0 {
 			return nil, createOut{}, errors.New("name and at least one path are required")
 		}
-		// a name another library has, apart from case, is refused before
-		// anything is made: Jellyfin makes "SCRATCH" beside "Scratch" as
-		// "SCRATCH2", and a read-back by the name asked for then answered
-		// with the other library
+		// a name another library has, apart from case, is refused before anything is made: Jellyfin makes "SCRATCH" beside "Scratch" as "SCRATCH2",
+		// and a read-back by the name asked for then answered with the other library
 		existing, err := client.VirtualFolders(ctx)
 		if err != nil {
 			return nil, createOut{}, err
@@ -267,8 +256,7 @@ func registerLibraryTools(r *registry) {
 			out.Note = "another library already reads " + listed(shared, 20) + ": every item under it is listed in both"
 		}
 
-		// read back by the exact name asked for: the library made, and no
-		// other
+		// read back by the exact name asked for: the library made, and no other
 		folders, err := client.VirtualFolders(ctx)
 		if err != nil {
 			return nil, createOut{}, fmt.Errorf("the library %s was created, but reading it back failed: %w", in.Name, err)
@@ -306,12 +294,8 @@ func registerLibraryTools(r *registry) {
 		Note       string          `json:"note,omitempty"            jsonschema:"what the answer could not read back, and what may still happen"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "library_edit",
-		Description: "Rename a library (to a name no other library has, apart from case too), add and take out the folders it is built from, or switch save_nfo: " + saveNfoSchema + ". " +
-			"A folder taken out (remove_paths) drops every item the library holds under it - on Emby the moment the folder leaves, on Jellyfin with the scan of every library the change starts - and with them " + goneWithItems + ". The files stay on disk. It needs --enable-delete, and the answer says for each folder how many items it held and how many a playlist or collection held. " +
-			"A folder added is read at the library's next scan on Emby (library_scan), and by the scan of every library the change starts on Jellyfin. " +
-			"A rename keeps the library's id on Emby. On Jellyfin it gives the library a new id, with the scan of every library it starts (the answer waits for it), and Jellyfin 12.2 moves an account given this library by its old id, rather than every library, over to the new one. Before 12.2 such an account no longer sees the library until an administrator gives it again, which no tool here does: access_lost names the accounts that lost it. " +
-			"On Jellyfin every folder change and rename starts a scan of every library, because a scan of one library does not see a changed folder: that scan drops items whose files are gone anywhere on the server and cancels a scan under way.",
+		Name:        "library_edit",
+		Description: "Rename a library (to a name no other library has, apart from case too), add and take out the folders it is built from, or switch save_nfo: " + saveNfoSchema + ". A folder taken out (remove_paths) drops every item the library holds under it - on Emby the moment the folder leaves, on Jellyfin with the scan of every library the change starts - and with them " + goneWithItems + ". The files stay on disk. It needs --enable-delete, and the answer says for each folder how many items it held and how many a playlist or collection held. A folder added is read at the library's next scan on Emby (library_scan), and by the scan of every library the change starts on Jellyfin. A rename keeps the library's id on Emby. On Jellyfin it gives the library a new id, with the scan of every library it starts (the answer waits for it), and Jellyfin 12.2 moves an account given this library by its old id, rather than every library, over to the new one. Before 12.2 such an account no longer sees the library until an administrator gives it again, which no tool here does: access_lost names the accounts that lost it. On Jellyfin every folder change and rename starts a scan of every library, because a scan of one library does not see a changed folder: that scan drops items whose files are gone anywhere on the server and cancels a scan under way.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		if in.Library == "" {
 			return nil, editOut{}, errors.New("library is required")
@@ -322,15 +306,13 @@ func registerLibraryTools(r *registry) {
 		if err := r.refuseFolderRemoval(in.Library, in.RemovePaths); err != nil {
 			return nil, editOut{}, err
 		}
-		// the folders and the rename go by name on Jellyfin, so a library not
-		// yet scanned can still be edited; only nfo saving needs its id
+		// the folders and the rename go by name on Jellyfin, so a library not yet scanned can still be edited; only nfo saving needs its id
 		folder, err := client.FindLibrary(ctx, in.Library)
 		if err != nil {
 			return nil, editOut{}, err
 		}
 
-		// everything that can be checked is checked before anything changes,
-		// so a refusal leaves the library as it was rather than half edited
+		// everything that can be checked is checked before anything changes, so a refusal leaves the library as it was rather than half edited
 		if in.SaveNfo != nil && folder.ItemID == "" {
 			return nil, editOut{}, fmt.Errorf("the server lists the %s library without an id, and nfo saving is switched by id; run library_scan, which gives it one", folder.Name)
 		}
@@ -351,10 +333,8 @@ func registerLibraryTools(r *registry) {
 				return nil, editOut{}, fmt.Errorf("%s has no folder %s (have: %s)", folder.Name, p, strings.Join(folder.Locations, ", "))
 			}
 		}
-		// a name another library has, apart from case, is refused as
-		// library_create refuses it: two libraries a letter's case apart
-		// are one name to whoever picks a library by it, and to this tool's
-		// own lookups. The library's own name in another case is its own
+		// a name another library has, apart from case, is refused as library_create refuses it: two libraries a letter's case apart are one name to
+		// whoever picks a library by it, and to this tool's own lookups. The library's own name in another case is its own
 		if in.Name != "" && in.Name != folder.Name {
 			existing, lerr := client.VirtualFolders(ctx)
 			if lerr != nil {
@@ -370,8 +350,7 @@ func registerLibraryTools(r *registry) {
 		}
 
 		out := editOut{Changed: []string{}}
-		// what each folder taken out holds, counted before it goes: once it
-		// has, the items are gone and nothing can count them
+		// what each folder taken out holds, counted before it goes: once it has, the items are gone and nothing can count them
 		if len(in.RemovePaths) > 0 {
 			lists, lerr := readMemberships(ctx, client)
 			if lerr != nil {
@@ -387,8 +366,7 @@ func registerLibraryTools(r *registry) {
 				out.Removed = append(out.Removed, removedFolder{Path: p, Items: len(items), ByType: countByType(items), InLists: lists.inAny(ids), Lists: lists.holding(ids)})
 			}
 		}
-		// the accounts given this library by its id, which a rename that
-		// gives it a new one takes it from
+		// the accounts given this library by its id, which a rename that gives it a new one takes it from
 		var given []string
 		if in.Name != "" && in.Name != folder.Name {
 			users, uerr := client.Users(ctx)
@@ -401,8 +379,7 @@ func registerLibraryTools(r *registry) {
 				}
 			}
 		}
-		// a step the server refuses after others have landed says what they
-		// were, so the caller knows what state the library is in
+		// a step the server refuses after others have landed says what they were, so the caller knows what state the library is in
 		failed := func(step string, err error) error {
 			if len(out.Changed) == 0 {
 				return fmt.Errorf("%s: %w", step, err)
@@ -449,9 +426,8 @@ func registerLibraryTools(r *registry) {
 		out.librarySummary = summariseLibrary(updated)
 		var notes []string
 		if updated.ItemID == "" && folder.ItemID != "" {
-			// a renamed Jellyfin library the scan has not reached yet is
-			// listed with none of its options: the rename kept them, and
-			// the answer says so rather than reading nfo saving off
+			// a renamed Jellyfin library the scan has not reached yet is listed with none of its options: the rename kept them, and the answer says
+			// so rather than reading nfo saving off
 			out.SavesNfo = folder.SavesNfo
 			if in.SaveNfo != nil {
 				out.SavesNfo = *in.SaveNfo
@@ -499,10 +475,8 @@ func registerLibraryTools(r *registry) {
 		Note       string         `json:"note"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "library_delete",
-		Description: "Remove a library from the server. The media files stay on disk; what the server keeps for the library's items goes with it: " + goneWithItems + ". " +
-			"On Emby the items go with the library; on Jellyfin with the scan of every library the removal starts, which also drops items whose files are gone anywhere on the server and cancels a scan under way. An account given this library by its id, rather than every library, no longer has it. " +
-			"Without confirm=true it refuses, saying how many items the library holds by type and how many of them a playlist or collection holds; with it, the answer says the same of what went.",
+		Name:        "library_delete",
+		Description: "Remove a library from the server. The media files stay on disk; what the server keeps for the library's items goes with it: " + goneWithItems + ". On Emby the items go with the library; on Jellyfin with the scan of every library the removal starts, which also drops items whose files are gone anywhere on the server and cancels a scan under way. An account given this library by its id, rather than every library, no longer has it. Without confirm=true it refuses, saying how many items the library holds by type and how many of them a playlist or collection holds; with it, the answer says the same of what went.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteLibraryIn) (*mcp.CallToolResult, deleteLibraryOut, error) {
 		// Jellyfin removes a library by name, so one not yet scanned can go too
 		folder, err := client.FindLibrary(ctx, in.Library)
@@ -518,8 +492,7 @@ func registerLibraryTools(r *registry) {
 		counted := folder.ItemID != ""
 		if counted {
 			var items []embyfin.Item
-			// what goes with it decides the delete: a read that cannot be
-			// sure of it fails, and nothing is deleted
+			// what goes with it decides the delete: a read that cannot be sure of it fails, and nothing is deleted
 			read, rerr := client.ReadAll(ctx, embyfin.SearchOptions{ParentID: folder.ItemID, ExcludeItemTypes: containerTypes, Fields: "Path"}, embyfin.ToAct, func(page []embyfin.Item) bool {
 				items = append(items, page...)
 				return true
@@ -572,10 +545,8 @@ func registerLibraryTools(r *registry) {
 	})
 }
 
-// libraryAfterFailedDelete is the error for a library delete the server
-// answered with an error, saying whether the library is still listed, read
-// back: Jellyfin removes the library and then scans, and a scan that fails
-// leaves it gone; Emby answered a database error with a bare 500 (seen on
+// libraryAfterFailedDelete is the error for a library delete the server answered with an error, saying whether the library is still listed, read
+// back: Jellyfin removes the library and then scans, and a scan that fails leaves it gone; Emby answered a database error with a bare 500 (seen on
 // 4.11), and the library may be gone or not.
 func libraryAfterFailedDelete(ctx context.Context, client *embyfin.Client, folder *embyfin.VirtualFolder, err error) error {
 	folders, rerr := client.VirtualFolders(ctx)

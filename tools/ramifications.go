@@ -11,29 +11,23 @@ import (
 	"github.com/katbyte/go-kt/parallel"
 )
 
-// What a change reaches beyond the item it names. A tool that takes items
-// away - a delete, a folder taken out of a library, a library removed - says
-// what went with them before anyone asks: the playlists and collections they
-// were in, which neither server keeps a place in for an item that is gone,
+// What a change reaches beyond the item it names. A tool that takes items away - a delete, a folder taken out of a library, a library removed - says
+// what went with them before anyone asks: the playlists and collections they were in, which neither server keeps a place in for an item that is gone,
 // and how many items a folder held. These are the reads it says that with.
 
-// goneWithItems is what goes with items a server drops, said the same way by
-// every tool that drops them. A film's watch state is kept by provider id on
-// both servers (a film with ids moved to a new folder took its watched mark
-// and favourite with it, one without lost them); an item's id is a number on
-// Emby and made from its path on Jellyfin.
+// goneWithItems is what goes with items a server drops, said the same way by every tool that drops them. A film's watch state is kept by provider id
+// on both servers (a film with ids moved to a new folder took its watched mark and favourite with it, one without lost them); an item's id is a
+// number on Emby and made from its path on Jellyfin.
 const goneWithItems = "their metadata, edits and images, and their places in playlists and collections, which no tool brings back; a film's watch state is kept by its provider ids, so a film with ids gets it back if the same film is added again, and one without ids, added again at another path, does not. Files added again are new items without the edits: Emby gives them new ids, and Jellyfin, which makes an item's id from its path, the old ids at the same paths"
 
-// identity is who an item is, as a match or a refresh can change it: its
-// name and year, and the ids that say which title it is.
+// identity is who an item is, as a match or a refresh can change it: its name and year, and the ids that say which title it is.
 type identity struct {
 	Name string            `json:"name"`
 	Year int               `json:"year,omitempty"`
 	IDs  map[string]string `json:"metadata_provider_ids,omitempty" jsonschema:"keyed tmdb, imdb, tvdb"`
 }
 
-// identityProviders are the ids that say which title an item is; the others
-// a server adds (a website, a wiki page, a collection's id) do not.
+// identityProviders are the ids that say which title an item is; the others a server adds (a website, a wiki page, a collection's id) do not.
 var identityProviders = []string{"tmdb", "imdb", "tvdb"}
 
 func identityOf(it *embyfin.Item) identity {
@@ -47,9 +41,8 @@ func identityOf(it *embyfin.Item) identity {
 	return out
 }
 
-// naming.SameTitle says whether two identities name one title: no id held before is
-// gone or different after. An id added where there was none fills a gap in
-// the same title, as a refresh with the fetchers on does.
+// naming.SameTitle says whether two identities name one title: no id held before is gone or different after. An id added where there was none fills a
+// gap in the same title, as a refresh with the fetchers on does.
 func (a identity) sameTitle(b identity) bool {
 	for p, id := range a.IDs {
 		if b.IDs[p] != id {
@@ -78,8 +71,7 @@ func (a identity) String() string {
 	return s + ", " + strings.Join(ids, ", ")
 }
 
-// listRef is one playlist or collection, and how many of the items in
-// question it held.
+// listRef is one playlist or collection, and how many of the items in question it held.
 type listRef struct {
 	Kind string `json:"kind" jsonschema:"playlist or collection"`
 	ID   string `json:"id"`
@@ -87,25 +79,18 @@ type listRef struct {
 	Held int    `json:"held" jsonschema:"how many of the items it held"`
 }
 
-// memberships is every playlist and collection on the server, by the items
-// each holds.
+// memberships is every playlist and collection on the server, by the items each holds.
 type memberships struct {
 	lists  []listRef
 	byItem map[string][]int // item id -> indexes into lists
 }
 
-// readMemberships reads every collection's and every playlist's members,
-// once for the call and readsAtOnce lists at a time: one read of each list is
-// what finding the lists an item is in costs, since neither server says
-// which lists hold an item, nor answers any one read with every list's
-// members (tried on Emby 4.10 and Jellyfin 12.1: the collections' own folder
-// read with its children, a library read grouping items into their
-// collections). A collection holds what it lists itself (a series, not its
-// episodes); a playlist of a series holds its episodes, so it is found by
-// those. Each list is read whole, whoever can see what it holds (see
-// CollectionItems and PlaylistHeld): on Jellyfin one that cannot be - no
-// administrator sees every library - is an error, not a list short of what
-// it holds.
+// readMemberships reads every collection's and every playlist's members, once for the call and readsAtOnce lists at a time: one read of each list is
+// what finding the lists an item is in costs, since neither server says which lists hold an item, nor answers any one read with every list's members
+// (tried on Emby 4.10 and Jellyfin 12.1: the collections' own folder read with its children, a library read grouping items into their collections). A
+// collection holds what it lists itself (a series, not its episodes); a playlist of a series holds its episodes, so it is found by those. Each list
+// is read whole, whoever can see what it holds (see CollectionItems and PlaylistHeld): on Jellyfin one that cannot be - no administrator sees every
+// library - is an error, not a list short of what it holds.
 func readMemberships(ctx context.Context, client *embyfin.Client) (memberships, error) {
 	var lists []listRef
 	for _, kind := range []struct{ itemType, label string }{{"BoxSet", "collection"}, {"Playlist", "playlist"}} {
@@ -145,8 +130,7 @@ func readMemberships(ctx context.Context, client *embyfin.Client) (memberships, 
 // readsAtOnce is how many reads a sweep of every list makes at once.
 const readsAtOnce = 8
 
-// holding is the lists holding any of ids, each with how many of them,
-// collections first, by name.
+// holding is the lists holding any of ids, each with how many of them, collections first, by name.
 func (m memberships) holding(ids []string) []listRef {
 	held := map[int]int{}
 	for _, id := range slices.Compact(slices.Sorted(slices.Values(ids))) {
@@ -182,8 +166,7 @@ func (m memberships) inAny(ids []string) int {
 	return n
 }
 
-// listsSaid names lists for a sentence: "the collection Alien Saga (2 of
-// them), the playlist Friday".
+// listsSaid names lists for a sentence: "the collection Alien Saga (2 of them), the playlist Friday".
 func listsSaid(lists []listRef) string {
 	names := make([]string, 0, len(lists))
 	for _, l := range lists {
@@ -193,11 +176,8 @@ func listsSaid(lists []listRef) string {
 	return listed(names, 20)
 }
 
-// libraryItemsUnder is every item a library holds at or under each of
-// folders on disk - films, series, seasons, episodes, albums, songs - by
-// folder, read with one sweep of the library for them all, since neither
-// server finds items by folder. Folders and collections are not items to
-// count.
+// libraryItemsUnder is every item a library holds at or under each of folders on disk - films, series, seasons, episodes, albums, songs - by folder,
+// read with one sweep of the library for them all, since neither server finds items by folder. Folders and collections are not items to count.
 func libraryItemsUnder(ctx context.Context, client *embyfin.Client, library *embyfin.VirtualFolder, folders []string) (map[string][]embyfin.Item, error) {
 	if library.ItemID == "" {
 		return nil, fmt.Errorf("the server lists the %s library without an id, so what it holds under %s cannot be read", library.Name, strings.Join(folders, ", "))
@@ -224,10 +204,8 @@ func libraryItemsUnder(ctx context.Context, client *embyfin.Client, library *emb
 	return out, nil
 }
 
-// besideMedia is what a change did to the folder beside an item's media, as
-// far as listing it before and after shows: a file removed or newly added.
-// A file written over in place keeps its name, and neither server's folder
-// listing gives a size or a time, so that is not seen; nor is anything in a
+// besideMedia is what a change did to the folder beside an item's media, as far as listing it before and after shows: a file removed or newly added.
+// A file written over in place keeps its name, and neither server's folder listing gives a size or a time, so that is not seen; nor is anything in a
 // folder below it.
 type besideMedia struct {
 	FolderRead    string   `json:"folder_read,omitempty"          jsonschema:"the folder listed before and after: the item's own, or the one holding its file. A file written over in place (such as the nfo) and files in the folders below it are not seen"`
@@ -238,8 +216,7 @@ type besideMedia struct {
 // besideMediaSaid is what a change's description says of besideMedia.
 const besideMediaSaid = "The folder beside the media is listed before and after, and the answer names the files removed from it or newly added to it; a file written over in place (such as the nfo) and files in the folders below it are not seen"
 
-// nfoUnseen is the note for a change in a library that saves nfos, which may
-// have written the nfo beside the media over in place.
+// nfoUnseen is the note for a change in a library that saves nfos, which may have written the nfo beside the media over in place.
 func nfoUnseen(folder *embyfin.VirtualFolder) string {
 	if folder == nil || !folder.SavesNfo {
 		return ""
@@ -248,10 +225,8 @@ func nfoUnseen(folder *embyfin.VirtualFolder) string {
 	return "the " + folder.Name + " library saves nfos, so the server may have written the nfo beside the media over, which a listing of the folder does not show"
 }
 
-// filesBeside reads what is beside an item's media: its own folder for a
-// folder item, the folder holding its file for any other. An item with
-// nothing on disk has no folder, "" and nothing; one whose folder the server
-// cannot find has the folder and nothing.
+// filesBeside reads what is beside an item's media: its own folder for a folder item, the folder holding its file for any other. An item with nothing
+// on disk has no folder, "" and nothing; one whose folder the server cannot find has the folder and nothing.
 func filesBeside(ctx context.Context, client *embyfin.Client, it *embyfin.Item) (string, []embyfin.FolderEntry, error) {
 	if it.Path == "" || !mediapath.OnDisk(it.Path) {
 		return "", nil, nil
@@ -268,8 +243,7 @@ func filesBeside(ctx context.Context, client *embyfin.Client, it *embyfin.Item) 
 	return dir, entries, nil
 }
 
-// besideAfter reads a folder filesBeside read again, and says what went from
-// it and what came.
+// besideAfter reads a folder filesBeside read again, and says what went from it and what came.
 func besideAfter(ctx context.Context, client *embyfin.Client, dir string, had []embyfin.FolderEntry) (besideMedia, error) {
 	out := besideMedia{FolderRead: dir}
 	if dir == "" {

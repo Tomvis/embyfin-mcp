@@ -13,14 +13,13 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/sdkacc"
 
 	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
+	"github.com/katbyte/embyfin-mcp/sdk/mediaserver"
 	"github.com/katbyte/pandorest/client"
 )
 
-// jfLibraryOptions builds the options both fixtures share. The generated
-// LibraryOptions booleans are *bool with omitempty, so the ones left unset
-// are not sent and the server's defaults apply to them. Enabled and the
-// internet providers are still set explicitly: say what the fixture needs
-// rather than lean on server defaults.
+// jfLibraryOptions builds the options both fixtures share. The generated LibraryOptions booleans are *bool with omitempty, so the ones left unset are
+// not sent and the server's defaults apply to them. Enabled and the internet providers are still set explicitly: say what the fixture needs rather
+// than lean on server defaults.
 func jfLibraryOptions(l sdkacc.LibraryFixture) *jf.LibraryOptions {
 	opts := &jf.LibraryOptions{
 		Enabled:                 new(true),
@@ -28,9 +27,8 @@ func jfLibraryOptions(l sdkacc.LibraryFixture) *jf.LibraryOptions {
 		PathInfos:               []jf.MediaPathInfo{{Path: l.Folder}},
 	}
 	if !l.Providers {
-		// an entry per type with no fetchers named switches the internet
-		// providers off for that type; the nfo readers stay on
-		for _, typ := range sdkacc.TypesFor(l.CollectionType) {
+		// an entry per type with no fetchers named switches the internet providers off for that type; the nfo readers stay on
+		for _, typ := range mediaserver.TypesFor(l.CollectionType) {
 			opts.TypeOptions = append(opts.TypeOptions, jf.TypeOptions{Type: typ})
 		}
 	}
@@ -38,8 +36,7 @@ func jfLibraryOptions(l sdkacc.LibraryFixture) *jf.LibraryOptions {
 	return opts
 }
 
-// jfLibrary creates and scans a fixture library once and returns the id of
-// its root folder, which is what ParentId queries take.
+// jfLibrary creates and scans a fixture library once and returns the id of its root folder, which is what ParentId queries take.
 func jfLibrary(t *testing.T, l sdkacc.LibraryFixture) jf.ItemID {
 	t.Helper()
 	ctx := t.Context()
@@ -105,10 +102,8 @@ func jfCount(ctx context.Context, parentID jf.ItemID, kind jf.BaseItemKind) int 
 	return res.Answer.TotalRecordCount
 }
 
-// jfScanNudge asks for the library scan again, once, when nothing has been
-// found by a third of the patience. The scan a library create queues does not
-// always run, and then every count stays at zero however long the wait: CI saw
-// a music library sit empty for the whole six minutes.
+// jfScanNudge asks for the library scan again, once, when nothing has been found by a third of the patience. The scan a library create queues does
+// not always run, and then every count stays at zero however long the wait: CI saw a music library sit empty for the whole six minutes.
 func jfScanNudge(ctx context.Context, t *testing.T) func(found int) {
 	t.Helper()
 	due, asked := time.Now().Add(sdkacc.ScanPatience/3), false
@@ -118,16 +113,14 @@ func jfScanNudge(ctx context.Context, t *testing.T) func(found int) {
 			return
 		}
 		asked = true
-		// a nudge the server refuses leaves the wait to fail on the count
-		// alone, so it is said
+		// a nudge the server refuses leaves the wait to fail on the count alone, so it is said
 		if _, err := jfc.Library.RefreshLibrary(ctx); err != nil {
 			t.Errorf("asking for the library scan again: %v", err)
 		}
 	}
 }
 
-// jfWaitForItems polls until the scan has found everything the fixture
-// holds.
+// jfWaitForItems polls until the scan has found everything the fixture holds.
 func jfWaitForItems(ctx context.Context, t *testing.T, parentID jf.ItemID, l sdkacc.LibraryFixture) {
 	t.Helper()
 
@@ -160,8 +153,8 @@ func jfWaitForItems(ctx context.Context, t *testing.T, parentID jf.ItemID, l sdk
 	}
 }
 
-// jfScanEnded reports when the library scan last finished, the zero time when it has
-// never run, so a caller can tell a scan it triggers from the one before.
+// jfScanEnded reports when the library scan last finished, the zero time when it has never run, so a caller can tell a scan it triggers from the one
+// before.
 func jfScanEnded(ctx context.Context) jf.Time {
 	tasks, err := jfc.ScheduledTask.GetTasks(ctx, jf.GetTasksOptions{})
 	if err != nil {
@@ -176,11 +169,9 @@ func jfScanEnded(ctx context.Context) jf.Time {
 	return jf.Time{}
 }
 
-// jfWaitForScan waits for a library scan newer than since to finish and the
-// task to go idle, so the provider lookups a scan triggers have finished
-// before a test looks at their results. A triggered scan sits queued and
-// Idle for a moment, which is why the previous end time is needed: idle
-// alone would return before it started.
+// jfWaitForScan waits for a library scan newer than since to finish and the task to go idle, so the provider lookups a scan triggers have finished
+// before a test looks at their results. A triggered scan sits queued and Idle for a moment, which is why the previous end time is needed: idle alone
+// would return before it started.
 func jfWaitForScan(ctx context.Context, t *testing.T, since jf.Time) {
 	t.Helper()
 
@@ -237,8 +228,7 @@ func jfMovie(t *testing.T, title string) jf.BaseItemDto {
 	return jf.BaseItemDto{}
 }
 
-// jfFirst returns the first item of a kind in a library, for the routes that
-// need any album, song or artist to read rather than a particular one.
+// jfFirst returns the first item of a kind in a library, for the routes that need any album, song or artist to read rather than a particular one.
 func jfFirst(t *testing.T, parentID jf.ItemID, kind jf.BaseItemKind) jf.BaseItemDto {
 	t.Helper()
 
@@ -308,8 +298,7 @@ func jfSeries(t *testing.T, title string) jf.BaseItemDto {
 
 // --- the library lifecycle ---------------------------------------------------
 
-// TestJFVirtualFolders covers list, add, rename, path add and remove, and
-// options update, on a library of its own, so nothing the shared fixtures
+// TestJFVirtualFolders covers list, add, rename, path add and remove, and options update, on a library of its own, so nothing the shared fixtures
 // hold is disturbed.
 //
 
@@ -347,8 +336,7 @@ func TestJFVirtualFolders(t *testing.T) {
 	if _, err := jfc.LibraryStructure.AddMediaPath(ctx, jf.MediaPathDto{Name: renamed, Path: "/media/messy-shows"}, false); err != nil {
 		t.Fatal(err)
 	}
-	// a library that has never been scanned has no ItemId and no
-	// LibraryOptions in the listing yet; its locations are there
+	// a library that has never been scanned has no ItemId and no LibraryOptions in the listing yet; its locations are there
 	got := jfVirtualFolder(ctx, t, renamed)
 	if !slices.Equal(got.Locations, []string{"/media/messy-movies", "/media/messy-shows"}) {
 		t.Errorf("after AddMediaPath locations = %v", got.Locations)
@@ -361,8 +349,7 @@ func TestJFVirtualFolders(t *testing.T) {
 		t.Errorf("after RemoveMediaPath locations = %v", got.Locations)
 	}
 
-	// the options update needs a scanned library, so it runs on the show
-	// fixture and puts the value back
+	// the options update needs a scanned library, so it runs on the show fixture and puts the value back
 	showsID := jfLibrary(t, sdkacc.SDKShows)
 	shows := jfVirtualFolder(ctx, t, sdkacc.SDKShows.Name)
 	opts, original := shows.LibraryOptions, shows.LibraryOptions.SeasonZeroDisplayName
@@ -399,8 +386,7 @@ func TestJFVirtualFolders(t *testing.T) {
 	}
 }
 
-// TestJFScanTask runs the library scan through the scheduled tasks and
-// through the library refresh, and waits for each to finish.
+// TestJFScanTask runs the library scan through the scheduled tasks and through the library refresh, and waits for each to finish.
 //
 
 func TestJFScanTask(t *testing.T) {

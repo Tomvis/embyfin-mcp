@@ -7,11 +7,9 @@ import (
 	"testing"
 )
 
-// viewerServer is a canned Jellyfin with the accounts given, and a
-// collection c1 holding a film and a series, which it lists one level deep in
-// an account's view - leaving out the series for any account but one who
-// sees everything (sees) - and recursively, with the series' season beside
-// it, to a read with no user.
+// viewerServer is a canned Jellyfin with the accounts given, and a collection c1 holding a film and a series, which it lists one level deep in an
+// account's view - leaving out the series for any account but one who sees everything (sees) - and recursively, with the series' season beside it, to
+// a read with no user.
 func viewerServer(t *testing.T, users, sees string) (*Client, *fake) {
 	t.Helper()
 
@@ -38,13 +36,10 @@ func viewerServer(t *testing.T, users, sees string) (*Client, *fake) {
 	return c, f
 }
 
-// A collection read in the first administrator's view left out what that
-// account was not given: a collection of Breaking Bad and Alien read as
-// Alien alone, and its delete said it held Alien, the only record of what
-// went. The read is made in the view of an administrator who sees every
-// library, passing over one given fewer libraries, one with a tag blocked,
-// and one with a parental limit of 0 - which the documents' plain number
-// reads as none, and the server's own answer shows.
+// A collection read in the first administrator's view left out what that account was not given: a collection of Breaking Bad and Alien read as Alien
+// alone, and its delete said it held Alien, the only record of what went. The read is made in the view of an administrator who sees every library,
+// passing over one given fewer libraries, one with a tag blocked, and one with a parental limit of 0 - which the documents' plain number reads as
+// none, and the server's own answer shows.
 func TestACollectionIsReadInAViewOfEverything(t *testing.T) {
 	t.Parallel()
 
@@ -73,10 +68,8 @@ func TestACollectionIsReadInAViewOfEverything(t *testing.T) {
 	}
 }
 
-// With no account that sees everything, a collection is read recursively
-// with no user, which is what it holds only when nothing in it is a folder:
-// a season listed beside its series could be a member or only something
-// under one. So one holding a series is refused, saying why, and a playlist,
+// With no account that sees everything, a collection is read recursively with no user, which is what it holds only when nothing in it is a folder: a
+// season listed beside its series could be a member or only something under one. So one holding a series is refused, saying why, and a playlist,
 // which Jellyfin will not read without a user, is refused too.
 func TestNoViewOfEverythingIsSaid(t *testing.T) {
 	t.Parallel()
@@ -103,8 +96,8 @@ func TestNoViewOfEverythingIsSaid(t *testing.T) {
 	}
 }
 
-// Emby lists every entry of a playlist, and every member of a collection, to
-// a read with no user: that is how they are read, whatever any account sees.
+// Emby lists every entry of a playlist, and every member of a collection, to a read with no user: that is how they are read, whatever any account
+// sees.
 func TestEmbyReadsListsWithNoUser(t *testing.T) {
 	t.Parallel()
 
@@ -125,11 +118,9 @@ func TestEmbyReadsListsWithNoUser(t *testing.T) {
 	}
 }
 
-// An administrator given the libraries one by one, every library there is
-// ticked, sees all of them, and lists are read in its view: counting only
-// "every library" set as such refused the collection and playlist tools on
-// such a server. One not given every channel is passed over - a playlist
-// can hold a channel's item - and one missing a library still is.
+// An administrator given the libraries one by one, every library there is ticked, sees all of them, and lists are read in its view: counting only
+// "every library" set as such refused the collection and playlist tools on such a server. One not given every channel is passed over - a playlist can
+// hold a channel's item - and one missing a library still is.
 func TestEveryLibraryTickedSeesAll(t *testing.T) {
 	t.Parallel()
 

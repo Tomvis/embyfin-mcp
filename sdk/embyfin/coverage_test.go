@@ -11,19 +11,16 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// The rest of the neutral methods, against the same canned server as
-// requests_test.go: the route, query and body each backend gets, the answer
-// as it comes back mapped, and what a 404 turns into.
+// The rest of the neutral methods, against the same canned server as requests_test.go: the route, query and body each backend gets, the answer as it
+// comes back mapped, and what a 404 turns into.
 
-// fieldsDefault is FieldsDefault the way Jellyfin's typed client puts it on
-// the wire: one key per field.
+// fieldsDefault is FieldsDefault the way Jellyfin's typed client puts it on the wire: one key per field.
 var fieldsDefault = strings.Split(FieldsDefault, ",")
 
 func TestAddToCollection(t *testing.T) {
 	t.Parallel()
 
-	// Emby joins the ids, Jellyfin repeats the key; both are read back until
-	// the collection holds what was added
+	// Emby joins the ids, Jellyfin repeats the key; both are read back until the collection holds what was added
 	members := func(ids ...string) route {
 		return func(*http.Request, string) (int, string) {
 			rows := make([]string, 0, len(ids))
@@ -42,8 +39,7 @@ func TestAddToCollection(t *testing.T) {
 		t.Errorf("Emby add = %v %q", r.query, r.body)
 	}
 
-	// Jellyfin: the first add is written over by a refresh of the
-	// collection (the members read back without it), so it is sent again
+	// Jellyfin: the first add is written over by a refresh of the collection (the members read back without it), so it is sent again
 	adds := 0
 	c, f = newFake(t, Jellyfin, map[string]route{
 		"POST /Collections/c1/Items": func(*http.Request, string) (int, string) {
@@ -106,8 +102,7 @@ func TestRemoteImages(t *testing.T) {
 		if err != nil || total != 12 || len(got) != 1 {
 			t.Fatalf("%s RemoteImages = %+v, %d, %v", backend, got, total, err)
 		}
-		if im := got[0]; im.ProviderName != "Zzyzx" || im.URL != "http://img.test/1.jpg" || im.Type != "Primary" || im.Width != 1000 || im.Height != 1500 ||
-			im.Language != "en" || im.CommunityRating != 7.5 || im.VoteCount != 3 {
+		if im := got[0]; im.ProviderName != "Zzyzx" || im.URL != "http://img.test/1.jpg" || im.Type != "Primary" || im.Width != 1000 || im.Height != 1500 || im.Language != "en" || im.CommunityRating != 7.5 || im.VoteCount != 3 {
 			t.Errorf("%s image = %+v", backend, im)
 		}
 	}
@@ -137,8 +132,7 @@ func TestRemoteImages(t *testing.T) {
 func TestDownloadRemoteImage(t *testing.T) {
 	t.Parallel()
 
-	// the image's type and address go in the query on both; Emby's document
-	// wants a body too, which is sent empty
+	// the image's type and address go in the query on both; Emby's document wants a body too, which is sent empty
 	c, f := newFake(t, Emby, map[string]route{"POST /Items/9/RemoteImages/Download": noContent})
 	if err := c.DownloadRemoteImage(t.Context(), "9", "Primary", "http://img.test/1.jpg"); err != nil {
 		t.Fatal(err)
@@ -185,8 +179,7 @@ func TestSimilarAndInstantMix(t *testing.T) {
 		t.Errorf("Emby instant mix = %v", q)
 	}
 
-	// Emby answers a mix of a playlist with nothing, so it is made of the
-	// mixes of the playlist's songs, taken in turn, each song once
+	// Emby answers a mix of a playlist with nothing, so it is made of the mixes of the playlist's songs, taken in turn, each song once
 	c, f = newFake(t, Emby, map[string]route{
 		"GET /Items/p1/InstantMix": ok(`{"Items":[],"TotalRecordCount":0}`),
 		"GET /Items": func(r *http.Request, _ string) (int, string) {
@@ -283,8 +276,7 @@ func TestDeleteItems(t *testing.T) {
 func TestVisibleUserItem(t *testing.T) {
 	t.Parallel()
 
-	// Emby's single-item read answers with an item the user may not see, and
-	// only its list query in the user's view leaves it out, so that is asked
+	// Emby's single-item read answers with an item the user may not see, and only its list query in the user's view leaves it out, so that is asked
 	// too, for the item's own kind
 	visible := true
 	c, f := newFake(t, Emby, map[string]route{
@@ -310,8 +302,7 @@ func TestVisibleUserItem(t *testing.T) {
 		t.Errorf("an item the user may not see = %+v, %v, %v", it, seen, err)
 	}
 
-	// Jellyfin's single-item read answers 404 for such an item, and for an
-	// id no item has, which the library read without a user tells apart
+	// Jellyfin's single-item read answers 404 for such an item, and for an id no item has, which the library read without a user tells apart
 	c, f = newFake(t, Jellyfin, map[string]route{
 		"GET /Items/42": ok(`{"Id":"42","Name":"Zzyzx"}`),
 		"GET /Items/43": answer(http.StatusNotFound, ""),
@@ -339,10 +330,8 @@ func TestVisibleUserItem(t *testing.T) {
 	}
 }
 
-// Emby's list in a user's view leaves out a music album unless its kind is
-// asked for, even for an administrator (seen live on Emby 4.10: an album the
-// user could see read as hidden from her and from root), so the visibility
-// check asks for the item's own kind.
+// Emby's list in a user's view leaves out a music album unless its kind is asked for, even for an administrator (seen live on Emby 4.10: an album the
+// user could see read as hidden from her and from root), so the visibility check asks for the item's own kind.
 func TestVisibleUserItemFindsAnEmbyAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -445,8 +434,7 @@ func TestPersons(t *testing.T) {
 func TestPathExists(t *testing.T) {
 	t.Parallel()
 
-	// the server is asked about a folder, then a file; each answer is the
-	// status the server gives that kind
+	// the server is asked about a folder, then a file; each answer is the status the server gives that kind
 	validate := func(folder, file int) route {
 		return func(_ *http.Request, body string) (int, string) {
 			if strings.Contains(body, `"IsFile":true`) {
@@ -476,11 +464,9 @@ func TestPathExists(t *testing.T) {
 			if len(asked) != tc.asked {
 				t.Fatalf("%s folder %d file %d: asked %d times, want %d", backend, tc.folder, tc.file, len(asked), tc.asked)
 			}
-			// Emby takes the path in the query and the kind in the body;
-			// Jellyfin takes both in the body
+			// Emby takes the path in the query and the kind in the body; Jellyfin takes both in the body
 			first := asked[0]
-			if backend == Emby && (first.query.Get("Path") != "/zzyzx" || first.body != `{"IsFile":false}`) ||
-				backend == Jellyfin && (len(first.query) != 0 || first.body != `{"IsFile":false,"Path":"/zzyzx"}`) {
+			if backend == Emby && (first.query.Get("Path") != "/zzyzx" || first.body != `{"IsFile":false}`) || backend == Jellyfin && (len(first.query) != 0 || first.body != `{"IsFile":false,"Path":"/zzyzx"}`) {
 				t.Errorf("%s asked with %v %s", backend, first.query, first.body)
 			}
 			if len(asked) == 2 && !strings.Contains(asked[1].body, `"IsFile":true`) {
@@ -521,8 +507,7 @@ func TestSeasonsAndEpisodes(t *testing.T) {
 	if q := f.only("GET /Shows/9/Seasons").query; q.Get("UserId") != "u1" || q.Get("Fields") != FieldsDefault {
 		t.Errorf("Emby seasons = %v", q)
 	}
-	// the specials are season 0, which is sent; Emby 4.10 has no missing
-	// filter, so Missing asks it for nothing more
+	// the specials are season 0, which is sent; Emby 4.10 has no missing filter, so Missing asks it for nothing more
 	items, err := c.Episodes(t.Context(), "9", EpisodeOptions{SeasonID: "s0", Season: new(0), UserID: "u1", Missing: true, Fields: "Path", Limit: 50, StartIndex: 100})
 	check(t, Emby, items, err)
 	q := f.only("GET /Shows/9/Episodes").query
@@ -584,8 +569,7 @@ func TestEpisodesAndRecords(t *testing.T) {
 	}
 	f.only("GET /Shows/9/Episodes")
 
-	// Jellyfin is asked twice, with and without the missing filter, and the
-	// answers merged with no record counted twice
+	// Jellyfin is asked twice, with and without the missing filter, and the answers merged with no record counted twice
 	c, f = newFake(t, Jellyfin, map[string]route{
 		"GET /Shows/9/Episodes": func(r *http.Request, _ string) (int, string) {
 			if r.URL.Query().Get("isMissing") == "true" {
@@ -624,8 +608,7 @@ func TestSubtitles(t *testing.T) {
 		}
 		downloads := []string{"s1"}
 		if backend == Emby {
-			// Emby's document also answers the download with the new stream's
-			// index; Jellyfin's only with a 204
+			// Emby's document also answers the download with the new stream's index; Jellyfin's only with a 204
 			routes["POST /Items/9/RemoteSearch/Subtitles/index"] = ok(`{"NewIndex":2}`)
 			downloads = append(downloads, "index")
 		}
@@ -634,8 +617,7 @@ func TestSubtitles(t *testing.T) {
 		if err != nil || len(subs) != 1 {
 			t.Fatalf("%s SearchSubtitles = %+v, %v", backend, subs, err)
 		}
-		if s := subs[0]; s.ID != "s1" || s.Name != "Zzyzx.srt" || s.ProviderName != "Zzyzx Subs" || s.Format != "srt" || s.ThreeLetterISOLanguageName != "eng" ||
-			s.DownloadCount != 40 || s.CommunityRating != 4.5 || s.Comment != "synced" {
+		if s := subs[0]; s.ID != "s1" || s.Name != "Zzyzx.srt" || s.ProviderName != "Zzyzx Subs" || s.Format != "srt" || s.ThreeLetterISOLanguageName != "eng" || s.DownloadCount != 40 || s.CommunityRating != 4.5 || s.Comment != "synced" {
 			t.Errorf("%s subtitle = %+v", backend, s)
 		}
 		if r := f.only("GET /Items/9/RemoteSearch/Subtitles/eng"); len(r.query) != 0 {
@@ -742,9 +724,8 @@ func TestCountsDevicesAndLogFiles(t *testing.T) {
 	}
 }
 
-// A new Jellyfin library asked to scan is created without the scan the
-// create could carry (dropped when a scan is already running) and then asks
-// for the library scan on its own, once; without Refresh it asks for none.
+// A new Jellyfin library asked to scan is created without the scan the create could carry (dropped when a scan is already running) and then asks for
+// the library scan on its own, once; without Refresh it asks for none.
 func TestCreateLibraryJellyfinRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -781,8 +762,7 @@ func TestCreateLibraryJellyfinRefresh(t *testing.T) {
 	}
 }
 
-// A folder listing that fails, where asking whether the folder is there
-// fails too, says both: the second failure used to be dropped, leaving the
+// A folder listing that fails, where asking whether the folder is there fails too, says both: the second failure used to be dropped, leaving the
 // first to stand for a folder that may or may not be there.
 func TestListFolderSaysBothFailures(t *testing.T) {
 	t.Parallel()

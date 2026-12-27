@@ -26,19 +26,13 @@ type versionRow struct {
 
 // Versions that are not the same film.
 //
-// A server makes files one item's versions by what it holds for them, not by
-// what they are: Emby joins copies in other folders that carry the same
-// provider id, so a file matched to another film's ids is shown as a version
-// of that film, and every read of the item answers with its name. A caller
-// comparing the versions then keeps the better copy and deletes a film. The
-// path is the one thing the server did not write, so a version whose file or
-// folder names another title, or a year more than one off, is probably
-// another film. Runtimes far apart say the same more weakly - a director's cut
-// runs longer too - so they strengthen a name that disagrees and never stand
-// alone.
+// A server makes files one item's versions by what it holds for them, not by what they are: Emby joins copies in other folders that carry the same
+// provider id, so a file matched to another film's ids is shown as a version of that film, and every read of the item answers with its name. A caller
+// comparing the versions then keeps the better copy and deletes a film. The path is the one thing the server did not write, so a version whose file
+// or folder names another title, or a year more than one off, is probably another film. Runtimes far apart say the same more weakly - a director's
+// cut runs longer too - so they strengthen a name that disagrees and never stand alone.
 
-// knownTitles are the titles an item goes by (naming.KnownTitles): its name,
-// original title and sort name.
+// knownTitles are the titles an item goes by (naming.KnownTitles): its name, original title and sort name.
 func knownTitles(it *embyfin.Item) []naming.KnownTitle {
 	return naming.KnownTitles(it.Name, it.OriginalTitle, it.SortName)
 }
@@ -54,11 +48,9 @@ func heldTitles(it *embyfin.Item) []string {
 	return out
 }
 
-// otherFilm says whether the file at path names a different film than the
-// item it is held under: a title unlike every name the item goes by, or a
-// year more than one off its own (a film released either side of new year is
-// dated both ways). why says what the path names, "" when nothing disagrees.
-// It reads the item's own titles alone; titleCheck.otherFilm asks TMDB too.
+// otherFilm says whether the file at path names a different film than the item it is held under: a title unlike every name the item goes by, or a
+// year more than one off its own (a film released either side of new year is dated both ways). why says what the path names, "" when nothing
+// disagrees. It reads the item's own titles alone; titleCheck.otherFilm asks TMDB too.
 func otherFilm(it *embyfin.Item, path string) (why string, other bool) {
 	why, _, other = filmClaim(it, path)
 
@@ -91,21 +83,16 @@ func filmClaim(it *embyfin.Item, path string) (why string, c naming.Claim, other
 	return fmt.Sprintf("%q is named for %q (%d), not %s", c.Segment, named, c.Year, held), c, true
 }
 
-// titleCheck reads a film's file against every title the film goes by, the
-// way audit_file_path's title check reads its path: its name, original title
-// and sort name, and with a TMDB token every title TMDB lists for its id and
-// what TMDB's search finds by the file's title and year, a title of the film
-// in one of TMDB's translations counting when the search answers with the
-// film by it. The version and the duplicate warnings read files through it,
-// so a file named for a film's title in another language is no warning of
-// another film merged in. A nil check, or one with no token, reads the
+// titleCheck reads a film's file against every title the film goes by, the way audit_file_path's title check reads its path: its name, original title
+// and sort name, and with a TMDB token every title TMDB lists for its id and what TMDB's search finds by the file's title and year, a title of the
+// film in one of TMDB's translations counting when the search answers with the film by it. The version and the duplicate warnings read files through
+// it, so a file named for a film's title in another language is no warning of another film merged in. A nil check, or one with no token, reads the
 // item's own titles alone.
 type titleCheck struct {
 	titles *tmdb.Facts
 }
 
-// newTitleCheck is a titleCheck asking TMDB with the configured token, when
-// there is one.
+// newTitleCheck is a titleCheck asking TMDB with the configured token, when there is one.
 func newTitleCheck(opts Options) *titleCheck {
 	return &titleCheck{titles: newProviderTitles(opts)}
 }
@@ -116,29 +103,23 @@ type titleSays int
 const (
 	// nothing disagrees, or nothing more can be told
 	saysNothing titleSays = iota
-	// another film or series: a year two or more off, or TMDB giving the
-	// title to another
+	// another film or series: a year two or more off, or TMDB giving the title to another
 	saysAnother
-	// a title the item does not go by, which may be one of its titles no
-	// list holds (a translation)
+	// a title the item does not go by, which may be one of its titles no list holds (a translation)
 	saysUnknown
-	// a title TMDB lists as an entry of its own whose title begins with the
-	// item's, which TMDB does for an edition ("Zzyzx: Ultimate Edition") as
-	// for a sequel: an edition of the film, or another film
+	// a title TMDB lists as an entry of its own whose title begins with the item's, which TMDB does for an edition ("Zzyzx: Ultimate Edition") as for
+	// a sequel: an edition of the film, or another film
 	saysOwnEntry
 	// a title TMDB had to be asked about, and could not be
 	saysUnchecked
-	// the file's title is the film's and its year another, and TMDB's search
-	// by the file's title and year finds this very film: the year the item
+	// the file's title is the film's and its year another, and TMDB's search by the file's title and year finds this very film: the year the item
 	// holds is the one to check, and the file no other film
 	saysItemYear
-	// the file's title is the film's and its year another, and nothing says
-	// which is right: another film, or the item's year is wrong
+	// the file's title is the film's and its year another, and nothing says which is right: another film, or the item's year is wrong
 	saysYearDoubt
 )
 
-// fileVerdict is a title check's say on one file or folder: what it names
-// ("" when nothing is said), what that says of it, and TMDB failing to
+// fileVerdict is a title check's say on one file or folder: what it names ("" when nothing is said), what that says of it, and TMDB failing to
 // answer.
 type fileVerdict struct {
 	why  string
@@ -146,8 +127,7 @@ type fileVerdict struct {
 	err  error
 }
 
-// sumVerdicts is what a warning says of verdicts: every file's or folder's
-// say, whether any says another title for sure, whether any is a title the
+// sumVerdicts is what a warning says of verdicts: every file's or folder's say, whether any says another title for sure, whether any is a title the
 // entry does not go by alone, and the first TMDB failure.
 func sumVerdicts(verdicts []fileVerdict) (odd []string, sure, doubt bool, err error) {
 	for _, v := range verdicts {
@@ -167,8 +147,7 @@ func sumVerdicts(verdicts []fileVerdict) (odd []string, sure, doubt bool, err er
 	return odd, sure, doubt, err
 }
 
-// onlyItemYear says whether every file that says anything says only that
-// the item's year is the one to check (saysItemYear): no other film at all.
+// onlyItemYear says whether every file that says anything says only that the item's year is the one to check (saysItemYear): no other film at all.
 func onlyItemYear(verdicts []fileVerdict) bool {
 	said := false
 	for _, v := range verdicts {
@@ -184,18 +163,13 @@ func onlyItemYear(verdicts []fileVerdict) bool {
 	return said
 }
 
-// otherFilm is otherFilm, clearing a file whose title TMDB knows the film by
-// (knownToTMDB), asked by the claim's terms. A year two or more off is
-// another film, and not asked about: TMDB speaks to the title, and the year
-// is the item's or the file's to check. A title the film does not go by is
-// another film when TMDB gives it to one - an entry of its own whose title
-// begins with the film's may be an edition of it - and otherwise unknown.
+// otherFilm is otherFilm, clearing a file whose title TMDB knows the film by (knownToTMDB), asked by the claim's terms. A year two or more off is
+// another film, and not asked about: TMDB speaks to the title, and the year is the item's or the file's to check. A title the film does not go by is
+// another film when TMDB gives it to one - an entry of its own whose title begins with the film's may be an edition of it - and otherwise unknown.
 //
-// A file cleared by the words before its year alone - "Dune (2021) Part Two"
-// held as Dune - is asked about too (wholeFilm), and TMDB failing to answer
-// then leaves it unchecked rather than cleared. Without a token it is not
-// asked about: a version's label and a title after the year cannot be told
-// apart.
+// A file cleared by the words before its year alone - "Dune (2021) Part Two" held as Dune - is asked about too (wholeFilm), and TMDB failing to
+// answer then leaves it unchecked rather than cleared. Without a token it is not asked about: a version's label and a title after the year cannot be
+// told apart.
 func (c *titleCheck) otherFilm(ctx context.Context, it *embyfin.Item, path string) fileVerdict {
 	why, claim, other := filmClaim(it, path)
 	id := providerID(it, "tmdb")
@@ -240,12 +214,9 @@ func (c *titleCheck) otherFilm(ctx context.Context, it *embyfin.Item, path strin
 	return fileVerdict{why: why, says: saysAnother}
 }
 
-// yearVerdict is the title check's say on a file whose title is the film's
-// and whose year is two or more off: TMDB's search by the file's title and
-// year, as audit_file_path asks it (searchPath), finding this very film says
-// the year the item holds is the one to check; finding another film says it
-// is probably that film. Anything else - no token, no answer either way, or
-// TMDB failing - is another film, or the item's year wrong.
+// yearVerdict is the title check's say on a file whose title is the film's and whose year is two or more off: TMDB's search by the file's title and
+// year, as audit_file_path asks it (searchPath), finding this very film says the year the item holds is the one to check; finding another film says
+// it is probably that film. Anything else - no token, no answer either way, or TMDB failing - is another film, or the item's year wrong.
 func (c *titleCheck) yearVerdict(ctx context.Context, it *embyfin.Item, why string, claim naming.Claim) fileVerdict {
 	doubt := fileVerdict{why: why + ": another film, or the item's year is wrong", says: saysYearDoubt}
 	id := providerID(it, "tmdb")
@@ -261,9 +232,8 @@ func (c *titleCheck) yearVerdict(ctx context.Context, it *embyfin.Item, why stri
 	case found.named:
 		return fileVerdict{why: fmt.Sprintf("%s: TMDB's search finds this very film, TMDB %s, by the path's title and year, so the year the item holds is the one to check", why, id), says: saysItemYear}
 	case found.another != nil && homonymOf(it, *found.another):
-		// another film of exactly the film's name, in the file's year: the
-		// name can't tell the two apart, and audit_file_path's row says so
-		// unless the file's runtime backs one (homonym)
+		// another film of exactly the film's name, in the file's year: the name can't tell the two apart, and audit_file_path's row says so unless
+		// the file's runtime backs one (homonym)
 		h := found.another
 		doubt.why = fmt.Sprintf("%s: TMDB gives the path's title and year to its film %d %s (%d), another film of the same name - that film, or the item's year is wrong: can't tell which", why, h.ID, h.Title, h.Year)
 
@@ -277,8 +247,7 @@ func (c *titleCheck) yearVerdict(ctx context.Context, it *embyfin.Item, why stri
 	return doubt
 }
 
-// wholeVerdict is the title check's say on a file cleared by the words before
-// its year alone (wholeClaim): what TMDB names by the words read whole
+// wholeVerdict is the title check's say on a file cleared by the words before its year alone (wholeClaim): what TMDB names by the words read whole
 // (wholeFilm), and unchecked when TMDB could not be asked.
 func (c *titleCheck) wholeVerdict(ctx context.Context, it *embyfin.Item, path string) fileVerdict {
 	claim, ok := wholeClaim(it, path)
@@ -299,54 +268,40 @@ func (c *titleCheck) wholeVerdict(ctx context.Context, it *embyfin.Item, path st
 	return fileVerdict{}
 }
 
-// wholeClaim is a film's file whose title is left to read whole: words follow
-// its (year), and the words before it are one of the film's own titles, so
-// the file reads as the film by them alone - "Dune (2021) Part Two" as Dune.
-// Its year is the film's or one either side; a file whose title or year
-// disagrees is read by otherFilm instead. Words after the year that are an
-// edition's alone ("Directors Cut", "Ultimate Edition") are none to ask
-// about: the film's own title, its year and an edition's words can only be
-// the film, or an edition TMDB lists apart.
+// wholeClaim is a film's file whose title is left to read whole: words follow its (year), and the words before it are one of the film's own titles,
+// so the file reads as the film by them alone - "Dune (2021) Part Two" as Dune. Its year is the film's or one either side; a file whose title or year
+// disagrees is read by otherFilm instead. Words after the year that are an edition's alone ("Directors Cut", "Ultimate Edition") are none to ask
+// about: the film's own title, its year and an edition's words can only be the film, or an edition TMDB lists apart.
 func wholeClaim(it *embyfin.Item, path string) (naming.Claim, bool) {
 	if path == "" || it.Type != typeMovie {
 		return naming.Claim{}, false
 	}
 	held := heldTitles(it)
 	claim, ok := naming.ClaimOf(path, held)
-	if !ok || claim.Whole == "" || claim.Title == "" || claim.Score < seriesConfident || !naming.Like(claim.Title, claim.Before) ||
-		!slices.ContainsFunc(held, func(h string) bool { return naming.Like(claim.Before, h) }) ||
-		it.ProductionYear > 0 && abs(claim.Year-it.ProductionYear) > 1 ||
-		editionRest(strings.Fields(naming.Normalise(claim.After()))) {
+	if !ok || claim.Whole == "" || claim.Title == "" || claim.Score < seriesConfident || !naming.Like(claim.Title, claim.Before) || !slices.ContainsFunc(held, func(h string) bool { return naming.Like(claim.Before, h) }) || it.ProductionYear > 0 && abs(claim.Year-it.ProductionYear) > 1 || editionRest(strings.Fields(naming.Normalise(claim.After()))) {
 		return naming.Claim{}, false
 	}
 
 	return claim, true
 }
 
-// entryKind is what an entry of TMDB's of another id, named by a film's
-// file, is to the film.
+// entryKind is what an entry of TMDB's of another id, named by a film's file, is to the film.
 type entryKind int
 
 const (
-	// another film: its title does not begin with the film's, or goes on
-	// past it in words of a title ("Up in the Air" beside Up)
+	// another film: its title does not begin with the film's, or goes on past it in words of a title ("Up in the Air" beside Up)
 	entryAnother entryKind = iota
-	// a film of its own whose title is the film's and a number alone:
-	// "Zzyzx: Part Two", "Zzyzx 2", "Zzyzx II"
+	// a film of its own whose title is the film's and a number alone: "Zzyzx: Part Two", "Zzyzx 2", "Zzyzx II"
 	entryNumbered
 	// another film of the film's TMDB collection: its series
 	entrySeries
-	// an entry whose title is the film's and an edition's words alone: an
-	// edition TMDB lists apart ("Zzyzx: Ultimate Edition"), or another film
+	// an entry whose title is the film's and an edition's words alone: an edition TMDB lists apart ("Zzyzx: Ultimate Edition"), or another film
 	entryEdition
 )
 
-// entryOf says what TMDB's entry h, of another id, is to the film it. Its
-// title read past the film's (titleRest) says most: a number alone makes it a
-// numbered film of its own, and edition's words alone an entry that may be
-// an edition; any other words - "Up in the Air" beside Up - make it another
-// film, of the film's series when TMDB's collection of it holds the entry.
-// The collection is asked only then, for the wording, and err is TMDB
+// entryOf says what TMDB's entry h, of another id, is to the film it. Its title read past the film's (titleRest) says most: a number alone makes it a
+// numbered film of its own, and edition's words alone an entry that may be an edition; any other words - "Up in the Air" beside Up - make it another
+// film, of the film's series when TMDB's collection of it holds the entry. The collection is asked only then, for the wording, and err is TMDB
 // failing to answer it, which leaves it another film all the same.
 func entryOf(ctx context.Context, titles *tmdb.Facts, it *embyfin.Item, h tmdb.Hit) (kind entryKind, number string, err error) {
 	rest, ok := titleRest(it, h)
@@ -370,8 +325,7 @@ func entryOf(ctx context.Context, titles *tmdb.Facts, it *embyfin.Item, h tmdb.H
 	return entryAnother, "", nil
 }
 
-// wholeFinding is a film TMDB names by a file's title read whole, found by
-// its search or in the film's own collection, and what it is to the film.
+// wholeFinding is a film TMDB names by a file's title read whole, found by its search or in the film's own collection, and what it is to the film.
 type wholeFinding struct {
 	hit    tmdb.Hit
 	kind   entryKind
@@ -380,16 +334,11 @@ type wholeFinding struct {
 	collection bool
 }
 
-// wholeFilm is the film of another id TMDB names by a file's title read whole
-// (wholeClaim), nil when it names none. The whole title is searched in no
-// year - the year filter hides "Dune: Part Two" (2024) when asked for 2021 -
-// and a film of another id whose title is like it is TMDB naming another
-// film (entryOf says what it is to the film). Failing that, the words after
-// the year are held against the films of the film's own TMDB collection:
-// "Alien (1979) - Aliens" names Aliens, where the search for "Alien Aliens"
-// finds nothing. A version's label ("Final Cut", "Criterion") names neither,
-// and is no finding. Each is asked once. err is TMDB failing to answer; a
-// finding beside it is what could be told without the answer.
+// wholeFilm is the film of another id TMDB names by a file's title read whole (wholeClaim), nil when it names none. The whole title is searched in no
+// year - the year filter hides "Dune: Part Two" (2024) when asked for 2021 - and a film of another id whose title is like it is TMDB naming another
+// film (entryOf says what it is to the film). Failing that, the words after the year are held against the films of the film's own TMDB collection:
+// "Alien (1979) - Aliens" names Aliens, where the search for "Alien Aliens" finds nothing. A version's label ("Final Cut", "Criterion") names
+// neither, and is no finding. Each is asked once. err is TMDB failing to answer; a finding beside it is what could be told without the answer.
 func wholeFilm(ctx context.Context, titles *tmdb.Facts, it *embyfin.Item, claim naming.Claim) (*wholeFinding, error) {
 	id := providerID(it, "tmdb")
 	hits, err := titles.Search(ctx, "movie", claim.Whole, 0)
@@ -425,8 +374,7 @@ func wholeFilm(ctx context.Context, titles *tmdb.Facts, it *embyfin.Item, claim 
 	return nil, nil
 }
 
-// verdict is what a wholeFinding says of the file: another film - outright,
-// numbered as a film of its own, or of the film's series - or an entry TMDB
+// verdict is what a wholeFinding says of the file: another film - outright, numbered as a film of its own, or of the film's series - or an entry TMDB
 // lists of its own that may be an edition of this one.
 func (f *wholeFinding) verdict(it *embyfin.Item, claim naming.Claim) fileVerdict {
 	h := f.hit
@@ -449,10 +397,8 @@ func (f *wholeFinding) verdict(it *embyfin.Item, claim naming.Claim) fileVerdict
 	return fileVerdict{why: why, says: saysAnother}
 }
 
-// titleRest is a film's title read past one the item goes by, as folded
-// words - "part two" of "Zzyzx: Part Two" beside Zzyzx - and whether its
-// title begins with one at all. TMDB lists some editions as entries of their
-// own, so an entry beginning with the film's title is read by what follows.
+// titleRest is a film's title read past one the item goes by, as folded words - "part two" of "Zzyzx: Part Two" beside Zzyzx - and whether its title
+// begins with one at all. TMDB lists some editions as entries of their own, so an entry beginning with the film's title is read by what follows.
 func titleRest(it *embyfin.Item, h tmdb.Hit) ([]string, bool) {
 	for _, held := range heldTitles(it) {
 		n := naming.Normalise(held)
@@ -469,23 +415,18 @@ func titleRest(it *embyfin.Item, h tmdb.Hit) ([]string, bool) {
 	return nil, false
 }
 
-// entryNumber is the number a film's title carries past the item's own (see
-// restNumber), "" for none or a title that does not begin with the item's.
+// entryNumber is the number a film's title carries past the item's own (see restNumber), "" for none or a title that does not begin with the item's.
 func entryNumber(it *embyfin.Item, h tmdb.Hit) string {
 	rest, _ := titleRest(it, h)
 
 	return restNumber(rest)
 }
 
-// restNumber is the number a title's words past the item's own are, when
-// they are a number alone, as it reads: "Two" of "Part Two", "2", "II",
-// "Two" of "Chapter Two", "3" of "Vol. 3". Digits (never four, which are a
-// year: "2049"), a Roman numeral, or a number's word, from two to twelve
-// (sequelNumber); one, I, V and X only after a word that numbers, as alone
-// they are a pronoun, a letter or "versus". A word or a numeral reads as the
-// title check reads it (naming.NumberOf): a numeral no higher than romanMax. Any
-// word beside the number - "Two Towers", "Six Feet Under" - and it is no
-// number of the film's but a title.
+// restNumber is the number a title's words past the item's own are, when they are a number alone, as it reads: "Two" of "Part Two", "2", "II", "Two"
+// of "Chapter Two", "3" of "Vol. 3". Digits (never four, which are a year: "2049"), a Roman numeral, or a number's word, from two to twelve
+// (sequelNumber); one, I, V and X only after a word that numbers, as alone they are a pronoun, a letter or "versus". A word or a numeral reads as the
+// title check reads it (naming.NumberOf): a numeral no higher than romanMax. Any word beside the number - "Two Towers", "Six Feet Under" - and it is
+// no number of the film's but a title.
 func restNumber(rest []string) string {
 	marked := len(rest) == 2 && slices.Contains([]string{"part", "chapter", "episode", "volume", "vol", "book"}, rest[0])
 	if marked {
@@ -518,25 +459,22 @@ func restNumber(rest []string) string {
 	return ""
 }
 
-// sequelNumber says whether digits are a number a sequel is called by, two
-// to twelve: "Apollo 13" beside Apollo is a title, not its thirteenth film.
+// sequelNumber says whether digits are a number a sequel is called by, two to twelve: "Apollo 13" beside Apollo is a title, not its thirteenth film.
 func sequelNumber(digits string) bool {
 	n, err := strconv.Atoi(digits)
 
 	return err == nil && n >= 2 && n <= 12
 }
 
-// editionRest says whether a title's words past the item's own are an
-// edition's alone: "Ultimate Edition", "The Director's Cut", "25th
-// Anniversary Edition", "Final Cut".
+// editionRest says whether a title's words past the item's own are an edition's alone: "Ultimate Edition", "The Director's Cut", "25th Anniversary
+// Edition", "Final Cut".
 func editionRest(rest []string) bool {
 	return len(rest) > 0 && !slices.ContainsFunc(rest, func(w string) bool {
 		return !editionRestWords[w] && !ordinal.MatchString(w)
 	})
 }
 
-// editionRestWords are the words an edition's name is made of, after a
-// film's title: "Ultimate Edition", "The Director's Cut", "Final Cut".
+// editionRestWords are the words an edition's name is made of, after a film's title: "Ultimate Edition", "The Director's Cut", "Final Cut".
 var editionRestWords = map[string]bool{
 	"edition": true, "cut": true, "version": true, "extended": true, "ultimate": true, "special": true,
 	"director": true, "directors": true, "theatrical": true, "unrated": true, "uncut": true, "remastered": true,
@@ -546,12 +484,9 @@ var editionRestWords = map[string]bool{
 // ordinal is an ordinal number in figures: 25th, 2nd.
 var ordinal = regexp.MustCompile(`^\d+(?:st|nd|rd|th)$`)
 
-// otherSeries is seriesClaim's say on a series' folder, clearing one whose
-// title TMDB knows the series by - a romanised or translated title of an
-// anime ("Shingeki no Kyojin" beside "Attack on Titan") is one it lists -
-// asked by the claim's terms. Another series when the folder's year is two
-// or more off, or TMDB gives the title to another series; a title the series
-// does not go by alone is unknown, as it could be one of its titles no list
+// otherSeries is seriesClaim's say on a series' folder, clearing one whose title TMDB knows the series by - a romanised or translated title of an
+// anime ("Shingeki no Kyojin" beside "Attack on Titan") is one it lists - asked by the claim's terms. Another series when the folder's year is two or
+// more off, or TMDB gives the title to another series; a title the series does not go by alone is unknown, as it could be one of its titles no list
 // holds.
 func (c *titleCheck) otherSeries(ctx context.Context, it *embyfin.Item) fileVerdict {
 	why, claim, other := seriesClaim(it)
@@ -577,10 +512,8 @@ func (c *titleCheck) otherSeries(ctx context.Context, it *embyfin.Item) fileVerd
 	return fileVerdict{why: why, says: saysUnknown}
 }
 
-// knownToTMDB says whether TMDB knows the film or the series of id by one of
-// terms: a title it lists for the id, or its search answering with the id
-// under one of them (searchPath). another is a film or series of another id
-// the search gives the term to, nil when none.
+// knownToTMDB says whether TMDB knows the film or the series of id by one of terms: a title it lists for the id, or its search answering with the id
+// under one of them (searchPath). another is a film or series of another id the search gives the term to, nil when none.
 func knownToTMDB(ctx context.Context, titles *tmdb.Facts, kind, id string, terms []string, year int) (known bool, another *tmdb.Hit, err error) {
 	alts, err := titles.AlternativeTitles(ctx, kind, id)
 	if err != nil {
@@ -603,28 +536,20 @@ func knownToTMDB(ctx context.Context, titles *tmdb.Facts, kind, id string, terms
 type pathSearch struct {
 	// the term the search answered, of those asked
 	term string
-	// the item's own id among the answers, in the path's year or one either
-	// side
+	// the item's own id among the answers, in the path's year or one either side
 	own *tmdb.Hit
-	// the own answer is under a title like the term, or TMDB lists the term
-	// for the item or titles it so in one of its translations
+	// the own answer is under a title like the term, or TMDB lists the term for the item or titles it so in one of its translations
 	named bool
-	// a film or series of another id the answers give the term to, when the
-	// own answer is not named
+	// a film or series of another id the answers give the term to, when the own answer is not named
 	another *tmdb.Hit
-	// what the search answered for the term, for a caller to read further
-	// (another part of a film, a title numbered otherwise)
+	// what the search answered for the term, for a caller to read further (another part of a film, a title numbered otherwise)
 	hits []tmdb.Hit
 }
 
-// searchPath asks TMDB's search for a path's terms in turn (naming.Claim.terms),
-// in year when given, until one answers: audit_file_path's diagnosis and the
-// title check's read of a file's year both ask it, so the two never tell one
-// file two ways. The item's own id answering settles the path as the item's
-// only under a title like the term (a later term held to the same title,
-// termLike), one TMDB lists for it, or its title in one of TMDB's
-// translations (knownByTranslation): the search matches loosely, and by a
-// word a dozen films begin with it finds the one the item is matched to.
+// searchPath asks TMDB's search for a path's terms in turn (naming.Claim.terms), in year when given, until one answers: audit_file_path's diagnosis
+// and the title check's read of a file's year both ask it, so the two never tell one file two ways. The item's own id answering settles the path as
+// the item's only under a title like the term (a later term held to the same title, termLike), one TMDB lists for it, or its title in one of TMDB's
+// translations (knownByTranslation): the search matches loosely, and by a word a dozen films begin with it finds the one the item is matched to.
 func searchPath(ctx context.Context, titles *tmdb.Facts, kind, own string, terms []string, year int) (pathSearch, error) {
 	var hits []tmdb.Hit
 	at := 0
@@ -666,12 +591,9 @@ func searchPath(ctx context.Context, titles *tmdb.Facts, kind, own string, terms
 	return out, nil
 }
 
-// termLike is naming.Like for the first of a claim's terms (naming.Claim.terms),
-// and for a later one - the words before the year, asked after the whole
-// title - nothing short of the same title, its article aside: by the prefix
-// rule a word a dozen films begin with is like each of them ("Alien" and
-// "Alien 2" score 0.91), and a film matched wrong to one of them would be
-// cleared by it.
+// termLike is naming.Like for the first of a claim's terms (naming.Claim.terms), and for a later one - the words before the year, asked after the
+// whole title - nothing short of the same title, its article aside: by the prefix rule a word a dozen films begin with is like each of them ("Alien"
+// and "Alien 2" score 0.91), and a film matched wrong to one of them would be cleared by it.
 func termLike(i int, term, title string) bool {
 	if i == 0 {
 		return naming.Like(term, title)
@@ -681,12 +603,9 @@ func termLike(i int, term, title string) bool {
 	return naming.Like(term, title) && score >= 0.97
 }
 
-// knownByTranslation says whether TMDB's search, answering hits, answered
-// with the film or the series of id - in year, when given - under a title
-// unlike the one asked because that one is its title in one of TMDB's
-// translations of it (like says which are): "La llegada" finds Arrival, and
-// Arrival's Spanish translation is titled La llegada, which its alternative
-// titles leave out. The translations are asked only when the search answers
+// knownByTranslation says whether TMDB's search, answering hits, answered with the film or the series of id - in year, when given - under a title
+// unlike the one asked because that one is its title in one of TMDB's translations of it (like says which are): "La llegada" finds Arrival, and
+// Arrival's Spanish translation is titled La llegada, which its alternative titles leave out. The translations are asked only when the search answers
 // with the id.
 func knownByTranslation(ctx context.Context, titles *tmdb.Facts, kind, id string, year int, hits []tmdb.Hit, like func(string) bool) (bool, error) {
 	if !slices.ContainsFunc(hits, func(h tmdb.Hit) bool {
@@ -702,14 +621,12 @@ func knownByTranslation(ctx context.Context, titles *tmdb.Facts, kind, id string
 	return slices.ContainsFunc(translated, like), nil
 }
 
-// ownHitBy says whether a search answer is the film or series of id under a
-// title like says is the one asked, in the year asked or one either side.
+// ownHitBy says whether a search answer is the film or series of id under a title like says is the one asked, in the year asked or one either side.
 func ownHitBy(h tmdb.Hit, id string, year int, like func(string) bool) bool {
 	return strconv.Itoa(h.ID) == id && (year == 0 || h.Year == 0 || abs(h.Year-year) <= 1) && (like(h.Title) || like(h.Original))
 }
 
-// unasked is what a warning adds when TMDB could not be asked about a file's
-// title: the warning stands on what could be read without it.
+// unasked is what a warning adds when TMDB could not be asked about a file's title: the warning stands on what could be read without it.
 func unasked(err error) string {
 	if err == nil {
 		return ""
@@ -718,8 +635,7 @@ func unasked(err error) string {
 	return fmt.Sprintf(" (TMDB could not be asked: %v)", err)
 }
 
-// runtimesApart says whether two files run far enough apart to be two films
-// rather than two encodes of one: more than a tenth of the longer and more
+// runtimesApart says whether two files run far enough apart to be two films rather than two encodes of one: more than a tenth of the longer and more
 // than a minute. A director's cut does too, which is why it is only a tell.
 func runtimesApart(a, b int64) bool {
 	if a <= 0 || b <= 0 {
@@ -733,15 +649,11 @@ func runtimesApart(a, b int64) bool {
 	return gap*10 > longer && gap > 60*ticksPerSecond
 }
 
-// versionWarning is what to say about an item's versions when one of them may
-// be another film, "" when none is: which file names what, and how far the
-// runtimes are apart when they are. "probably not one film" when a year or
-// TMDB says another film; "may not" when a file only names a title the film
-// does not go by, one TMDB lists as an entry of its own (an edition, or
-// another film), or one TMDB could not be asked about. A single version is
-// judged the same way, because Jellyfin keeps a film matched to another's ids
-// as a separate item rather than merging it. Files are read as check reads
-// them.
+// versionWarning is what to say about an item's versions when one of them may be another film, "" when none is: which file names what, and how far
+// the runtimes are apart when they are. "probably not one film" when a year or TMDB says another film; "may not" when a file only names a title the
+// film does not go by, one TMDB lists as an entry of its own (an edition, or another film), or one TMDB could not be asked about. A single version is
+// judged the same way, because Jellyfin keeps a film matched to another's ids as a separate item rather than merging it. Files are read as check
+// reads them.
 func versionWarning(ctx context.Context, check *titleCheck, it *embyfin.Item) string {
 	var verdicts []fileVerdict
 	for i := range it.MediaSources {
@@ -784,8 +696,7 @@ func versionWarning(ctx context.Context, check *titleCheck, it *embyfin.Item) st
 	return fmt.Sprintf("may be a different film matched to this one's ids: %s. Compare the file before treating it as a copy of this film%s", strings.Join(odd, "; "), unasked(tmdbErr))
 }
 
-// asks says whether the check asks TMDB about every one of items: with a
-// token, of an item carrying a TMDB id.
+// asks says whether the check asks TMDB about every one of items: with a token, of an item carrying a TMDB id.
 func (c *titleCheck) asks(items []embyfin.Item) bool {
 	if c == nil || c.titles == nil {
 		return false
@@ -794,8 +705,7 @@ func (c *titleCheck) asks(items []embyfin.Item) bool {
 	return !slices.ContainsFunc(items, func(it embyfin.Item) bool { return providerID(&it, "tmdb") == "" })
 }
 
-// titleDoubt says why a title an entry does not go by leaves it in doubt,
-// rather than another title for sure: what was asked of it, and what was not.
+// titleDoubt says why a title an entry does not go by leaves it in doubt, rather than another title for sure: what was asked of it, and what was not.
 // who names what holds the title ("The file"), and kind is film or series.
 func titleDoubt(who, kind string, asked bool, err error) string {
 	switch {

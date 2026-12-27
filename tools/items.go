@@ -13,13 +13,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// itemSummary is the trimmed view returned by search/lookup tools — enough to
-// identify an item and judge its quality without the full MediaBrowser payload.
+// itemSummary is the trimmed view returned by search/lookup tools — enough to identify an item and judge its quality without the full MediaBrowser
+// payload.
 type itemSummary struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// a path in the film's own language names this, and without it beside
-	// the name the two read as another film
+	// a path in the film's own language names this, and without it beside the name the two read as another film
 	OriginalTitle       string            `json:"original_title,omitempty"        jsonschema:"the title in the film's or series' own language, when it is not the name"`
 	Type                string            `json:"type"`
 	Year                int               `json:"year,omitempty"`
@@ -29,22 +28,18 @@ type itemSummary struct {
 	RuntimeS            int               `json:"runtime_s,omitempty"             jsonschema:"runtime in seconds"`
 	Path                string            `json:"path,omitempty"                  jsonschema:"the file the facts beside it are read from; an item held in more than one file lists every one in versions"`
 	MetadataProviderIDs map[string]string `json:"metadata_provider_ids,omitempty" jsonschema:"keyed tmdb, imdb, tvdb"`
-	// the same facts, under the same names and in the same units, as an
-	// episode row: a caller comparing an item_get against a library_episodes
-	// row should not have to convert megabytes, minutes, or a sentence
+	// the same facts, under the same names and in the same units, as an episode row: a caller comparing an item_get against a library_episodes row
+	// should not have to convert megabytes, minutes, or a sentence
 	qualityFacts
-	// Jellyfin folds a second file of one film in one folder into the film,
-	// and no item query lists that file on its own
+	// Jellyfin folds a second file of one film in one folder into the film, and no item query lists that file on its own
 	Versions     []versionRow `json:"versions,omitempty"      jsonschema:"every file the item is held in, when more than one, each with its own id, path, runtime and facts: Jellyfin folds a second file of one film or episode in one folder into the item and lists it nowhere else, so a folder compared against path alone misses it. Deleting the item deletes every one"`
 	Added        string       `json:"added,omitempty"         jsonschema:"when the item was added to the library"`
 	FileModified string       `json:"file_modified,omitempty" jsonschema:"when the file itself last changed (Emby only); this moves when a download overwrites a path in place, while added does not"`
-	// set by the tools that can tell a film's file names another film: two
-	// films on one id read as one film's copies or versions without it
+	// set by the tools that can tell a film's file names another film: two films on one id read as one film's copies or versions without it
 	Warning string `json:"warning,omitempty" jsonschema:"set when a file of this entry may name another film than the one the entry is matched to: 'probably' when a year or TMDB says so - a different film sharing the id, not a copy or a version of this one - and 'may' when only its title is none the film goes by, TMDB lists it as an entry of its own that may be an edition, or TMDB could not be asked"`
 }
 
-// originalIfOther is an item's original title when it says something its
-// name does not.
+// originalIfOther is an item's original title when it says something its name does not.
 func originalIfOther(it *embyfin.Item) string {
 	if strings.EqualFold(strings.TrimSpace(it.OriginalTitle), strings.TrimSpace(it.Name)) {
 		return ""
@@ -69,28 +64,23 @@ func summarise(it *embyfin.Item) itemSummary {
 		Added:               it.DateCreated,
 		FileModified:        it.DateModified,
 
-		// the file the path names speaks for the item, as it does for an
-		// episode row, and every file is listed when there are several
+		// the file the path names speaks for the item, as it does for an episode row, and every file is listed when there are several
 		qualityFacts: pathQuality(it),
 		Versions:     versionRows(it, nil),
 	}
 }
 
-// peopleShown is how many people item_get lists before the cast is cut: an
-// episode can credit dozens of guest stars.
+// peopleShown is how many people item_get lists before the cast is cut: an episode can credit dozens of guest stars.
 const peopleShown = 15
 
-// crewCredits are the credits item_get keeps whatever the cast: who made the
-// thing, a film, a show, a song or a book. Jellyfin lists the cast first
-// (twenty-one actors and guest stars before Breaking Bad's pilot's director
-// and writer), so a cut of the first fifteen dropped them.
+// crewCredits are the credits item_get keeps whatever the cast: who made the thing, a film, a show, a song or a book. Jellyfin lists the cast first
+// (twenty-one actors and guest stars before Breaking Bad's pilot's director and writer), so a cut of the first fifteen dropped them.
 var crewCredits = []string{"Director", "Writer", "Creator", "Composer", "Lyricist", "Conductor", "Author"}
 
 // castCredits are the credits of the people on screen.
 var castCredits = []string{"Actor", "GuestStar"}
 
-// creditedPeople keeps every crew credit (crewCredits), however many, then
-// the cast in the server's order while there are fewer than peopleShown.
+// creditedPeople keeps every crew credit (crewCredits), however many, then the cast in the server's order while there are fewer than peopleShown.
 func creditedPeople(people []embyfin.Person) []embyfin.Person {
 	var out []embyfin.Person
 	for _, p := range people {
@@ -110,8 +100,7 @@ func creditedPeople(people []embyfin.Person) []embyfin.Person {
 	return out
 }
 
-// providerKeys spells provider ids with lowercase keys (tmdb, imdb, tvdb):
-// the servers spell them three ways between them (Tmdb, IMDB, Imdb), and
+// providerKeys spells provider ids with lowercase keys (tmdb, imdb, tvdb): the servers spell them three ways between them (Tmdb, IMDB, Imdb), and
 // item_find_by_metadata_id takes the lowercase form.
 func providerKeys(ids map[string]string) map[string]string {
 	if ids == nil {
@@ -125,8 +114,7 @@ func providerKeys(ids map[string]string) map[string]string {
 	return out
 }
 
-// nameRefs spells a list of names the way Emby's GenreItems and TagItems
-// want them.
+// nameRefs spells a list of names the way Emby's GenreItems and TagItems want them.
 func nameRefs(names []string) []map[string]string {
 	out := make([]map[string]string, 0, len(names))
 	for _, n := range names {
@@ -145,8 +133,7 @@ func summariseAll(items []embyfin.Item) []itemSummary {
 	return out
 }
 
-// visibleTo reads an item and checks a user may see it, before a change is
-// made in their name: Emby stores watch state for an item in a library the
+// visibleTo reads an item and checks a user may see it, before a change is made in their name: Emby stores watch state for an item in a library the
 // user cannot see, and Jellyfin answers the change with a bare 404.
 func visibleTo(ctx context.Context, client *embyfin.Client, user *embyfin.User, itemID string) (*embyfin.Item, error) {
 	it, err := client.ItemByID(ctx, itemID)
@@ -164,8 +151,7 @@ func visibleTo(ctx context.Context, client *embyfin.Client, user *embyfin.User, 
 	return it, nil
 }
 
-// libraryOf is the library whose folders hold an item's file, nil for an item
-// in none (a collection, a playlist).
+// libraryOf is the library whose folders hold an item's file, nil for an item in none (a collection, a playlist).
 func libraryOf(ctx context.Context, client *embyfin.Client, it *embyfin.Item) (*embyfin.VirtualFolder, error) {
 	folders, err := client.VirtualFolders(ctx)
 	if err != nil {
@@ -197,9 +183,8 @@ func registerItemTools(r *registry) {
 		People          []personOut `json:"people,omitempty"           jsonschema:"every director, writer, creator, composer, lyricist, conductor and author the server credits, however many, then the top-billed cast (actors and guest stars, in the server's order) while there are fewer than 15 people; producers and the rest of the crew are left out"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "item_get",
-		Description: "Fetch one library item by id with full quality facts: video/audio/subtitle streams, container, size, runtime, path, metadata provider ids, overview, genres, tags, studios, ratings, and people. " +
-			"The top-level facts are the file at path, on both servers; an item the server shows in several files lists every version in versions with its own id, path, runtime and facts (read warning before keeping one over another). warning says when a film's file names a title the item does not go by (none of its name, original title or sort name, nor with EMBYFIN_TMDB_TOKEN one TMDB lists for it, or its search finds it by under that title or one of TMDB's translations of it) or a year more than one off, with the versions' runtimes when they are far apart: 'probably not one film' (or, for a film in one file, 'probably a different film') when a year or TMDB says another film, 'may not be one film' when only the title is none the film goes by, which can be a title of it no list holds, or TMDB lists it as an entry of its own titled the film's and an edition's words (an edition, or another film), or TMDB could not be asked. A file whose words before its year are the film's, with more after, is asked of TMDB by its whole title in no year and against the films of the film's TMDB collection: another film when TMDB names one of another id by them - a film of its own whose title is the film's and a number alone ('Film: Part Two') or another film of its collection among them - and 'may' only when that film's title is the film's and an edition's words alone (an edition TMDB lists apart, or another film). A file whose title is the film's and whose year is two or more off is asked of TMDB by its title and year, as the file path audit asks it: this very film says the year the item holds is the one to check (no other film), another film says 'probably' - but another film of exactly the film's name 'may', as only the file can tell the two apart - and nothing either way - or no token - that it may be another film, or the item's year is wrong. A renamer's or a release's words after the year are no title: tags in brackets or braces, a trailing '-GROUP', quality, source, HDR, IMAX, 3D, language and dub words, a stacked file's part ('cd1', 'Disc 2') and an extra's word ('Sample', 'Trailer'), read across a hyphen or a plus ('Bluray-1080p', 'HDR10+', 'German-DL'); 'Part 2', the number set apart, is a title's. Runtimes far apart alone are no warning: a director's cut runs longer too.",
+		Name:        "item_get",
+		Description: "Fetch one library item by id with full quality facts: video/audio/subtitle streams, container, size, runtime, path, metadata provider ids, overview, genres, tags, studios, ratings, and people. The top-level facts are the file at path, on both servers; an item the server shows in several files lists every version in versions with its own id, path, runtime and facts (read warning before keeping one over another). warning says when a film's file names a title the item does not go by (none of its name, original title or sort name, nor with EMBYFIN_TMDB_TOKEN one TMDB lists for it, or its search finds it by under that title or one of TMDB's translations of it) or a year more than one off, with the versions' runtimes when they are far apart: 'probably not one film' (or, for a film in one file, 'probably a different film') when a year or TMDB says another film, 'may not be one film' when only the title is none the film goes by, which can be a title of it no list holds, or TMDB lists it as an entry of its own titled the film's and an edition's words (an edition, or another film), or TMDB could not be asked. A file whose words before its year are the film's, with more after, is asked of TMDB by its whole title in no year and against the films of the film's TMDB collection: another film when TMDB names one of another id by them - a film of its own whose title is the film's and a number alone ('Film: Part Two') or another film of its collection among them - and 'may' only when that film's title is the film's and an edition's words alone (an edition TMDB lists apart, or another film). A file whose title is the film's and whose year is two or more off is asked of TMDB by its title and year, as the file path audit asks it: this very film says the year the item holds is the one to check (no other film), another film says 'probably' - but another film of exactly the film's name 'may', as only the file can tell the two apart - and nothing either way - or no token - that it may be another film, or the item's year is wrong. A renamer's or a release's words after the year are no title: tags in brackets or braces, a trailing '-GROUP', quality, source, HDR, IMAX, 3D, language and dub words, a stacked file's part ('cd1', 'Disc 2') and an extra's word ('Sample', 'Trailer'), read across a hyphen or a plus ('Bluray-1080p', 'HDR10+', 'German-DL'); 'Part 2', the number set apart, is a title's. Runtimes far apart alone are no warning: a director's cut runs longer too.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getItemIn) (*mcp.CallToolResult, getItemOut, error) {
 		// a version's own id too, which item_get lists in versions
 		it, _, err := client.ItemByIDOrVersion(ctx, in.ID)
@@ -211,9 +196,8 @@ func registerItemTools(r *registry) {
 			return nil, getItemOut{}, err
 		}
 
-		// every file the server shows the item in, which on Emby only the
-		// read in a user's view names: the facts are the one at the item's
-		// own path, on both servers
+		// every file the server shows the item in, which on Emby only the read in a user's view names: the facts are the one at the item's own path,
+		// on both servers
 		shown := *it
 		shown.MediaSources = versions
 		summary := summarise(&shown)
@@ -240,9 +224,8 @@ func registerItemTools(r *registry) {
 		Items []itemSummary `json:"items,omitempty" jsonschema:"every entry the library holds under the id: more than one when it holds the title more than once. On Emby each file is an entry of its own; on Jellyfin a second file of one film in one folder is folded into the entry and listed in its versions"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "item_find_by_metadata_id",
-		Description: "Find the films or series in the library matching a metadata provider id (tmdb/imdb/tvdb). The definitive 'do I already have this movie?' check; returns every entry, each with every file it is held in. " +
-			"tmdb and tvdb number films and series apart, so type (movie or series) is needed with them: TMDB's film 1396 is not its series 1396.",
+		Name:        "item_find_by_metadata_id",
+		Description: "Find the films or series in the library matching a metadata provider id (tmdb/imdb/tvdb). The definitive 'do I already have this movie?' check; returns every entry, each with every file it is held in. tmdb and tvdb number films and series apart, so type (movie or series) is needed with them: TMDB's film 1396 is not its series 1396.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in lookupIn) (*mcp.CallToolResult, lookupOut, error) {
 		provider := strings.ToLower(strings.TrimSpace(in.Provider))
 		types := embyfin.ProviderIDTypes
@@ -284,8 +267,7 @@ func registerItemTools(r *registry) {
 		if err != nil {
 			return nil, similarOut{}, err
 		}
-		// both servers answer an id they do not hold with nothing similar; a
-		// version's own id is one they hold
+		// both servers answer an id they do not hold with nothing similar; a version's own id is one they hold
 		if _, _, err := client.ItemByIDOrVersion(ctx, in.ID); err != nil {
 			return nil, similarOut{}, err
 		}
@@ -312,10 +294,8 @@ func registerItemTools(r *registry) {
 		Note string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_refresh",
-		Description: "Ask the server to re-fetch metadata and images for one item, filling what is missing (replace_all replaces everything), and wait for the refresh to land: the server runs it a moment after it is asked, and an edit made before it has run is undone by it. landed says whether it was seen to save the item within about a minute; a series' or season's episodes are refreshed after it. " +
-			"A refresh reads the nfo beside the file again: on Emby that puts back the ids the nfo names over a match made since, and the watch state moves with the ids, since Emby keeps it by provider id. replace_all replaces every field and every image, hand edits included, and on Emby deletes the poster.jpg beside the media in favour of the provider's image; no tool puts back either. " + besideMediaSaid + ". " +
-			"A library with its metadata fetchers off has nothing to fetch: there a refresh re-reads the files and nfo sidecars, and replace_all is refused. The answer gives the name, year and ids before and after, and says when they changed.",
+		Name:        "item_refresh",
+		Description: "Ask the server to re-fetch metadata and images for one item, filling what is missing (replace_all replaces everything), and wait for the refresh to land: the server runs it a moment after it is asked, and an edit made before it has run is undone by it. landed says whether it was seen to save the item within about a minute; a series' or season's episodes are refreshed after it. A refresh reads the nfo beside the file again: on Emby that puts back the ids the nfo names over a match made since, and the watch state moves with the ids, since Emby keeps it by provider id. replace_all replaces every field and every image, hand edits included, and on Emby deletes the poster.jpg beside the media in favour of the provider's image; no tool puts back either. " + besideMediaSaid + ". A library with its metadata fetchers off has nothing to fetch: there a refresh re-reads the files and nfo sidecars, and replace_all is refused. The answer gives the name, year and ids before and after, and says when they changed.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in refreshIn) (*mcp.CallToolResult, refreshOut, error) {
 		// read first: an id neither server holds is answered with a bare 400 or 500
 		it, err := client.ItemByID(ctx, in.ID)
@@ -326,8 +306,7 @@ func registerItemTools(r *registry) {
 		if err != nil {
 			return nil, refreshOut{}, err
 		}
-		// Jellyfin clears such an item rather than re-reading its files;
-		// Emby re-reads them. Refused on both, so the tool does one thing
+		// Jellyfin clears such an item rather than re-reading its files; Emby re-reads them. Refused on both, so the tool does one thing
 		if in.ReplaceAll && folder != nil && folder.FetchersOff(it.Type) {
 			return nil, refreshOut{}, fmt.Errorf("the %s library has its metadata fetchers off, so replace_all has nothing to fetch and would clear %s's metadata: refresh without replace_all to re-read its files and nfo, or set fields with item_edit", folder.Name, it.Name)
 		}
@@ -436,17 +415,15 @@ func registerItemTools(r *registry) {
 
 		out := lastWatchedOut{Item: item.Name, Users: []watchRow{}}
 		for _, u := range users {
-			// the single-item read: Emby's lists leave the play count and the
-			// last played date out
+			// the single-item read: Emby's lists leave the play count and the last played date out
 			it, seen, err := client.VisibleUserItem(ctx, u.ID, in.ID)
 			if err != nil {
 				return nil, lastWatchedOut{}, err
 			}
 			lost := false
 			if !seen {
-				// an account that lost access to the library still watched
-				// what it watched there, and audit_unwatched counts it; one
-				// held back by a parental rating is left out, as there
+				// an account that lost access to the library still watched what it watched there, and audit_unwatched counts it; one held back by a
+				// parental rating is left out, as there
 				if !folderRead && item.Path != "" {
 					if folder, err = libraryOf(ctx, client, item); err != nil {
 						return nil, lastWatchedOut{}, err
@@ -505,15 +482,8 @@ func registerItemTools(r *registry) {
 		Note         string     `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_set_state",
-		Description: "Set a user's state on an item: watched or not, favourite or not, and where it resumes from, any or all in one call, for a user who can see it. " +
-			"A series, season, collection or other folder given as the item has watched set on every item under it - every episode of a series, every film in a collection - while favourite is the item's own, and position_s is refused on one. " +
-			"watched false clears each item's play count, last played date and resume point for good - on a series or a library, every episode's or film's under it, in the one call - and no tool can restore them, so was in the answer lists what every one was. watched true on an unwatched item counts one play, sets last played to now and clears its resume point; on one already watched it changes nothing. " +
-			"A watched mark on a folder holding more than " + stateCapSaid + " items is refused with the count, before anything is changed: mark a series or a season at a time. " +
-			"Emby keeps watch state and favourites by provider id - a film's by its own ids, an episode's by its series' ids and its number - so there every other copy of the title is marked with it: another version of a film, the same film in another library, the same episode in another folder of the show; a mark on a folder marks the copies of what is under it too, which are read before and after where they can be found cheaply (films, and the episodes of up to 20 shows). Jellyfin keeps each copy's own. user_next_up lists the resume points. " +
-			"A folder's stored items can be more than the rows a user's view shows: Emby shows a film's copies in one library as one row, and a user limited by rating, tag or folder does not see everything, while a mark in their name can reach what they cannot see (seen on Emby under a library, a series, a season or a playlist, not a collection; on Jellyfin under a library, a series, a collection or a playlist, not a season). On Emby the items a view leaves out are read before and after, and the ones that changed answered; Jellyfin does not answer them in the user's name, and the answer says the mark can reach them. " +
-			"A change made while a library scan runs can be lost when the scan saves the item (seen on Jellyfin 12.1: a favourite set during a scan came back unset), and the answer says when one was running. " +
-			"It reads back what was asked for - favourite, resume point, watched mark, and each item a folder's mark reached - and is an error, naming each field that does not hold, when the server did not keep it. The answer says how many items the change reached, what every one was before, how many read differently after, and on Emby the copies that changed with it.",
+		Name:        "item_set_state",
+		Description: "Set a user's state on an item: watched or not, favourite or not, and where it resumes from, any or all in one call, for a user who can see it. A series, season, collection or other folder given as the item has watched set on every item under it - every episode of a series, every film in a collection - while favourite is the item's own, and position_s is refused on one. watched false clears each item's play count, last played date and resume point for good - on a series or a library, every episode's or film's under it, in the one call - and no tool can restore them, so was in the answer lists what every one was. watched true on an unwatched item counts one play, sets last played to now and clears its resume point; on one already watched it changes nothing. A watched mark on a folder holding more than " + stateCapSaid + " items is refused with the count, before anything is changed: mark a series or a season at a time. Emby keeps watch state and favourites by provider id - a film's by its own ids, an episode's by its series' ids and its number - so there every other copy of the title is marked with it: another version of a film, the same film in another library, the same episode in another folder of the show; a mark on a folder marks the copies of what is under it too, which are read before and after where they can be found cheaply (films, and the episodes of up to 20 shows). Jellyfin keeps each copy's own. user_next_up lists the resume points. A folder's stored items can be more than the rows a user's view shows: Emby shows a film's copies in one library as one row, and a user limited by rating, tag or folder does not see everything, while a mark in their name can reach what they cannot see (seen on Emby under a library, a series, a season or a playlist, not a collection; on Jellyfin under a library, a series, a collection or a playlist, not a season). On Emby the items a view leaves out are read before and after, and the ones that changed answered; Jellyfin does not answer them in the user's name, and the answer says the mark can reach them. A change made while a library scan runs can be lost when the scan saves the item (seen on Jellyfin 12.1: a favourite set during a scan came back unset), and the answer says when one was running. It reads back what was asked for - favourite, resume point, watched mark, and each item a folder's mark reached - and is an error, naming each field that does not hold, when the server did not keep it. The answer says how many items the change reached, what every one was before, how many read differently after, and on Emby the copies that changed with it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in setStateIn) (*mcp.CallToolResult, setStateOut, error) {
 		if in.Watched == nil && in.Favourite == nil && in.PositionS == nil {
 			return nil, setStateOut{}, errors.New("nothing to set: pass watched, favourite or position_s")
@@ -551,12 +521,9 @@ func registerItemTools(r *registry) {
 		}
 		out := setStateOut{Item: it.Name, ID: it.ID, Type: it.Type, User: user.Name, Watched: in.Watched, Favourite: in.Favourite, PositionS: in.PositionS, Reaches: len(reach.items), Was: reach.items}
 		var notes []string
-		// what the view leaves out of a folder: a copy folded into another's
-		// row on Emby, or an item hidden from the user, which a mark in their
-		// name can reach too (seen on Emby 4.10 and 4.11 under a library, a
-		// series, a season and a playlist, not a collection; on Jellyfin 12.1
-		// under a library, a series, a collection and a playlist, not a
-		// season)
+		// what the view leaves out of a folder: a copy folded into another's row on Emby, or an item hidden from the user, which a mark in their name
+		// can reach too (seen on Emby 4.10 and 4.11 under a library, a series, a season and a playlist, not a collection; on Jellyfin 12.1 under a
+		// library, a series, a collection and a playlist, not a season)
 		unlimited, unshown := false, map[string]bool{}
 		if stored != rows {
 			folders, ferr := client.VirtualFolders(ctx)
@@ -572,8 +539,7 @@ func registerItemTools(r *registry) {
 			case unlimited:
 				notes = append(notes, fmt.Sprintf("the server stores %d items under %s, which %s's view shows as %d rows: the mark reaches all %d, a row standing for several copies changing them with it", stored, it.Name, user.Name, rows, stored))
 			default:
-				// Emby answers a hidden item in the user's name, so what the
-				// mark did to each is read rather than said
+				// Emby answers a hidden item in the user's name, so what the mark did to each is read rather than said
 				left, uerr := unshownUnder(ctx, client, it.ID, reach.items[1:])
 				if uerr != nil {
 					return nil, setStateOut{}, fmt.Errorf("could not read the items under %s that %s's view leaves out, which a mark in their name can reach, so nothing was changed: %w", it.Name, user.Name, uerr)
@@ -598,8 +564,7 @@ func registerItemTools(r *registry) {
 			if eerr != nil {
 				return nil, setStateOut{}, fmt.Errorf("could not read which items elsewhere share the ids of what is under %s (Emby keeps one state for them), so nothing was changed: %w", it.Name, eerr)
 			}
-			// read before and after, like the copies of a single item, and
-			// the ones that changed answered
+			// read before and after, like the copies of a single item, and the ones that changed answered
 			read := elsewhere[:min(len(elsewhere), copiesRead)]
 			before, cerr := copyStates(ctx, client, user.ID, idsOfRows(read))
 			if cerr != nil {
@@ -638,8 +603,7 @@ func registerItemTools(r *registry) {
 			}
 			done = append(done, fmt.Sprintf("position %d s", *in.PositionS))
 		}
-		// a resume point already marks the item not yet watched, and marking
-		// it unplayed again would clear the point just set
+		// a resume point already marks the item not yet watched, and marking it unplayed again would clear the point just set
 		if in.Watched != nil && (in.PositionS == nil || *in.Watched) {
 			if err := client.SetPlayed(ctx, user.ID, in.ID, *in.Watched); err != nil {
 				return nil, setStateOut{}, landed(err)
@@ -653,8 +617,7 @@ func registerItemTools(r *registry) {
 		}
 		out.ItemsChanged = after.changed
 		out.Copies = after.copies
-		// the items the view leaves out that changed are reached items too,
-		// and was says what every reached item was
+		// the items the view leaves out that changed are reached items too, and was says what every reached item was
 		for _, c := range reach.copies {
 			if unshown[c.ID] && slices.ContainsFunc(after.copies, func(n stateRow) bool { return n.ID == c.ID }) {
 				out.Was = append(out.Was, c)
@@ -707,12 +670,8 @@ func registerItemTools(r *registry) {
 		Note        string         `json:"note,omitempty"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "item_delete",
-		Description: "PERMANENTLY delete an item AND its media from disk. Irreversible. The server takes more than the item's own file: a film alone in its folder goes with the whole folder (nfo, artwork, subtitles, extras, every version), and a series, season, album or other folder item with its folder and every item the server holds under it. " +
-			"An episode, or a film sharing its folder, goes with every nfo, subtitle and image whose name begins with its file's name, ignoring case and whatever follows - another item's too: deleting Alien.mkv from a folder it shares with Aliens.mkv also deletes Aliens.nfo, Aliens' subtitles and its poster (never Aliens.mkv itself). Everything deleted leaves every playlist and collection that held it; a copy Emby shows as another version of the film, in a folder the delete does not take, stays, and so do its places in lists. " +
-			"A collection, a playlist or a library is refused here: each has a delete of its own, which leaves the items it holds. So are a genre, a studio or a person, which are names items carry, and an artist, whose delete would take whatever folder the server counts as its own. " +
-			"Without confirm=true it refuses, saying what it would remove - every file and folder, counted - which of those belong to another item, how many items a folder item holds, and the playlists and collections they would leave; when the item's folder cannot be read it says what is not known, and confirm deletes it all the same. " +
-			"With confirm=true it deletes what is there when it runs, not what an earlier refusal listed, and the answer lists every path removed and the lists left.",
+		Name:        "item_delete",
+		Description: "PERMANENTLY delete an item AND its media from disk. Irreversible. The server takes more than the item's own file: a film alone in its folder goes with the whole folder (nfo, artwork, subtitles, extras, every version), and a series, season, album or other folder item with its folder and every item the server holds under it. An episode, or a film sharing its folder, goes with every nfo, subtitle and image whose name begins with its file's name, ignoring case and whatever follows - another item's too: deleting Alien.mkv from a folder it shares with Aliens.mkv also deletes Aliens.nfo, Aliens' subtitles and its poster (never Aliens.mkv itself). Everything deleted leaves every playlist and collection that held it; a copy Emby shows as another version of the film, in a folder the delete does not take, stays, and so do its places in lists. A collection, a playlist or a library is refused here: each has a delete of its own, which leaves the items it holds. So are a genre, a studio or a person, which are names items carry, and an artist, whose delete would take whatever folder the server counts as its own. Without confirm=true it refuses, saying what it would remove - every file and folder, counted - which of those belong to another item, how many items a folder item holds, and the playlists and collections they would leave; when the item's folder cannot be read it says what is not known, and confirm deletes it all the same. With confirm=true it deletes what is there when it runs, not what an earlier refusal listed, and the answer lists every path removed and the lists left.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
 		it, err := client.ItemByID(ctx, in.ID)
 		if err != nil {
@@ -721,9 +680,8 @@ func registerItemTools(r *registry) {
 		if other, ok := notForItemDelete[it.Type]; ok {
 			return nil, deleteOut{}, fmt.Errorf("%s is a %s, which item_delete does not take: %s. Nothing was deleted", it.Name, it.Type, other)
 		}
-		// every version the server holds for it, which on Emby only the
-		// item read in a user's view lists: not read, what the delete takes
-		// would be understated (it takes the folder and every version)
+		// every version the server holds for it, which on Emby only the item read in a user's view lists: not read, what the delete takes would be
+		// understated (it takes the folder and every version)
 		admin, err := client.ResolveUser(ctx, "")
 		if err != nil {
 			return nil, deleteOut{}, fmt.Errorf("could not read the account whose view lists %s's versions, so what the delete takes is not known and nothing was deleted: %w", it.Name, err)
@@ -740,10 +698,8 @@ func registerItemTools(r *registry) {
 		if err != nil {
 			return nil, deleteOut{}, fmt.Errorf("nothing was deleted: %w", err)
 		}
-		// a version the server lists is another item only where its file is
-		// one the delete takes: Emby lists a copy of the same film in another
-		// folder as one of its versions, and deleting one left the other and
-		// its places in lists as they were (seen on 4.11)
+		// a version the server lists is another item only where its file is one the delete takes: Emby lists a copy of the same film in another
+		// folder as one of its versions, and deleting one left the other and its places in lists as they were (seen on 4.11)
 		reached := []string{in.ID}
 		for _, s := range full.MediaSources {
 			if s.ItemID != "" && s.ItemID != in.ID && plan.takes(s.Path) {
@@ -753,8 +709,7 @@ func registerItemTools(r *registry) {
 		out := deleteOut{Deleted: it.Name + " (" + it.Path + ")"}
 		var under []embyfin.Item
 		if it.IsFolder {
-			// what goes with it decides the delete: a read that cannot be
-			// sure of it fails, and nothing is deleted
+			// what goes with it decides the delete: a read that cannot be sure of it fails, and nothing is deleted
 			read, readErr := client.ReadAll(ctx, embyfin.SearchOptions{ParentID: in.ID, ExcludeItemTypes: containerTypes, Fields: "Path"}, embyfin.ToAct, func(page []embyfin.Item) bool {
 				under = append(under, page...)
 				return true
@@ -791,9 +746,8 @@ func registerItemTools(r *registry) {
 			return nil, deleteOut{}, fmt.Errorf("refusing to delete %s without confirm=true: nothing was deleted. %s", it.Name, strings.Join(parts, ". "))
 		}
 
-		// a scan that had read the item's folder before the delete landed
-		// can list the item again once it finishes (seen on Jellyfin 12.1):
-		// the files stay gone, and the next scan lets the record go
+		// a scan that had read the item's folder before the delete landed can list the item again once it finishes (seen on Jellyfin 12.1): the files
+		// stay gone, and the next scan lets the record go
 		scanning, err := client.ScansRunning(ctx)
 		if err != nil {
 			return nil, deleteOut{}, fmt.Errorf("could not tell whether a scan was running, so %s was not deleted: %w", it.Name, err)

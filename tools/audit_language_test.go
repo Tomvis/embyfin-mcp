@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The same language is written three ways, and a German track written "ger"
-// is not missing from a file asked about in "deu".
+// The same language is written three ways, and a German track written "ger" is not missing from a file asked about in "deu".
 func TestLanguageKey(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +49,7 @@ func subsIn(lang string) embyfin.MediaStream {
 	return embyfin.MediaStream{Type: "Subtitle", Language: lang}
 }
 
-// forcedIn is a forced subtitle track: the lines spoken in another language
-// than the audio's, and nothing else.
+// forcedIn is a forced subtitle track: the lines spoken in another language than the audio's, and nothing else.
 func forcedIn(lang string) embyfin.MediaStream {
 	return embyfin.MediaStream{Type: "Subtitle", Language: lang, IsForced: true}
 }
@@ -73,13 +71,11 @@ func TestCheckLanguage(t *testing.T) {
 
 		{"no japanese audio", item(tracks(audioIn("eng"))), "jpn", findNoAudio, true, false},
 		{"japanese audio is not lacking it", item(tracks(audioIn("jpn"))), "jpn", findNoAudio, false, false},
-		// an untagged track may be the language asked about, so the item is not
-		// reported as lacking it
+		// an untagged track may be the language asked about, so the item is not reported as lacking it
 		{"untagged audio cannot be called lacking", item(tracks(audioIn(""))), "jpn", findNoAudio, false, true},
 		{"und is untagged", item(tracks(audioIn("und"))), "jpn", findNoAudio, false, true},
 		{"a tagged match beside an untagged track is still a match", item(tracks(audioIn("jpn"), audioIn(""))), "jpn", findAudio, true, false},
-		// a file with no audio track at all is as often one the server never
-		// probed as a silent one, so it is not called lacking the language
+		// a file with no audio track at all is as often one the server never probed as a silent one, so it is not called lacking the language
 		{"no audio track at all is not judged", item(tracks(embyfin.MediaStream{Type: "Video"})), "eng", findNoAudio, false, true},
 		{"no streams at all is not judged", item(embyfin.MediaSource{}), "eng", findNoAudio, false, true},
 
@@ -89,8 +85,7 @@ func TestCheckLanguage(t *testing.T) {
 		{"nothing known is not unwatchable", item(), "eng", findUnwatchable, false, true},
 		{"subtitles in it make even a file with no audio watchable", item(tracks(subsIn("eng"))), "eng", findUnwatchable, false, false},
 
-		// asked what HAS a language, an item whose only track names none may
-		// have it: it is counted as not judged, not left out of both counts
+		// asked what HAS a language, an item whose only track names none may have it: it is counted as not judged, not left out of both counts
 		{"untagged audio may be the audio asked about", item(tracks(audioIn(""))), "eng", findAudio, false, true},
 		{"untagged subtitles may be the subtitles asked about", item(tracks(audioIn("jpn"), subsIn("und"))), "eng", findSubtitles, false, true},
 		{"no audio track at all is not judged for audio", item(tracks(embyfin.MediaStream{Type: "Video"})), "eng", findAudio, false, true},
@@ -98,9 +93,8 @@ func TestCheckLanguage(t *testing.T) {
 		{"tagged audio in another language has none of it", item(tracks(audioIn("jpn"))), "eng", findAudio, false, false},
 		{"no subtitles at all beside tagged audio has none", item(tracks(audioIn("jpn"))), "eng", findSubtitles, false, false},
 
-		// a forced track carries only the lines in another language than the
-		// audio's: English forced subtitles on a German film are not
-		// English subtitles to follow it by
+		// a forced track carries only the lines in another language than the audio's: English forced subtitles on a German film are not English
+		// subtitles to follow it by
 		{"forced english subtitles are not english subtitles", item(tracks(audioIn("deu"), forcedIn("eng"))), "eng", findSubtitles, false, false},
 		{"forced english subtitles do not make it watchable", item(tracks(audioIn("deu"), forcedIn("eng"))), "eng", findUnwatchable, true, false},
 		{"full subtitles beside forced ones do", item(tracks(audioIn("deu"), forcedIn("eng"), subsIn("eng"))), "eng", findUnwatchable, false, false},
@@ -123,8 +117,7 @@ func TestCheckLanguage(t *testing.T) {
 	}
 }
 
-// The tool end to end, against the canned library, whose episodes carry one
-// English audio track and no subtitles.
+// The tool end to end, against the canned library, whose episodes carry one English audio track and no subtitles.
 func TestAuditLanguage(t *testing.T) {
 	t.Parallel()
 
@@ -161,9 +154,8 @@ func TestAuditLanguage(t *testing.T) {
 	}
 }
 
-// Records with no file, and files whose streams say nothing about audio,
-// are not reported as lacking a language: the audit never judges on facts
-// it does not have. The files with no audio track are counted instead.
+// Records with no file, and files whose streams say nothing about audio, are not reported as lacking a language: the audit never judges on facts it
+// does not have. The files with no audio track are counted instead.
 func TestAuditLanguageLeavesOutWhatItKnowsNothingAbout(t *testing.T) {
 	t.Parallel()
 

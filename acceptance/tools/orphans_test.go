@@ -21,19 +21,14 @@ import (
 
 // What a removed library leaves behind, and removing it.
 //
-// Jellyfin keeps a library's items when the library is removed without the
-// scan that would drop them: the state a renamed library folder leaves on a
-// real server, the items outside every library and their folder gone. Emby
-// 4.10 has no route to that state: it drops a library's items with the
-// library, and a folder's items with the folder the moment it leaves a
-// library, scan or no scan - which the Emby branch shows, and then drives
-// the tools through their refusals and a folder holding nothing. The request
-// item_orphans_delete sends is run against both servers on its own
+// Jellyfin keeps a library's items when the library is removed without the scan that would drop them: the state a renamed library folder leaves on a
+// real server, the items outside every library and their folder gone. Emby 4.10 has no route to that state: it drops a library's items with the
+// library, and a folder's items with the folder the moment it leaves a library, scan or no scan - which the Emby branch shows, and then drives the
+// tools through their refusals and a folder holding nothing. The request item_orphans_delete sends is run against both servers on its own
 // (TestDeleteItemsInOneRequest), since no orphan on Emby can reach it.
 
-// removeLibraryKeepingItems removes a Jellyfin library without the scan that
-// drops its items, which leaves them as orphans. No tool does that - the tool
-// asks for the scan - so it goes to the HTTP API.
+// removeLibraryKeepingItems removes a Jellyfin library without the scan that drops its items, which leaves them as orphans. No tool does that - the
+// tool asks for the scan - so it goes to the HTTP API.
 func removeLibraryKeepingItems(t *testing.T, name string) {
 	t.Helper()
 
@@ -42,8 +37,7 @@ func removeLibraryKeepingItems(t *testing.T, name string) {
 	}
 }
 
-// lostSight waits for the server to stop seeing a folder taken off the
-// disk, which it can go on seeing for a moment through the bind mount.
+// lostSight waits for the server to stop seeing a folder taken off the disk, which it can go on seeing for a moment through the bind mount.
 func lostSight(t *testing.T, folder string) {
 	t.Helper()
 
@@ -62,26 +56,21 @@ func orphanCount(t *testing.T) int {
 	return acctest.Num(t, suite.Call(t, "audit_orphans", nil)["total_findings"], "total_findings")
 }
 
-// A library of two folders, one taken off the disk with the library gone and
-// one still there: The Matrix and The Matrix Reloaded in the one removed,
-// The Matrix Revolutions in the one kept. The removed folder is named so that
-// it begins the name of a folder a live library reads (/media/movie beside
-// the Movies library's /media/movies), the shape a renamed folder leaves, and
-// nothing of the live library may be touched.
+// A library of two folders, one taken off the disk with the library gone and one still there: The Matrix and The Matrix Reloaded in the one removed,
+// The Matrix Revolutions in the one kept. The removed folder is named so that it begins the name of a folder a live library reads (/media/movie
+// beside the Movies library's /media/movies), the shape a renamed folder leaves, and nothing of the live library may be touched.
 func TestOrphans(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
 	}
 	movies := typeCount(t, "Movies", "Movie")
 
-	// the fixtures leave nothing outside a library, so anything reported here
-	// is something the sweep should not have counted
+	// the fixtures leave nothing outside a library, so anything reported here is something the sweep should not have counted
 	if audit := suite.Call(t, "audit_orphans", nil); acctest.Num(t, audit["total_findings"], "total_findings") != 0 || acctest.Num(t, audit["items_scanned"], "items_scanned") == 0 {
 		t.Errorf("before anything was removed: %v", audit)
 	}
 
-	// a folder on disk that no library reads: what is under it is real, so
-	// the delete refuses it
+	// a folder on disk that no library reads: what is under it is real, so the delete refuses it
 	present := filepath.Join(testenv.DataDir(), "orphans-present")
 	env.Mkdir(t, testenv.DataDir(), present)
 	t.Cleanup(func() { _ = os.RemoveAll(present) })
@@ -102,8 +91,7 @@ func TestOrphans(t *testing.T) {
 		t.Errorf("a limit over the most one call deletes: %s", msg)
 	}
 
-	// a library of two folders, the removed one holding two films and the
-	// kept one a third
+	// a library of two folders, the removed one holding two films and the kept one a third
 	raw := fixtureVideo(t, "movies", "Arrival (2016)", "Arrival (2016).mp4")
 	removed := filepath.Join(testenv.DataDir(), "movie")
 	kept := filepath.Join(testenv.DataDir(), "orphans-kept")
@@ -145,8 +133,7 @@ func TestOrphans(t *testing.T) {
 	live := env.TreeOf(t, filepath.Join(testenv.DataDir(), "movies"))
 
 	if !isJellyfin() {
-		// one folder taken out of the library, with no scan asked for, and
-		// taken off the disk: Emby has already let go of its films
+		// one folder taken out of the library, with no scan asked for, and taken off the disk: Emby has already let go of its films
 		suite.Call(t, "library_edit", map[string]any{"library": name, "remove_paths": []any{"/media/movie"}})
 		if err := os.RemoveAll(removed); err != nil {
 			t.Fatal(err)
@@ -169,8 +156,7 @@ func TestOrphans(t *testing.T) {
 		return
 	}
 
-	// one of the films held where removing it has to reach: a collection, a
-	// playlist and alice's favourites, each with a film that stays
+	// one of the films held where removing it has to reach: a collection, a playlist and alice's favourites, each with a film that stays
 	matrix := findItem(t, name, "Movie", "The Matrix")
 	arrival := findItem(t, "Movies", "Movie", "Arrival")
 	col := acctest.Str(suite.Call(t, "collection_create", map[string]any{"name": "Zzyzx Orphans", "item_ids": []any{matrix, arrival}})["id"])
@@ -195,10 +181,8 @@ func TestOrphans(t *testing.T) {
 		t.Fatalf("The Matrix is not held: collection %v playlist %v favourite %v", c, p, f)
 	}
 
-	// the library removed without the scan that drops its items, and its
-	// first folder with it. Not while a scan runs: Jellyfin refreshes a new
-	// collection with one, and a scan that finds the library gone drops its
-	// items as surely as the one the removal would have asked for
+	// the library removed without the scan that drops its items, and its first folder with it. Not while a scan runs: Jellyfin refreshes a new
+	// collection with one, and a scan that finds the library gone drops its items as surely as the one the removal would have asked for
 	if err := suite.WaitForScan(); err != nil {
 		t.Fatal(err)
 	}
@@ -265,8 +249,7 @@ func TestOrphans(t *testing.T) {
 		t.Errorf("examples = %v, want the removed folder's films and nothing of the live library's", paths)
 	}
 
-	// a batch at a time, deepest first: the two films go before the folder
-	// that held them, and audit_orphans agrees with what is left after each
+	// a batch at a time, deepest first: the two films go before the folder that held them, and audit_orphans agrees with what is left after each
 	left := found
 	for _, waiting := range []map[string]int{{"Movie": 1, "Folder": 1}, {"Folder": 1}, {}} {
 		out := suite.Call(t, "item_orphans_delete", map[string]any{"folder": "/media/movie", "confirm": true, "limit": 1})
@@ -289,23 +272,20 @@ func TestOrphans(t *testing.T) {
 		t.Errorf("after the last batch = %v", out)
 	}
 
-	// the live library whose folder the removed one's name begins is as it
-	// was, on the server and on disk
+	// the live library whose folder the removed one's name begins is as it was, on the server and on disk
 	if got := typeCount(t, "Movies", "Movie"); got != movies {
 		t.Errorf("Movies holds %d films after the delete, %d before", got, movies)
 	}
 	env.SameTree(t, testenv.DataDir(), live, env.TreeOf(t, filepath.Join(testenv.DataDir(), "movies")))
 
-	// what held The Matrix let it go, and is still there with the film that
-	// stays
+	// what held The Matrix let it go, and is still there with the film that stays
 	if c, p, f := holding(); !slices.Equal(c, []string{"Arrival"}) || !slices.Equal(p, []string{"Arrival"}) || f {
 		t.Errorf("after the delete: collection %v playlist %v favourite %v, want Arrival alone and no favourite", c, p, f)
 	}
 	if n := acctest.Num(t, suite.Call(t, "user_stats", map[string]any{"user": "alice"})["favourites"], "favourites"); n != favourites-1 {
 		t.Errorf("alice has %d favourites, %d before", n, favourites)
 	}
-	// and the server's counts drop by the two films, as does the poster
-	// audit's, neither film having one
+	// and the server's counts drop by the two films, as does the poster audit's, neither film having one
 	if n := acctest.Num(t, suite.Call(t, "server_stats", nil)["movies"], "movies"); n != acctest.Num(t, stats["movies"], "movies")-2 {
 		t.Errorf("server_stats counts %d films, %v before the delete", n, stats["movies"])
 	}
@@ -313,8 +293,7 @@ func TestOrphans(t *testing.T) {
 		t.Errorf("audit_all counts %d films without a poster, %d before the delete", n, posters)
 	}
 
-	// the film still on disk is left for someone to add to a library again,
-	// which takes it back in
+	// the film still on disk is left for someone to add to a library again, which takes it back in
 	if n := orphanCount(t); n != 2 {
 		t.Errorf("after the delete audit_orphans counts %d, want the kept folder and its film", n)
 	}
@@ -325,8 +304,7 @@ func TestOrphans(t *testing.T) {
 	if !acctest.EventuallyWithin(time.Minute, func() bool { return suite.TypeCounts(again)["Movie"] == 1 }) {
 		t.Fatalf("%s never held the kept film", again)
 	}
-	// as the same item: Jellyfin makes an item's id from its path, so the
-	// orphan is taken back in rather than held twice
+	// as the same item: Jellyfin makes an item's id from its path, so the orphan is taken back in rather than held twice
 	if got := findItem(t, again, "Movie", "The Matrix Revolutions"); got != keptFilm {
 		t.Errorf("the kept film is %s in the library it was added to, %s while outside every library", got, keptFilm)
 	}
@@ -335,10 +313,8 @@ func TestOrphans(t *testing.T) {
 	}
 }
 
-// More orphans than one request deletes: a show of sixty episodes, left
-// behind by its library. A call with a limit deletes that many, the episodes
-// first, over two requests; the show, its season and the library's folder
-// wait for the next call with the last episodes, which clears them. DuckTales
+// More orphans than one request deletes: a show of sixty episodes, left behind by its library. A call with a limit deletes that many, the episodes
+// first, over two requests; the show, its season and the library's folder wait for the next call with the last episodes, which clears them. DuckTales
 // (1987), whose first season runs to sixty-five.
 func TestOrphansManyAtOnce(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -435,14 +411,10 @@ func TestOrphansManyAtOnce(t *testing.T) {
 	}
 }
 
-// DeleteItems, the one request item_orphans_delete sends for each batch,
-// against the server itself: Emby 4.10 leaves no orphan for the tool to send
-// it for, and on Jellyfin the tool only names ids it has just read. Two films
-// of a library of their own, one whose file has already gone with no scan
-// since, and between them an id the server never had. Emby deletes both and
-// passes over the unknown id; Jellyfin deletes up to the unknown id and
-// refuses the rest, which is what item_orphans_delete's one-at-a-time
-// fallback is for. And a folder's item on Emby takes its film with it.
+// DeleteItems, the one request item_orphans_delete sends for each batch, against the server itself: Emby 4.10 leaves no orphan for the tool to send
+// it for, and on Jellyfin the tool only names ids it has just read. Two films of a library of their own, one whose file has already gone with no scan
+// since, and between them an id the server never had. Emby deletes both and passes over the unknown id; Jellyfin deletes up to the unknown id and
+// refuses the rest, which is what item_orphans_delete's one-at-a-time fallback is for. And a folder's item on Emby takes its film with it.
 func TestDeleteItemsInOneRequest(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -482,8 +454,7 @@ func TestDeleteItemsInOneRequest(t *testing.T) {
 	}
 
 	if !isJellyfin() {
-		// Emby's ids are numbers, and one it never gave is passed over; the
-		// second film is named by its folder's item, which takes the film
+		// Emby's ids are numbers, and one it never gave is passed over; the second film is named by its folder's item, which takes the film
 		var folder string
 		for _, it := range acctest.Rows(t, suite.Call(t, "library_items", map[string]any{"library": name, "types": "Folder", "limit": 50})["items"], "items") {
 			if acctest.Str(it["path"]) == "/media/bulk-delete/"+films[1] {
@@ -511,8 +482,7 @@ func TestDeleteItemsInOneRequest(t *testing.T) {
 		return
 	}
 
-	// Jellyfin's are GUIDs: it deletes The Matrix, stops at the id it cannot
-	// find, and leaves Reloaded, file and all
+	// Jellyfin's are GUIDs: it deletes The Matrix, stops at the id it cannot find, and leaves Reloaded, file and all
 	const unknown = "0123456789abcdef0123456789abcdef"
 	if err := client.DeleteItems(ctx, []string{matrix, unknown, reloaded}); err == nil {
 		t.Fatal("DeleteItems with an unknown id among them succeeded")

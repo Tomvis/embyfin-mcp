@@ -7,19 +7,14 @@ type LibrarySettings struct {
 	ID             string
 	Name           string
 	CollectionType string
-	// Options is every setting, by the server's own name for it and as the
-	// server sent it: a switch, a number that keeps its digits
-	// (json.Number), a word or a list. What the server keeps for each kind
-	// of item in the library - what fetches its metadata and images, and in
-	// what order - is named "<Kind>.<Setting>" (Movie.MetadataFetchers). A
-	// setting the server sent no value for is left out, and so are the
-	// library's folders (PathInfos): they are its locations, and on Emby
-	// carry the account a share is reached with.
+	// Options is every setting, by the server's own name for it and as the server sent it: a switch, a number that keeps its digits (json.Number), a
+	// word or a list. What the server keeps for each kind of item in the library - what fetches its metadata and images, and in what order - is named
+	// "<Kind>.<Setting>" (Movie.MetadataFetchers). A setting the server sent no value for is left out, and so are the library's folders (PathInfos):
+	// they are its locations, and on Emby carry the account a share is reached with.
 	Options map[string]any
 }
 
-// libraryFolder is a library as either server lists it, of which only what
-// names it and its settings is read.
+// libraryFolder is a library as either server lists it, of which only what names it and its settings is read.
 type libraryFolder struct {
 	Name           string         `json:"Name"`
 	ItemID         string         `json:"ItemId"`
@@ -27,10 +22,8 @@ type libraryFolder struct {
 	LibraryOptions map[string]any `json:"LibraryOptions"`
 }
 
-// LibrarySettings reads every library's settings as the server's own JSON
-// and not into the typed client's model, which knows only the settings of
-// the version it was generated from: a newer server's other settings would
-// not be listed.
+// LibrarySettings reads every library's settings as the server's own JSON and not into the typed client's model, which knows only the settings of the
+// version it was generated from: a newer server's other settings would not be listed.
 func (c *Client) LibrarySettings(ctx context.Context) ([]LibrarySettings, error) {
 	var folders []libraryFolder
 	if c.isEmby() {
@@ -53,9 +46,8 @@ func (c *Client) LibrarySettings(ctx context.Context) ([]LibrarySettings, error)
 	return libraries, nil
 }
 
-// librarySettings lays a library's options out flat: each as the server
-// sent it, the ones kept for each kind of item under the kind's name, and
-// the folders left out.
+// librarySettings lays a library's options out flat: each as the server sent it, the ones kept for each kind of item under the kind's name, and the
+// folders left out.
 func librarySettings(options map[string]any) map[string]any {
 	out := make(map[string]any, len(options))
 	for name, value := range options {

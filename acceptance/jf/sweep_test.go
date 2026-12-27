@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/sweep"
 )
 
-// TestJFReadSweep calls every Jellyfin GET against the fixtures (see
-// sweep_test.go).
+// TestJFReadSweep calls every Jellyfin GET against the fixtures (see sweep_test.go).
 //
 
 func TestJFReadSweep(t *testing.T) {
@@ -34,10 +33,8 @@ func TestJFReadSweep(t *testing.T) {
 	if len(musicArtists) == 0 {
 		t.Fatal("the music fixtures hold no artist")
 	}
-	// Jellyfin 12.1 documents no music genre listing, and /Genres of a music
-	// library lists the genres its tags name. Not the first music genre the
-	// server holds: those include what MusicBrainz says of an artist only the
-	// tags name (The Pink Floyd's acid rock), which no album in the library
+	// Jellyfin 12.1 documents no music genre listing, and /Genres of a music library lists the genres its tags name. Not the first music genre the
+	// server holds: those include what MusicBrainz says of an artist only the tags name (The Pink Floyd's acid rock), which no album in the library
 	// carries to make the genre's image from
 	musicGenres := sdkacc.Must(jfc.Genre.GetGenres(ctx, jf.GetGenresOptions{ParentId: musicID, UserId: adminID})).Answer.Items
 	if len(musicGenres) == 0 {
@@ -51,8 +48,7 @@ func TestJFReadSweep(t *testing.T) {
 	plugins := sdkacc.Must(jfc.Plugin.GetPlugins(ctx)).Answer
 	devices := sdkacc.Must(jfc.Device.GetDevices(ctx)).Answer.Items
 	if len(people) == 0 || len(studios) == 0 || len(logs) == 0 || len(plugins) == 0 || len(devices) == 0 || len(item.MediaSources) == 0 {
-		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d devices, %d media sources",
-			len(people), len(studios), len(logs), len(plugins), len(devices), len(item.MediaSources))
+		t.Fatalf("the fixtures are incomplete: %d people, %d studios, %d logs, %d plugins, %d devices, %d media sources", len(people), len(studios), len(logs), len(plugins), len(devices), len(item.MediaSources))
 	}
 
 	// the film with a subtitle, for the routes that hand one out
@@ -86,8 +82,7 @@ func TestJFReadSweep(t *testing.T) {
 		_, err := jfc.Library.DeleteItem(context.WithoutCancel(ctx), jf.ItemID(music.Id))
 		return err
 	})
-	// and a collection holding the film, once its member has landed (a scan's
-	// refresh can write over it; see TestJFCollections)
+	// and a collection holding the film, once its member has landed (a scan's refresh can write over it; see TestJFCollections)
 	jfScanIdle(ctx, t)
 	collection := sdkacc.Must(jfc.Collection.CreateCollection(ctx, jf.CreateCollectionOptions{Name: "SDK Sweep", Ids: []jf.ItemID{movie.Id}})).Answer.Id
 	t.Cleanup(func() { jfDeleteCollection(context.WithoutCancel(ctx), t, collection) })
@@ -118,8 +113,7 @@ func TestJFReadSweep(t *testing.T) {
 			"Artists/itemId":       string(musicArtists[0].Id),
 			"Artists/name":         musicArtists[0].Name,
 			"Songs/itemId":         string(song.Id),
-			// the track with the .lrc beside it, so the lyric read has
-			// something to answer with
+			// the track with the .lrc beside it, so the lyric read has something to answer with
 			"Audio/itemId":          string(jfSong(t, musicID, sdkacc.LyricTrack).Id),
 			"MusicGenres/genreName": musicGenre.Name,
 			"MusicGenres/name":      musicGenre.Name,
@@ -144,8 +138,7 @@ func TestJFReadSweep(t *testing.T) {
 			"id":            devices[0].Id,
 			"mediaSourceId": string(item.MediaSources[0].Id),
 		},
-		// an API key acts as no user, and Jellyfin answers 400 to a
-		// user-scoped read that does not name one
+		// an API key acts as no user, and Jellyfin answers 400 to a user-scoped read that does not name one
 		Always: map[string]string{"userId": string(adminID)},
 	}
 
@@ -157,8 +150,7 @@ func TestJFReadSweep(t *testing.T) {
 	cases["GetUniversalAudioStream"] = sweep.Case{Options: map[string]any{"Container": "mp3", "UserId": adminID}}
 	// the genre mix is the one route that takes the genre as a required id
 	cases["GetInstantMixFromMusicGenreById"] = sweep.Case{Options: map[string]any{"Id": musicGenre.Id}}
-	// a mix is made from music, and an album is like another by its
-	// artist's other album
+	// a mix is made from music, and an album is like another by its artist's other album
 	cases["GetInstantMixFromItem"] = sweep.Case{Path: map[string]string{"itemId": string(album.Id)}}
 	cases["GetInstantMixFromPlaylist"] = sweep.Case{Path: map[string]string{"itemId": music.Id}}
 	cases["GetSimilarAlbums"] = sweep.Case{Path: map[string]string{"itemId": string(jfAlbum(t, musicID, sdkacc.DarkSide).Id)}}
@@ -170,21 +162,19 @@ func TestJFReadSweep(t *testing.T) {
 		Path:    map[string]string{"itemId": string(subtitled.Id), "mediaSourceId": string(subtitled.MediaSources[0].Id), "index": srtIndex},
 		Options: map[string]any{"SegmentLength": 30},
 	}
-	// a package from the catalogue, and the TMDb plugin's settings (the
-	// first plugin's are one false flag)
+	// a package from the catalogue, and the TMDb plugin's settings (the first plugin's are one false flag)
 	cases["GetPackageInfo"] = sweep.Case{Path: map[string]string{"name": packages[0].Name}}
 	cases["GetPluginConfiguration"] = sweep.Case{Path: map[string]string{"pluginId": plugins[tmdbPlugin].Id}}
-	// the folder listing lists files only unless asked for folders (/media
-	// holds none), and the legacy filters answer for a library
+	// the folder listing lists files only unless asked for folders (/media holds none), and the legacy filters answer for a library
 	cases["GetDirectoryContents"] = sweep.Case{Options: map[string]any{"IncludeDirectories": true}}
 	cases["GetQueryFiltersLegacy"] = sweep.Case{Options: map[string]any{"ParentId": moviesID}}
 
 	sdkacc.RunSweep(t, "jellyfin", jfc, fixtures, cases, jfMissingIDs)
 }
 
-// jfMissingIDs are ids of each kind that nothing on a test server has, all 32 hex digits, and what Jellyfin answers each. An item is read
-// the way the neutral client reads one, and a gone one is a 404, which is how a deleted item is told from an error; a task is a 404 too. A
-// user and a media source are only noted: nothing of embyfin's reads either by its id.
+// jfMissingIDs are ids of each kind that nothing on a test server has, all 32 hex digits, and what Jellyfin answers each. An item is read the way the
+// neutral client reads one, and a gone one is a 404, which is how a deleted item is told from an error; a task is a 404 too. A user and a media
+// source are only noted: nothing of embyfin's reads either by its id.
 var jfMissingIDs = map[string]sweep.Missing{
 	"ItemID":        {ID: "0123456789abcdef0123456789abcdef", Operation: "GetItem", Want: "404"},
 	"TaskID":        {ID: "0123456789abcdef0123456789abcdef", Want: "404"},
@@ -215,8 +205,7 @@ var jfSweepCases = map[string]sweep.Case{
 	"GetSeriesTimer":       {Skip: jfNoTuner},
 	"GetTimer":             {Skip: jfNoTuner},
 
-	// music: the SDK Music library answers the rest (see TestJFReadSweep)
-	// an artist has no image of its own, but a genre answers with one of its
+	// music: the SDK Music library answers the rest (see TestJFReadSweep) an artist has no image of its own, but a genre answers with one of its
 	// items' images, so only the artist route needs classifying
 	"GetArtistImage":     {Status: 404, Why: jfNoImage},
 	"SearchRemoteLyrics": {Skip: jfNoLyricProvider},
@@ -250,8 +239,7 @@ var jfSweepCases = map[string]sweep.Case{
 	"GetPlaylistUser":               {Status: 400, Why: jfKeyNotUser},
 	"GetTrailers":                   {Status: 500, Why: "the trailers route reads the calling user's claims, which an API key does not have (a NullReferenceException in GetIsApiKey), even with a userId"},
 
-	// the GETs that answer, with nothing in it, on a fresh server and the
-	// fixtures: what they read is not there to read
+	// the GETs that answer, with nothing in it, on a fresh server and the fixtures: what they read is not there to read
 	"DiscoverTuners":             {Empty: jfNoTuner},
 	"DiscvoverTuners":            {Empty: jfNoTuner},
 	"GetLiveTvChannels":          {Empty: jfNoTuner},

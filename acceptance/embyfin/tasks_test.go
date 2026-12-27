@@ -10,8 +10,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The library scan is one of the server's tasks, found by its name whatever the server calls it, and it can be started; once it has run, no scan
-// is running.
+// The library scan is one of the server's tasks, found by its name whatever the server calls it, and it can be started; once it has run, no scan is
+// running.
 func TestTheScanTaskRunAndWaitedOut(t *testing.T) {
 	ctx := server(t)
 

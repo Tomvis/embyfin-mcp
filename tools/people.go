@@ -12,10 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// resolvePerson finds a person by exact name (case-insensitive) or id among
-// the people whose name holds the search. When none matches exactly it
-// returns the near ones instead, so a partial name answers with the people it
-// could mean rather than an error; a name nobody has is an error.
+// resolvePerson finds a person by exact name (case-insensitive) or id among the people whose name holds the search. When none matches exactly it
+// returns the near ones instead, so a partial name answers with the people it could mean rather than an error; a name nobody has is an error.
 func resolvePerson(ctx context.Context, client *embyfin.Client, nameOrID string) (found *embyfin.Item, near []embyfin.Item, err error) {
 	nameOrID = strings.TrimSpace(nameOrID)
 	if nameOrID == "" {
@@ -31,8 +29,7 @@ func resolvePerson(ctx context.Context, client *embyfin.Client, nameOrID string)
 		}
 	}
 	if len(people) == 0 {
-		// an id is no search term: look it up as one, when it is shaped like
-		// one (Emby answers a name asked after as an id with a 500)
+		// an id is no search term: look it up as one, when it is shaped like one (Emby answers a name asked after as an id with a 500)
 		if !client.LooksLikeID(nameOrID) {
 			return nil, nil, fmt.Errorf("no person named %q in the library", nameOrID)
 		}
@@ -65,9 +62,8 @@ func registerPersonTools(r *registry) {
 		Credit string `json:"credit"         jsonschema:"Actor, Director, Writer, Producer, GuestStar..."`
 		Role   string `json:"role,omitempty" jsonschema:"the character, for an actor"`
 	}
-	// a TV director, writer or guest star is credited on the episodes they
-	// made or appeared in, not on the series: read for films and series
-	// alone, they had no credits at all
+	// a TV director, writer or guest star is credited on the episodes they made or appeared in, not on the series: read for films and series alone,
+	// they had no credits at all
 	type episodeCredit struct {
 		ID      string `json:"id"`
 		Season  *int   `json:"season"          jsonschema:"0 for the specials; null when the server holds no season number for the episode"`

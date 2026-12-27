@@ -17,43 +17,11 @@ const (
 	noThumbnails = plainType + ": " + plainType + ": No thumbnails created"
 )
 
-// embyLog is lines in the shapes Emby writes, every name, id and path made
-// up: plain lines, a request and its answers, an error report whose later
-// lines each begin with a tab and whose last holds only one, and a short
-// report that goes straight to what went wrong.
-const embyLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n" +
-	"2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en\n" +
-	"2026-01-05 08:32:24.095 Info HttpClient: Http response 200 from https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en after 95ms\n" +
-	"2026-01-05 08:32:30.336 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. Source Ip: host2, Accept=*/*, Host=host1\n" +
-	"2026-01-05 08:32:30.343 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 Response 200 to host2. Time: 6ms. GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. \n" +
-	"2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret. Source Ip: host2, Accept=*/*\n" +
-	"2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n" +
-	"2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n" +
-	"\t*** Error Report ***\n" +
-	"\tVersion: 4.10.1.0\n" +
-	"\tCommand line: /system/EmbyServer.dll -programdata /config\n" +
-	"\tOperating system: Linux version 6.1 (...)\n" +
-	"\tOS/Process: x64/x64\n" +
-	"\tFramework: .NET 8.0.1\n" +
-	"\tRuntime: system/System.Private.CoreLib.dll\n" +
-	"\tProcessor count: 16\n" +
-	"\tData path: /config\n" +
-	"\tApplication path: /system\n" +
-	"\t" + notFound + "\n" +
-	"\t   at Example.Api.Images.ImageService.GetThumbnailImageResult(ImageRequest request)\n" +
-	"\t   at Example.Server.Services.ServiceController.GetTaskResult(Task task)\n" +
-	"\tSource: Example.Api\n" +
-	"\tTargetSite: Void MoveNext()\n" +
-	"\t\n" +
-	"2026-01-05 08:32:41.000 Error ChapterImagesTask: Error creating thumbnails for /media/x/Example (2012)/Example (2012).webm\n" +
-	"\t*** Error Report ***\n" +
-	"\t" + noThumbnails + " for /media/x/Example (2012)/Example (2012).webm 320\n" +
-	"2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret\n" +
-	"2026-01-05 08:34:53.200 Warn App: Slow going\n" +
-	"2026-01-05 08:34:54.000 Info TaskManager: Calculate statistics for all users Completed after 2 minute(s) and 31 seconds\n"
+// embyLog is lines in the shapes Emby writes, every name, id and path made up: plain lines, a request and its answers, an error report whose later
+// lines each begin with a tab and whose last holds only one, and a short report that goes straight to what went wrong.
+const embyLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en\n2026-01-05 08:32:24.095 Info HttpClient: Http response 200 from https://api.example.org/3/tv/2940/season/1?api_key=x_secret&language=en after 95ms\n2026-01-05 08:32:30.336 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. Source Ip: host2, Accept=*/*, Host=host1\n2026-01-05 08:32:30.343 Info DynamicHlsService-0HABC123DEF45:00000379: http/1.1 Response 200 to host2. Time: 6ms. GET http://host1/emby/videos/123456/hls1/main/1002.ts?PlaySessionId=0123456789abcdef0123456789abcdef. \n2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret. Source Ip: host2, Accept=*/*\n2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n\t*** Error Report ***\n\tVersion: 4.10.1.0\n\tCommand line: /system/EmbyServer.dll -programdata /config\n\tOperating system: Linux version 6.1 (...)\n\tOS/Process: x64/x64\n\tFramework: .NET 8.0.1\n\tRuntime: system/System.Private.CoreLib.dll\n\tProcessor count: 16\n\tData path: /config\n\tApplication path: /system\n\t" + notFound + "\n\t   at Example.Api.Images.ImageService.GetThumbnailImageResult(ImageRequest request)\n\t   at Example.Server.Services.ServiceController.GetTaskResult(Task task)\n\tSource: Example.Api\n\tTargetSite: Void MoveNext()\n\t\n2026-01-05 08:32:41.000 Error ChapterImagesTask: Error creating thumbnails for /media/x/Example (2012)/Example (2012).webm\n\t*** Error Report ***\n\t" + noThumbnails + " for /media/x/Example (2012)/Example (2012).webm 320\n2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Client=Example Player&X-Emby-Device-Name=Living Room&X-Emby-Token=x_secret\n2026-01-05 08:34:53.200 Warn App: Slow going\n2026-01-05 08:34:54.000 Info TaskManager: Calculate statistics for all users Completed after 2 minute(s) and 31 seconds\n"
 
-// jellyfinLog is the same for Jellyfin: every line carries the zone, an
-// exception's lines have no prefix at all, and a database command is logged
+// jellyfinLog is the same for Jellyfin: every line carries the zone, an exception's lines have no prefix at all, and a database command is logged
 // across several.
 const jellyfinLog = `[2026-01-05 03:50:34.641 -07:00] [ERR] [71] Example.Server.ScheduledTasks.TaskManager: Error executing Scheduled Task
 Example.Data.Sqlite.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.
@@ -85,9 +53,8 @@ func entries(t *testing.T, f Format, log string) []*Entry {
 	return out
 }
 
-// An Emby log is read as entries: the time, level and source off the first
-// line, the request's number off a line about one, and every line with a
-// tab kept with the line before it. No credential a url carried comes out.
+// An Emby log is read as entries: the time, level and source off the first line, the request's number off a line about one, and every line with a tab
+// kept with the line before it. No credential a url carried comes out.
 func TestScanEmby(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +96,7 @@ func TestScanEmby(t *testing.T) {
 	}
 }
 
-// A Jellyfin log is read the same way: the zone off every line, the class
-// that logged it, and the lines with no prefix kept with the line before.
+// A Jellyfin log is read the same way: the zone off every line, the class that logged it, and the lines with no prefix kept with the line before.
 func TestScanJellyfin(t *testing.T) {
 	t.Parallel()
 
@@ -156,10 +122,8 @@ func TestScanJellyfin(t *testing.T) {
 	}
 }
 
-// What a reader can be handed that is no tidy log: lines before the first
-// entry, a file with no newline at its end, Windows line ends, the marks
-// Emby wraps an address in, a line far longer than any is kept, an entry of
-// more lines than are kept, and nothing at all.
+// What a reader can be handed that is no tidy log: lines before the first entry, a file with no newline at its end, Windows line ends, the marks Emby
+// wraps an address in, a line far longer than any is kept, an entry of more lines than are kept, and nothing at all.
 func TestScanOddInput(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +147,7 @@ func TestScanOddInput(t *testing.T) {
 		t.Errorf("an entry of %d lines kept %d, the last %q", maxMore+25, len(got), got[len(got)-1])
 	}
 
-	// a reader's error is the scan's, and so is the caller's own; ErrStop ends
-	// a scan with neither
+	// a reader's error is the scan's, and so is the caller's own; ErrStop ends a scan with neither
 	failed := errors.New("the connection dropped")
 	if err := Scan(strings.NewReader(embyLog), Emby, func(*Entry) error { return failed }); !errors.Is(err, failed) {
 		t.Errorf("a failing fn = %v", err)
@@ -206,9 +169,8 @@ func mustTime(t *testing.T, s string) (time.Time, bool) {
 	return at, zoned
 }
 
-// A filter picks by time, level and text. A time with no zone is held
-// against what the log's clock read; one with a zone is held against a
-// zoned log's entry as an instant.
+// A filter picks by time, level and text. A time with no zone is held against what the log's clock read; one with a zone is held against a zoned
+// log's entry as an instant.
 func TestFilter(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +194,7 @@ func TestFilter(t *testing.T) {
 	if got := matched(Emby, embyLog, Filter{MinLevel: Warn}); !slices.Equal(got, []int{8, 25, 29}) {
 		t.Errorf("warnings and worse start at lines %v", got)
 	}
-	// text is matched against the whole entry, so what went wrong, on a
-	// later line, finds its entry
+	// text is matched against the whole entry, so what went wrong, on a later line, finds its entry
 	if got := matched(Emby, embyLog, Filter{Include: []*regexp.Regexp{regexp.MustCompile(`Thumbnail set not found`)}}); !slices.Equal(got, []int{8}) {
 		t.Errorf("an entry found by a later line starts at %v", got)
 	}
@@ -278,8 +239,8 @@ func TestFilter(t *testing.T) {
 	}
 }
 
-// Jellyfin writes a session's access token into its own log when the session signs out. A line read from the log must not carry it on, however
-// the token is written after the words, and a line that only speaks of a token keeps its words.
+// Jellyfin writes a session's access token into its own log when the session signs out. A line read from the log must not carry it on, however the
+// token is written after the words, and a line that only speaks of a token keeps its words.
 func TestCleanBlanksASpokenAccessToken(t *testing.T) {
 	t.Parallel()
 

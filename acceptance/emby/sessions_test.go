@@ -12,10 +12,8 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
 )
 
-// TestEmbySessions makes the suite's own session controllable and then sends
-// it the three kinds of command. Nothing is listening on the session's end,
-// so what is asserted is that the server accepts each command for a session
-// that advertises support, and reports the capabilities back.
+// TestEmbySessions makes the suite's own session controllable and then sends it the three kinds of command. Nothing is listening on the session's
+// end, so what is asserted is that the server accepts each command for a session that advertises support, and reports the capabilities back.
 //
 
 func TestEmbySessions(t *testing.T) {
@@ -34,11 +32,9 @@ func TestEmbySessions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// the session's SupportsRemoteControl flag stays false until a websocket
-	// controller attaches; the capabilities are what round-trip
-	// the API key's session reports the key's device rather than the
-	// DeviceId the client header names, so the suite's own session is the
-	// one carrying the capabilities just posted
+	// the session's SupportsRemoteControl flag stays false until a websocket controller attaches; the capabilities are what round-trip the API key's
+	// session reports the key's device rather than the DeviceId the client header names, so the suite's own session is the one carrying the
+	// capabilities just posted
 	sessions := sdkacc.Must(embyc.Sessions.GetSessions(ctx, emby.GetSessionsOptions{})).Answer
 	i := slices.IndexFunc(sessions, func(s emby.SessionSessionInfo) bool {
 		return slices.Contains(s.PlayableMediaTypes, "Video") && slices.Contains(s.SupportedCommands, "Play")
@@ -68,8 +64,7 @@ func TestEmbySessions(t *testing.T) {
 	if _, err := embyc.Sessions.PostSessionsByIdPlayingByCommand(ctx, own.Id, "Seek", emby.PlaystateRequest{Command: "Seek", SeekPositionTicks: 10_000_000}); err != nil {
 		t.Errorf("playstate Seek: %v", err)
 	}
-	// the start: the body leaves a position of 0 out, so the query carries it
-	// (emby-playstate-seek-query), where Emby's own web client sends it
+	// the start: the body leaves a position of 0 out, so the query carries it (emby-playstate-seek-query), where Emby's own web client sends it
 	if _, err := embyc.Sessions.PostSessionsByIdPlayingByCommand(ctx, own.Id, "Seek", emby.PlaystateRequest{Command: "Seek"}, 0); err != nil {
 		t.Errorf("playstate Seek to the start: %v", err)
 	}

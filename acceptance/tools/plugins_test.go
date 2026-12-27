@@ -182,8 +182,8 @@ const (
 	embyPluginHost  = "embydata.com/admin/service/packageFiles/"
 )
 
-// serveEmbyPlugin has the suite's proxy hand Emby a plugin's real file, kept under testdata: the proxy keeps a stand-in for any program it
-// downloads, and Emby checks a plugin's file against its catalogue. A recording run fetches a file not yet kept.
+// serveEmbyPlugin has the suite's proxy hand Emby a plugin's real file, kept under testdata: the proxy keeps a stand-in for any program it downloads,
+// and Emby checks a plugin's file against its catalogue. A recording run fetches a file not yet kept.
 func serveEmbyPlugin(t *testing.T, file string) {
 	t.Helper()
 
@@ -221,8 +221,8 @@ func serveEmbyPlugin(t *testing.T, file string) {
 	})))
 }
 
-// On Emby a real plugin is installed from the catalogue, runs after a restart, is moved to a newer version and back, and is taken out again. An install
-// whose file Emby refuses is an error that says why.
+// On Emby a real plugin is installed from the catalogue, runs after a restart, is moved to a newer version and back, and is taken out again. An
+// install whose file Emby refuses is an error that says why.
 func TestEmbyPluginInstallAndUninstall(t *testing.T) {
 	if isJellyfin() {
 		t.Skip("TestPluginInstallAndUninstall does this on Jellyfin")
@@ -307,8 +307,8 @@ func TestEmbyPluginInstallAndUninstall(t *testing.T) {
 	}
 }
 
-// On Jellyfin a plugin is installed from the catalogue, runs after a restart, is moved to a newer version and back, is switched off and on, and
-// is taken out again.
+// On Jellyfin a plugin is installed from the catalogue, runs after a restart, is moved to a newer version and back, is switched off and on, and is
+// taken out again.
 func TestPluginInstallAndUninstall(t *testing.T) {
 	if !isJellyfin() {
 		t.Skip("TestEmbyPluginInstallAndUninstall does this on Emby")

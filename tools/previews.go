@@ -16,28 +16,21 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Preview thumbnails: the frames a player shows over the seek bar while the
-// viewer scrubs, which Emby keeps in one BIF file a video (see
+// Preview thumbnails: the frames a player shows over the seek bar while the viewer scrubs, which Emby keeps in one BIF file a video (see
 // embyfin.Preview for the file and how the server answers it).
 //
-// Emby makes them from a scheduled task. On 4.10.1 the task takes the videos
-// it has never made any for and passes over the rest, so a file deleted or
-// damaged since - by hand, by a disk, by clearing the metadata folder to
-// make room - stays that way, and nothing on the server says so: the task
-// ends in a second with nothing to do. (A 4.11 beta was seen passing them
-// over too and, days later, making them again from the task; what changed
-// there is not known.) The audit here asks for each video's file as it is
-// on disk now, and the tool beside it makes again the ones the audit finds,
-// one at a time, for the ones the task does not.
+// Emby makes them from a scheduled task. On 4.10.1 the task takes the videos it has never made any for and passes over the rest, so a file deleted or
+// damaged since - by hand, by a disk, by clearing the metadata folder to make room - stays that way, and nothing on the server says so: the task ends
+// in a second with nothing to do. (A 4.11 beta was seen passing them over too and, days later, making them again from the task; what changed there is
+// not known.) The audit here asks for each video's file as it is on disk now, and the tool beside it makes again the ones the audit finds, one at a
+// time, for the ones the task does not.
 
 const (
-	// previewDefaultTypes are the videos read when none are named: what a
-	// library of films or shows holds. A trailer and an extra have none
+	// previewDefaultTypes are the videos read when none are named: what a library of films or shows holds. A trailer and an extra have none
 	previewDefaultTypes = typeMovie + "," + typeEpisode
 	// defaultPreviewChecks is how many videos one audit call asks about
 	defaultPreviewChecks = 5000
-	// previewLookAhead is how many videos the regeneration looks at before
-	// it makes any again: a library mostly sound is read through quickly
+	// previewLookAhead is how many videos the regeneration looks at before it makes any again: a library mostly sound is read through quickly
 	previewLookAhead = 200
 	// how many videos one regeneration call makes again, and for how long
 	defaultRegenerate        = 5
@@ -137,11 +130,7 @@ func registerPreviewTools(r *registry) {
 	client := r.client
 
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_previews",
-		Description: "Find videos whose preview thumbnails are missing or damaged: the frames a player shows over the seek bar while scrubbing, which Emby keeps in one BIF file a video. " +
-			"Emby makes them from a scheduled task, which can pass over a video it made them for before (seen on 4.10.1: a file deleted since stayed missing however often the task ran), and nothing on the server says one is missing or damaged. This asks the server for each video's file as it is on disk now and reads its header and the end of its index, 72 bytes: missing is no file; damaged is a file a player cannot read - empty, not a thumbnail file, or cut off; length is a sound file whose frames stop more than a twentieth of the video's length, and two minutes, short of its end or past it, as one made from another file does, or one on a video whose runtime the server has wrong. A sound file on a video the server holds no runtime for is counted in length_not_judged. " +
-			"Only a library that makes thumbnails is read - extraction on and an interval set, both, in its options - and the others are listed in libraries_off with how many videos each holds, none of them missing anything. Films and episodes by default; a trailer and an extra have none and are not read. " +
-			"Paged, in the order of the files' paths: max_checks videos a call, and next_offset to go on; ids checks a handful. item_previews_regenerate makes them again. Emby only so far: Jellyfin keeps trickplay tiles, which this does not read.",
+		Name: "audit_previews", Description: "Find videos whose preview thumbnails are missing or damaged: the frames a player shows over the seek bar while scrubbing, which Emby keeps in one BIF file a video. Emby makes them from a scheduled task, which can pass over a video it made them for before (seen on 4.10.1: a file deleted since stayed missing however often the task ran), and nothing on the server says one is missing or damaged. This asks the server for each video's file as it is on disk now and reads its header and the end of its index, 72 bytes: missing is no file; damaged is a file a player cannot read - empty, not a thumbnail file, or cut off; length is a sound file whose frames stop more than a twentieth of the video's length, and two minutes, short of its end or past it, as one made from another file does, or one on a video whose runtime the server has wrong. A sound file on a video the server holds no runtime for is counted in length_not_judged. Only a library that makes thumbnails is read - extraction on and an interval set, both, in its options - and the others are listed in libraries_off with how many videos each holds, none of them missing anything. Films and episodes by default; a trailer and an extra have none and are not read. Paged, in the order of the files' paths: max_checks videos a call, and next_offset to go on; ids checks a handful. item_previews_regenerate makes them again. Emby only so far: Jellyfin keeps trickplay tiles, which this does not read.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in previewsIn) (*mcp.CallToolResult, previewsOut, error) {
 		out, err := auditPreviews(ctx, client, in)
 
@@ -149,34 +138,26 @@ func registerPreviewTools(r *registry) {
 	})
 
 	add(r, writeTool, &mcp.Tool{
-		Name: "item_previews_regenerate",
-		Description: "Make a video's preview thumbnails again on Emby, for the videos audit_previews finds: ids names them, or library takes that library's next videos whose thumbnails are missing or damaged, and with length true the ones that are sound but the wrong length for the video. A video whose thumbnails are sound and fit it is left alone. " +
-			"One video at a time, each waited for before the next is asked: Emby reads the whole video to make them and runs the refreshes it is asked for one after another, so nothing queues behind this call. It stops at limit videos or after minutes, and with library answers next_offset to go on from. " +
-			"Emby's own scheduled task is the way to make many, and this is for the ones it passes over. Emby has no request for the thumbnails alone, so this sends the narrowest refresh that makes them: full for the item's metadata, replacing none of it, and fetching no images. That refresh also reads the file's streams again, fills a field the item has empty from its nfo or its metadata providers, and in a library that saves nfo files writes the item's nfo again, the same when nothing changed. also_changed names every field of the item that reads differently after; nothing puts them back. A video holding no provider id in a library that fetches metadata is skipped unless unmatched is true, because that refresh may match it to a title. " +
-			"Each row says made, with how many thumbnails, and says so when they still do not fit the runtime the server holds; not_made, when Emby ran the refresh and left no sound file, as for a video it cannot read; asked, when the refresh had not run after ten minutes - it is made when its turn comes, and the call stops there rather than queue more behind it; skipped, with why; or failed, with the error, where the call also stops. Emby only so far.",
+		Name: "item_previews_regenerate", Description: "Make a video's preview thumbnails again on Emby, for the videos audit_previews finds: ids names them, or library takes that library's next videos whose thumbnails are missing or damaged, and with length true the ones that are sound but the wrong length for the video. A video whose thumbnails are sound and fit it is left alone. One video at a time, each waited for before the next is asked: Emby reads the whole video to make them and runs the refreshes it is asked for one after another, so nothing queues behind this call. It stops at limit videos or after minutes, and with library answers next_offset to go on from. Emby's own scheduled task is the way to make many, and this is for the ones it passes over. Emby has no request for the thumbnails alone, so this sends the narrowest refresh that makes them: full for the item's metadata, replacing none of it, and fetching no images. That refresh also reads the file's streams again, fills a field the item has empty from its nfo or its metadata providers, and in a library that saves nfo files writes the item's nfo again, the same when nothing changed. also_changed names every field of the item that reads differently after; nothing puts them back. A video holding no provider id in a library that fetches metadata is skipped unless unmatched is true, because that refresh may match it to a title. Each row says made, with how many thumbnails, and says so when they still do not fit the runtime the server holds; not_made, when Emby ran the refresh and left no sound file, as for a video it cannot read; asked, when the refresh had not run after ten minutes - it is made when its turn comes, and the call stops there rather than queue more behind it; skipped, with why; or failed, with the error, where the call also stops. Emby only so far.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in regenerateIn) (*mcp.CallToolResult, regenerateOut, error) {
 		out, err := regeneratePreviews(ctx, client, in, previewRun{
 			make: func(ctx context.Context, id string) (embyfin.Preview, bool, error) {
 				return client.RegeneratePreview(ctx, id, previewPatience)
-			},
-			now: time.Now,
+			}, now: time.Now,
 		})
 
 		return nil, out, err
 	})
 }
 
-// previewRun is what a regeneration is run with: how a video's thumbnails
-// are made again - what the server holds after, and whether the refresh was
-// seen to run - and the clock its minutes are counted on. The tests give it
-// a server that answers at once and a clock that jumps.
+// previewRun is what a regeneration is run with: how a video's thumbnails are made again - what the server holds after, and whether the refresh was
+// seen to run - and the clock its minutes are counted on. The tests give it a server that answers at once and a clock that jumps.
 type previewRun struct {
 	make func(ctx context.Context, itemID string) (after embyfin.Preview, ran bool, err error)
 	now  func() time.Time
 }
 
-// previewVideo is one video and the library whose folders hold it, nil for
-// a video in none.
+// previewVideo is one video and the library whose folders hold it, nil for a video in none.
 type previewVideo struct {
 	item    embyfin.Item
 	library *embyfin.VirtualFolder
@@ -194,8 +175,7 @@ func (v *previewVideo) libraryName() string {
 	return v.library.Name
 }
 
-// off says why a video's thumbnails are not read, for one whose library
-// makes none.
+// off says why a video's thumbnails are not read, for one whose library makes none.
 func (v *previewVideo) off() string {
 	if v.library == nil {
 		return "in no library's folders, so no library's options say whether Emby makes preview thumbnails for them"
@@ -204,8 +184,7 @@ func (v *previewVideo) off() string {
 	return "the library's options make no preview thumbnails (extraction off, or no interval set), so Emby keeps none for its videos"
 }
 
-// previewTypes reads the types a call names: some of previewKinds, films
-// and episodes when none are named.
+// previewTypes reads the types a call names: some of previewKinds, films and episodes when none are named.
 func previewTypes(types string) ([]string, error) {
 	var kinds []string
 	for t := range strings.SplitSeq(cmp.Or(strings.TrimSpace(types), previewDefaultTypes), ",") {
@@ -225,9 +204,8 @@ func previewTypes(types string) ([]string, error) {
 	return kinds, nil
 }
 
-// previewVideos reads the videos a call is about - the ids', or a library's,
-// or every library's - each with the library that holds it, in the order of
-// their paths: the order a folder is read in, and the same on every call.
+// previewVideos reads the videos a call is about - the ids', or a library's, or every library's - each with the library that holds it, in the order
+// of their paths: the order a folder is read in, and the same on every call.
 func previewVideos(ctx context.Context, client *embyfin.Client, library string, ids []string, types string) (videos []previewVideo, note string, err error) {
 	if client.Backend() != embyfin.Emby {
 		return nil, "", embyfin.ErrNoPreviewFiles
@@ -245,8 +223,7 @@ func previewVideos(ctx context.Context, client *embyfin.Client, library string, 
 		if library != "" {
 			return nil, "", errors.New("give library or ids, not both: a video is already in one library")
 		}
-		// read first: an id the server cannot use as a filter is not a
-		// narrower sweep, it is the whole library or nothing (see checkIDs)
+		// read first: an id the server cannot use as a filter is not a narrower sweep, it is the whole library or nothing (see checkIDs)
 		if err := checkIDs(ctx, client, ids, kinds, "videos"); err != nil {
 			return nil, "", err
 		}
@@ -263,8 +240,7 @@ func previewVideos(ctx context.Context, client *embyfin.Client, library string, 
 
 	read, err := client.ReadAll(ctx, opts, embyfin.ToAnswer, func(items []embyfin.Item) bool {
 		for i := range items {
-			// a featurette Emby took for an episode is an extra, and a
-			// record of an episode with no file has no video to scrub
+			// a featurette Emby took for an episode is an extra, and a record of an episode with no file has no video to scrub
 			if extraEpisode(&items[i]) || !items[i].HasFile() {
 				continue
 			}
@@ -283,10 +259,8 @@ func previewVideos(ctx context.Context, client *embyfin.Client, library string, 
 	return videos, read.Changed(), nil
 }
 
-// previewProblem judges what the server holds of a video's thumbnails: the
-// problem's name and what to say of it, both empty for a sound file that
-// fits the video. judged is false for a sound file on a video the server
-// holds no runtime for, whose length cannot be held against anything.
+// previewProblem judges what the server holds of a video's thumbnails: the problem's name and what to say of it, both empty for a sound file that
+// fits the video. judged is false for a sound file on a video the server holds no runtime for, whose length cannot be held against anything.
 func previewProblem(p *embyfin.Preview, it *embyfin.Item) (problem, detail string, judged bool) {
 	switch {
 	case p.Missing():
@@ -305,20 +279,17 @@ func previewProblem(p *embyfin.Preview, it *embyfin.Item) (problem, detail strin
 		return "", "", true
 	}
 
-	// which of the two is wrong cannot be told from here: a runtime the
-	// server read wrong makes sound thumbnails look too long (seen on a real
+	// which of the two is wrong cannot be told from here: a runtime the server read wrong makes sound thumbnails look too long (seen on a real
 	// library: an hour of thumbnails on a film the server times at 8 s)
 	why := "they stop short of its end: cut short, or made from another file than the one there now"
 	if p.Covers() > runtime {
 		why = "they run past its end: made from another file than the one there now, or the runtime the server holds is wrong"
 	}
 
-	return previewLength, fmt.Sprintf("%d thumbnails %s apart reach %s, and the server times the video at %s: %s",
-		p.Thumbnails, runtimeSaid(int(p.Interval.Seconds())), runtimeSaid(int(p.Covers().Seconds())), runtimeSaid(int(runtime.Seconds())), why), true
+	return previewLength, fmt.Sprintf("%d thumbnails %s apart reach %s, and the server times the video at %s: %s", p.Thumbnails, runtimeSaid(int(p.Interval.Seconds())), runtimeSaid(int(p.Covers().Seconds())), runtimeSaid(int(runtime.Seconds())), why), true
 }
 
-// readPreviews asks the server about each video's thumbnails, a few at
-// once. A request that fails ends the read and names the video.
+// readPreviews asks the server about each video's thumbnails, a few at once. A request that fails ends the read and names the video.
 func readPreviews(ctx context.Context, client *embyfin.Client, videos []previewVideo) ([]embyfin.Preview, error) {
 	previews := make([]embyfin.Preview, len(videos))
 	err := parallel.Each(ctx, len(videos), readsAtOnce, func(ctx context.Context, i int) error {
@@ -334,8 +305,7 @@ func readPreviews(ctx context.Context, client *embyfin.Client, videos []previewV
 	return previews, err
 }
 
-// previewsOff counts the videos whose library makes no thumbnails, by
-// library, and answers the ones whose library does.
+// previewsOff counts the videos whose library makes no thumbnails, by library, and answers the ones whose library does.
 func previewsOff(videos []previewVideo) (makes []previewVideo, off []previewsOffRow) {
 	at := map[string]int{}
 	for i := range videos {
@@ -403,16 +373,13 @@ func auditPreviews(ctx context.Context, client *embyfin.Client, in previewsIn) (
 	return out, nil
 }
 
-// itemBookkeeping are the fields of an item the server moves on every save,
-// whatever the save changed, and a user's own state of it: none of them is
+// itemBookkeeping are the fields of an item the server moves on every save, whatever the save changed, and a user's own state of it: none of them is
 // what a refresh did to the item.
 var itemBookkeeping = []string{"Etag", "DateModified", "UserData", "ServerId"}
 
-// withoutChapterImages is a part of an item less the image tag on each of
-// its chapters. Emby shows a chapter's picture out of the video's preview
-// thumbnails, so every chapter gains a tag when the thumbnails are made and
-// loses it when they go (seen on 4.10.1): that is the thumbnails themselves,
-// and not something else the refresh did.
+// withoutChapterImages is a part of an item less the image tag on each of its chapters. Emby shows a chapter's picture out of the video's preview
+// thumbnails, so every chapter gains a tag when the thumbnails are made and loses it when they go (seen on 4.10.1): that is the thumbnails
+// themselves, and not something else the refresh did.
 func withoutChapterImages(v any, inChapters bool) any {
 	switch v := v.(type) {
 	case map[string]any:
@@ -437,9 +404,8 @@ func withoutChapterImages(v any, inChapters bool) any {
 	return v
 }
 
-// alsoChanged names the fields of an item that read differently after a
-// refresh than before it, as the server names them, in order: what the
-// refresh did besides making the thumbnails.
+// alsoChanged names the fields of an item that read differently after a refresh than before it, as the server names them, in order: what the refresh
+// did besides making the thumbnails.
 func alsoChanged(before, after map[string]any) []string {
 	var changed []string
 	for field := range before {
@@ -556,8 +522,7 @@ func regeneratePreviews(ctx context.Context, client *embyfin.Client, in regenera
 				break
 			}
 			out.Checked++
-			// a refresh searches for what an item is missing, and an item
-			// with no id is missing its match
+			// a refresh searches for what an item is missing, and an item with no id is missing its match
 			if len(v.item.ProviderIDs) == 0 && !v.library.FetchersOff(v.item.Type) && !in.Unmatched {
 				row(v, was, "skipped", "it holds no provider id and its library fetches metadata, so the refresh that makes thumbnails may match it to a title: identify it first, or pass unmatched true to take it as it is")
 				out.Skipped++
@@ -607,8 +572,7 @@ func regeneratePreviews(ctx context.Context, client *embyfin.Client, in regenera
 				break
 			}
 			r.AlsoChanged = alsoChanged(before, now)
-			// against the runtime the item holds now: the refresh read the
-			// file's streams again
+			// against the runtime the item holds now: the refresh read the file's streams again
 			refreshed := v.item
 			if ticks, ok := now["RunTimeTicks"].(float64); ok {
 				refreshed.RunTimeTicks = int64(ticks)

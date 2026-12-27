@@ -5,11 +5,9 @@ import (
 	"testing"
 )
 
-// C7, guarding A6: the golden corpus. Real release names, in the shapes the
-// folder that exposed this holds them - dots for spaces, a title made of
-// hyphens and digits, "and" against "&", an apostrophe the scene drops, a
-// year in brackets - against what each should be read as. A parser is only
-// as good as the names it has met, so this list grows rather than changes.
+// C7, guarding A6: the golden corpus. Real release names, in the shapes the folder that exposed this holds them - dots for spaces, a title made of
+// hyphens and digits, "and" against "&", an apostrophe the scene drops, a year in brackets - against what each should be read as. A parser is only as
+// good as the names it has met, so this list grows rather than changes.
 func TestParseRelease(t *testing.T) {
 	t.Parallel()
 
@@ -41,13 +39,11 @@ func TestParseRelease(t *testing.T) {
 		{"Severance.S02E07.1080p.ATVP.WEB-DL.mkv", "Severance", 0, 2, 7, 0},
 		// a plain title, which is what a person types
 		{"Abbott Elementary", "Abbott Elementary", 0, 0, 0, 0},
-		// a title ending in a year and the release year after it: the last
-		// year dates the release, the one before it is the title's
+		// a title ending in a year and the release year after it: the last year dates the release, the one before it is the title's
 		{"Blade.Runner.2049.2017.1080p.BluRay.x264-GRP", "Blade Runner 2049", 2017, 0, 0, 0},
 		{"Zzyzx.1984.2020.1080p", "Zzyzx 1984", 2020, 0, 0, 0},
-		// a year after the encode's first word is none of the release's,
-		// and a year after an edition's words is a re-release's: the first
-		// year the title leaves dates the release
+		// a year after the encode's first word is none of the release's, and a year after an edition's words is a re-release's: the first year the
+		// title leaves dates the release
 		{"Zzyzx.Race.2000.1080p.x264-2023", "Zzyzx Race", 2000, 0, 0, 0},
 		// (a year later than next year dates nothing, 2049 among them)
 		{"Blade.Runner.2049.2160p.Remux-2023", "Blade Runner 2049", 0, 0, 0, 0},
@@ -56,8 +52,7 @@ func TestParseRelease(t *testing.T) {
 		{"Zzyzx.1982.Remastered.2021", "Zzyzx", 1982, 0, 0, 0},
 		{"Blade.Runner.1982.The.Final.Cut.2007", "Blade Runner", 1982, 0, 0, 0},
 		{"Zzyzx.1979.Directors.Cut.2003", "Zzyzx", 1979, 0, 0, 0},
-		// an edition's words that would leave nothing, or an article, are
-		// the title
+		// an edition's words that would leave nothing, or an article, are the title
 		{"The.Final.Cut.2004", "The Final Cut", 2004, 0, 0, 0},
 		{"A.Directors.Cut.2020", "A Directors Cut", 2020, 0, 0, 0},
 		// an edition's words end the title, not the search for its year
@@ -78,9 +73,8 @@ func TestParseRelease(t *testing.T) {
 		{"9-1-1.S01E01.1080p.WEB", "9-1-1", 0, 1, 1, 0},
 		{"Paramount+ Zzyzx.S01E01.1080p.WEB", "Paramount+ Zzyzx", 0, 1, 1, 0},
 
-		// and the same shows once FileBot has renamed them, where the answer
-		// is spread across the path: the folder names the show and the year,
-		// the file numbers the episode
+		// and the same shows once FileBot has renamed them, where the answer is spread across the path: the folder names the show and the year, the
+		// file numbers the episode
 		{"Severance - S01E01 - Good News About Hell.mkv", "Severance", 0, 1, 1, 0},
 		{"Severance (2022) - S01E01 - Good News About Hell.mkv", "Severance", 2022, 1, 1, 0},
 		{"Severance/Season 01/Severance - S01E01 - Good News About Hell.mkv", "Severance", 0, 1, 1, 0},
@@ -95,8 +89,7 @@ func TestParseRelease(t *testing.T) {
 		// and its spelling of a file holding two episodes
 		{"The Expanse - S01E01-E02 - Dulcinea.mkv", "The Expanse", 0, 1, 1, 2},
 
-		// a slash alone does not make a path: titles have them. Read as paths
-		// these were "Vicious", "Tuck" and "20", and "Vicious" then matched a
+		// a slash alone does not make a path: titles have them. Read as paths these were "Vicious", "Tuck" and "20", and "Vicious" then matched a
 		// different show at 1.0
 		{"Sweet/Vicious", "Sweet/Vicious", 0, 0, 0, 0},
 		{"Nip/Tuck", "Nip/Tuck", 0, 0, 0, 0},
@@ -104,9 +97,8 @@ func TestParseRelease(t *testing.T) {
 		{"Nip/Tuck (2003)", "Nip/Tuck", 2003, 0, 0, 0},
 		{"Sweet/Vicious S01E01 1080p WEB H264-GROUP", "Sweet/Vicious", 0, 1, 1, 0},
 		{"Nip/Tuck - S02E03 - Manny Skerritt", "Nip/Tuck", 0, 2, 3, 0},
-		// and a path is still read as one, by what no title carries: a
-		// season folder, a leading separator, a drive, a file extension, or a
-		// show's folder named with its year
+		// and a path is still read as one, by what no title carries: a season folder, a leading separator, a drive, a file extension, or a show's
+		// folder named with its year
 		{"Severance (2022)/Season 02/Severance - S02E07 - Chikhai Bardo.mkv", "Severance", 2022, 2, 7, 0},
 		{"/tv/Nip Tuck (2003)/Season 01/Nip Tuck - S01E01.mkv", "Nip Tuck", 2003, 1, 1, 0},
 		{`D:\TV\Severance (2022)\Season 01\Severance - S01E01 - Good News About Hell.mkv`, "Severance", 2022, 1, 1, 0},
@@ -170,8 +162,7 @@ func TestTitleScore(t *testing.T) {
 	}
 }
 
-// A title in another script is a title. Folding to a-z and 0-9 left nothing of
-// one, and nothing scores 0 even against itself: 千と千尋の神隠し could not be
+// A title in another script is a title. Folding to a-z and 0-9 left nothing of one, and nothing scores 0 even against itself: 千と千尋の神隠し could not be
 // found by its own name, nor any Russian or Greek series by any name.
 func TestTitleScoreReadsEveryScript(t *testing.T) {
 	t.Parallel()
@@ -209,8 +200,7 @@ func TestTitleScoreReadsEveryScript(t *testing.T) {
 	}
 }
 
-// A year later than next year dates no release: it is the title's own, or
-// a group's number. Read as of 2026, a 2049 or a 2077 is part of the title.
+// A year later than next year dates no release: it is the title's own, or a group's number. Read as of 2026, a 2049 or a 2077 is part of the title.
 func TestParseReleaseTakesNoYearFromTheFuture(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +222,7 @@ func TestParseReleaseTakesNoYearFromTheFuture(t *testing.T) {
 	}
 }
 
-// The parser never hands back an empty title, whatever it is given: a caller
-// that gets "" would search the whole library.
+// The parser never hands back an empty title, whatever it is given: a caller that gets "" would search the whole library.
 func TestParseReleaseAlwaysNamesSomething(t *testing.T) {
 	t.Parallel()
 
@@ -248,9 +237,8 @@ func TestParseReleaseAlwaysNamesSomething(t *testing.T) {
 	}
 }
 
-// The shapes release names arrive in, named one at a time so a failure says
-// which rule broke. The names are made up; the shapes are the ones that broke
-// the parser.
+// The shapes release names arrive in, named one at a time so a failure says which rule broke. The names are made up; the shapes are the ones that
+// broke the parser.
 func TestParseReleaseShapes(t *testing.T) {
 	t.Parallel()
 
@@ -286,10 +274,9 @@ func TestParseReleaseShapes(t *testing.T) {
 	}
 }
 
-// Accents fold the way apostrophes and colons do, and for the same reason:
-// scene naming drops them, and Emby's own search drops them too - a search for
-// "90 Day Fiance" finds "90 Day Fiancé". A scorer that kept them would rank the
-// very series the search just found at 0.5 and refuse to commit to it.
+// Accents fold the way apostrophes and colons do, and for the same reason: scene naming drops them, and Emby's own search drops them too - a search
+// for "90 Day Fiance" finds "90 Day Fiancé". A scorer that kept them would rank the very series the search just found at 0.5 and refuse to commit to
+// it.
 func TestTitleScoreFoldsAccents(t *testing.T) {
 	t.Parallel()
 
@@ -313,10 +300,8 @@ func TestTitleScoreFoldsAccents(t *testing.T) {
 	}
 }
 
-// A dotted acronym is a whole genre of title, and it broke worse than the
-// apostrophes did. "Chicago P.D." against a search for "Chicago PD" did not
-// just score low: the punctuation strip turned P.D. into two words, so it
-// scored BELOW Chicago Fire, Hope, Justice and Med, which at least share a
+// A dotted acronym is a whole genre of title, and it broke worse than the apostrophes did. "Chicago P.D." against a search for "Chicago PD" did not
+// just score low: the punctuation strip turned P.D. into two words, so it scored BELOW Chicago Fire, Hope, Justice and Med, which at least share a
 // whole word. The right answer ranked under four wrong ones.
 func TestTitleScoreFoldsDottedAcronyms(t *testing.T) {
 	t.Parallel()
@@ -347,17 +332,15 @@ func TestTitleScoreFoldsDottedAcronyms(t *testing.T) {
 		t.Errorf("Dr. Who: %v", score)
 	}
 
-	// the release name spells the same acronym with its dots already turned
-	// into spaces, and that has to land on the same word
+	// the release name spells the same acronym with its dots already turned into spaces, and that has to land on the same word
 	for _, spelling := range []string{"Marvels.Agents.of.S.H.I.E.L.D", "Marvels Agents of S H I E L D", "Marvels Agents of SHIELD"} {
 		if score, _ := Score(ParseRelease(spelling).Title, "Marvel's Agents of S.H.I.E.L.D."); score != 1 {
 			t.Errorf("%q scored %v", spelling, score)
 		}
 	}
 
-	// a number straight after the acronym's last point is a word of its
-	// own, as it is with a space before it or with the dots turned to
-	// spaces: a film named after its own folder read as another film's
+	// a number straight after the acronym's last point is a word of its own, as it is with a space before it or with the dots turned to spaces: a
+	// film named after its own folder read as another film's
 	for _, spelling := range []string{"Zzyzx Invasion - Q.R.S.1", "Zzyzx Invasion - Q.R.S. 1", "Zzyzx Invasion - Q R S 1", "Zzyzx.Invasion.Q.R.S.1"} {
 		if got := Normalise(spelling); got != "zzyzx invasion qrs 1" {
 			t.Errorf("%q folds to %q, want zzyzx invasion qrs 1", spelling, got)
@@ -371,22 +354,18 @@ func TestTitleScoreFoldsDottedAcronyms(t *testing.T) {
 		t.Error("an acronym with a number after it reads the same as the acronym alone")
 	}
 
-	// single letters that are words in their own right are not an acronym:
-	// the ampersand in "A&E" becomes "and", which breaks the run
+	// single letters that are words in their own right are not an acronym: the ampersand in "A&E" becomes "and", which breaks the run
 	if score, _ := Score("24 Hours in A and E", "24 Hours in A&E"); score != 1 {
 		t.Errorf("24 Hours in A&E: %v", score)
 	}
 }
 
-// A prefix match is two different facts pointing opposite ways, and reading
-// them as one is how a spin-off resolves to its parent. "Law and Order SVU"
-// scored 0.91 against "Law & Order" - over the floor, acted on unattended -
-// and the library was holding Special Victims Unit all along.
+// A prefix match is two different facts pointing opposite ways, and reading them as one is how a spin-off resolves to its parent. "Law and Order SVU"
+// scored 0.91 against "Law & Order" - over the floor, acted on unattended - and the library was holding Special Victims Unit all along.
 func TestTitleScoreReadsPrefixesDirectionally(t *testing.T) {
 	t.Parallel()
 
-	// the name carries words the library's title does not: those words are
-	// what says which show it is, so this cannot be acted on
+	// the name carries words the library's title does not: those words are what says which show it is, so this cannot be acted on
 	for _, tc := range []struct{ release, library string }{
 		{"Law and Order SVU", "Law & Order"},
 		{"CSI Miami", "CSI"},
@@ -398,24 +377,21 @@ func TestTitleScoreReadsPrefixesDirectionally(t *testing.T) {
 		}
 	}
 
-	// the other way round is the Doctor Who Confidential case, which is worth
-	// something but still not a certainty
+	// the other way round is the Doctor Who Confidential case, which is worth something but still not a certainty
 	score, _ := Score("Doctor Who", "Doctor Who Confidential")
 	if score < 0.8 || score >= 1 {
 		t.Errorf("Doctor Who against its spin-off scored %v", score)
 	}
 }
 
-// An abbreviation is usually the only thing in a name saying WHICH show it
-// is, so it has to be read rather than dropped.
+// An abbreviation is usually the only thing in a name saying WHICH show it is, so it has to be read rather than dropped.
 func TestTitleScoreReadsAcronyms(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct{ release, library string }{
 		{"Law and Order SVU", "Law & Order: Special Victims Unit"},
 		{"CSI NY", "CSI: New York"},
-		// and the same in reverse, when the name spells out what the library
-		// abbreviates
+		// and the same in reverse, when the name spells out what the library abbreviates
 		{"Law and Order Special Victims Unit", "Law & Order SVU"},
 	} {
 		score, how := Score(tc.release, tc.library)

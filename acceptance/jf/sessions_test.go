@@ -12,10 +12,8 @@ import (
 	"github.com/katbyte/go-kt/pointer"
 )
 
-// TestJFSessions makes the suite's own session controllable and then sends
-// it the three kinds of command. Nothing is listening on the session's end,
-// so what is asserted is that the server accepts each command for a session
-// that advertises support, and reports the capabilities back.
+// TestJFSessions makes the suite's own session controllable and then sends it the three kinds of command. Nothing is listening on the session's end,
+// so what is asserted is that the server accepts each command for a session that advertises support, and reports the capabilities back.
 //
 
 func TestJFSessions(t *testing.T) {
@@ -38,8 +36,7 @@ func TestJFSessions(t *testing.T) {
 		t.Fatalf("no controllable session for device %q after PostCapabilities: %+v", sdkacc.DeviceID, sessions)
 	}
 	own := sessions[i]
-	// the session's own SupportsMediaControl flag stays false until a
-	// websocket controller attaches; the capabilities are what round-trip
+	// the session's own SupportsMediaControl flag stays false until a websocket controller attaches; the capabilities are what round-trip
 	if own.SupportsMediaControl {
 		t.Errorf("SupportsMediaControl is true for a session with no websocket: %+v", own)
 	}

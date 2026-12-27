@@ -14,10 +14,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// configGroups sorts a server's settings into groups by their names, first
-// match first: by rule and not by list, so that both servers' settings fall
-// into them and one a server adds lands somewhere sensible without anyone
-// naming it here.
+// configGroups sorts a server's settings into groups by their names, first match first: by rule and not by list, so that both servers' settings fall
+// into them and one a server adds lands somewhere sensible without anyone naming it here.
 var configGroups = []struct {
 	name  string
 	holds func(setting string) bool
@@ -56,17 +54,14 @@ func configGroupOf(setting string) string {
 	return "other"
 }
 
-// configSecret says whether a setting holds a credential, by its name: its
-// value is never given.
+// configSecret says whether a setting holds a credential, by its name: its value is never given.
 func configSecret(setting string) bool {
 	return containsAny(setting, "Password", "Secret", "Token", "ApiKey")
 }
 
-// configFlat lays a settings document out one setting a name: a group of
-// settings inside it becomes "Group.Setting", a list of words or numbers
-// stays a list, and a list of documents - what fetches metadata for each
-// kind of item, where plugins come from - is given whole only when full is
-// set, and otherwise as how many it holds. A credential is blanked.
+// configFlat lays a settings document out one setting a name: a group of settings inside it becomes "Group.Setting", a list of words or numbers stays
+// a list, and a list of documents - what fetches metadata for each kind of item, where plugins come from - is given whole only when full is set, and
+// otherwise as how many it holds. A credential is blanked.
 func configFlat(doc map[string]any, full bool) map[string]any {
 	out := map[string]any{}
 	var lay func(prefix string, v any)
@@ -103,19 +98,15 @@ func configFlat(doc map[string]any, full bool) map[string]any {
 type configRule struct {
 	// kind is "switch", "number" or "numbers"
 	kind string
-	// least and most bound a number, or each of a list of them; most 0 is
-	// no upper bound
+	// least and most bound a number, or each of a list of them; most 0 is no upper bound
 	least, most int64
 	// about says what the setting does, for the refusal that names it
 	about string
 }
 
-// jellyfinEditable are the settings server_config_edit changes on Jellyfin:
-// the ones that tune how hard and how the server works at making trickplay
-// images and at scanning, where a wrong value costs speed or a failed run
-// and no data. The bounds are the ones Jellyfin's own dashboard puts on each
-// field. Nothing else in the document is changed through this tool: it also
-// holds where the server keeps its data, where it fetches plugins from, and
+// jellyfinEditable are the settings server_config_edit changes on Jellyfin: the ones that tune how hard and how the server works at making trickplay
+// images and at scanning, where a wrong value costs speed or a failed run and no data. The bounds are the ones Jellyfin's own dashboard puts on each
+// field. Nothing else in the document is changed through this tool: it also holds where the server keeps its data, where it fetches plugins from, and
 // who may reach it.
 var jellyfinEditable = map[string]configRule{
 	"TrickplayOptions.EnableHwAcceleration":         {kind: "switch", about: "decode on hardware when making trickplay images"},
@@ -154,8 +145,7 @@ func whole(v any) (int64, bool) {
 	}
 }
 
-// check reads a value given for a setting as what the rule allows, in the
-// form it is sent to the server in.
+// check reads a value given for a setting as what the rule allows, in the form it is sent to the server in.
 func (r configRule) check(name string, v any) (any, error) {
 	bounded := func(n int64) error {
 		if n < r.least || (r.most > 0 && n > r.most) {
@@ -204,8 +194,7 @@ func (r configRule) check(name string, v any) (any, error) {
 	}
 }
 
-// configAt finds a setting in a document by its flat name, with the group
-// that holds it, so that it can be read and set in place.
+// configAt finds a setting in a document by its flat name, with the group that holds it, so that it can be read and set in place.
 func configAt(doc map[string]any, name string) (holder map[string]any, key string, found bool) {
 	holder = doc
 	parts := strings.Split(name, ".")
@@ -222,8 +211,7 @@ func configAt(doc map[string]any, name string) (holder map[string]any, key strin
 	return holder, key, found
 }
 
-// sameSetting holds two values of a setting against each other as the
-// server's JSON would spell them.
+// sameSetting holds two values of a setting against each other as the server's JSON would spell them.
 func sameSetting(a, b any) bool {
 	x, err1 := json.Marshal(a)
 	y, err2 := json.Marshal(b)
@@ -300,10 +288,8 @@ func registerConfigTools(r *registry) {
 		Note           string         `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "server_config_edit",
-		Description: "Change the server-wide settings that tune how the server works, and no others, on Jellyfin: how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them. " +
-			"Each value is checked against the bounds Jellyfin's own dashboard puts on it before anything is sent, every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. " +
-			"A wrong value here costs speed or a failed run of a task, not data: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The trickplay settings take effect for images made from then on; images already made are not made again.",
+		Name:        "server_config_edit",
+		Description: "Change the server-wide settings that tune how the server works, and no others, on Jellyfin: how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them. Each value is checked against the bounds Jellyfin's own dashboard puts on it before anything is sent, every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. A wrong value here costs speed or a failed run of a task, not data: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The trickplay settings take effect for images made from then on; images already made are not made again.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configEditIn) (*mcp.CallToolResult, configEditOut, error) {
 		if client.Backend() != embyfin.Jellyfin {
 			return nil, configEditOut{}, errors.New("none of Emby's server settings is changed by this tool so far: it changes Jellyfin's trickplay and scan settings. Nothing was changed")
@@ -336,8 +322,7 @@ func registerConfigTools(r *registry) {
 					holder[key], changed = values[name], true
 				}
 			}
-			// nothing to change is nothing to send: the server is not
-			// asked to save what it already has
+			// nothing to change is nothing to send: the server is not asked to save what it already has
 			if !changed {
 				return embyfin.ErrConfigUnchanged
 			}

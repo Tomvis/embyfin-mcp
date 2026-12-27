@@ -35,9 +35,8 @@ func TestJFUsers(t *testing.T) {
 	if alice.Name != "alice" || alice.Policy == nil || pointer.From(alice.Policy.IsAdministrator) {
 		t.Errorf("GetUserById(alice) = %+v", alice)
 	}
-	// the public list is the users shown on the login screen, which new
-	// users are hidden from: empty until alice is shown, and empty again once
-	// she is hidden
+	// the public list is the users shown on the login screen, which new users are hidden from: empty until alice is shown, and empty again once she
+	// is hidden
 	if public := sdkacc.Must(jfc.User.GetPublicUsers(ctx)).Answer; len(public) != 0 {
 		t.Errorf("GetPublicUsers = %+v, with every user hidden", public)
 	}
@@ -85,8 +84,7 @@ func TestJFAPIKeys(t *testing.T) {
 		t.Fatalf("GetKeys does not list %s: %+v", sdkacc.SDKApp, keys.Items)
 	}
 	key := keys.Items[i]
-	// (the server lists keys with Id 0 and IsActive false; the token and
-	// dates are what it fills in)
+	// (the server lists keys with Id 0 and IsActive false; the token and dates are what it fills in)
 	if key.AccessToken == "" || key.DateCreated.IsZero() {
 		t.Errorf("key = %+v", key)
 	}
@@ -133,8 +131,7 @@ func TestJFPlayedAndResume(t *testing.T) {
 		t.Errorf("GetResumeItems = %+v", res)
 	}
 
-	// the user data update applies only what is set: a favourite survives a
-	// position posted on its own
+	// the user data update applies only what is set: a favourite survives a position posted on its own
 	if _, err := jfc.UserData.MarkFavoriteItem(ctx, id, adminID); err != nil {
 		t.Fatal(err)
 	}

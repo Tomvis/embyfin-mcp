@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// The plugins are listed by name with what each says of itself; Jellyfin
-// also says which are running and which came with it, and the ones that are
+// The plugins are listed by name with what each says of itself; Jellyfin also says which are running and which came with it, and the ones that are
 // not running are named in the note. Emby says neither.
 func TestServerPlugins(t *testing.T) {
 	t.Parallel()

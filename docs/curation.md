@@ -1,6 +1,6 @@
 # A typical curation session
 
-Load the tools with `EMBYFIN_TOOLSETS=curation`. Each step names the audit that finds the problem and the tool that fixes it. The audits are described in [audits.md](audits.md).
+Load the tools with `EMBYFIN_TOOLSETS=curation` and `EMBYFIN_ENABLE_WRITE=true`. Each step names the audit that finds the problem and the tool that fixes it. The audits are described in [audits.md](audits.md).
 
 1. **See where the library needs work.** `audit_all` counts what each audit finds.
 2. **Match what was never matched.** `audit_missing_metadata problems=provider_id` lists the films never matched to a provider. For each, `item_identify` returns candidates with year and ids. Compare them with the file, then `item_identify_apply candidate=N candidate_ids=…`. The ids pin the choice.

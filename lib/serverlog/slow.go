@@ -15,8 +15,7 @@ type Response struct {
 	Millis int
 	Status int
 	Method string
-	// Path is the request's path with its query left off, and Client who
-	// asked, as the log names them
+	// Path is the request's path with its query left off, and Client who asked, as the log names them
 	Path, Client string
 }
 
@@ -25,18 +24,15 @@ var (
 	//   http/1.1 GET http://host/emby/Items. Source Ip: host2, UserAgent: ...
 	//   http/1.1 Response 200 to host2. Time: 6ms. GET http://host/emby/Items.
 	//   http/1.1 Response 200 to host2. Time: 6ms. GET http://host/emby/Items. Headers: Content-Type=...
-	// A url can hold spaces (a device's name in its query) and points, so
-	// each is read up to the words that follow it (see answeredURL)
+	// A url can hold spaces (a device's name in its query) and points, so each is read up to the words that follow it (see answeredURL)
 	embyRequest  = regexp.MustCompile(`^http/\S+ ([A-Z]+) (.*?)\. Source Ip: ([^,]*)`)
 	embyResponse = regexp.MustCompile(`^http/\S+ Response (\d+) to (.*?)\. Time: (\d+)ms\. ([A-Z]+) (.*)$`)
-	// Jellyfin logs an answer only when it was slow (half a second by
-	// default), and only at debug level:
+	// Jellyfin logs an answer only when it was slow (half a second by default), and only at debug level:
 	//   Slow HTTP Response from "http://..." to 10.0.0.9 in 0:00:01.2345678 with Status Code 200
 	jellyfinSlow = regexp.MustCompile(`^Slow HTTP Response from "?(.*?)"? to "?([^" ]*)"? in ([0-9:.]+) with Status Code (\d+)`)
 )
 
-// answeredURL is the url off the end of an Emby answer's line: what comes
-// before the headers the line may go on to list, without the point Emby
+// answeredURL is the url off the end of an Emby answer's line: what comes before the headers the line may go on to list, without the point Emby
 // closes it with.
 func answeredURL(rest string) string {
 	if before, _, ok := strings.Cut(rest, ". Headers: "); ok {
@@ -63,8 +59,7 @@ func pathOf(u string) string {
 	return u
 }
 
-// span reads a .NET time span as Jellyfin writes one, "0:00:01.2345678" or
-// "1.02:03:04.5", in milliseconds.
+// span reads a .NET time span as Jellyfin writes one, "0:00:01.2345678" or "1.02:03:04.5", in milliseconds.
 func span(s string) (int, bool) {
 	days := 0
 	// days come before the hours, after a point: d.hh:mm:ss
@@ -90,8 +85,7 @@ func span(s string) (int, bool) {
 	return int((time.Duration(days)*24*time.Hour + time.Duration(h)*time.Hour + time.Duration(m)*time.Minute + time.Duration(sec*float64(time.Second))).Milliseconds()), true
 }
 
-// ResponseOf reads the entry as a server's line about an answer it gave,
-// and says whether it is one.
+// ResponseOf reads the entry as a server's line about an answer it gave, and says whether it is one.
 func ResponseOf(e *Entry) (Response, bool) {
 	if m := embyResponse.FindStringSubmatch(e.Message); m != nil {
 		status, _ := strconv.Atoi(m[1])
@@ -126,27 +120,22 @@ type SlowMinute struct {
 	Count, Slowest int
 }
 
-// Slow finds the answers that took at least Least, and the requests still
-// waiting for one when the log ends.
+// Slow finds the answers that took at least Least, and the requests still waiting for one when the log ends.
 type Slow struct {
 	Least time.Duration
-	// Keep is how many of each are kept: the slowest answers, and the
-	// requests waiting longest
+	// Keep is how many of each are kept: the slowest answers, and the requests waiting longest
 	Keep int
 
-	// Seen is every answer the log timed, slow or not, and Found the slow
-	// ones, kept or not
+	// Seen is every answer the log timed, slow or not, and Found the slow ones, kept or not
 	Seen, Found int
 	slowest     []Response
 	minutes     map[string]*SlowMinute
-	// asked is the requests logged with no answer yet, by Emby's number for
-	// each; an answer takes its request out
+	// asked is the requests logged with no answer yet, by Emby's number for each; an answer takes its request out
 	asked map[string]*Entry
 	last  *Entry
 }
 
-// maxAsked bounds the requests remembered as waiting: a log cut off at its
-// start has answers with no request, never the other way about, so this is
+// maxAsked bounds the requests remembered as waiting: a log cut off at its start has answers with no request, never the other way about, so this is
 // only against a log that is not what it looks like.
 const maxAsked = 20000
 
@@ -213,10 +202,8 @@ func (s *Slow) Minutes() []SlowMinute {
 	return out
 }
 
-// Waiting is the requests with no answer logged by the log's last entry,
-// that had by then waited at least Least: the longest waiting first, and
-// how many there were, kept or not. Only Emby logs a request before it
-// answers it, so only its log can show one.
+// Waiting is the requests with no answer logged by the log's last entry, that had by then waited at least Least: the longest waiting first, and how
+// many there were, kept or not. Only Emby logs a request before it answers it, so only its log can show one.
 func (s *Slow) Waiting() (kept []Waiting, found int) {
 	if s.last == nil {
 		return nil, 0

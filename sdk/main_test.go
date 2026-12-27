@@ -18,8 +18,7 @@ import (
 // repoRoot is where the config's paths resolve from.
 const repoRoot = ".."
 
-// resolvedServices is every service with its document and definitions
-// settled to the highest version checked in.
+// resolvedServices is every service with its document and definitions settled to the highest version checked in.
 func resolvedServices(t *testing.T) []config.Service {
 	t.Helper()
 
@@ -44,8 +43,7 @@ func runCmd(t *testing.T, args ...string) (stdout, stderr string, err error) {
 	return out.String(), log.String(), err
 }
 
-// The checked-in definitions match the vendored specs and the generated
-// packages have every method: make apicheck, as a test.
+// The checked-in definitions match the vendored specs and the generated packages have every method: make apicheck, as a test.
 func TestCheckRepository(t *testing.T) {
 	t.Parallel()
 
@@ -64,8 +62,8 @@ func TestCheckRepository(t *testing.T) {
 	}
 }
 
-// import then generate in a scratch copy of the repository reproduces the
-// checked-in definitions and packages byte for byte: make gencheck, as a test.
+// import then generate in a scratch copy of the repository reproduces the checked-in definitions and packages byte for byte: make gencheck, as a
+// test.
 func TestImportGenerateReproduces(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +124,8 @@ func TestImportGenerateReproduces(t *testing.T) {
 	}
 }
 
-// listFiles reads every file under a directory, by its path within it; generatedOnly skips the hand-written Go files (no generated header) that
-// live beside generated code.
+// listFiles reads every file under a directory, by its path within it; generatedOnly skips the hand-written Go files (no generated header) that live
+// beside generated code.
 func listFiles(t *testing.T, dir string, generatedOnly bool) map[string]string {
 	t.Helper()
 

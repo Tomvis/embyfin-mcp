@@ -12,30 +12,22 @@ import (
 
 // What item_set_state reaches, and what it was.
 //
-// A watched mark on a series, a season or a collection goes on every item
-// under it (seen on Emby 4.10 and Jellyfin 12.1), and marking one unwatched
-// clears its play count and last played date for good, so the tool reads
-// each item it reaches before the change and says what it was. What is under
-// a folder is read off the servers' lists in the user's view: straight after
-// a series is marked, Jellyfin's single-item read still answers each
-// episode's old state from what it keeps in memory, while its lists answer
-// the new one (seen on 12.1). Emby's lists show the copies of a title as one
+// A watched mark on a series, a season or a collection goes on every item under it (seen on Emby 4.10 and Jellyfin 12.1), and marking one unwatched
+// clears its play count and last played date for good, so the tool reads each item it reaches before the change and says what it was. What is under a
+// folder is read off the servers' lists in the user's view: straight after a series is marked, Jellyfin's single-item read still answers each
+// episode's old state from what it keeps in memory, while its lists answer the new one (seen on 12.1). Emby's lists show the copies of a title as one
 // row, so there an item's own state and its copies' are read one by one.
 
-// stateCap is the most items a watched mark on a folder may reach: the
-// answer lists what every one was before, and must stay an answer a caller
-// can read.
+// stateCap is the most items a watched mark on a folder may reach: the answer lists what every one was before, and must stay an answer a caller can
+// read.
 const stateCap = 1000
 
 // stateCapSaid is stateCap for a sentence.
 var stateCapSaid = strconv.Itoa(stateCap)
 
-// countUnder counts the items under a folder that are not folders: the rows
-// a user's view shows, and the items the server stores, read with no user.
-// Emby's view shows the copies of a film in one library as one row (seen on
-// 4.11: Messy Movies stores 13 films and shows 11 rows, and a mark changed
-// all 13), and a user limited by a rating or a tag does not see everything,
-// while a mark in their name can still reach it (see unshownUnder).
+// countUnder counts the items under a folder that are not folders: the rows a user's view shows, and the items the server stores, read with no user.
+// Emby's view shows the copies of a film in one library as one row (seen on 4.11: Messy Movies stores 13 films and shows 11 rows, and a mark changed
+// all 13), and a user limited by a rating or a tag does not see everything, while a mark in their name can still reach it (see unshownUnder).
 func countUnder(ctx context.Context, client *embyfin.Client, userID, folderID string) (rows, stored int, err error) {
 	if _, rows, err = client.Search(ctx, embyfin.SearchOptions{ParentID: folderID, Filters: "IsNotFolder", UserID: userID, Fields: embyfin.FieldsLean, Limit: 1}); err != nil {
 		return 0, 0, err
@@ -45,30 +37,23 @@ func countUnder(ctx context.Context, client *embyfin.Client, userID, folderID st
 	return rows, stored, err
 }
 
-// elsewhereShows is the most shows under a folder whose copies elsewhere
-// copiesElsewhere looks for: a read or two for each.
+// elsewhereShows is the most shows under a folder whose copies elsewhere copiesElsewhere looks for: a read or two for each.
 const elsewhereShows = 20
 
-// copiesRead is the most copies elsewhere whose state a folder's mark reads
-// before and after: one read each.
+// copiesRead is the most copies elsewhere whose state a folder's mark reads before and after: one read each.
 const copiesRead = 200
 
-// unshownUnder is the items stored under a folder that the rows a user's
-// view shows leave out: on Emby a copy folded into another copy's row, or an
-// item hidden from the user by a rating, a tag or a folder. A mark in the
-// user's name reaches the folded copies with their row, and the hidden items
-// under some folders and not others (seen on Emby 4.10 and 4.11: under a
-// library, a series, a season and a playlist, not a collection); Emby
-// answers a hidden item's state in the user's name, so each is read before
-// and after. Jellyfin answers it with a 404, so there it is said instead.
+// unshownUnder is the items stored under a folder that the rows a user's view shows leave out: on Emby a copy folded into another copy's row, or an
+// item hidden from the user by a rating, a tag or a folder. A mark in the user's name reaches the folded copies with their row, and the hidden items
+// under some folders and not others (seen on Emby 4.10 and 4.11: under a library, a series, a season and a playlist, not a collection); Emby answers
+// a hidden item's state in the user's name, so each is read before and after. Jellyfin answers it with a 404, so there it is said instead.
 func unshownUnder(ctx context.Context, client *embyfin.Client, folderID string, rows []stateRow) ([]string, error) {
 	shown := map[string]bool{}
 	for _, r := range rows {
 		shown[r.ID] = true
 	}
 	var out []string
-	// what the mark is checked against: a read that cannot be sure of it
-	// fails
+	// what the mark is checked against: a read that cannot be sure of it fails
 	read, err := client.ReadAll(ctx, embyfin.SearchOptions{ParentID: folderID, Filters: "IsNotFolder", Fields: embyfin.FieldsLean}, embyfin.ToAct, func(page []embyfin.Item) bool {
 		for i := range page {
 			if !shown[page[i].ID] {
@@ -97,12 +82,9 @@ func idsOfRows(rows []memberRow) []string {
 	return out
 }
 
-// copiesElsewhere finds, on Emby, the items outside a folder that carry the
-// ids of items under it, which Emby keeps one watch state for: films by
-// their TMDB and IMDb ids, in one read for them all (ItemsByAnyProviderID),
-// and episodes by their show's ids and their number, for up to
-// elsewhereShows shows. complete is false when something under it was not
-// looked for: songs, or the episodes of more shows than that.
+// copiesElsewhere finds, on Emby, the items outside a folder that carry the ids of items under it, which Emby keeps one watch state for: films by
+// their TMDB and IMDb ids, in one read for them all (ItemsByAnyProviderID), and episodes by their show's ids and their number, for up to
+// elsewhereShows shows. complete is false when something under it was not looked for: songs, or the episodes of more shows than that.
 func copiesElsewhere(ctx context.Context, client *embyfin.Client, folderID string) ([]memberRow, bool, error) {
 	var stored []embyfin.Item
 	read, err := client.ReadAll(ctx, embyfin.SearchOptions{ParentID: folderID, Filters: "IsNotFolder", Fields: "Path,ProviderIds"}, embyfin.ToAct, func(page []embyfin.Item) bool {
@@ -172,9 +154,8 @@ func copiesElsewhere(ctx context.Context, client *embyfin.Client, folderID strin
 	return out, complete, nil
 }
 
-// episodeCopiesOf is the episodes of the other shows carrying one of a
-// show's ids that have the number of one of eps: the copies Emby keeps one
-// state with.
+// episodeCopiesOf is the episodes of the other shows carrying one of a show's ids that have the number of one of eps: the copies Emby keeps one state
+// with.
 func episodeCopiesOf(ctx context.Context, client *embyfin.Client, seriesID string, eps []*embyfin.Item) ([]embyfin.Item, error) {
 	if seriesID == "" {
 		return nil, nil
@@ -217,9 +198,8 @@ func episodeCopiesOf(ctx context.Context, client *embyfin.Client, seriesID strin
 	return out, nil
 }
 
-// folderMarkRefused is the refusal of a watched mark on a folder holding more
-// than stateCap items, nil for one that may be made. under is the count it
-// names, and what a confirm for a mark that wide would name too.
+// folderMarkRefused is the refusal of a watched mark on a folder holding more than stateCap items, nil for one that may be made. under is the count
+// it names, and what a confirm for a mark that wide would name too.
 func folderMarkRefused(it *embyfin.Item, under int, watched bool) error {
 	if under <= stateCap {
 		return nil
@@ -255,19 +235,15 @@ func stateRowOf(it *embyfin.Item) stateRow {
 
 // stateReach is the items a state change reaches, as they were before it.
 type stateReach struct {
-	// items are the item itself and, for a watched mark on a folder, every
-	// item under it
+	// items are the item itself and, for a watched mark on a folder, every item under it
 	items []stateRow
-	// copies are, on Emby, a film's or an episode's other copies, which carry its
-	// ids and so its state
+	// copies are, on Emby, a film's or an episode's other copies, which carry its ids and so its state
 	copies []stateRow
-	// under says the items under a folder are among items: a watched mark
-	// reaches them, a favourite does not
+	// under says the items under a folder are among items: a watched mark reaches them, a favourite does not
 	under bool
 }
 
-// reachOf reads what a change to it reaches, in the user's view, with each
-// item's state now: the items under a folder too when a watched mark is
+// reachOf reads what a change to it reaches, in the user's view, with each item's state now: the items under a folder too when a watched mark is
 // given.
 func reachOf(ctx context.Context, client *embyfin.Client, userID string, it *embyfin.Item, watched bool) (stateReach, error) {
 	reach := stateReach{under: watched && it.IsFolder}
@@ -305,19 +281,16 @@ type stateAsked struct {
 	positionS          *int
 }
 
-// stateAfter is how a change read back: how many of the items it reached read
-// differently, the copies that changed with them, as they read now, and what
-// was asked for that does not read as asked.
+// stateAfter is how a change read back: how many of the items it reached read differently, the copies that changed with them, as they read now, and
+// what was asked for that does not read as asked.
 type stateAfter struct {
 	changed int
 	copies  []stateRow
 	unkept  []string
 }
 
-// readAgain reads the reached items again after a change, a few times until
-// everything asked for reads as asked - the item's own favourite, resume
-// point and watched mark, and for a watched mark on a folder every item under
-// it (the server marks a folder's items one by one) - and compares. What
+// readAgain reads the reached items again after a change, a few times until everything asked for reads as asked - the item's own favourite, resume
+// point and watched mark, and for a watched mark on a folder every item under it (the server marks a folder's items one by one) - and compares. What
 // still does not read as asked after that is unkept, each field said.
 func (reach stateReach) readAgain(ctx context.Context, r *registry, client *embyfin.Client, userID string, it *embyfin.Item, asked stateAsked) (stateAfter, error) {
 	var after stateAfter
@@ -358,10 +331,8 @@ func (reach stateReach) readAgain(ctx context.Context, r *registry, client *emby
 	return after, nil
 }
 
-// unkept says what a change asked for does not read as asked in now: the
-// item's own favourite and resume point, its watched mark when it is not a
-// folder (a folder's own is the server's sum of its items', and Emby leaves
-// a collection's unmarked), and each item under a folder a watched mark
+// unkept says what a change asked for does not read as asked in now: the item's own favourite and resume point, its watched mark when it is not a
+// folder (a folder's own is the server's sum of its items', and Emby leaves a collection's unmarked), and each item under a folder a watched mark
 // reached.
 func unkept(reach stateReach, now map[string]stateRow, it *embyfin.Item, asked stateAsked) []string {
 	own, read := now[it.ID]
@@ -393,8 +364,7 @@ func unkept(reach stateReach, now map[string]stateRow, it *embyfin.Item, asked s
 	return out
 }
 
-// statesAgain reads the reached items again: the item itself, and with
-// under the ones under a folder, all in the user's view.
+// statesAgain reads the reached items again: the item itself, and with under the ones under a folder, all in the user's view.
 func statesAgain(ctx context.Context, client *embyfin.Client, userID string, it *embyfin.Item, under bool) (map[string]stateRow, error) {
 	out := map[string]stateRow{}
 	own, err := ownState(ctx, client, userID, it)
@@ -415,11 +385,9 @@ func statesAgain(ctx context.Context, client *embyfin.Client, userID string, it 
 	return out, nil
 }
 
-// ownState reads a user's state on the item itself. On Emby that is the
-// single-item read: its lists in a user's view show copies sharing a key as
-// one row, with one copy's state (seen on 4.10). On Jellyfin it is the list,
-// whose single-item read can answer from memory, and the single-item read
-// when the list leaves the item out.
+// ownState reads a user's state on the item itself. On Emby that is the single-item read: its lists in a user's view show copies sharing a key as one
+// row, with one copy's state (seen on 4.10). On Jellyfin it is the list, whose single-item read can answer from memory, and the single-item read when
+// the list leaves the item out.
 func ownState(ctx context.Context, client *embyfin.Client, userID string, it *embyfin.Item) (stateRow, error) {
 	if client.Backend() == embyfin.Jellyfin || it.IsFolder {
 		rows, err := statesOf(ctx, client, userID, it.Type, []string{it.ID})
@@ -438,21 +406,18 @@ func ownState(ctx context.Context, client *embyfin.Client, userID string, it *em
 	return stateRowOf(one), nil
 }
 
-// statesOf reads a user's state on items by id, in the order given, a batch
-// at a time. An id the user's view does not list is left out.
+// statesOf reads a user's state on items by id, in the order given, a batch at a time. An id the user's view does not list is left out.
 func statesOf(ctx context.Context, client *embyfin.Client, userID, itemType string, ids []string) ([]stateRow, error) {
 	byID := map[string]stateRow{}
 	for start := 0; start < len(ids); start += orphanBatch {
 		batch := ids[start:min(start+orphanBatch, len(ids))]
-		// Emby's list in a user's view leaves out an album or an artist
-		// unless its kind is asked for
+		// Emby's list in a user's view leaves out an album or an artist unless its kind is asked for
 		items, _, err := client.Search(ctx, embyfin.SearchOptions{IDs: strings.Join(batch, ","), IncludeItemTypes: itemType, UserID: userID, EnableUserData: true, Fields: "Path", Limit: len(batch)})
 		if err != nil {
 			return nil, err
 		}
 		for i := range items {
-			// only the ids asked for: Emby answers an Ids filter it cannot
-			// parse with the whole library
+			// only the ids asked for: Emby answers an Ids filter it cannot parse with the whole library
 			if slices.Contains(batch, items[i].ID) {
 				byID[items[i].ID] = stateRowOf(&items[i])
 			}
@@ -468,10 +433,8 @@ func statesOf(ctx context.Context, client *embyfin.Client, userID, itemType stri
 	return out, nil
 }
 
-// copyStates reads a user's state on a film's copies one by one: Emby's lists
-// in a user's view show the copies sharing a film's key as one row, which
-// carried one copy's state and left the others out (seen on 4.10), and its
-// single-item read answers for each.
+// copyStates reads a user's state on a film's copies one by one: Emby's lists in a user's view show the copies sharing a film's key as one row, which
+// carried one copy's state and left the others out (seen on 4.10), and its single-item read answers for each.
 func copyStates(ctx context.Context, client *embyfin.Client, userID string, ids []string) ([]stateRow, error) {
 	out := make([]stateRow, 0, len(ids))
 	for _, id := range ids {
@@ -485,12 +448,10 @@ func copyStates(ctx context.Context, client *embyfin.Client, userID string, ids 
 	return out, nil
 }
 
-// statesUnder reads a user's state on every item under a folder, in the
-// user's view: a series' episodes, a collection's films.
+// statesUnder reads a user's state on every item under a folder, in the user's view: a series' episodes, a collection's films.
 func statesUnder(ctx context.Context, client *embyfin.Client, userID, folderID string) ([]stateRow, error) {
 	var out []stateRow
-	// the states a mark is checked by: a read that cannot be sure of them
-	// fails
+	// the states a mark is checked by: a read that cannot be sure of them fails
 	read, err := client.ReadAll(ctx, embyfin.SearchOptions{ParentID: folderID, Filters: "IsNotFolder", UserID: userID, EnableUserData: true, Fields: "Path", SortBy: "SortName"}, embyfin.ToAct, func(items []embyfin.Item) bool {
 		for i := range items {
 			out = append(out, stateRowOf(&items[i]))
@@ -507,8 +468,7 @@ func statesUnder(ctx context.Context, client *embyfin.Client, userID, folderID s
 	return out, nil
 }
 
-// filmCopies are the other films carrying one of a film's TMDB or IMDb ids,
-// which Emby keeps one watch state for.
+// filmCopies are the other films carrying one of a film's TMDB or IMDb ids, which Emby keeps one watch state for.
 func filmCopies(ctx context.Context, client *embyfin.Client, it *embyfin.Item) ([]string, error) {
 	var out []string
 	for _, provider := range []string{"tmdb", "imdb"} {
@@ -533,14 +493,11 @@ func filmCopies(ctx context.Context, client *embyfin.Client, it *embyfin.Item) (
 	return out, nil
 }
 
-// episodeCopies are the other episodes of the same number in a series carrying
-// one of this episode's series' ids - the show held in two folders - which
-// Emby keeps one watch state for, by the series' id and the episode's number
-// (seen on 4.10: marking one copy of an episode held in two folders of a show
-// marked the other).
+// episodeCopies are the other episodes of the same number in a series carrying one of this episode's series' ids - the show held in two folders -
+// which Emby keeps one watch state for, by the series' id and the episode's number (seen on 4.10: marking one copy of an episode held in two folders
+// of a show marked the other).
 func episodeCopies(ctx context.Context, client *embyfin.Client, it *embyfin.Item) ([]string, error) {
-	// an episode the server holds no season or number for shares no state
-	// by its number
+	// an episode the server holds no season or number for shares no state by its number
 	if it.SeriesID == "" || !numbered(it) {
 		return nil, nil
 	}

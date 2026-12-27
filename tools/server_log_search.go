@@ -21,33 +21,25 @@ const (
 	logModeHistogram = "histogram"
 	logModeGaps      = "gaps"
 	logModeSlow      = "slow"
-	// logModeHealth is server_health's and no caller's to ask for: the
-	// gaps, the slow answers, the entries by level and the errors by
-	// message, from one reading
+	// logModeHealth is server_health's and no caller's to ask for: the gaps, the slow answers, the entries by level and the errors by message, from
+	// one reading
 	logModeHealth = "health"
 )
 
 const (
-	// logFilesMost is how many log files one search reads: each is read
-	// whole, and a busy day's is a hundred megabytes
+	// logFilesMost is how many log files one search reads: each is read whole, and a busy day's is a hundred megabytes
 	logFilesMost = 8
-	// logWindowSlack is how far either side of a window a file may be dated
-	// and still be read for it. A file's dates are instants and an Emby
-	// log's lines carry no zone, so a window given by the log's clock can
-	// be up to fourteen hours from the instants it names
+	// logWindowSlack is how far either side of a window a file may be dated and still be read for it. A file's dates are instants and an Emby log's
+	// lines carry no zone, so a window given by the log's clock can be up to fourteen hours from the instants it names
 	logWindowSlack = 15 * time.Hour
-	// logLastMost is how many entries the stretch before a log's end may
-	// hold when it is asked for by its length
+	// logLastMost is how many entries the stretch before a log's end may hold when it is asked for by its length
 	logLastMost = 400000
-	// logPastUntil is how far past a window's end the reading of a file
-	// goes before it stops: lines are written a little out of order
+	// logPastUntil is how far past a window's end the reading of a file goes before it stops: lines are written a little out of order
 	logPastUntil = 5 * time.Minute
 )
 
-// embyTimedNote is what Emby's log can show of how long answers took, as
-// seen on 4.10.1: a GET asked of a server at its default logging left no
-// line at all, a POST its request and its timed answer, and with debug
-// logging on the GET both as well, at debug level.
+// embyTimedNote is what Emby's log can show of how long answers took, as seen on 4.10.1: a GET asked of a server at its default logging left no line
+// at all, a POST its request and its timed answer, and with debug logging on the GET both as well, at debug level.
 const embyTimedNote = "Emby logs a request that only reads (a GET) with debug logging on alone: with it off, the answers timed and the requests that can show as waiting are the ones it does log, those that change something (a POST)"
 
 // logInstant reads a date the server gives for a log file.
@@ -61,9 +53,8 @@ func logInstant(s string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// logsFor picks the server's own logs a search reads when it names none,
-// oldest first: the newest alone, or with a window every one that could
-// hold a part of it.
+// logsFor picks the server's own logs a search reads when it names none, oldest first: the newest alone, or with a window every one that could hold a
+// part of it.
 func logsFor(files []embyfin.LogFile, since, until time.Time, last time.Duration) []embyfin.LogFile {
 	var own []embyfin.LogFile
 	for i := range files {
@@ -81,11 +72,9 @@ func logsFor(files []embyfin.LogFile, since, until time.Time, last time.Duration
 	}
 	slack := logWindowSlack
 	if last > 0 {
-		// the stretch before the newest log's end, which an earlier log
-		// holds the start of when the server restarted inside it. It is
-		// counted from an instant, the newest log's last writing, and a
-		// file's dates are instants too: no zone comes into it, so an
-		// earlier log is read only if it was still being written then
+		// the stretch before the newest log's end, which an earlier log holds the start of when the server restarted inside it. It is counted from an
+		// instant, the newest log's last writing, and a file's dates are instants too: no zone comes into it, so an earlier log is read only if it
+		// was still being written then
 		if end, ok := logInstant(newest.DateModified); ok {
 			since, slack = end.Add(-last), logPastUntil
 		}
@@ -107,11 +96,9 @@ func logsFor(files []embyfin.LogFile, since, until time.Time, last time.Duration
 	return picked
 }
 
-// logOffset is how far an Emby log's clock runs from UTC, judged from the
-// file's last line against the instant the server says the file was last
-// written: its lines carry no zone, and a server whose zone was changed has
-// logs written both ways. "" when the two are not a whole quarter of an hour
-// apart, to within two minutes, which is when it cannot be judged.
+// logOffset is how far an Emby log's clock runs from UTC, judged from the file's last line against the instant the server says the file was last
+// written: its lines carry no zone, and a server whose zone was changed has logs written both ways. "" when the two are not a whole quarter of an
+// hour apart, to within two minutes, which is when it cannot be judged.
 func logOffset(lastLine time.Time, modified string) string {
 	written, ok := logInstant(modified)
 	if !ok || lastLine.IsZero() {
@@ -231,8 +218,7 @@ type logSearchOut struct {
 	Note string `json:"note,omitempty"`
 }
 
-// logSearch is one search under way: what it was asked, and what it has
-// gathered.
+// logSearch is one search under way: what it was asked, and what it has gathered.
 type logSearch struct {
 	mode   string
 	filter serverlog.Filter
@@ -244,16 +230,13 @@ type logSearch struct {
 	slow   serverlog.Slow
 
 	scanned, matched int
-	// held is the entries of the stretch before the log's end, kept until
-	// the end is known (last)
+	// held is the entries of the stretch before the log's end, kept until the end is known (last)
 	held []*serverlog.Entry
 
-	// what logModeHealth gathers besides: every entry by level, and the
-	// first and last it was offered, as written
+	// what logModeHealth gathers besides: every entry by level, and the first and last it was offered, as written
 	byLevel         map[string]int
 	firstAt, lastAt string
-	// lastEntry is when the last entry offered was written, and whether
-	// its line carried a zone and so names an instant
+	// lastEntry is when the last entry offered was written, and whether its line carried a zone and so names an instant
 	lastEntry time.Time
 	lastZoned bool
 }
@@ -289,9 +272,8 @@ func (s *logSearch) offer(e *serverlog.Entry) {
 	}
 }
 
-// add takes the next entry read. With last asked for, the entries of the
-// stretch before the newest read so far are held until the log's end is
-// known, and the older ones let go.
+// add takes the next entry read. With last asked for, the entries of the stretch before the newest read so far are held until the log's end is known,
+// and the older ones let go.
 func (s *logSearch) add(e *serverlog.Entry) error {
 	s.scanned++
 	if s.last == 0 {
@@ -302,8 +284,7 @@ func (s *logSearch) add(e *serverlog.Entry) error {
 		return nil
 	}
 	s.held = append(s.held, e)
-	// an entry is let go once it is further than last behind the newest;
-	// a quarter of the slice at a time, so letting go costs little
+	// an entry is let go once it is further than last behind the newest; a quarter of the slice at a time, so letting go costs little
 	if len(s.held)%4096 == 0 {
 		s.trim(e.Time)
 	}
@@ -485,11 +466,8 @@ func (s *logSearch) readLog(ctx context.Context, client *embyfin.Client, f embyf
 func registerLogSearchTool(r *registry) {
 	client := r.client
 	add(r, readTool, &mcp.Tool{
-		Name: "server_log_search",
-		Description: "Search the server's log instead of reading its tail: entries between two times or in the last stretch before its end, filtered by text and level, and answered as the entries themselves, as counts (by level, and by message with the same message logged many times as one row), as a histogram by the minute or hour, as the gaps in which nothing was logged (how a freeze shows), or as the slow answers and the requests still waiting for one. " +
-			"A window is searched across every log file that could hold it: a server starts a new file at midnight and at each restart. Each file is read whole through the server, which serves no part of one, so a wide window on a busy server takes a while; files says what was read, with each one's first and last time. " +
-			"An entry is a line and the lines under it that have no time of their own, so an error report or a stack is one entry, given on one line unless expand is set. Tokens and API keys in a url are blanked. " +
-			"Emby's lines carry no zone: its times are the server's own clock, and utc_offset on each file says how far that ran from UTC when it can be judged. Emby times each answer it logs, and at its default logging it logs a request that changes something (a POST) and not one that only reads (a GET), which debug logging adds; Jellyfin logs an answer's time only when it was slow and debug logging is on. So slow finding nothing does not mean nothing was slow.",
+		Name:        "server_log_search",
+		Description: "Search the server's log instead of reading its tail: entries between two times or in the last stretch before its end, filtered by text and level, and answered as the entries themselves, as counts (by level, and by message with the same message logged many times as one row), as a histogram by the minute or hour, as the gaps in which nothing was logged (how a freeze shows), or as the slow answers and the requests still waiting for one. A window is searched across every log file that could hold it: a server starts a new file at midnight and at each restart. Each file is read whole through the server, which serves no part of one, so a wide window on a busy server takes a while; files says what was read, with each one's first and last time. An entry is a line and the lines under it that have no time of their own, so an error report or a stack is one entry, given on one line unless expand is set. Tokens and API keys in a url are blanked. Emby's lines carry no zone: its times are the server's own clock, and utc_offset on each file says how far that ran from UTC when it can be judged. Emby times each answer it logs, and at its default logging it logs a request that changes something (a POST) and not one that only reads (a GET), which debug logging adds; Jellyfin logs an answer's time only when it was slow and debug logging is on. So slow finding nothing does not mean nothing was slow.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in logSearchIn) (*mcp.CallToolResult, logSearchOut, error) {
 		emby := client.Backend() == embyfin.Emby
 		s, err := newLogSearch(&in, emby)

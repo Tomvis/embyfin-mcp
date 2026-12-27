@@ -17,16 +17,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The spelling audit: the same genre, tag or studio spelled several ways
-// across a library, found by normalising every value and grouping the ones
-// that meet ("Sci-Fi" and "sci fi"), then pairing the ones a typo apart
-// ("Romance" and "Romances") or, for studios, one cut short of the other
-// ("Warner Bros." and "Warner Bros. Pictures"). Detection is code; which
-// spelling to keep is the caller's to decide, and metadata_rename merges.
-// The detectors are abs-mcp's, which found them in a real library first.
+// The spelling audit: the same genre, tag or studio spelled several ways across a library, found by normalising every value and grouping the ones
+// that meet ("Sci-Fi" and "sci fi"), then pairing the ones a typo apart ("Romance" and "Romances") or, for studios, one cut short of the other
+// ("Warner Bros." and "Warner Bros. Pictures"). Detection is code; which spelling to keep is the caller's to decide, and metadata_rename merges. The
+// detectors are abs-mcp's, which found them in a real library first.
 
-// spellingCounts gathers, per field, every spelling of every value and how
-// many items carry it: field -> normalised key -> spelling -> count.
+// spellingCounts gathers, per field, every spelling of every value and how many items carry it: field -> normalised key -> spelling -> count.
 type spellingCounts map[string]map[string]map[string]int
 
 func newSpellingCounts(fields []string) spellingCounts {
@@ -53,8 +49,7 @@ func (c spellingCounts) addValue(field, v string) {
 	if k == "" {
 		return
 	}
-	// the marks go into the key: folded away, "discovery+" was a spelling of
-	// "Discovery" and "Idea(L)" one of "Ideal"
+	// the marks go into the key: folded away, "discovery+" was a spelling of "Discovery" and "Idea(L)" one of "Ideal"
 	if marks := spell.Marks(v); marks != "" {
 		k += markSep + marks
 	}
@@ -64,8 +59,7 @@ func (c spellingCounts) addValue(field, v string) {
 	c[field][k][v]++
 }
 
-// markSep parts a key's folded value from its marks. Two keys of one folded
-// value and other marks are two names, never paired.
+// markSep parts a key's folded value from its marks. Two keys of one folded value and other marks are two names, never paired.
 const markSep = "\x00"
 
 // folded is a key's folded value, without its marks.
@@ -89,8 +83,7 @@ type spelling struct {
 
 type vocabGroup struct {
 	Field string `json:"field" jsonschema:"genres, tags or studios: pass to metadata_rename. albums or artists: names in the tracks' own tags, which a rename on the server does not change - correct the tags in the files and scan"`
-	// AlbumArtist is the album artist an albums group was found within:
-	// album names are compared only among one artist's albums
+	// AlbumArtist is the album artist an albums group was found within: album names are compared only among one artist's albums
 	AlbumArtist string     `json:"album_artist,omitempty" jsonschema:"albums: the album artist whose albums these are, as most of its tracks spell it; album names are only compared within one album artist"`
 	Kind        string     `json:"kind"                   jsonschema:"spelling: one value spelled several ways; near: a letter or two apart, or only a mark apart (note says), a typo or two different things; contains: two studios, one named by the other's first words - the same company cut short, or two companies (Paramount and Paramount Television), so check before merging"`
 	Keep        string     `json:"keep"                   jsonschema:"the most used spelling, which a merge would keep; for near and contains, merge only once both are known to be one thing"`
@@ -98,8 +91,7 @@ type vocabGroup struct {
 	Note        string     `json:"note,omitempty"         jsonschema:"contains: the other studios the shorter name begins, when there are any - it may then be their parent company rather than either one cut short. near: when values differ only by a mark (+, !, brackets), which can make another name or be a typo"`
 }
 
-// spellingsOf lists one key's spellings, most used first, then alphabetical
-// so the output is stable.
+// spellingsOf lists one key's spellings, most used first, then alphabetical so the output is stable.
 func (c spellingCounts) spellingsOf(field, key string) []spelling {
 	out := make([]spelling, 0, len(c[field][key]))
 	for v, n := range c[field][key] {
@@ -119,10 +111,8 @@ func sortSpellings(sp []spelling) {
 	})
 }
 
-// report is everything audit_spelling has to say about one field: the keys
-// spelled more than one way, then clusters of keys a typo apart, then, for
-// studios, each name beside a longer one it begins. Stable order, so two
-// runs read the same.
+// report is everything audit_spelling has to say about one field: the keys spelled more than one way, then clusters of keys a typo apart, then, for
+// studios, each name beside a longer one it begins. Stable order, so two runs read the same.
 func (c spellingCounts) report(field string) []vocabGroup {
 	keys := make([]string, 0, len(c[field]))
 	for k := range c[field] {
@@ -137,9 +127,7 @@ func (c spellingCounts) report(field string) []vocabGroup {
 		}
 	}
 
-	// pairs a typo apart, joined into clusters so that Superhero,
-	// Superheroes and Superhreo are one group rather than three overlapping
-	// ones
+	// pairs a typo apart, joined into clusters so that Superhero, Superheroes and Superhreo are one group rather than three overlapping ones
 	parent := map[string]string{}
 	find := func(k string) string {
 		for parent[k] != "" && parent[k] != k {
@@ -147,19 +135,16 @@ func (c spellingCounts) report(field string) []vocabGroup {
 		}
 		return k
 	}
-	// and a studio beside each longer name it begins, a pair at a time:
-	// joined into clusters, "Warner Bros." made one group of itself, Warner
-	// Bros. Pictures and Warner Bros. Television, to be merged into the most
-	// used - two companies merged on every item through the name of a third
+	// and a studio beside each longer name it begins, a pair at a time: joined into clusters, "Warner Bros." made one group of itself, Warner Bros.
+	// Pictures and Warner Bros. Television, to be merged into the most used - two companies merged on every item through the name of a third
 	type pair struct{ short, long string }
 	var contains []pair
 	marked := map[string]bool{} // a key a mark alone keeps apart from another
 	for i, a := range keys {
 		for _, b := range keys[i+1:] {
 			fa, fb := folded(a), folded(b)
-			// one value and other marks: another name ("discovery+" beside
-			// "Discovery") or a typo ("Warner Bros. (US" for "Warner Bros.
-			// (US)") - two things to check, never one spelling to merge
+			// one value and other marks: another name ("discovery+" beside "Discovery") or a typo ("Warner Bros. (US" for "Warner Bros. (US)") - two
+			// things to check, never one spelling to merge
 			if fa == fb {
 				if ra, rb := find(a), find(b); ra != rb {
 					parent[ra] = rb
@@ -168,8 +153,7 @@ func (c spellingCounts) report(field string) []vocabGroup {
 
 				continue
 			}
-			// otherwise values marked apart are two names: "discovery+" is
-			// neither "Discovery Channel" cut short nor a typo of it
+			// otherwise values marked apart are two names: "discovery+" is neither "Discovery Channel" cut short nor a typo of it
 			if marksOf(a) != marksOf(b) {
 				continue
 			}
@@ -217,8 +201,7 @@ func (c spellingCounts) report(field string) []vocabGroup {
 		sp := append(c.spellingsOf(field, p.short), c.spellingsOf(field, p.long)...)
 		sortSpellings(sp)
 		g := vocabGroup{Field: field, Kind: "contains", Keep: sp[0].Value, Spellings: sp}
-		// the shorter name beginning other studios too is the plainest sign
-		// it names a parent company rather than this one cut short
+		// the shorter name beginning other studios too is the plainest sign it names a parent company rather than this one cut short
 		var others []string
 		for _, q := range contains {
 			if q.short == p.short && q.long != p.long {
@@ -234,20 +217,15 @@ func (c spellingCounts) report(field string) []vocabGroup {
 	return out
 }
 
-// romanNumeral is a roman numeral written as one is, in a folded key's lower
-// case: ii, iv, xii. A word of the same letters that is no numeral (mill,
+// romanNumeral is a roman numeral written as one is, in a folded key's lower case: ii, iv, xii. A word of the same letters that is no numeral (mill,
 // civic) is not one.
 var romanNumeral = regexp.MustCompile(`^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$`)
 
-// numeralsApart says whether two folded keys of as many words hold, in the
-// same place, roman numerals that differ: "led zeppelin ii" and "led
-// zeppelin iii" are two albums, and "richard ii" and "richard iii" two
-// kings, whatever else is or is not spelled alike in them.
+// numeralsApart says whether two folded keys of as many words hold, in the same place, roman numerals that differ: "led zeppelin ii" and "led
+// zeppelin iii" are two albums, and "richard ii" and "richard iii" two kings, whatever else is or is not spelled alike in them.
 //
-// go-kt's TypoApart reads a numeral that grew by an I as a word with a
-// letter dropped from its middle, and called those a typing slip. This is
-// the guard for it here until go-kt's spelling reads a numeral as a number,
-// when it goes.
+// go-kt's TypoApart reads a numeral that grew by an I as a word with a letter dropped from its middle, and called those a typing slip. This is the
+// guard for it here until go-kt's spelling reads a numeral as a number, when it goes.
 func numeralsApart(a, b string) bool {
 	wa, wb := strings.Fields(a), strings.Fields(b)
 	if len(wa) != len(wb) {
@@ -262,8 +240,7 @@ func numeralsApart(a, b string) bool {
 	return false
 }
 
-// quotedList is names as a sentence reads them: "A", "A" and "B", or "A",
-// "B" and "C".
+// quotedList is names as a sentence reads them: "A", "A" and "B", or "A", "B" and "C".
 func quotedList(names []string) string {
 	quoted := make([]string, 0, len(names))
 	for _, n := range names {
@@ -276,13 +253,10 @@ func quotedList(names []string) string {
 	return strings.Join(quoted[:len(quoted)-1], ", ") + " and " + quoted[len(quoted)-1]
 }
 
-// The names in a music library's tags: an album's, compared among its album
-// artist's albums, and an artist's. A tagger leaves them spelled one way on
-// some tracks and another on the rest ("Wish You Where Here" on one track of
-// Wish You Were Here, "The Pink Floyd" on another), and each spelling becomes
-// an album or an artist of its own, or a track filed under a name its album
-// does not carry. They are the files' tags, so they are corrected in the
-// files, not on the server, and metadata_rename does not take them.
+// The names in a music library's tags: an album's, compared among its album artist's albums, and an artist's. A tagger leaves them spelled one way on
+// some tracks and another on the rest ("Wish You Where Here" on one track of Wish You Were Here, "The Pink Floyd" on another), and each spelling
+// becomes an album or an artist of its own, or a track filed under a name its album does not carry. They are the files' tags, so they are corrected
+// in the files, not on the server, and metadata_rename does not take them.
 const (
 	fieldAlbums  = "albums"
 	fieldArtists = "artists"
@@ -293,8 +267,7 @@ var nameFields = []string{fieldAlbums, fieldArtists}
 // spellingFieldsAll is every field audit_spelling reads.
 var spellingFieldsAll = append(slices.Clone(vocabFields), nameFields...)
 
-// nameField maps what a caller wrote (album, Artists...) onto the name in
-// nameFields, or returns "" for anything else.
+// nameField maps what a caller wrote (album, Artists...) onto the name in nameFields, or returns "" for anything else.
 func nameField(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if s != "" && !strings.HasSuffix(s, "s") {
@@ -320,9 +293,8 @@ func spellingFields(field string) ([]string, error) {
 	return nil, fmt.Errorf("unknown field %q; choose one of: %s", field, strings.Join(spellingFieldsAll, ", "))
 }
 
-// artistKey is how an artist's name is compared: normalised, with a
-// leading "The" set aside - "The Pink Floyd" is Pink Floyd, as "The Beatles"
-// and "Beatles" are one band - unless it is the whole name.
+// artistKey is how an artist's name is compared: normalised, with a leading "The" set aside - "The Pink Floyd" is Pink Floyd, as "The Beatles" and
+// "Beatles" are one band - unless it is the whole name.
 func artistKey(v string) string {
 	k := spell.Key(v)
 	if rest, ok := strings.CutPrefix(k, "the "); ok && rest != "" {
@@ -332,15 +304,13 @@ func artistKey(v string) string {
 	return k
 }
 
-// albumsField is the field an album's spellings are counted under: one per
-// album artist, so two artists' albums are never compared.
+// albumsField is the field an album's spellings are counted under: one per album artist, so two artists' albums are never compared.
 func albumsField(artist string) string { return fieldAlbums + albumSep + artistKey(artist) }
 
 // albumSep parts albumsField's album artist from the field's name.
 const albumSep = "\x01"
 
-// albumArtistOf is the artist a track's album is filed under: its album
-// artist, else its first artist.
+// albumArtistOf is the artist a track's album is filed under: its album artist, else its first artist.
 func albumArtistOf(it *embyfin.Item) string {
 	if it.AlbumArtist != "" || len(it.Artists) == 0 {
 		return it.AlbumArtist
@@ -349,19 +319,16 @@ func albumArtistOf(it *embyfin.Item) string {
 	return it.Artists[0]
 }
 
-// spellingResult is what the spelling sweep gathered: the counts, how much
-// it read, whether the album names could be read, and the note on the
+// spellingResult is what the spelling sweep gathered: the counts, how much it read, whether the album names could be read, and the note on the
 // library changing under it.
 type spellingResult struct {
 	counts spellingCounts
-	// albumArtists is each album artist's spellings, by the key its albums
-	// are counted under, for naming a group's artist
+	// albumArtists is each album artist's spellings, by the key its albums are counted under, for naming a group's artist
 	albumArtists map[string]map[string]int
 	items        int
 	tracks       int
-	// albumsUnread says album names were asked for and tracks were read,
-	// but no track came back with its album: nothing was compared, which
-	// is not the same as nothing spelled two ways
+	// albumsUnread says album names were asked for and tracks were read, but no track came back with its album: nothing was compared, which is not
+	// the same as nothing spelled two ways
 	albumsUnread string
 	note         string
 }
@@ -423,10 +390,8 @@ func (r *spellingResult) addAlbum(album, artist string) {
 	}
 }
 
-// spellingAudit sweeps a library's items and gathers the fields' spellings:
-// genres, tags and studios off the items of types, and album and artist
-// names off the library's tracks, whatever types says - or, for albums, off
-// its album entries when the server gives no track's album in a list.
+// spellingAudit sweeps a library's items and gathers the fields' spellings: genres, tags and studios off the items of types, and album and artist
+// names off the library's tracks, whatever types says - or, for albums, off its album entries when the server gives no track's album in a list.
 func spellingAudit(ctx context.Context, client *embyfin.Client, library, types string, fields []string) (*spellingResult, error) {
 	var vocab, names []string
 	for _, f := range fields {
@@ -478,8 +443,7 @@ func spellingAudit(ctx context.Context, client *embyfin.Client, library, types s
 			it := &items[i]
 			r.tracks++
 			if artists {
-				// each name once a track, whether it is the track's artist,
-				// its album artist or both
+				// each name once a track, whether it is the track's artist, its album artist or both
 				seen := map[string]bool{}
 				for _, a := range append(slices.Clone(it.Artists), it.AlbumArtist) {
 					if a = strings.TrimSpace(a); a != "" && !seen[a] {
@@ -507,8 +471,7 @@ func spellingAudit(ctx context.Context, client *embyfin.Client, library, types s
 	return r, nil
 }
 
-// holdsMusic says whether a library, or any library when none is named, can
-// hold music: a music library, or one of mixed content, which on both
+// holdsMusic says whether a library, or any library when none is named, can hold music: a music library, or one of mixed content, which on both
 // servers has no collection type.
 func holdsMusic(ctx context.Context, client *embyfin.Client, library string) (bool, error) {
 	music := func(f *embyfin.VirtualFolder) bool {
@@ -563,11 +526,8 @@ func registerSpellingTools(r *registry) {
 		Note       string       `json:"note,omitempty"        jsonschema:"set when the library was seen to change while it was read: items added or removed meanwhile may be missing, or counted though gone. It also says when the read stopped short, the library changing too much to follow, or whether it changed could not be checked. Empty when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_spelling",
-		Description: "Find genres, tags and studios that mean the same thing but are spelled differently: 'Sci-Fi' and 'Sci Fi', 'Science-Fiction' and 'Science Fiction', a letter apart ('Superhero' and 'Superhreo'), or a studio named by another's first words ('Warner Bros.' and 'Warner Bros. Pictures'). Each group says which kind it is and which spelling is most used. " +
-			"In a music library it reads album and artist names too, off the tracks' tags: an album spelled two ways by one album artist ('Wish You Were Here' and 'Wish You Where Here'), compared only among that artist's albums, and an artist spelled two ways across the library, a leading 'The' counting as a spelling ('The Pink Floyd' and 'Pink Floyd'). Those are names in the files' tags, which a rename on the server does not change and a scan brings back: correct them in the files and scan, not with metadata_rename. Each spelling counts the tracks that carry it; when no track comes back with its album, albums_note says album names were not compared. " +
-			"Merge a group with metadata_rename, passing the field and the spellings as reported here. A near or a contains group can be two different things - 'Paramount' and 'Paramount Television' are two companies - so read both first. A studio and a longer name it begins are a pair of their own, never joined to a third through it, and a note says when the shorter name begins others too, which makes it likelier a parent company than either one cut short. Values a whole short word apart ('teenage life', 'teenage love') are no near group, though two letters swapped in one ('Film Nior') are. Values only a mark apart ('discovery+' beside 'Discovery', 'Yahoo!' beside 'Yahoo') are never one spelling: a near group, with a note, as the mark can make another name or be a typo. " +
-			"Studio names mostly come from the metadata provider, so a merge of them does not last: an item_refresh with replace_all puts the provider's names back on both servers, and on Jellyfin a plain refresh adds the provider's name back beside the merged one.",
+		Name:        "audit_spelling",
+		Description: "Find genres, tags and studios that mean the same thing but are spelled differently: 'Sci-Fi' and 'Sci Fi', 'Science-Fiction' and 'Science Fiction', a letter apart ('Superhero' and 'Superhreo'), or a studio named by another's first words ('Warner Bros.' and 'Warner Bros. Pictures'). Each group says which kind it is and which spelling is most used. In a music library it reads album and artist names too, off the tracks' tags: an album spelled two ways by one album artist ('Wish You Were Here' and 'Wish You Where Here'), compared only among that artist's albums, and an artist spelled two ways across the library, a leading 'The' counting as a spelling ('The Pink Floyd' and 'Pink Floyd'). Those are names in the files' tags, which a rename on the server does not change and a scan brings back: correct them in the files and scan, not with metadata_rename. Each spelling counts the tracks that carry it; when no track comes back with its album, albums_note says album names were not compared. Merge a group with metadata_rename, passing the field and the spellings as reported here. A near or a contains group can be two different things - 'Paramount' and 'Paramount Television' are two companies - so read both first. A studio and a longer name it begins are a pair of their own, never joined to a third through it, and a note says when the shorter name begins others too, which makes it likelier a parent company than either one cut short. Values a whole short word apart ('teenage life', 'teenage love') are no near group, though two letters swapped in one ('Film Nior') are. Values only a mark apart ('discovery+' beside 'Discovery', 'Yahoo!' beside 'Yahoo') are never one spelling: a near group, with a note, as the mark can make another name or be a typo. Studio names mostly come from the metadata provider, so a merge of them does not last: an item_refresh with replace_all puts the provider's names back on both servers, and on Jellyfin a plain refresh adds the provider's name back beside the merged one.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in auditIn) (*mcp.CallToolResult, auditOut, error) {
 		fields, err := spellingFields(in.Field)
 		if err != nil {
@@ -607,12 +567,8 @@ func registerSpellingTools(r *registry) {
 		Note         string   `json:"note,omitempty"         jsonschema:"set when the library was seen to change while the items carrying the value were read: one added meanwhile may not have been renamed, so run again to be sure. Empty when no item was seen to come or go from the read's first page to its last, and an item changed meanwhile is answered as it was read. A read that cannot be sure fails instead, and nothing is changed"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "metadata_rename",
-		Description: "Rename a genre, tag or studio on every item that carries it - in every library, unless library names one - or with remove take it off them all. Renaming onto a value an item already carries merges the two, which is how a group from audit_spelling is fixed ('Sci-Fi' into 'Science Fiction'). " +
-			"from is matched exactly as spelled, so one spelling can be merged into another that differs only in case or punctuation. Items carrying the value are found with the server's own filter, then edited one by one. " +
-			"A merge or a remove cannot be undone by renaming back: the items that carried both values, or the one removed, are no longer told apart. ids in the answer lists every item changed and merged the ones that already carried the new value, which is what item_edit's add_* and remove_* need to put the old value back. " +
-			"Each item is edited as item_edit edits it: in a library that saves nfos the server writes the item's nfo beside its media, over the one there, and a refresh with replace_all or an identify can bring back the value the provider gives. An edit that fails part way names the items already changed, and running the same call again finishes it. " +
-			"Afterwards it reads the items changed again - through the server's own filter for the old value, and each by id as item_get reads it - until none shows the old value (Emby shows an album or an artist with its tracks' old genre too for a moment after they change), ten seconds at most; still_listed names any the server still shows it on, and an item whose own record has the old value again is an error.",
+		Name:        "metadata_rename",
+		Description: "Rename a genre, tag or studio on every item that carries it - in every library, unless library names one - or with remove take it off them all. Renaming onto a value an item already carries merges the two, which is how a group from audit_spelling is fixed ('Sci-Fi' into 'Science Fiction'). from is matched exactly as spelled, so one spelling can be merged into another that differs only in case or punctuation. Items carrying the value are found with the server's own filter, then edited one by one. A merge or a remove cannot be undone by renaming back: the items that carried both values, or the one removed, are no longer told apart. ids in the answer lists every item changed and merged the ones that already carried the new value, which is what item_edit's add_* and remove_* need to put the old value back. Each item is edited as item_edit edits it: in a library that saves nfos the server writes the item's nfo beside its media, over the one there, and a refresh with replace_all or an identify can bring back the value the provider gives. An edit that fails part way names the items already changed, and running the same call again finishes it. Afterwards it reads the items changed again - through the server's own filter for the old value, and each by id as item_get reads it - until none shows the old value (Emby shows an album or an artist with its tracks' old genre too for a moment after they change), ten seconds at most; still_listed names any the server still shows it on, and an item whose own record has the old value again is an error.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in renameIn) (*mcp.CallToolResult, renameOut, error) {
 		field := vocabField(in.Field)
 		if f := nameField(in.Field); field == "" && f != "" {
@@ -652,8 +608,7 @@ func registerSpellingTools(r *registry) {
 
 		// collect first: editing while paging would move the pages
 		var ids []string
-		// the items to edit: a read that cannot be sure of them fails, and
-		// nothing is renamed
+		// the items to edit: a read that cannot be sure of them fails, and nothing is renamed
 		carrying, err := client.ReadAll(ctx, opts, embyfin.ToAct, func(items []embyfin.Item) bool {
 			for i := range items {
 				if slices.Contains(valuesOf(field, &items[i]), from) {
@@ -713,23 +668,16 @@ func registerSpellingTools(r *registry) {
 	})
 }
 
-// settleWait is how many settle intervals a rename waits for the server to
-// stop showing the old value: ten seconds at the default interval, for a
-// server busy with other work (the album's genres cleared within two seconds
-// on an idle one).
+// settleWait is how many settle intervals a rename waits for the server to stop showing the old value: ten seconds at the default interval, for a
+// server busy with other work (the album's genres cleared within two seconds on an idle one).
 const settleWait = 40
 
-// settleRename reads the items changed again after a rename until none shows
-// the old value - neither to the server's own filter for it nor on its own
-// row, read by id, which is what item_get and a list show - settleWait
-// intervals at most. Emby lists an album, and at times its artist, with both
-// the old and the new genre for a moment after its tracks are renamed, the
-// genres it gives them from their tracks (seen on 4.10, clearing within two
-// seconds). An item still showing it then is read on its own: one that has
-// the old value there too is an error, and the others are returned, still
-// shown with the old value though their own record has it no more. A read
-// of the filter the library changed under cannot say none shows it: the
-// wait goes on, and ends in an error if no read is sure.
+// settleRename reads the items changed again after a rename until none shows the old value - neither to the server's own filter for it nor on its own
+// row, read by id, which is what item_get and a list show - settleWait intervals at most. Emby lists an album, and at times its artist, with both the
+// old and the new genre for a moment after its tracks are renamed, the genres it gives them from their tracks (seen on 4.10, clearing within two
+// seconds). An item still showing it then is read on its own: one that has the old value there too is an error, and the others are returned, still
+// shown with the old value though their own record has it no more. A read of the filter the library changed under cannot say none shows it: the wait
+// goes on, and ends in an error if no read is sure.
 func (r *registry) settleRename(ctx context.Context, opts embyfin.SearchOptions, userID, field, from string, changed []string) ([]string, error) {
 	isChanged := make(map[string]bool, len(changed))
 	for _, id := range changed {
@@ -793,8 +741,7 @@ func (r *registry) settleRename(ctx context.Context, opts embyfin.SearchOptions,
 	return still, nil
 }
 
-// renameValue replaces from with to in a list, in place, or drops from when
-// to is empty or already in the list; both matched exactly.
+// renameValue replaces from with to in a list, in place, or drops from when to is empty or already in the list; both matched exactly.
 func renameValue(values []string, from, to string) ([]string, bool) {
 	i := slices.Index(values, from)
 	if i < 0 {

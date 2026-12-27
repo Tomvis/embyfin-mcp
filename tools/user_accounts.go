@@ -96,12 +96,8 @@ func registerAccountTools(r *registry) {
 		Note string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "user_create",
-		Description: "Make a new account with a password: an ordinary one, no administrator, which both servers let see every library and connect from outside the network unless libraries narrows what it sees. " +
-			"A password is required, because Emby makes an account with none and both servers let one with none be logged into by its name alone. On Emby the password is set in a second step: if that fails, the account just made is removed again and the call is an error. " +
-			"A name another account has, in any case, is refused before anything is sent; Jellyfin also refuses some characters in a name (a slash, for one) without saying which. Jellyfin leaves a new account off the login screen (hidden), where its name is typed. " +
-			"Jellyfin 12.2 also lists a new account with the watch state of an account deleted before it, so on Jellyfin everything the new account sees is read once and anything it is listed as having watched, favourited or rated is cleared; note says when there was any, or when that could not be done. " +
-			"The answer never holds the password. Change the account afterwards with user_edit.",
+		Name:        "user_create",
+		Description: "Make a new account with a password: an ordinary one, no administrator, which both servers let see every library and connect from outside the network unless libraries narrows what it sees. A password is required, because Emby makes an account with none and both servers let one with none be logged into by its name alone. On Emby the password is set in a second step: if that fails, the account just made is removed again and the call is an error. A name another account has, in any case, is refused before anything is sent; Jellyfin also refuses some characters in a name (a slash, for one) without saying which. Jellyfin leaves a new account off the login screen (hidden), where its name is typed. Jellyfin 12.2 also lists a new account with the watch state of an account deleted before it, so on Jellyfin everything the new account sees is read once and anything it is listed as having watched, favourited or rated is cleared; note says when there was any, or when that could not be done. The answer never holds the password. Change the account afterwards with user_edit.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in createIn) (*mcp.CallToolResult, createOut, error) {
 		name := strings.TrimSpace(in.Name)
 		if name == "" {
@@ -168,11 +164,8 @@ func registerAccountTools(r *registry) {
 		Note    string      `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "user_edit",
-		Description: "Change an account: give it a new password, or say which libraries it sees - exactly the ones named, or every one with all_libraries. " +
-			"The libraries are checked against the ones the server has before anything is sent, since neither server does: an id that names no library is kept as given, and the account then sees nothing by it. " +
-			"An account's password cannot be taken away here: an empty one does that on both servers, and is never sent. was in the answer holds the libraries it saw before; the password is never in an answer. " +
-			"An administrator narrowed to some libraries no longer reads every list whole, which the tools that need an account seeing everything say when it matters.",
+		Name:        "user_edit",
+		Description: "Change an account: give it a new password, or say which libraries it sees - exactly the ones named, or every one with all_libraries. The libraries are checked against the ones the server has before anything is sent, since neither server does: an id that names no library is kept as given, and the account then sees nothing by it. An account's password cannot be taken away here: an empty one does that on both servers, and is never sent. was in the answer holds the libraries it saw before; the password is never in an answer. An administrator narrowed to some libraries no longer reads every list whole, which the tools that need an account seeing everything say when it matters.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		user, err := accountNamed(ctx, client, in.User)
 		if err != nil {
@@ -230,11 +223,8 @@ func registerAccountTools(r *registry) {
 		Note    string `json:"note"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "user_delete",
-		Description: "Delete an account, which cannot be undone: it can no longer log in, and an account made again by the same name is a new one, with a new id and none of the old one's watched marks, progress or favourites. " +
-			"The server's last administrator is never deleted. An account's playlists are not removed with it: both servers keep them, belonging to nobody, for the playlist tools to list and remove. " +
-			"On Jellyfin the delete waits three seconds first, and an account that is playing something is not deleted: Jellyfin 12.2 exits, the whole server, when an account is deleted within half a second of its watch state changing, as a watched mark does and playback does every few seconds. " +
-			"Without confirm=true it refuses, saying what the account is and what it sees.",
+		Name:        "user_delete",
+		Description: "Delete an account, which cannot be undone: it can no longer log in, and an account made again by the same name is a new one, with a new id and none of the old one's watched marks, progress or favourites. The server's last administrator is never deleted. An account's playlists are not removed with it: both servers keep them, belonging to nobody, for the playlist tools to list and remove. On Jellyfin the delete waits three seconds first, and an account that is playing something is not deleted: Jellyfin 12.2 exits, the whole server, when an account is deleted within half a second of its watch state changing, as a watched mark does and playback does every few seconds. Without confirm=true it refuses, saying what the account is and what it sees.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
 		user, err := accountNamed(ctx, client, in.User)
 		if err != nil {

@@ -20,14 +20,12 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// What item_delete takes off the disk, for the shapes TestHowFarADeleteReaches
-// does not stage: a film whose file or folder has already gone, two films
-// sharing one folder, a film loose in a library's own folder, and what the
-// refusal names for the lasting fixtures, none of which is ever confirmed.
+// What item_delete takes off the disk, for the shapes TestHowFarADeleteReaches does not stage: a film whose file or folder has already gone, two
+// films sharing one folder, a film loose in a library's own folder, and what the refusal names for the lasting fixtures, none of which is ever
+// confirmed.
 
-// wouldRemove reads what item_delete's refusal says it would take, which it
-// says last: the folder it would take whole and the names under it, counted,
-// or, when it keeps the folder, the files. The names are sorted.
+// wouldRemove reads what item_delete's refusal says it would take, which it says last: the folder it would take whole and the names under it,
+// counted, or, when it keeps the folder, the files. The names are sorted.
 func wouldRemove(t *testing.T, msg string) (folder string, names []string) {
 	t.Helper()
 
@@ -52,8 +50,7 @@ func wouldRemove(t *testing.T, msg string) (folder string, names []string) {
 	return folder, names
 }
 
-// notOwn is what a refusal to delete says is not the item's own among what
-// it would remove: the sidecars the server takes only because their names
+// notOwn is what a refusal to delete says is not the item's own among what it would remove: the sidecars the server takes only because their names
 // begin with the item's file name.
 func notOwn(msg string) []string {
 	_, rest, found := strings.Cut(msg, ". Of those, ")
@@ -67,10 +64,8 @@ func notOwn(msg string) []string {
 	return names
 }
 
-// A film the disk has already lost part of: its file, or its whole folder.
-// The item is still on the server until something deletes it, which is the
-// clean-up a library that has had files moved out from under it needs.
-// Primer, staged with its nfo and a poster.
+// A film the disk has already lost part of: its file, or its whole folder. The item is still on the server until something deletes it, which is the
+// clean-up a library that has had files moved out from under it needs. Primer, staged with its nfo and a poster.
 func TestItemDelete(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -95,16 +90,14 @@ func TestItemDelete(t *testing.T) {
 			t.Fatal(err)
 		}
 		id := findItem(t, "Messy Movies", "Movie", "Primer")
-		// the nfo was read: this is Primer, not a copy of the file it was
-		// made from
+		// the nfo was read: this is Primer, not a copy of the file it was made from
 		if ids := mediaacc.ObjectOf(suite.Call(t, "item_get", map[string]any{"id": id})["metadata_provider_ids"]); acctest.Str(ids["tmdb"]) != "14337" {
 			t.Fatalf("the staged film holds ids %v, want Primer's tmdb 14337", ids)
 		}
 		return id
 	}
 
-	// the file gone, the folder left with its nfo and poster: the delete
-	// takes what is left of the folder, and says so without the file
+	// the file gone, the folder left with its nfo and poster: the delete takes what is left of the folder, and says so without the file
 	t.Run("its file gone", func(t *testing.T) {
 		id := stage(t)
 		if err := os.Remove(filepath.Join(dir, name+".mp4")); err != nil {
@@ -134,16 +127,14 @@ func TestItemDelete(t *testing.T) {
 		}
 	})
 
-	// the whole folder gone: the delete takes the server's record and
-	// nothing on disk, and says so before and after
+	// the whole folder gone: the delete takes the server's record and nothing on disk, and says so before and after
 	t.Run("its folder gone", func(t *testing.T) {
 		id := stage(t)
 		if err := os.RemoveAll(dir); err != nil {
 			t.Fatal(err)
 		}
-		// the server's view of the disk loses the folder a moment after its
-		// files (seen on Emby: the empty folder listed for that moment, a
-		// film alone in it, which the refusal rightly offered to take)
+		// the server's view of the disk loses the folder a moment after its files (seen on Emby: the empty folder listed for that moment, a film
+		// alone in it, which the refusal rightly offered to take)
 		const gone = "the server cannot find the folder holding the item: the delete removes its record, and nothing on disk"
 		var msg string
 		if !acctest.Eventually(func() bool {
@@ -169,10 +160,10 @@ func TestItemDelete(t *testing.T) {
 // Two films whose shared folder the disk has lost, with no scan since: what a folder moved or renamed under a server leaves. Jellyfin deletes each
 // film's record as asked. Emby will not: for one film, or for both in one request, it answers 404 "Could not find a part of the path" and both stay
 // listed. Seen on 4.10.0.31 through 4.11.0.27 and reported at
-// https://emby.media/community/topic/149813-delete-itemsid-fails-with-could-not-find-a-part-of-the-path-when-the-items-folder-is-gone/
-// What Emby does take is the folder's own item, and both films with it, so item_delete's error names that item; it is also how
-// item_orphans_delete gets there, deleting a folder's item after the films in it. A third film, in a folder still on disk, is left as it was. The
-// Emby half fails the day Emby deletes such a film: the hint and this test can go then.
+// https://emby.media/community/topic/149813-delete-itemsid-fails-with-could-not-find-a-part-of-the-path-when-the-items-folder-is-gone/ What Emby does
+// take is the folder's own item, and both films with it, so item_delete's error names that item; it is also how item_orphans_delete gets there,
+// deleting a folder's item after the films in it. A third film, in a folder still on disk, is left as it was. The Emby half fails the day Emby
+// deletes such a film: the hint and this test can go then.
 func TestDeletingFilmsWhoseSharedFolderIsGone(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -285,8 +276,7 @@ func TestDeletingFilmsWhoseSharedFolderIsGone(t *testing.T) {
 	}
 }
 
-// movieNfo is a movie.nfo naming a film and, when given, its ids: the shape
-// .scripts/testenv.sh writes.
+// movieNfo is a movie.nfo naming a film and, when given, its ids: the shape .scripts/testenv.sh writes.
 func movieNfo(title string, year int, tmdb, imdb string) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<movie>\n  <title>%s</title>\n  <year>%d</year>\n", title, year)
@@ -301,13 +291,10 @@ func movieNfo(title string, year int, tmdb, imdb string) []byte {
 	return []byte(b.String())
 }
 
-// Two films in one folder: deleting one takes its own files and every other
-// file whose name begins with its file's name, bar media files - which both
-// servers do by the name alone. Named apart, that is its own nfo, subtitle
-// and poster, and the other film's are left as they were; named so that one
-// begins the other, the other film's nfo, subtitle and poster go too, and the
-// refusal says so before anything is deleted. Blade and Blade II, staged in a
-// folder named for neither.
+// Two films in one folder: deleting one takes its own files and every other file whose name begins with its file's name, bar media files - which both
+// servers do by the name alone. Named apart, that is its own nfo, subtitle and poster, and the other film's are left as they were; named so that one
+// begins the other, the other film's nfo, subtitle and poster go too, and the refusal says so before anything is deleted. Blade and Blade II, staged
+// in a folder named for neither.
 func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -319,9 +306,8 @@ func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 		name, title, tmdb, imdb string
 		year                    int
 	}
-	// stage lays the two films out, each with an nfo, a subtitle and a
-	// poster named after its file, and scans them in; it answers their ids
-	// by file name
+	// stage lays the two films out, each with an nfo, a subtitle and a poster named after its file, and scans them in; it answers their ids by file
+	// name
 	stage := func(t *testing.T, films []film, extra ...string) map[string]string {
 		t.Helper()
 		have := typeCount(t, "Messy Movies", "Movie")
@@ -363,8 +349,7 @@ func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 	sidecars := func(name string) []string {
 		return []string{server + "/" + name + "-poster.jpg", server + "/" + name + ".eng.srt", server + "/" + name + ".nfo"}
 	}
-	// deletes takes a film, holding the refusal and the answer to what it
-	// names, and the rest of the folder to what it was
+	// deletes takes a film, holding the refusal and the answer to what it names, and the rest of the folder to what it was
 	deletes := func(t *testing.T, id string, want, others []string) {
 		t.Helper()
 		want = acctest.Sorted(want)
@@ -397,8 +382,7 @@ func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 			t.Errorf("the film left in the folder reads as %q", got)
 		}
 
-		// alone in the folder now, and scanned as such: the other film goes
-		// with the folder, the way any film alone in its folder does
+		// alone in the folder now, and scanned as such: the other film goes with the folder, the way any film alone in its folder does
 		if err := scanUntil("Messy Movies", typeCount(t, "Messy Movies", "Movie")); err != nil {
 			t.Fatal(err)
 		}
@@ -420,11 +404,9 @@ func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 		}
 	})
 
-	// the names a library without years in them has: Blade's file name
-	// begins Blade II's, so deleting Blade takes Blade II's nfo, subtitle
-	// and poster, and neither Blade II's video nor Blade's own trailer, both
-	// media files. Beyond those each server keeps its own list: Emby takes
-	// an .ass subtitle and leaves an .idx, and Jellyfin the other way round
+	// the names a library without years in them has: Blade's file name begins Blade II's, so deleting Blade takes Blade II's nfo, subtitle and
+	// poster, and neither Blade II's video nor Blade's own trailer, both media files. Beyond those each server keeps its own list: Emby takes an .ass
+	// subtitle and leaves an .idx, and Jellyfin the other way round
 	t.Run("one name beginning the other", func(t *testing.T) {
 		blade, sequel := "Blade", "Blade II"
 		trailer := blade + "-trailer.mp4"
@@ -446,8 +428,7 @@ func TestDeletingAFilmSharingItsFolder(t *testing.T) {
 	})
 }
 
-// A film loose in a library's own folder, with nothing else there: deleting
-// it takes its files and never the library's folder, which a film alone in
+// A film loose in a library's own folder, with nothing else there: deleting it takes its files and never the library's folder, which a film alone in
 // any other folder would take. Blade, staged loose in a library of its own.
 func TestDeletingAFilmLooseInALibrarysFolder(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -491,12 +472,9 @@ func TestDeletingAFilmLooseInALibrarysFolder(t *testing.T) {
 	}
 }
 
-// What a delete would take from the lasting fixtures, asked and never
-// confirmed: a Blu-ray kept whole goes as its folder, streams and all; a film
-// in two versions goes with both and its nfo and poster, whichever version is
-// asked about; a film alone in its folder takes its subtitle with it; an
-// episode, even one file holding two, takes its own file and nfo and nothing
-// of its neighbours'. Nothing on disk changes for asking.
+// What a delete would take from the lasting fixtures, asked and never confirmed: a Blu-ray kept whole goes as its folder, streams and all; a film in
+// two versions goes with both and its nfo and poster, whichever version is asked about; a film alone in its folder takes its subtitle with it; an
+// episode, even one file holding two, takes its own file and nfo and nothing of its neighbours'. Nothing on disk changes for asking.
 func TestWhatADeleteWouldTake(t *testing.T) {
 	if testenv.DataDir() == "" {
 		t.Skip("EMBYFIN_TEST_DATA is not set")
@@ -536,8 +514,7 @@ func TestWhatADeleteWouldTake(t *testing.T) {
 		would(t, findItem(t, "Messy Movies", "Movie", "Moon"), messy+messyKeptDVD, []string{"VIDEO_TS", "VIDEO_TS/VIDEO_TS.BUP", "VIDEO_TS/VIDEO_TS.IFO", "VIDEO_TS/VIDEO_TS.nfo", "VIDEO_TS/VTS_01_0.BUP", "VIDEO_TS/VTS_01_0.IFO", "VIDEO_TS/VTS_01_1.VOB"})
 	})
 	t.Run("a film with its trailers and extras", func(t *testing.T) {
-		// a trailer named for the film is no second film in its folder, so the
-		// folder is the film's and goes whole, extras and all
+		// a trailer named for the film is no second film in its folder, so the folder is the film's and goes whole, extras and all
 		would(t, findItem(t, "Messy Movies", "Movie", "Interstellar"), messy+messyInterstellar, []string{
 			"Extras", "Extras/Featurette.mp4", messyInterstellar + "-trailer.mp4", messyInterstellar + ".mp4", "Trailers", "Trailers/Trailer.mp4", "movie.nfo", "poster.jpg",
 		})

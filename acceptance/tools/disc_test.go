@@ -15,15 +15,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// A disc flattened into a film's folder, which is what the audit is for: the
-// server makes an item of each stream rather than one film.
+// A disc flattened into a film's folder, which is what the audit is for: the server makes an item of each stream rather than one film.
 //
-// The fixtures carry a DVD's VOB left loose in a film's folder, and a Blu-ray
-// kept whole as its BDMV tree. Both servers hold the kept one as one film at
-// its folder - neither reaches past BDMV into the streams, so the "inside a
-// disc structure" kind never arises from a disc laid out whole - and the
-// audit leaves it alone. A Blu-ray's streams, flattened into Pi's folder, are
-// staged here: found, matched one stream at a time to two films, and then
+// The fixtures carry a DVD's VOB left loose in a film's folder, and a Blu-ray kept whole as its BDMV tree. Both servers hold the kept one as one film
+// at its folder - neither reaches past BDMV into the streams, so the "inside a disc structure" kind never arises from a disc laid out whole - and the
+// audit leaves it alone. A Blu-ray's streams, flattened into Pi's folder, are staged here: found, matched one stream at a time to two films, and then
 // remuxed into the one file they should have been, which the audit lets go of.
 func TestAuditDiscFolders(t *testing.T) {
 	if testenv.DataDir() == "" {
@@ -102,15 +98,13 @@ func TestAuditDiscFolders(t *testing.T) {
 	if first := acctest.Rows(t, capped["folders"], "folders"); len(first) != 1 || acctest.Str(first[0]["folder"]) != server || acctest.Num(t, capped["total_findings"], "total_findings") != 2 {
 		t.Errorf("limit 1 = %v, want the staged disc alone and a count of 2", capped)
 	}
-	// a stream is one film of two in the folder: deleting it would take that
-	// stream and nothing else
+	// a stream is one film of two in the folder: deleting it would take that stream and nothing else
 	if folder, names := wouldRemove(t, suite.CallErr(t, "item_delete", map[string]any{"id": ids[0]})); folder != "" || !slices.Equal(names, []string{server + "/" + streams[0]}) {
 		t.Errorf("the refusal for one stream would take %q %v, want that stream alone", folder, names)
 	}
 
-	// each stream matched on its own, as a scan with an nfo beside each would:
-	// one to Pi and one to Arrival. One disc is one film, so the audit says at
-	// least one of them is wrong
+	// each stream matched on its own, as a scan with an nfo beside each would: one to Pi and one to Arrival. One disc is one film, so the audit says
+	// at least one of them is wrong
 	nfos := map[string][]byte{"00000.nfo": movieNfo("Pi", 1998, "473", "tt0138704"), "00001.nfo": movieNfo("Arrival", 2016, "329865", "tt2543164")}
 	for file, raw := range nfos {
 		env.WriteFile(t, filepath.Join(dir, file), raw)
@@ -135,8 +129,7 @@ func TestAuditDiscFolders(t *testing.T) {
 		t.Errorf("note = %q", note)
 	}
 
-	// remuxed into one file in the same folder: one film again, and nothing
-	// for the audit
+	// remuxed into one file in the same folder: one film again, and nothing for the audit
 	for _, f := range []string{streams[0], streams[1], "00000.nfo", "00001.nfo"} {
 		if err := os.Remove(filepath.Join(dir, f)); err != nil {
 			t.Fatal(err)
@@ -166,12 +159,9 @@ func TestAuditDiscFolders(t *testing.T) {
 	}
 }
 
-// The loose VOB's shape as its stream states it. Both servers state a DVD
-// stream's ratio as a decimal against 1 - this one, a 720x480 frame of
-// square pixels, as 1.5:1 - which read as no ratio at all, so the copy's
-// aspect came from the frame, and an anamorphic DVD stated that way got no
-// display width. It is read as stated now; this one's shape is its frame's,
-// so it is shown at its stored width and needs no display width.
+// The loose VOB's shape as its stream states it. Both servers state a DVD stream's ratio as a decimal against 1 - this one, a 720x480 frame of square
+// pixels, as 1.5:1 - which read as no ratio at all, so the copy's aspect came from the frame, and an anamorphic DVD stated that way got no display
+// width. It is read as stated now; this one's shape is its frame's, so it is shown at its stored width and needs no display width.
 func TestTheLooseVOBsStatedShape(t *testing.T) {
 	vob := findItem(t, "Messy Movies", "Movie", "Coyote vs. Acme")
 	got := suite.Call(t, "item_get", map[string]any{"id": vob})
@@ -185,13 +175,10 @@ func TestTheLooseVOBsStatedShape(t *testing.T) {
 	}
 }
 
-// Moon is a DVD kept whole: VIDEO_TS with its IFO, BUP and VOB files, and its
-// nfo as VIDEO_TS/VIDEO_TS.nfo, the one place both servers read one beside a
-// disc from. Both hold it as one film at its folder, matched by the nfo, and
-// the disc audit leaves it alone as it does the Blu-ray kept whole. Jellyfin
-// reads the disc's video, and judges it as the DVD it is; Emby never probes
-// a disc, so it has no picture to judge and says so. (What deleting it would
-// take is TestWhatADeleteWouldTake's.)
+// Moon is a DVD kept whole: VIDEO_TS with its IFO, BUP and VOB files, and its nfo as VIDEO_TS/VIDEO_TS.nfo, the one place both servers read one
+// beside a disc from. Both hold it as one film at its folder, matched by the nfo, and the disc audit leaves it alone as it does the Blu-ray kept
+// whole. Jellyfin reads the disc's video, and judges it as the DVD it is; Emby never probes a disc, so it has no picture to judge and says so. (What
+// deleting it would take is TestWhatADeleteWouldTake's.)
 func TestADVDKeptWhole(t *testing.T) {
 	moon := findItem(t, "Messy Movies", "Movie", "Moon")
 	got := suite.Call(t, "item_get", map[string]any{"id": moon})

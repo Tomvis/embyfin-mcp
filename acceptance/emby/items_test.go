@@ -15,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/client"
 )
 
-// TestEmbyItemsQuery drives /Items and the per-user /Users/{id}/Items
-// through every parameter the neutral layer uses, against the facts in the
+// TestEmbyItemsQuery drives /Items and the per-user /Users/{id}/Items through every parameter the neutral layer uses, against the facts in the
 // fixture table.
 //
 
@@ -89,8 +88,7 @@ func TestEmbyItemsQuery(t *testing.T) {
 		}
 	})
 	t.Run("SearchTerm", func(t *testing.T) {
-		// the Emby spec has no SearchTerm on /Items (the server reads one);
-		// the emby-search-term workaround adds it to the generated options
+		// the Emby spec has no SearchTerm on /Items (the server reads one); the emby-search-term workaround adds it to the generated options
 		res := sdkacc.Must(embyc.Items.GetItems(ctx, emby.GetItemsOptions{ParentId: moviesID, Recursive: new(true), IncludeItemTypes: "Movie", SearchTerm: "Dune"})).Answer
 		if res.TotalRecordCount != 2 {
 			t.Errorf("SearchTerm=Dune found %d, want Dune and Dune: Part Two", res.TotalRecordCount)
@@ -167,9 +165,8 @@ func TestEmbyItemsQuery(t *testing.T) {
 		}
 	})
 	t.Run("Counts", func(t *testing.T) {
-		// the counts are the whole server's, which may hold more libraries
-		// than these (the messy ones, a run's that crashed): each is what the
-		// user's own item query counts, and at least the fixtures'
+		// the counts are the whole server's, which may hold more libraries than these (the messy ones, a run's that crashed): each is what the user's
+		// own item query counts, and at least the fixtures'
 		counts := sdkacc.Must(embyc.Library.GetItemsCounts(ctx, emby.GetItemsCountsOptions{UserId: adminID})).Answer
 		count := func(kind string) int {
 			return sdkacc.Must(embyc.Items.GetUsersByUserIdItems(ctx, adminID, emby.GetUsersByUserIdItemsOptions{Recursive: new(true), IncludeItemTypes: kind, Limit: new(1)})).Answer.TotalRecordCount
@@ -197,8 +194,7 @@ func TestEmbyItemsQuery(t *testing.T) {
 	})
 }
 
-// TestEmbyItem covers the single-item shape, the update round trip, and the
-// reads that hang off one item.
+// TestEmbyItem covers the single-item shape, the update round trip, and the reads that hang off one item.
 //
 
 func TestEmbyItem(t *testing.T) {
@@ -220,15 +216,12 @@ func TestEmbyItem(t *testing.T) {
 	}
 
 	original := *full
-	// the server keeps the tags a post leaves out, so the restore sends an
-	// empty list rather than none to take the test's tag off again
+	// the server keeps the tags a post leaves out, so the restore sends an empty list rather than none to take the test's tag off again
 	if original.TagItems == nil {
 		original.TagItems = []emby.NameLongIdPair{}
 	}
-	// Emby reads the named records (GenreItems, and TagItems, which the
-	// spec's BaseItemDto does not carry until the emby-item-tag-items
-	// workaround adds it) and ignores the plain Genres and Tags lists on an
-	// update, so genres are set through GenreItems and tags through TagItems
+	// Emby reads the named records (GenreItems, and TagItems, which the spec's BaseItemDto does not carry until the emby-item-tag-items workaround
+	// adds it) and ignores the plain Genres and Tags lists on an update, so genres are set through GenreItems and tags through TagItems
 	full.Overview = "SDK overview"
 	full.Genres, full.GenreItems = []string{"SDK Genre", "Action"}, []emby.NameLongIdPair{{Name: "SDK Genre"}, {Name: "Action"}}
 	full.Tags, full.TagItems = []string{"sdk"}, []emby.NameLongIdPair{{Name: "sdk"}}
@@ -243,8 +236,7 @@ func TestEmbyItem(t *testing.T) {
 	if got.Overview != "SDK overview" || !slices.Equal(got.Genres, []string{"SDK Genre", "Action"}) {
 		t.Errorf("after the update: overview %q, genres %v", got.Overview, got.Genres)
 	}
-	// the tags come back in TagItems, which /Items sends when Fields names
-	// it; the plain Tags list stays null
+	// the tags come back in TagItems, which /Items sends when Fields names it; the plain Tags list stays null
 	if len(got.Tags) != 0 {
 		t.Errorf("after the update tags = %v; the server now fills the plain Tags list", got.Tags)
 	}
@@ -270,8 +262,7 @@ func TestEmbyItem(t *testing.T) {
 	}
 
 	t.Run("Similar", func(t *testing.T) {
-		// with the genres and studios TMDB filled in, the server finds the
-		// other films like it
+		// with the genres and studios TMDB filled in, the server finds the other films like it
 		res := sdkacc.Must(embyc.Library.GetItemsByIdSimilar(ctx, id, emby.GetItemsByIdSimilarOptions{UserId: adminID, Limit: new(3)})).Answer
 		if len(res.Items) == 0 {
 			t.Fatalf("nothing is similar to %s among seven other films", sdkacc.Aliens)
@@ -287,8 +278,7 @@ func TestEmbyItem(t *testing.T) {
 		if res := sdkacc.Must(embyc.InstantMix.GetItemsByIdInstantMix(ctx, id, emby.GetItemsByIdInstantMixOptions{UserId: adminID, Limit: new(5)})).Answer; len(res.Items) != 0 {
 			t.Errorf("an instant mix from a film = %+v, want nothing", res.Items)
 		}
-		// from an album it is the songs of the album's genre, the other
-		// album by the same artist's included
+		// from an album it is the songs of the album's genre, the other album by the same artist's included
 		mix := sdkacc.Must(embyc.InstantMix.GetItemsByIdInstantMix(ctx, album.Id, emby.GetItemsByIdInstantMixOptions{UserId: adminID, Limit: new(50)})).Answer
 		genre := sdkacc.Must(embyc.Items.GetItems(ctx, emby.GetItemsOptions{ParentId: musicID, Recursive: new(true), IncludeItemTypes: "Audio", Genres: sdkacc.ProgressiveRock})).Answer
 		if len(genre.Items) == 0 {
@@ -351,8 +341,7 @@ func TestEmbyItem(t *testing.T) {
 		if parts := sdkacc.Must(embyc.UserLibrary.GetVideosByIdAdditionalParts(ctx, id, emby.GetVideosByIdAdditionalPartsOptions{UserId: adminID})).Answer; len(parts.Items) != 0 {
 			t.Errorf("additional parts = %+v", parts)
 		}
-		// the delete preview wants a user behind the request: an API key
-		// gets a 400, "Value cannot be null (Parameter 'user')"
+		// the delete preview wants a user behind the request: an API key gets a 400, "Value cannot be null (Parameter 'user')"
 		if _, err := embyc.Library.GetItemsByIdDeleteInfo(ctx, id); client.StatusCode(err) != 400 {
 			t.Errorf("GetItemsByIdDeleteInfo with an API key = %v, want a 400", err)
 		}
@@ -391,11 +380,9 @@ func TestEmbyCatalogue(t *testing.T) {
 		t.Errorf("latest = %d items", len(latest))
 	}
 
-	// /Trailers answers with the user's libraries rather than any trailer
-	// (there is none): the movie library is among them
+	// /Trailers answers with the user's libraries rather than any trailer (there is none): the movie library is among them
 	trailers := sdkacc.Must(embyc.Trailers.GetTrailers(ctx, emby.GetTrailersOptions{UserId: adminID})).Answer.Items
-	if !slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Id == moviesID }) ||
-		slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Type == "Trailer" }) {
+	if !slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Id == moviesID }) || slices.ContainsFunc(trailers, func(it emby.BaseItemDto) bool { return it.Type == "Trailer" }) {
 		t.Errorf("GetTrailers = %+v, want the user's libraries and no trailer", trailers)
 	}
 	// no channel plugin is installed
@@ -403,15 +390,13 @@ func TestEmbyCatalogue(t *testing.T) {
 		t.Errorf("GetChannels = %+v", res)
 	}
 
-	// the music families, read by library: none in the film library, and the
-	// fixtures' in the music one (whatever else the server holds, so the
+	// the music families, read by library: none in the film library, and the fixtures' in the music one (whatever else the server holds, so the
 	// counts do not depend on what ran before)
 	for _, lib := range []emby.ItemID{moviesID, embyLibrary(t, sdkacc.SDKMusic)} {
 		wantArtists, wantAlbumArtists, wantGenres := []string{}, []string{}, []string{}
 		if lib != moviesID {
-			// the tracks' artists, The Pink Floyd among them (one track's
-			// tag spells it so), and the albums': Various Artists over Battle
-			// Tapes' Polygon, which Emby lists as an artist too
+			// the tracks' artists, The Pink Floyd among them (one track's tag spells it so), and the albums': Various Artists over Battle Tapes'
+			// Polygon, which Emby lists as an artist too
 			wantArtists = []string{"Battle Tapes", "Coyote Kisses", "Pink Floyd", "SirensCeol", "The Pink Floyd", "Various Artists"}
 			wantAlbumArtists = []string{"Coyote Kisses", "Pink Floyd", "SirensCeol", "Various Artists"}
 			wantGenres = []string{"Electronic", "Electronica", sdkacc.ProgressiveRock}

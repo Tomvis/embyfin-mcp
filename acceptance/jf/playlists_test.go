@@ -27,17 +27,15 @@ func TestJFPlaylists(t *testing.T) {
 	id := created.Id
 	sdkacc.RemoveLater(t, "deleting "+id, func() error { _, err := jfc.Library.DeleteItem(context.WithoutCancel(ctx), jf.ItemID(id)); return err })
 
-	// the playlist's own record and its share list want a user behind the
-	// request: with an API key the server answers 400 ("Guid can't be
-	// empty") rather than serving them, userId query or not
+	// the playlist's own record and its share list want a user behind the request: with an API key the server answers 400 ("Guid can't be empty")
+	// rather than serving them, userId query or not
 	if _, err := jfc.Playlist.GetPlaylist(ctx, jf.ItemID(id)); client.StatusCode(err) != 400 {
 		t.Errorf("GetPlaylist with an API key = %v, want a 400", err)
 	}
 	if _, err := jfc.Playlist.GetPlaylistUsers(ctx, jf.ItemID(id)); client.StatusCode(err) != 400 {
 		t.Errorf("GetPlaylistUsers with an API key = %v, want a 400", err)
 	}
-	// and so do the playlist's own update and move, which sdk/embyfin works
-	// around with the item update and a remove and re-add
+	// and so do the playlist's own update and move, which sdk/embyfin works around with the item update and a remove and re-add
 	if _, err := jfc.Playlist.UpdatePlaylist(ctx, jf.ItemID(id), jf.UpdatePlaylistDto{Name: "SDK Renamed"}); client.StatusCode(err) != 400 {
 		t.Errorf("UpdatePlaylist with an API key = %v, want a 400", err)
 	}
@@ -58,13 +56,11 @@ func TestJFPlaylists(t *testing.T) {
 		t.Errorf("after AddItemToPlaylist = %+v", items.Items)
 	}
 
-	// an entry's id is its item's id (Emby numbers them), so a refresh
-	// cannot change it
+	// an entry's id is its item's id (Emby numbers them), so a refresh cannot change it
 	if string(items.Items[0].PlaylistItemId) != string(a.Id) || string(items.Items[1].PlaylistItemId) != string(b.Id) {
 		t.Errorf("entry ids = %s %s, want the item ids %s %s", items.Items[0].PlaylistItemId, items.Items[1].PlaylistItemId, a.Id, b.Id)
 	}
-	// a removal of an entry the playlist does not hold is answered 204 and
-	// changes nothing
+	// a removal of an entry the playlist does not hold is answered 204 and changes nothing
 	if _, err := jfc.Playlist.RemoveItemFromPlaylist(ctx, jf.ItemID(id), []jf.PlaylistItemID{"00000000000000000000000000000001"}...); err != nil {
 		t.Errorf("removing an unknown entry = %v", err)
 	}
@@ -87,10 +83,8 @@ func TestJFPlaylists(t *testing.T) {
 	}
 }
 
-// TestJFCollections covers a collection's create, add and removal. A library
-// scan's refresh of a collection writes its saved members over any added
-// meanwhile (sdk/embyfin re-sends for this; the behaviour is in
-// api-defs/README.md), so the create waits out a scan first.
+// TestJFCollections covers a collection's create, add and removal. A library scan's refresh of a collection writes its saved members over any added
+// meanwhile (sdk/embyfin re-sends for this; the behaviour is in api-defs/README.md), so the create waits out a scan first.
 //
 
 func TestJFCollections(t *testing.T) {
@@ -106,8 +100,7 @@ func TestJFCollections(t *testing.T) {
 	id := created.Id
 	t.Cleanup(func() { jfDeleteCollection(context.WithoutCancel(ctx), t, id) })
 
-	// a collection's children are linked, not parented, and the server only
-	// resolves the links for a user: without UserId the list is empty
+	// a collection's children are linked, not parented, and the server only resolves the links for a user: without UserId the list is empty
 	members := func() []string {
 		res := sdkacc.Must(jfc.Library.GetItems(ctx, jf.GetItemsOptions{ParentId: jf.ItemID(id), UserId: adminID, SortBy: []jf.ItemSortBy{jf.ItemSortByName}})).Answer
 		ids := make([]string, 0, len(res.Items))
@@ -116,9 +109,8 @@ func TestJFCollections(t *testing.T) {
 		}
 		return ids
 	}
-	// each step waits for what it asked for: the server answers a collection
-	// change before it has applied it, and a read straight after can still
-	// see the membership from before
+	// each step waits for what it asked for: the server answers a collection change before it has applied it, and a read straight after can still see
+	// the membership from before
 	holds := func(within time.Duration, want ...string) ([]string, bool) {
 		var got []string
 		ok := sdkacc.Poll(within, func() bool {
@@ -132,10 +124,8 @@ func TestJFCollections(t *testing.T) {
 	if got, ok := holds(sdkacc.EditPatience, string(a.Id), string(b.Id)); !ok {
 		t.Fatalf("after CreateCollection members = %v, want %s and %s", got, sdkacc.Alien, sdkacc.Aliens)
 	}
-	// Jellyfin loses an add or a removal made while it is still refreshing
-	// the collection after the change before (sdk/embyfin re-sends for this),
-	// so one that has not landed in a third of the patience is sent once more:
-	// the same call, so one that never works still fails
+	// Jellyfin loses an add or a removal made while it is still refreshing the collection after the change before (sdk/embyfin re-sends for this), so
+	// one that has not landed in a third of the patience is sent once more: the same call, so one that never works still fails
 	change := func(step string, send func() error, want ...string) {
 		t.Helper()
 		if err := send(); err != nil {
@@ -160,8 +150,7 @@ func TestJFCollections(t *testing.T) {
 		_, err := jfc.Collection.RemoveFromCollection(ctx, jf.ItemID(id), []jf.ItemID{a.Id})
 		return err
 	}, string(b.Id), string(c.Id))
-	// removing an item the collection does not hold is answered 204 and
-	// changes nothing, which is why sdk/embyfin checks membership first
+	// removing an item the collection does not hold is answered 204 and changes nothing, which is why sdk/embyfin checks membership first
 	if _, err := jfc.Collection.RemoveFromCollection(ctx, jf.ItemID(id), []jf.ItemID{a.Id}); err != nil {
 		t.Errorf("removing a non-member = %v", err)
 	}
@@ -178,8 +167,7 @@ func TestJFCollections(t *testing.T) {
 	}
 }
 
-// jfScanIdle waits for the library scan to be idle, so a change about to be
-// made is not written over by a scan's refresh.
+// jfScanIdle waits for the library scan to be idle, so a change about to be made is not written over by a scan's refresh.
 func jfScanIdle(ctx context.Context, t *testing.T) {
 	t.Helper()
 
@@ -188,10 +176,8 @@ func jfScanIdle(ctx context.Context, t *testing.T) {
 	}
 }
 
-// jfDeleteCollection deletes a collection and makes sure it stays deleted.
-// A refresh still queued on the collection when the delete lands saves it
-// again (its collection.xml), and the next library scan brings it back, its
-// members hidden from /Items listings behind it; so a scan is run after the
+// jfDeleteCollection deletes a collection and makes sure it stays deleted. A refresh still queued on the collection when the delete lands saves it
+// again (its collection.xml), and the next library scan brings it back, its members hidden from /Items listings behind it; so a scan is run after the
 // delete, and a collection it brings back is deleted again.
 func jfDeleteCollection(ctx context.Context, t *testing.T, id string) {
 	t.Helper()

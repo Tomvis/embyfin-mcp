@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// Every way a name spells a run of episodes reads as the run, the marker is
-// kept as written, and its style is the shape the servers are judged by.
+// Every way a name spells a run of episodes reads as the run, the marker is kept as written, and its style is the shape the servers are judged by.
 func TestParseReleaseReadsEveryRunStyle(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +57,7 @@ func TestParseReleaseReadsEveryRunStyle(t *testing.T) {
 	}
 }
 
-// What is not a run: a number after a spaced dash is a title's, an encode
-// stuck to the marker is not 262 episodes, a run into another season has no
+// What is not a run: a number after a spaced dash is a title's, an encode stuck to the marker is not 262 episodes, a run into another season has no
 // last episode, and a resolution after the hyphen is what it always was.
 func TestParseReleaseReadsNoRunWhereThereIsNone(t *testing.T) {
 	t.Parallel()
@@ -86,9 +84,8 @@ func TestParseReleaseReadsNoRunWhereThereIsNone(t *testing.T) {
 	}
 }
 
-// The table says, for every style a name can spell, whether each server
-// reads it, or that it has not been checked; and every style the table
-// names is one the parser gives.
+// The table says, for every style a name can spell, whether each server reads it, or that it has not been checked; and every style the table names is
+// one the parser gives.
 func TestRunStylesRead(t *testing.T) {
 	t.Parallel()
 

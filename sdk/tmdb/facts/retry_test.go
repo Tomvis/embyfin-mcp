@@ -13,17 +13,13 @@ import (
 	"time"
 )
 
-// quick is Retrying without the waits, and with a try's time short enough
-// for a test to run it out.
+// quick is Retrying without the waits, and with a try's time short enough for a test to run it out.
 func quick() http.RoundTripper {
 	return retrying{next: http.DefaultTransport, pauses: make([]time.Duration, len(retryPauses)), attempt: 300 * time.Millisecond}
 }
 
-// A read TMDB failed in a way that passes is tried again: one connection
-// reset on one film's titles used to be the end of TMDB for a whole sweep.
-// A reset, a try that ran out of time, a 429 and a 5xx pass; a 404 is an
-// answer, a POST is sent once, and a failure through every try is handed
-// back.
+// A read TMDB failed in a way that passes is tried again: one connection reset on one film's titles used to be the end of TMDB for a whole sweep. A
+// reset, a try that ran out of time, a 429 and a 5xx pass; a 404 is an answer, a POST is sent once, and a failure through every try is handed back.
 func TestRetryingTriesAgainWhatPasses(t *testing.T) {
 	t.Parallel()
 
@@ -98,8 +94,7 @@ func status(code int) func(w http.ResponseWriter) {
 	return func(w http.ResponseWriter) { http.Error(w, http.StatusText(code), code) }
 }
 
-// scripted answers each read with the next status in its script, 0 being a
-// failure with no answer, and counts the reads it saw.
+// scripted answers each read with the next status in its script, 0 being a failure with no answer, and counts the reads it saw.
 type scripted struct {
 	script []int
 	seen   int
@@ -115,11 +110,9 @@ func (s *scripted) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader("")), Header: http.Header{}, Request: r}, nil
 }
 
-// The breaker takes TMDB to be down only after reads failing one after
-// another: an answer between them - a 404 is one - starts the count again,
-// and a read the caller gave up on is none of TMDB's doing. Once down, a read
-// is refused at once, saying why, until the rest has passed and one read is
-// let through: an answer to it closes the breaker, a failure opens it again.
+// The breaker takes TMDB to be down only after reads failing one after another: an answer between them - a 404 is one - starts the count again, and a
+// read the caller gave up on is none of TMDB's doing. Once down, a read is refused at once, saying why, until the rest has passed and one read is let
+// through: an answer to it closes the breaker, a failure opens it again.
 func TestBreakerTakesTMDBDownOnlyAfterFailuresInARow(t *testing.T) {
 	t.Parallel()
 
@@ -182,8 +175,7 @@ func TestBreakerTakesTMDBDownOnlyAfterFailuresInARow(t *testing.T) {
 	if !strings.Contains(down.Error(), "after 3 reads in a row failed, the last with HTTP 429") {
 		t.Errorf("the refusal says %q", down.Error())
 	}
-	// short of the rest, still refused; past it, one read goes through, and
-	// its failure opens the breaker again for another rest
+	// short of the rest, still refused; past it, one read goes through, and its failure opens the breaker again for another rest
 	clock = clock.Add(breakerRest - time.Second)
 	if _, err := read(t.Context()); !errors.As(err, &down) {
 		t.Fatalf("a read short of the rest = %v, want refused", err)
@@ -207,10 +199,8 @@ func TestBreakerTakesTMDBDownOnlyAfterFailuresInARow(t *testing.T) {
 	}
 }
 
-// A read that fails while TMDB answers another says nothing of TMDB being
-// down: sent a few at a time, reads failing through their retries finished
-// after the answers beside them, and three such took an answering TMDB to be
-// down. Failures with no answer beside them still count.
+// A read that fails while TMDB answers another says nothing of TMDB being down: sent a few at a time, reads failing through their retries finished
+// after the answers beside them, and three such took an answering TMDB to be down. Failures with no answer beside them still count.
 func TestBreakerLeavesAFailureBesideAnAnswer(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +251,7 @@ func TestBreakerLeavesAFailureBesideAnAnswer(t *testing.T) {
 			t.Fatalf("a read failing beside an answer = %v, want its own failure", err)
 		}
 	}
-	// none of them counted: breakerAfter failures more, one after another,
-	// take TMDB down, and not one fewer
+	// none of them counted: breakerAfter failures more, one after another, take TMDB down, and not one fewer
 	for i := range breakerAfter {
 		if err := read("/fail"); err == nil || errors.As(err, new(*DownError)) {
 			t.Fatalf("failure %d = %v, want it sent", i+1, err)
@@ -273,8 +262,7 @@ func TestBreakerLeavesAFailureBesideAnAnswer(t *testing.T) {
 	}
 }
 
-// A read that ran out of time - the client's own timeout, a slow 5xx waited
-// out past it - is TMDB failing, not the caller giving up: counted as
+// A read that ran out of time - the client's own timeout, a slow 5xx waited out past it - is TMDB failing, not the caller giving up: counted as
 // neither, a TMDB that hung was never taken to be down.
 func TestBreakerCountsAReadThatRanOutOfTime(t *testing.T) {
 	t.Parallel()

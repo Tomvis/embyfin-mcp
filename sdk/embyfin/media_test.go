@@ -2,8 +2,7 @@ package embyfin
 
 import "testing"
 
-// The dynamic range a stream carries, read the servers' narrow way first,
-// then their broad one, then the transfer function, and unknown when none of
+// The dynamic range a stream carries, read the servers' narrow way first, then their broad one, then the transfer function, and unknown when none of
 // them says.
 func TestMediaStreamHDR(t *testing.T) {
 	t.Parallel()
@@ -37,8 +36,7 @@ func TestMediaStreamHDR(t *testing.T) {
 	}
 }
 
-// Which of an item's files answers for it: the tallest for its facts, the one
-// at its own path for a row naming that path, the one at a given path for
+// Which of an item's files answers for it: the tallest for its facts, the one at its own path for a row naming that path, the one at a given path for
 // what writing there would replace; and whether the server read any of them.
 func TestItemSources(t *testing.T) {
 	t.Parallel()
@@ -81,8 +79,7 @@ func TestItemSources(t *testing.T) {
 	}
 }
 
-// The line a frame belongs on: its height, or its width scaled to 16:9 when
-// that is more, so bars on either axis leave the class alone.
+// The line a frame belongs on: its height, or its width scaled to 16:9 when that is more, so bars on either axis leave the class alone.
 func TestResolutionClass(t *testing.T) {
 	t.Parallel()
 

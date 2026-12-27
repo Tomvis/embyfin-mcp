@@ -1,9 +1,7 @@
 package tools
 
-// joins is a union-find over a list's positions: which members have been
-// joined, directly or through others. The duplicate audits build their
-// groups with it, one pair at a time, so a pair kept apart stays apart
-// however the members around it are joined.
+// joins is a union-find over a list's positions: which members have been joined, directly or through others. The duplicate audits build their groups
+// with it, one pair at a time, so a pair kept apart stays apart however the members around it are joined.
 type joins []int
 
 func newJoins(n int) joins {
@@ -25,8 +23,7 @@ func (j joins) find(i int) int {
 	return i
 }
 
-// join puts a's and b's groups together, and says which member now stands
-// for both.
+// join puts a's and b's groups together, and says which member now stands for both.
 func (j joins) join(a, b int) int {
 	ra, rb := j.find(a), j.find(b)
 	if ra != rb {
@@ -36,8 +33,7 @@ func (j joins) join(a, b int) int {
 	return ra
 }
 
-// groups are the members of each group of two or more, in list order, the
-// groups in the order their first members come.
+// groups are the members of each group of two or more, in list order, the groups in the order their first members come.
 func (j joins) groups() [][]int {
 	byRoot := map[int][]int{}
 	var roots []int

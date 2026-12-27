@@ -6,10 +6,8 @@ import (
 	"github.com/katbyte/go-kt/test/replayproxy"
 )
 
-// The environment is read as .scripts/testenv.sh writes it, under this
-// application's own names: a data dir that is not set is "", not ./media, so
-// a test that lays files out skips rather than writing into the checkout, and
-// a backend is part of being configured.
+// The environment is read as .scripts/testenv.sh writes it, under this application's own names: a data dir that is not set is "", not ./media, so a
+// test that lays files out skips rather than writing into the checkout, and a backend is part of being configured.
 func TestEnvironment(t *testing.T) {
 	t.Setenv("EMBYFIN_TEST_DATA", "")
 	if got := DataDir(); got != "" {
@@ -39,11 +37,9 @@ func TestEnvironment(t *testing.T) {
 	}
 }
 
-// What a run does with the providers is read from the two variables the
-// suites and make record set.
+// What a run does with the providers is read from the two variables the suites and make record set.
 func TestMode(t *testing.T) {
-	// set here as well as in the loop, so that this is seen to be a test
-	// that cannot run beside others
+	// set here as well as in the loop, so that this is seen to be a test that cannot run beside others
 	t.Setenv("EMBYFIN_TEST_RECORD", "")
 	for _, c := range []struct {
 		record, verify string

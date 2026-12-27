@@ -19,10 +19,8 @@ import (
 	tmdb "github.com/katbyte/embyfin-mcp/sdk/tmdb/facts"
 )
 
-// audit_file_path over episodes: a number the file and the server read
-// differently, a run of episodes one side claims and the other does not, a
-// file named for another series, a file named for another episode, and a
-// bare file that claims nothing.
+// audit_file_path over episodes: a number the file and the server read differently, a run of episodes one side claims and the other does not, a file
+// named for another series, a file named for another episode, and a bare file that claims nothing.
 func TestAuditFilePathEpisodes(t *testing.T) {
 	t.Parallel()
 
@@ -188,10 +186,8 @@ func TestUntitledEpisodeFileReadsEveryShape(t *testing.T) {
 	}
 }
 
-// audit_file_path over films: the year in the folder against the metadata,
-// the title before the year against the name, and the shapes that are not
-// mismatches: an edition after the year, a title that ends in a year, a
-// scene name, a title that is a year.
+// audit_file_path over films: the year in the folder against the metadata, the title before the year against the name, and the shapes that are not
+// mismatches: an edition after the year, a title that ends in a year, a scene name, a title that is a year.
 func TestAuditFilePathFilms(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +243,7 @@ func TestAuditFilePathFilms(t *testing.T) {
 	}
 }
 
-// audit_quality says how many files it could not judge: a file the server
-// never probed has no picture, and left out in silence it reads as fine.
+// audit_quality says how many files it could not judge: a file the server never probed has no picture, and left out in silence it reads as fine.
 func TestAuditQualityCountsUnprobed(t *testing.T) {
 	t.Parallel()
 
@@ -279,11 +274,9 @@ func TestAuditQualityCountsUnprobed(t *testing.T) {
 	}
 }
 
-// A size is not a probe. Jellyfin gives a file it could not read - cut short
-// in the copying - its size and no streams, and taking the size for a probe
-// listed that file nowhere: not judged, and not among the files it could not
-// judge either. Nor is a subtitle file beside it, which a server lists as a
-// stream without opening the video.
+// A size is not a probe. Jellyfin gives a file it could not read - cut short in the copying - its size and no streams, and taking the size for a
+// probe listed that file nowhere: not judged, and not among the files it could not judge either. Nor is a subtitle file beside it, which a server
+// lists as a stream without opening the video.
 func TestAuditQualityTakesNoSizeForAProbe(t *testing.T) {
 	t.Parallel()
 
@@ -316,11 +309,9 @@ func TestAuditQualityTakesNoSizeForAProbe(t *testing.T) {
 	}
 }
 
-// A file name says which series it is from only when it separates a title
-// from an episode marker. A name with no marker - an episode number and a
-// title, a bare "Episode 1", a fansub's absolute number - is not a claim
-// about the series, and reading its words as one reported every such file
-// as from another show. A marked name for another show still is.
+// A file name says which series it is from only when it separates a title from an episode marker. A name with no marker - an episode number and a
+// title, a bare "Episode 1", a fansub's absolute number - is not a claim about the series, and reading its words as one reported every such file as
+// from another show. A marked name for another show still is.
 func TestAuditFilePathJudgesTheSeriesOnlyByAMarkedName(t *testing.T) {
 	t.Parallel()
 
@@ -340,8 +331,7 @@ func TestAuditFilePathJudgesTheSeriesOnlyByAMarkedName(t *testing.T) {
 	}
 }
 
-// A server on Windows answers with backslashes, whatever the machine this
-// runs on splits paths by: the file name is read the same either way, or
+// A server on Windows answers with backslashes, whatever the machine this runs on splits paths by: the file name is read the same either way, or
 // every film and episode on it reports a folder path as its title.
 func TestAuditFilePathReadsWindowsServerPaths(t *testing.T) {
 	t.Parallel()
@@ -375,8 +365,7 @@ func TestAuditFilePathReadsWindowsServerPaths(t *testing.T) {
 	}
 }
 
-// A disc's own files name nothing, so a film held as one is named by the
-// folder above them: a loose DVD's VTS_01_1.VOB read as the title "VTS 01 1
+// A disc's own files name nothing, so a film held as one is named by the folder above them: a loose DVD's VTS_01_1.VOB read as the title "VTS 01 1
 // VOB" and every one was a mismatch.
 func TestTitleFromPathReadsADiscByItsFolder(t *testing.T) {
 	t.Parallel()
@@ -398,10 +387,8 @@ func TestTitleFromPathReadsADiscByItsFolder(t *testing.T) {
 	}
 }
 
-// A server names a film it could not match after its folder, year and all,
-// and the path is read cut at its year: the year comes off both, or a short
-// title ("Cube") scored under the bar against its own folder and a film was
-// reported for a title nothing gets wrong.
+// A server names a film it could not match after its folder, year and all, and the path is read cut at its year: the year comes off both, or a short
+// title ("Cube") scored under the bar against its own folder and a film was reported for a title nothing gets wrong.
 func TestAuditFilePathReadsAnUnmatchedFilmNamedAfterItsFolder(t *testing.T) {
 	t.Parallel()
 
@@ -410,9 +397,8 @@ func TestAuditFilePathReadsAnUnmatchedFilmNamedAfterItsFolder(t *testing.T) {
 		{Type: typeMovie, Name: "Cube (1997)", Path: "/m/Cube (1997)"},
 		{Type: typeMovie, Name: "Cube (1997)", Path: "/m/Cube (1997)/Cube (1997).mkv"},
 		{Type: typeMovie, Name: "Cube", ProductionYear: 1997, Path: "/m/Cube (1997)/Cube (1997).mkv"},
-		// an acronym with a number after its last point reads the same
-		// with its dots as with the spaces the path is read with: it was
-		// "alike but numbered apart" from its own folder
+		// an acronym with a number after its last point reads the same with its dots as with the spaces the path is read with: it was "alike but
+		// numbered apart" from its own folder
 		{Type: typeMovie, Name: "Zzyzx Invasion - Q.R.S.1 (2017)", Path: "/m/Zzyzx Invasion - Q.R.S.1 (2017)/Zzyzx Invasion - Q.R.S.1 (2017).mp4"},
 		{Type: typeMovie, Name: "Zzyzx Invasion - Q.R.S.1", ProductionYear: 2017, Path: "/m/Zzyzx Invasion - Q.R.S.1 (2017)/Zzyzx Invasion - Q.R.S.1 (2017).mp4"},
 	} {
@@ -426,10 +412,8 @@ func TestAuditFilePathReadsAnUnmatchedFilmNamedAfterItsFolder(t *testing.T) {
 	}
 }
 
-// TMDB's diagnosis reads a series' specials too: its run leaves season 0
-// out, so a file named after a special was "no TMDB episode of this series
-// has the file's title". And a series TMDB could not be asked about, or
-// carries no TMDB id, says so on its rows: they used to come back with no
+// TMDB's diagnosis reads a series' specials too: its run leaves season 0 out, so a file named after a special was "no TMDB episode of this series has
+// the file's title". And a series TMDB could not be asked about, or carries no TMDB id, says so on its rows: they used to come back with no
 // tmdb_episode and no word why, which read as TMDB having nothing to say.
 func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.T) {
 	t.Parallel()
@@ -444,7 +428,7 @@ func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.
 		{season: 1, number: 1, name: "Pilot", path: "/z/Zzyzx Show S01E01 - Not The Pilot.mkv"},
 	}}
 	run := map[int][]string{0: {"Inside The Office"}, 1: {"Good News About Hell", "Half Loop"}}
-	cs := session(t, tvServer(t, s, unidentified), Options{TMDBKey: "k", ProviderTransport: guideServer(t, run, aired2022)})
+	cs := session(t, tvServer(t, s, unidentified), Options{TMDBToken: "k", ProviderTransport: guideServer(t, run, aired2022)})
 
 	byPath := func(out map[string]any) map[string]map[string]any {
 		rows := map[string]map[string]any{}
@@ -473,7 +457,7 @@ func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.
 	down := roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusBadGateway, Body: io.NopCloser(strings.NewReader("down")), Header: http.Header{}, Request: r}, nil
 	})
-	out = mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: down}), "audit_file_path", map[string]any{"library": "Shows"})
+	out = mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: down}), "audit_file_path", map[string]any{"library": "Shows"})
 	for name, r := range byPath(out) {
 		if r["tmdb_episode"] != nil || !strings.HasPrefix(text(r["diagnosis"]), "TMDB could not be asked for the series' episodes") || !strings.Contains(text(r["diagnosis"]), "502") {
 			t.Errorf("%s with TMDB down = %v", name, r)
@@ -484,12 +468,9 @@ func TestAuditFilePathDiagnosisReadsSpecialsAndSaysWhatItCouldNotAsk(t *testing.
 	}
 }
 
-// A title written another way is the same title, and no finding: a real
-// library's folders spelled initials with the apostrophe glued to them, an
-// article swapped, a number in digits, or a word in its other spelling, and
-// each was reported as the wrong match or another film. A letter added or
-// dropped is still another title, and so is a title that runs on past the
-// item's.
+// A title written another way is the same title, and no finding: a real library's folders spelled initials with the apostrophe glued to them, an
+// article swapped, a number in digits, or a word in its other spelling, and each was reported as the wrong match or another film. A letter added or
+// dropped is still another title, and so is a title that runs on past the item's.
 func TestAuditFilePathTakesATitleWrittenAnotherWay(t *testing.T) {
 	t.Parallel()
 
@@ -506,8 +487,7 @@ func TestAuditFilePathTakesATitleWrittenAnotherWay(t *testing.T) {
 		{"Zzyzx: The New Dawn", "/m/Zzyzx - A New Dawn (1994)", false},
 		// one letter of one word in a title of three words and more
 		{"Zzyzx in the Gray Coat", "/m/Zzyzx in the Grey Coat (1968)", false},
-		// still other titles: a letter added, a title running on, a letter
-		// changed in a short title
+		// still other titles: a letter added, a title running on, a letter changed in a short title
 		{"Alien", "/m/Aliens (1986)/Aliens (1986).mkv", true},
 		{"Dune", "/m/Dune Part Two (2024)/Dune Part Two (2024).mkv", true},
 		{"Zzyzx Cars", "/m/Zzyzx Bars (2006)", true},
@@ -518,15 +498,13 @@ func TestAuditFilePathTakesATitleWrittenAnotherWay(t *testing.T) {
 		{"Zzyzx the 13th Part VIII", "/m/Zzyzx the 13th Part XIII (1989)", true},
 		// a first letter changed is another word
 		{"Bride of Zzyzx", "/m/Pride of Zzyzx (1998)", true},
-		// words run together with numbers among them, and a title that is
-		// only its number
+		// words run together with numbers among them, and a title that is only its number
 		{"Zzyzx One Two", "/m/Zzyzx Twelve (2001)", true},
 		{"10", "/m/Ten (2002)", true},
 		// a trailing A is the title's own
 		{"Zzyzx Plan", "/m/Zzyzx Plan A (2020)", true},
-		// a part or a number on one side and not the other is another film,
-		// however alike the rest and however near the year: the first
-		// film's folder holding its second part, a year on
+		// a part or a number on one side and not the other is another film, however alike the rest and however near the year: the first film's folder
+		// holding its second part, a year on
 		{"Zzyzx and the Deathly Hallows: Part 2", "/m/Zzyzx and the Deathly Hallows (2010)/Zzyzx and the Deathly Hallows (2010).mkv", true},
 		{"Zzyzx Games Mockingjay - Part 2", "/m/Zzyzx Games Mockingjay (2014)", true},
 		{"Zzyzx Saga II", "/m/Zzyzx Saga (2001)", true},
@@ -539,8 +517,7 @@ func TestAuditFilePathTakesATitleWrittenAnotherWay(t *testing.T) {
 		// a part 1 on one side and no part on the other is the same film
 		{"Dune: Part One", "/m/Dune (2021)/Dune (2021).mkv", false},
 		{"Zzyzx It Chapter One", "/m/Zzyzx It (2017)", false},
-		// a closing letter the other side lacks is a numeral or a name:
-		// alike, and not cleared
+		// a closing letter the other side lacks is a numeral or a name: alike, and not cleared
 		{"Zzyzx Henry V", "/m/Zzyzx Henry (1989)", true},
 		{"Zzyzx Malcolm X", "/m/Zzyzx Malcolm (1992)", true},
 	} {
@@ -565,8 +542,7 @@ func TestAuditFilePathTakesATitleWrittenAnotherWay(t *testing.T) {
 	}
 }
 
-// One failure asking TMDB about one row used to switch TMDB off for every
-// row after it. Each read is tried again, and a row TMDB still will not
+// One failure asking TMDB about one row used to switch TMDB off for every row after it. Each read is tried again, and a row TMDB still will not
 // answer for says so on itself; the rest are asked as ever.
 func TestAuditFilePathAsksTMDBRowByRow(t *testing.T) {
 	t.Parallel()
@@ -615,10 +591,9 @@ func TestAuditFilePathAsksTMDBRowByRow(t *testing.T) {
 	}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
-	// Mononoke's folder is a title TMDB lists for it, read on the second try;
-	// Arrival's search never answered, which its row says, and nothing else
+	// Mononoke's folder is a title TMDB lists for it, read on the second try; Arrival's search never answered, which its row says, and nothing else
 	rows := objects(t, out["findings"], "findings")
 	if len(rows) != 1 || text(rows[0]["id"]) != "2" || !strings.HasPrefix(text(rows[0]["diagnosis"]), "TMDB could not be asked what the path's title and year name") || !strings.Contains(text(rows[0]["diagnosis"]), "502") {
 		t.Errorf("findings = %v, want Arrival's alone, saying TMDB could not be asked", rows)
@@ -631,10 +606,8 @@ func TestAuditFilePathAsksTMDBRowByRow(t *testing.T) {
 	}
 }
 
-// With TMDB failing every read, the breaker every read of the sweep goes
-// through trips after three of them - rows that made no read (a year alone,
-// an answer kept from before) neither reset nor trip it - and every row after
-// is said not to have been put to TMDB, the episodes' guide reads included,
+// With TMDB failing every read, the breaker every read of the sweep goes through trips after three of them - rows that made no read (a year alone, an
+// answer kept from before) neither reset nor trip it - and every row after is said not to have been put to TMDB, the episodes' guide reads included,
 // rather than each asked four times over: with a TMDB that hangs, hours.
 func TestAuditFilePathStopsAskingATMDBThatIsDown(t *testing.T) {
 	t.Parallel()
@@ -651,15 +624,16 @@ func TestAuditFilePathStopsAskingATMDBThatIsDown(t *testing.T) {
 	}
 	films := make([]map[string]any, 0, 16)
 	for n := range 8 {
-		films = append(films,
+		films = append(films, []map[string]any{
 			// a folder naming another title: TMDB is asked what it lists
-			map[string]any{"Id": fmt.Sprintf("t%d", n), "Name": fmt.Sprintf("Zzyzx Title %d", n), "Type": "Movie", "ProductionYear": 2001, "Path": fmt.Sprintf("/zz/films/Quux Plugh %d (2001)/x.mkv", n), "ProviderIds": map[string]any{"Tmdb": strconv.Itoa(9000 + n)}},
+			{"Id": fmt.Sprintf("t%d", n), "Name": fmt.Sprintf("Zzyzx Title %d", n), "Type": "Movie", "ProductionYear": 2001, "Path": fmt.Sprintf("/zz/films/Quux Plugh %d (2001)/x.mkv", n), "ProviderIds": map[string]any{"Tmdb": strconv.Itoa(9000 + n)}},
 			// a year alone: no TMDB read of its title before the search
-			map[string]any{"Id": fmt.Sprintf("y%d", n), "Name": fmt.Sprintf("Zzyzx Year %d", n), "Type": "Movie", "ProductionYear": 1990, "Path": fmt.Sprintf("/zz/films/Zzyzx Year %d (1995)/x.mkv", n)})
+			{"Id": fmt.Sprintf("y%d", n), "Name": fmt.Sprintf("Zzyzx Year %d", n), "Type": "Movie", "ProductionYear": 1990, "Path": fmt.Sprintf("/zz/films/Zzyzx Year %d (1995)/x.mkv", n)},
+		}...)
 	}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
 	// three reads failed through every try, and nothing asked after
 	if n := int(reads.Load()); n != 3*tmdb.TriesPerRead() {
@@ -676,22 +650,17 @@ func TestAuditFilePathStopsAskingATMDBThatIsDown(t *testing.T) {
 	}
 }
 
-// A film of the item's own name - a remake, another film titled alike - is
-// what TMDB's search finds by the name and another year, and "matched to
-// another film than the one on disk" was said of a file whose runtime is the
-// item's film's. The runtime settles which film the file is, and the row
-// stays whichever it is: a file of the item's film sits in a folder naming
-// another film, and the folder is what is wrong. Only the exact same name is
-// one name: a sequel's ("Zzyzx Story 2") is another film's, and a file of the
-// first film in its folder is a finding like any other.
+// A film of the item's own name - a remake, another film titled alike - is what TMDB's search finds by the name and another year, and "matched to
+// another film than the one on disk" was said of a file whose runtime is the item's film's. The runtime settles which film the file is, and the row
+// stays whichever it is: a file of the item's film sits in a folder naming another film, and the folder is what is wrong. Only the exact same name is
+// one name: a sequel's ("Zzyzx Story 2") is another film's, and a file of the first film in its folder is a finding like any other.
 func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query().Get("query") + "|" + r.URL.Query().Get("year")
 		switch p := r.URL.Path; {
-		// part 1 known by its plain title too, as TMDB lists Dune: Part One
-		// as "Dune": no answer to which part a folder a year off holds
+		// part 1 known by its plain title too, as TMDB lists Dune: Part One as "Dune": no answer to which part a folder a year off holds
 		case p == "/3/movie/90041/alternative_titles":
 			writeJSON(t, w, map[string]any{"titles": []map[string]any{{"title": "Zzyzx Hallows"}}})
 		case p == "/3/movie/90071/alternative_titles":
@@ -739,8 +708,7 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 				{"id": 90021, "title": "Zzyzx Dune: Part One", "original_title": "Zzyzx Dune: Part One", "release_date": "2021-10-22"},
 			}})
 		case p == "/3/search/movie" && q == "Zzyzx and the Deathly Hallows|2010":
-			// the item's own id among what a search by the first part's
-			// title finds, dated within a year
+			// the item's own id among what a search by the first part's title finds, dated within a year
 			writeJSON(t, w, map[string]any{"results": []map[string]any{
 				{"id": 90012, "title": "Zzyzx and the Deathly Hallows: Part 2", "original_title": "Zzyzx and the Deathly Hallows: Part 2", "release_date": "2011-07-07"},
 				{"id": 90011, "title": "Zzyzx and the Deathly Hallows: Part 1", "original_title": "Zzyzx and the Deathly Hallows: Part 1", "release_date": "2010-11-17"},
@@ -798,7 +766,7 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	}}
 	f, _ := zzyzxServer(t)
 	f.mux.HandleFunc("GET /Items", func(w http.ResponseWriter, _ *http.Request) { writeJSON(t, w, page(films...)) })
-	out := mustCall(t, session(t, f, Options{TMDBKey: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
+	out := mustCall(t, session(t, f, Options{TMDBToken: "k", ProviderTransport: rewrite{target}}), "audit_file_path", map[string]any{"library": "Zzyzx Films"})
 
 	rows := map[string]map[string]any{}
 	for _, r := range objects(t, out["findings"], "findings") {
@@ -807,32 +775,24 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	if r := rows["item"]; r == nil || !strings.Contains(text(r["diagnosis"]), "another film of the item's name; the file's runtime points to the item's TMDB 348: the folder is likely what is wrong") {
 		t.Errorf("a file whose runtime is the item's film's = %v, want the row kept saying the folder is wrong", r)
 	}
-	// the first film in its sequel's folder, running as the first film: the
-	// match holds and the folder is wrong, said the one way
-	if r := rows["sequel"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90003, Zzyzx Story 2 (1999); the file's runtime points to the item's TMDB 90002: the folder is likely what is wrong") ||
-		strings.Contains(text(r["diagnosis"]), "matched to another film") {
+	// the first film in its sequel's folder, running as the first film: the match holds and the folder is wrong, said the one way
+	if r := rows["sequel"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90003, Zzyzx Story 2 (1999); the file's runtime points to the item's TMDB 90002: the folder is likely what is wrong") || strings.Contains(text(r["diagnosis"]), "matched to another film") {
 		t.Errorf("the first film in its sequel's folder = %v, want the folder said to be wrong", r)
 	}
-	// the second part in the first's folder: TMDB's search by the first's
-	// title finding the item's own id a year on does not make the path name it
-	if r := rows["part2"]; r == nil || !slices.ContainsFunc(texts(r["problems"]), func(p string) bool { return strings.HasPrefix(p, "title:") }) || strings.Contains(text(r["title_matched"]), "search finds it by") ||
-		!strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90011, Zzyzx and the Deathly Hallows: Part 1 (2010)") {
+	// the second part in the first's folder: TMDB's search by the first's title finding the item's own id a year on does not make the path name it
+	if r := rows["part2"]; r == nil || !slices.ContainsFunc(texts(r["problems"]), func(p string) bool { return strings.HasPrefix(p, "title:") }) || strings.Contains(text(r["title_matched"]), "search finds it by") || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90011, Zzyzx and the Deathly Hallows: Part 1 (2010)") {
 		t.Errorf("the second part in the first part's folder = %v, want its title finding kept, naming the first part", r)
 	}
-	// the search finding the item alone, numbered otherwise than the path:
-	// it found the very film, and says so
-	if r := rows["jay2"]; r == nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 90032 Zzyzx Games Mockingjay - Part 2 (2015), numbered 2, which the path is not") ||
-		strings.Contains(text(r["diagnosis"]), "finds no film") {
+	// the search finding the item alone, numbered otherwise than the path: it found the very film, and says so
+	if r := rows["jay2"]; r == nil || !strings.Contains(text(r["diagnosis"]), "TMDB's search finds this very film, TMDB 90032 Zzyzx Games Mockingjay - Part 2 (2015), numbered 2, which the path is not") || strings.Contains(text(r["diagnosis"]), "finds no film") {
 		t.Errorf("the item alone found, numbered apart = %v", r)
 	}
 	// a part 1 the folder does not name is the same film: no row at all
 	if r := rows["partone"]; r != nil {
 		t.Errorf("a folder naming the film without its part 1 = %v, want no finding", r)
 	}
-	// part 1 in a folder dated a year on: the part the folder's year names,
-	// and the file's runtime says which it is
-	if r := rows["hallows1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90042, Zzyzx Hallows: Part 2 (2011)") ||
-		!strings.Contains(text(r["diagnosis"]), "it is matched to another film than the one on disk") || !strings.Contains(text(r["diagnosis"]), "the file's runtime is the path's film's") {
+	// part 1 in a folder dated a year on: the part the folder's year names, and the file's runtime says which it is
+	if r := rows["hallows1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90042, Zzyzx Hallows: Part 2 (2011)") || !strings.Contains(text(r["diagnosis"]), "it is matched to another film than the one on disk") || !strings.Contains(text(r["diagnosis"]), "the file's runtime is the path's film's") {
 		t.Errorf("part 1 matched to a folder dated with part 2, running as part 2 = %v", r)
 	}
 	if r := rows["bill1"]; r == nil || !strings.Contains(text(r["diagnosis"]), "the path names TMDB's film 90052, Zzyzx Bill: Vol. 2 (2004); the file's runtime points to the item's TMDB 90051: the folder is likely what is wrong") {
@@ -853,12 +813,9 @@ func TestAuditFilePathTellsAFilmOfTheSameNameByItsRuntime(t *testing.T) {
 	}
 }
 
-// An episode file's title read as one string was a title no episode has in
-// three shapes of name: a story's number in brackets and a serial's part
-// after its story ("02x18 (013) - Story (3) - Part" read as "013) - The",
-// cut at a word the encode's list also holds), a run numbered the NxNN way
-// with titles ("02x47-48 - A & B" read as "48 - A & B"), and a time whose
-// colons a renamer dropped. Each reading of the name is a title it claims.
+// An episode file's title read as one string was a title no episode has in three shapes of name: a story's number in brackets and a serial's part
+// after its story ("02x18 (013) - Story (3) - Part" read as "013) - The", cut at a word the encode's list also holds), a run numbered the NxNN way
+// with titles ("02x47-48 - A & B" read as "48 - A & B"), and a time whose colons a renamer dropped. Each reading of the name is a title it claims.
 func TestEpisodeTitlesFromFileReadEveryShape(t *testing.T) {
 	t.Parallel()
 
@@ -874,8 +831,7 @@ func TestEpisodeTitlesFromFileReadEveryShape(t *testing.T) {
 		{"/s/Zzyzx - 01x01 - The DVD.mkv", []string{"The DVD"}, ""},
 		{"/s/Zzyzx.S01E02.The.Web.Planet.1080p.WEB.H264-GRP.mkv", []string{"The Web Planet"}, ""},
 		{"/s/Zzyzx.S01E03.Max.Power.PROPER.720p.HDTV.x264-GRP.mkv", []string{"Max Power"}, ""},
-		// release words the title ends on with no encode mark after them end
-		// it, and the whole is a reading too
+		// release words the title ends on with no encode mark after them end it, and the whole is a reading too
 		{"/s/Zzyzx.S01E04.Half.Loop.PROPER.mkv", []string{"Half Loop", "Half Loop PROPER"}, ""},
 		{"/s/Zzyzx S01E04 Half Loop [WEB].mkv", []string{"Half Loop", "Half Loop [WEB]"}, ""},
 		{"/s/Zzyzx.S01E04.Half.Loop.iNTERNAL.MULTi.mkv", []string{"Half Loop", "Half Loop iNTERNAL MULTi"}, ""},
@@ -906,22 +862,19 @@ func TestEpisodeTitlesFromFileReadEveryShape(t *testing.T) {
 		{"The Search", "/s/Star Trek Deep Space Nine - 03x01 (447) - The Search (1) - Operation Zzyzx.mkv", false},
 		// a release word the title ends on
 		{"Half Loop", "/s/Zzyzx.S01E04.Half.Loop.PROPER.mkv", false},
-		// and a title that is none of them is still a finding: another
-		// title, part 1 filed where the server holds part 2, the first half
-		// of one title with an ampersand in it
+		// and a title that is none of them is still a finding: another title, part 1 filed where the server holds part 2, the first half of one title
+		// with an ampersand in it
 		{"Gamma", "/s/Zzyzx - 02x47-48 - Alpha & Beta.mkv", true},
 		{"The Search (2)", "/s/Star Trek Deep Space Nine - 03x02 (448) - The Search (1) - Operation Zzyzx.mkv", true},
 		{"Pride", "/s/Zzyzx - 02x47 - Pride & Plugh.mkv", true},
-		// part 1 filed where the server holds part 2, however the server
-		// writes its part: in words, abbreviated, bracketed, a numeral
+		// part 1 filed where the server holds part 2, however the server writes its part: in words, abbreviated, bracketed, a numeral
 		{"The Zzyzx Search Part 2", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
 		{"The Zzyzx Search, Part 2", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
 		{"The Zzyzx Search (Part 2)", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
 		{"The Zzyzx Search, Pt. 2", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
 		{"The Zzyzx Search II", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
 		{"The Zzyzx Search: Part Two", "/s/Zzyzx - 03x02 - The Zzyzx Search (1) - Operation Plugh.mkv", true},
-		// and part 1 is part 1 however it is written; the story alone is the
-		// story when the server gives no part at all
+		// and part 1 is part 1 however it is written; the story alone is the story when the server gives no part at all
 		{"The Zzyzx Search, Part 1", "/s/Zzyzx - 03x01 - The Zzyzx Search (1) - Operation Plugh.mkv", false},
 		{"The Zzyzx Search (Part One)", "/s/Zzyzx - 03x01 - The Zzyzx Search (1) - Operation Plugh.mkv", false},
 		{"The Zzyzx Search Pt. I", "/s/Zzyzx - 03x01 - The Zzyzx Search (1) - Operation Plugh.mkv", false},
@@ -943,14 +896,10 @@ func TestEpisodeTitlesFromFileReadEveryShape(t *testing.T) {
 	}
 }
 
-// One long-running show whose file titles all differ from the server's was a
-// row for every episode, burying the few rows that said something of their
-// own. Most of a show's files disagreeing the one way is one row for the
-// show, listing the files it stands for; a show with a few odd files keeps
-// their rows; a file named for another show stays a row of its own; a show
-// whose files are all named for one other series is one row that says
-// either may be wrong; and a show filed under its original title is no
-// finding at all.
+// One long-running show whose file titles all differ from the server's was a row for every episode, burying the few rows that said something of their
+// own. Most of a show's files disagreeing the one way is one row for the show, listing the files it stands for; a show with a few odd files keeps
+// their rows; a file named for another show stays a row of its own; a show whose files are all named for one other series is one row that says either
+// may be wrong; and a show filed under its original title is no finding at all.
 func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 	t.Parallel()
 
@@ -998,16 +947,13 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 
 	out := mustCall(t, session(t, tvServer(t, shows()...), Options{}), "audit_file_path", map[string]any{"library": "Shows"})
 	rows := bySeries(out)
-	if r := rows["Zzyzx Dated"]; len(r) != 1 || text(r[0]["type"]) != "Series" || text(r[0]["id"]) != "d" || number(t, r[0]["episodes"], "episodes") != 6 ||
-		texts(r[0]["problems"])[0] != `title: 6 of the 6 episode files named with a title are named otherwise than the server holds them (the first, "2019-01-01" where the server holds "Zzyzx Name 1"): compare the files, listed in files` ||
-		text(r[0]["path"]) != "/media/shows/Zzyzx Dated/Season 01" || !slices.Equal(texts(r[0]["files"]), datedFiles("Zzyzx Dated", 6)) || r[0]["diagnosis"] != nil {
+	if r := rows["Zzyzx Dated"]; len(r) != 1 || text(r[0]["type"]) != "Series" || text(r[0]["id"]) != "d" || number(t, r[0]["episodes"], "episodes") != 6 || texts(r[0]["problems"])[0] != `title: 6 of the 6 episode files named with a title are named otherwise than the server holds them (the first, "2019-01-01" where the server holds "Zzyzx Name 1"): compare the files, listed in files` || text(r[0]["path"]) != "/media/shows/Zzyzx Dated/Season 01" || !slices.Equal(texts(r[0]["files"]), datedFiles("Zzyzx Dated", 6)) || r[0]["diagnosis"] != nil {
 		t.Errorf("a show whose titles all differ = %v, want one row for the show listing its files", r)
 	}
 	if r := rows["Zzyzx Odd"]; len(r) != 2 || text(r[0]["type"]) != "Episode" || text(r[1]["type"]) != "Episode" {
 		t.Errorf("a show with two odd titles = %v, want their two rows", r)
 	}
-	if r := rows["Zzyzx Other"]; len(r) != 1 || text(r[0]["type"]) != "Series" || number(t, r[0]["episodes"], "episodes") != 6 ||
-		texts(r[0]["problems"])[0] != `series: 6 of the 6 files named for a series are named for "Quux Plugh", none of the titles "Zzyzx Other" goes by (the first, Quux Plugh S01E01.mkv): the files may be another show's, or the show's match may be wrong - compare them before changing either` {
+	if r := rows["Zzyzx Other"]; len(r) != 1 || text(r[0]["type"]) != "Series" || number(t, r[0]["episodes"], "episodes") != 6 || texts(r[0]["problems"])[0] != `series: 6 of the 6 files named for a series are named for "Quux Plugh", none of the titles "Zzyzx Other" goes by (the first, Quux Plugh S01E01.mkv): the files may be another show's, or the show's match may be wrong - compare them before changing either` {
 		t.Errorf("a show whose files are all named for another series = %v, want one row for the show", r)
 	}
 	// the other show's two files are rows of their own, not the show's row's
@@ -1023,8 +969,7 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 				loose = append(loose, mediapath.Base(text(row["path"])))
 			}
 		}
-		if show == nil || number(t, show["episodes"], "episodes") != 6 || !slices.Equal(texts(show["files"]), datedFiles("Zzyzx Mixed", 6)) ||
-			!strings.HasPrefix(texts(show["problems"])[0], "title: 6 of the 8 episode files named with a title") {
+		if show == nil || number(t, show["episodes"], "episodes") != 6 || !slices.Equal(texts(show["files"]), datedFiles("Zzyzx Mixed", 6)) || !strings.HasPrefix(texts(show["problems"])[0], "title: 6 of the 8 episode files named with a title") {
 			t.Errorf("the dated show's row = %v, want the six dated files alone", show)
 		}
 		slices.Sort(loose)
@@ -1039,12 +984,11 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 		t.Errorf("total_findings = %d, want the three show rows and the four files", n)
 	}
 
-	// TMDB refusing the read of the titles it lists for the series: the
-	// show's row says it could not be asked, and the note counts it
+	// TMDB refusing the read of the titles it lists for the series: the show's row says it could not be asked, and the note counts it
 	refused := roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusUnauthorized, Body: io.NopCloser(strings.NewReader("no")), Header: http.Header{}, Request: r}, nil
 	})
-	out = mustCall(t, session(t, tvServer(t, shows()...), Options{TMDBKey: "k", ProviderTransport: refused}), "audit_file_path", map[string]any{"library": "Shows"})
+	out = mustCall(t, session(t, tvServer(t, shows()...), Options{TMDBToken: "k", ProviderTransport: refused}), "audit_file_path", map[string]any{"library": "Shows"})
 	if r := bySeries(out)["Zzyzx Other"]; len(r) != 1 || !strings.HasPrefix(text(r[0]["diagnosis"]), "TMDB could not be asked which titles TMDB lists for the series") || !strings.Contains(text(r[0]["diagnosis"]), "401") {
 		t.Errorf("the show's row with TMDB refusing = %v", r)
 	}
@@ -1053,10 +997,8 @@ func TestAuditFilePathRollsUpAShowThatDisagreesOneWay(t *testing.T) {
 	}
 }
 
-// A file title is looked up among a series' TMDB episode titles by an index,
-// not compared with each of them: a show of thousands of episodes named by
-// date was minutes of work. The index finds a title wherever comparing every
-// one by naming.SameTitle does, and nowhere else.
+// A file title is looked up among a series' TMDB episode titles by an index, not compared with each of them: a show of thousands of episodes named by
+// date was minutes of work. The index finds a title wherever comparing every one by naming.SameTitle does, and nowhere else.
 func TestEpisodeTitlesFindWhatComparingEveryOneFinds(t *testing.T) {
 	t.Parallel()
 
@@ -1073,8 +1015,7 @@ func TestEpisodeTitlesFindWhatComparingEveryOneFinds(t *testing.T) {
 			t.Errorf("%q: the index finds %q at %v, where comparing every one finds one: %v", q, got.Name, score, want)
 		}
 	}
-	// a title numbered apart is never the file's: the story alone is not
-	// its second part, and a second part is not the first
+	// a title numbered apart is never the file's: the story alone is not its second part, and a second part is not the first
 	if _, score, _ := indexEpisodes([]tmdb.Episode{{Season: 1, Episode: 2, Name: "Zzyzx Night (2)"}}).best("Zzyzx Night"); score >= seriesConfident {
 		t.Errorf("the story alone is taken for its second part at %v", score)
 	}
@@ -1103,10 +1044,8 @@ func TestEpisodeTitlesFindWhatComparingEveryOneFinds(t *testing.T) {
 	}
 }
 
-// TMDB spelling an episode's title otherwise than the file - "Part I" for
-// "(1)", "12" for "Twelve" - is still its title, so the file is numbered in
-// another order, not another show's. And a story TMDB gives only with part
-// numbers is said to be one of those parts, not placed at either.
+// TMDB spelling an episode's title otherwise than the file - "Part I" for "(1)", "12" for "Twelve" - is still its title, so the file is numbered in
+// another order, not another show's. And a story TMDB gives only with part numbers is said to be one of those parts, not placed at either.
 func TestAuditFilePathPlacesATitleTMDBSpellsOtherwise(t *testing.T) {
 	t.Parallel()
 
@@ -1116,7 +1055,7 @@ func TestAuditFilePathPlacesATitleTMDBSpellsOtherwise(t *testing.T) {
 		{season: 1, number: 2, name: guide[1], path: "/media/shows/Zzyzx Guide/Season 01/Zzyzx Guide S01E02 - The Zzyzx of Both Worlds (1).mkv"},
 		{season: 1, number: 3, name: guide[2], path: "/media/shows/Zzyzx Guide/Season 01/Zzyzx Guide S01E03 - The Zzyzx Search.mkv"},
 	}}
-	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)}), "audit_file_path", map[string]any{"library": "Shows"})
+	out := mustCall(t, session(t, tvServer(t, s), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)}), "audit_file_path", map[string]any{"library": "Shows"})
 	rows := map[int]map[string]any{}
 	for _, r := range objects(t, out["findings"], "findings") {
 		rows[number(t, r["episode"], "episode")] = r
@@ -1132,12 +1071,9 @@ func TestAuditFilePathPlacesATitleTMDBSpellsOtherwise(t *testing.T) {
 	}
 }
 
-// A spin-off's short alternative title ("Zzyzx Street: SU") scored as its
-// parent's name with a word added, above the bar, so files named for the
-// parent show read as named for the spin-off once TMDB was asked: three
-// findings without a token, none with one, and a file with a title lost its
-// "another series" too. Another title the series goes by must be the file's
-// series name written the same way, or another way that cannot be another
+// A spin-off's short alternative title ("Zzyzx Street: SU") scored as its parent's name with a word added, above the bar, so files named for the
+// parent show read as named for the spin-off once TMDB was asked: three findings without a token, none with one, and a file with a title lost its
+// "another series" too. Another title the series goes by must be the file's series name written the same way, or another way that cannot be another
 // title.
 func TestAuditFilePathKeepsASpinOffsFilesNamedForItsParent(t *testing.T) {
 	t.Parallel()
@@ -1167,7 +1103,7 @@ func TestAuditFilePathKeepsASpinOffsFilesNamedForItsParent(t *testing.T) {
 	for _, token := range []bool{false, true} {
 		opts := Options{}
 		if token {
-			opts = Options{TMDBKey: "k", ProviderTransport: rewrite{target}}
+			opts = Options{TMDBToken: "k", ProviderTransport: rewrite{target}}
 		}
 		out := mustCall(t, session(t, tvServer(t, show()), opts), "audit_file_path", map[string]any{"library": "Shows"})
 		rows := objects(t, out["findings"], "findings")
@@ -1186,10 +1122,8 @@ func TestAuditFilePathKeepsASpinOffsFilesNamedForItsParent(t *testing.T) {
 	}
 }
 
-// What TMDB says of a show's episode titles is asked before the show's rows
-// are rolled up: a file whose title TMDB gives to another number is a file
-// numbered in another order, and stays a row of its own. A show where that
-// leaves too few files disagreeing the one way keeps every row.
+// What TMDB says of a show's episode titles is asked before the show's rows are rolled up: a file whose title TMDB gives to another number is a file
+// numbered in another order, and stays a row of its own. A show where that leaves too few files disagreeing the one way keeps every row.
 func TestAuditFilePathKeepsAFileNumberedInAnotherOrderOutOfTheShowsRow(t *testing.T) {
 	t.Parallel()
 
@@ -1197,8 +1131,7 @@ func TestAuditFilePathKeepsAFileNumberedInAnotherOrderOutOfTheShowsRow(t *testin
 	show := func(id, name string, files int) *fakeSeries {
 		s := &fakeSeries{id: id, name: name, ids: map[string]string{"Tmdb": guideTMDBID}}
 		for n := 1; n <= files; n++ {
-			// the first six files are named for the episode six on; the
-			// rest by date, a title TMDB gives no episode
+			// the first six files are named for the episode six on; the rest by date, a title TMDB gives no episode
 			title := fmt.Sprintf("2019-01-%02d", n)
 			if n <= 6 {
 				title = guide[n+5]
@@ -1208,7 +1141,7 @@ func TestAuditFilePathKeepsAFileNumberedInAnotherOrderOutOfTheShowsRow(t *testin
 
 		return s
 	}
-	cs := session(t, tvServer(t, show("a", "Zzyzx Twelve", 12), show("b", "Zzyzx Ten", 10)), Options{TMDBKey: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)})
+	cs := session(t, tvServer(t, show("a", "Zzyzx Twelve", 12), show("b", "Zzyzx Ten", 10)), Options{TMDBToken: "k", ProviderTransport: guideServer(t, map[int][]string{1: guide}, aired2022)})
 	out := mustCall(t, cs, "audit_file_path", map[string]any{"library": "Shows"})
 
 	type tally struct{ reordered, unknown, shows int }
@@ -1246,8 +1179,7 @@ func TestAuditFilePathKeepsAFileNumberedInAnotherOrderOutOfTheShowsRow(t *testin
 	}
 }
 
-// triesPerRead is how many times one TMDB read is sent before it fails
-// (tmdb.TriesPerRead), for the tests counting what reached TMDB.
+// triesPerRead is how many times one TMDB read is sent before it fails (tmdb.TriesPerRead), for the tests counting what reached TMDB.
 func triesPerRead() int {
 	return tmdb.TriesPerRead()
 }

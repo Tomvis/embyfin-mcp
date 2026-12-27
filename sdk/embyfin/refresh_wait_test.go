@@ -7,16 +7,13 @@ import (
 	"time"
 )
 
-// Both servers answer a refresh once it is queued and run it a moment later,
-// and an edit made in between was undone by it (seen live on both). The item
-// is read back until the refresh has saved it - its etag moves - and it has
-// held still, and the answer says whether that was seen.
+// Both servers answer a refresh once it is queued and run it a moment later, and an edit made in between was undone by it (seen live on both). The
+// item is read back until the refresh has saved it - its etag moves - and it has held still, and the answer says whether that was seen.
 func TestRefreshItemWaitsForTheSave(t *testing.T) {
 	t.Parallel()
 
 	for _, backend := range []Backend{Emby, Jellyfin} {
-		// the refresh saves the item on the fourth read after it is asked
-		// for, and fills its people a read later
+		// the refresh saves the item on the fourth read after it is asked for, and fills its people a read later
 		asked, reads := false, 0
 		c, f := newFake(t, backend, map[string]route{
 			"POST /Items/42/Refresh": func(*http.Request, string) (int, string) {
@@ -42,8 +39,7 @@ func TestRefreshItemWaitsForTheSave(t *testing.T) {
 		if err != nil || !landed {
 			t.Fatalf("%s: landed %v, %v", backend, landed, err)
 		}
-		// answered once the people were in and had held, not at the first
-		// read after the ask, nor at the save
+		// answered once the people were in and had held, not at the first read after the ask, nor at the save
 		if reads < 5+4 {
 			t.Errorf("%s: answered after %d reads, want the save and the people to have held", backend, reads)
 		}
@@ -63,12 +59,9 @@ func TestRefreshItemWaitsForTheSave(t *testing.T) {
 	}
 }
 
-// Emby keeps the time an item was saved to the second, and its etag follows
-// it, so a refresh that saves in the same second as the change before it
-// leaves the etag as it was (seen live: a refresh straight after an edit
-// refilled the people and the etag held). On Emby the refresh is asked for
-// only once the item has gone a grain unsaved; Jellyfin's etag moves on every
-// save, and there it is asked for at once.
+// Emby keeps the time an item was saved to the second, and its etag follows it, so a refresh that saves in the same second as the change before it
+// leaves the etag as it was (seen live: a refresh straight after an edit refilled the people and the etag held). On Emby the refresh is asked for
+// only once the item has gone a grain unsaved; Jellyfin's etag moves on every save, and there it is asked for at once.
 func TestRefreshItemWaitsOutEmbysSecond(t *testing.T) {
 	t.Parallel()
 

@@ -8,10 +8,8 @@ import (
 	"time"
 )
 
-// A Jellyfin move takes the entries from the lower of the two positions to
-// the end out and puts them back in the new order. Taken out and not put
-// back, they are gone from the playlist: the error names each of them, in
-// the order to add them again, rather than only that the add failed.
+// A Jellyfin move takes the entries from the lower of the two positions to the end out and puts them back in the new order. Taken out and not put
+// back, they are gone from the playlist: the error names each of them, in the order to add them again, rather than only that the add failed.
 func TestAJellyfinMoveThatLosesEntriesNamesThem(t *testing.T) {
 	t.Parallel()
 

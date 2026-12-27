@@ -45,8 +45,8 @@ type PackageVersion struct {
 	RepositoryURL string
 }
 
-// Newest is the newest version of a package that is finished and runs on the server: on Emby the newest Release the server is new enough for,
-// on Jellyfin the newest it lists, which has left out what this server cannot run. nil when there is none.
+// Newest is the newest version of a package that is finished and runs on the server: on Emby the newest Release the server is new enough for, on
+// Jellyfin the newest it lists, which has left out what this server cannot run. nil when there is none.
 func (p *Package) Newest(serverVersion string) *PackageVersion {
 	for i := range p.Versions {
 		v := &p.Versions[i]
@@ -83,8 +83,8 @@ func CompareVersions(a, b string) int {
 	return 0
 }
 
-// Packages lists the plugins the server's catalogue offers for a server, each with its versions newest first. The server fetches the catalogue
-// from outside as it answers. Emby's also lists the server itself, plugins for its other programs and ones withdrawn, which are left out.
+// Packages lists the plugins the server's catalogue offers for a server, each with its versions newest first. The server fetches the catalogue from
+// outside as it answers. Emby's also lists the server itself, plugins for its other programs and ones withdrawn, which are left out.
 func (c *Client) Packages(ctx context.Context) ([]Package, error) {
 	var packages []Package
 	if c.isEmby() {
@@ -158,8 +158,8 @@ func SamePlugin(a, b string) bool {
 // setAside are Jellyfin's words for a version of a plugin it keeps and does not run: one it moved on from, one that would not load, one taken out.
 var setAside = []string{string(jf.PluginStatusSuperseded), string(jf.PluginStatusSuperceded), string(jf.PluginStatusMalfunctioned), string(jf.PluginStatusDeleted), string(jf.PluginStatusNotSupported)}
 
-// CurrentPlugin is the plugin among those listed that match, at the version the server runs or will run from its next start. Jellyfin lists a
-// plugin once for each version it keeps: a version it has set aside loses to one it has not, and after that the newer wins. nil when none matches.
+// CurrentPlugin is the plugin among those listed that match, at the version the server runs or will run from its next start. Jellyfin lists a plugin
+// once for each version it keeps: a version it has set aside loses to one it has not, and after that the newer wins. nil when none matches.
 func CurrentPlugin(plugins []Plugin, match func(p *Plugin) bool) *Plugin {
 	var current *Plugin
 	for i := range plugins {
@@ -201,8 +201,8 @@ func (c *Client) FindPlugin(ctx context.Context, nameOrID string) (*Plugin, erro
 	return nil, fmt.Errorf("no plugin named %q is installed (have: %s)", nameOrID, strings.Join(slices.Compact(names), ", "))
 }
 
-// InstallPackage has the server download one version of a plugin and install it, over the version it has when it has one. The server answers
-// once it has taken the ask and installs in the background; the plugin runs after the server's next start.
+// InstallPackage has the server download one version of a plugin and install it, over the version it has when it has one. The server answers once it
+// has taken the ask and installs in the background; the plugin runs after the server's next start.
 func (c *Client) InstallPackage(ctx context.Context, p *Package, v *PackageVersion) error {
 	var err error
 	if c.isEmby() {
@@ -214,8 +214,8 @@ func (c *Client) InstallPackage(ctx context.Context, p *Package, v *PackageVersi
 	return err
 }
 
-// UninstallPlugin takes an installed plugin out of the server: Emby by its id, Jellyfin every version it keeps of it, or one it had set aside
-// would be what it runs next. It goes at the server's next start.
+// UninstallPlugin takes an installed plugin out of the server: Emby by its id, Jellyfin every version it keeps of it, or one it had set aside would
+// be what it runs next. It goes at the server's next start.
 func (c *Client) UninstallPlugin(ctx context.Context, p *Plugin) error {
 	if c.isEmby() {
 		_, err := c.emby.Plugin.DeletePluginsById(ctx, p.ID)
@@ -239,8 +239,8 @@ func (c *Client) UninstallPlugin(ctx context.Context, p *Plugin) error {
 	return nil
 }
 
-// UninstallNewerPluginVersions takes out every version Jellyfin keeps of a plugin that is newer than the one given, and answers with them.
-// Jellyfin keeps the version a plugin was moved down from, and lists it as broken from its next start. Emby keeps one version, so nothing goes.
+// UninstallNewerPluginVersions takes out every version Jellyfin keeps of a plugin that is newer than the one given, and answers with them. Jellyfin
+// keeps the version a plugin was moved down from, and lists it as broken from its next start. Emby keeps one version, so nothing goes.
 func (c *Client) UninstallNewerPluginVersions(ctx context.Context, id, version string) ([]string, error) {
 	if c.isEmby() {
 		return nil, nil
@@ -352,8 +352,8 @@ func (c *Client) EditPluginConfig(ctx context.Context, p *Plugin, change func(do
 	return before, after, nil
 }
 
-// Restart asks the server to stop and start again. It answers once the server has taken the ask: the server then goes away for a while, and
-// every stream and task it was running ends.
+// Restart asks the server to stop and start again. It answers once the server has taken the ask: the server then goes away for a while, and every
+// stream and task it was running ends.
 func (c *Client) Restart(ctx context.Context) error {
 	var err error
 	if c.isEmby() {

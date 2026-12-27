@@ -12,26 +12,11 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The logs of a made-up Emby server: yesterday's, closed at a restart, and
-// today's, with a request answered slowly across a silence of two minutes
+// The logs of a made-up Emby server: yesterday's, closed at a restart, and today's, with a request answered slowly across a silence of two minutes
 // and one never answered. Every name, id and path is invented.
 const (
-	embyOlderLog = "2026-01-04 23:10:00.000 Info TaskManager: Executing Scan media library\n" +
-		"2026-01-04 23:59:59.000 Info App: Stopping\n"
-	embyNewerLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n" +
-		"2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940?api_key=sekrit&language=en\n" +
-		"2026-01-05 08:32:25.000 Info HttpClient: GET https://api.example.org/3/tv/2941?api_key=sekrit&language=en\n" +
-		"2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit. Source Ip: host2, Accept=*/*\n" +
-		"2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n" +
-		"2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n" +
-		"\t*** Error Report ***\n" +
-		"\tVersion: 4.10.1.0\n" +
-		"\tApplication path: /system\n" +
-		"\tExample.NotFoundException: Thumbnail set not found.\n" +
-		"\t   at Example.Api.ImageService.Get(ImageRequest request)\n" +
-		"\t\n" +
-		"2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit\n" +
-		"2026-01-05 08:34:54.000 Warn App: Slow going\n"
+	embyOlderLog = "2026-01-04 23:10:00.000 Info TaskManager: Executing Scan media library\n2026-01-04 23:59:59.000 Info App: Stopping\n"
+	embyNewerLog = "2026-01-05 08:32:23.118 Info TaskManager: Executing Calculate statistics for all users\n2026-01-05 08:32:24.000 Info HttpClient: GET https://api.example.org/3/tv/2940?api_key=sekrit&language=en\n2026-01-05 08:32:25.000 Info HttpClient: GET https://api.example.org/3/tv/2941?api_key=sekrit&language=en\n2026-01-05 08:32:31.000 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit. Source Ip: host2, Accept=*/*\n2026-01-05 08:32:32.000 Info ImageService-0HABC123DEF48:00000001: http/1.1 GET http://host1/emby/Items/9/Images/Primary. Source Ip: host3, Accept=*/*\n2026-01-05 08:32:40.404 Error ImageService-0HABC123DEF47:00000004: Error processing request\n\t*** Error Report ***\n\tVersion: 4.10.1.0\n\tApplication path: /system\n\tExample.NotFoundException: Thumbnail set not found.\n\t   at Example.Api.ImageService.Get(ImageRequest request)\n\t\n2026-01-05 08:34:53.101 Info PlaystateService-0HABC123DEF46:0000037A: http/1.1 Response 204 to host2. Time: 141832ms. POST http://host1/emby/Sessions/Playing/Progress?X-Emby-Token=sekrit\n2026-01-05 08:34:54.000 Warn App: Slow going\n"
 )
 
 func embyLogServer(t *testing.T) *fakeServer {
@@ -48,12 +33,7 @@ func serveEmbyLogs(t *testing.T, f *fakeServer) {
 	t.Helper()
 
 	f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(t, w, page(
-			map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "Size": 5, "DateCreated": "2026-01-05T08:35:00Z", "DateModified": "2026-01-05T08:36:00Z"},
-			map[string]any{"Name": "embyserver.txt", "Size": len(embyNewerLog), "DateCreated": "2026-01-05T00:00:01Z", "DateModified": "2026-01-05T08:34:54Z"},
-			map[string]any{"Name": "embyserver-63900000000.txt", "Size": len(embyOlderLog), "DateCreated": "2026-01-04T00:00:01Z", "DateModified": "2026-01-04T23:59:59Z"},
-			map[string]any{"Name": "embyserver-63800000000.txt", "Size": 1, "DateCreated": "2025-12-01T00:00:01Z", "DateModified": "2025-12-01T23:59:59Z"},
-		))
+		writeJSON(t, w, page(map[string]any{"Name": "ffmpeg-transcode-0badc0de.txt", "Size": 5, "DateCreated": "2026-01-05T08:35:00Z", "DateModified": "2026-01-05T08:36:00Z"}, map[string]any{"Name": "embyserver.txt", "Size": len(embyNewerLog), "DateCreated": "2026-01-05T00:00:01Z", "DateModified": "2026-01-05T08:34:54Z"}, map[string]any{"Name": "embyserver-63900000000.txt", "Size": len(embyOlderLog), "DateCreated": "2026-01-04T00:00:01Z", "DateModified": "2026-01-04T23:59:59Z"}, map[string]any{"Name": "embyserver-63800000000.txt", "Size": 1, "DateCreated": "2025-12-01T00:00:01Z", "DateModified": "2025-12-01T23:59:59Z"}))
 	})
 	f.mux.HandleFunc("GET /System/Logs/{name}", func(w http.ResponseWriter, r *http.Request) {
 		switch r.PathValue("name") {
@@ -85,10 +65,8 @@ func logLines(t *testing.T, out map[string]any) []string {
 	return texts(out["lines"])
 }
 
-// With nothing asked, the search reads the server's own newest log and
-// answers with its entries: an error report on one line, no credential, and
-// how far the file's clock runs from UTC. Emby is asked for the anonymised
-// log unless raw is set.
+// With nothing asked, the search reads the server's own newest log and answers with its entries: an error report on one line, no credential, and how
+// far the file's clock runs from UTC. Emby is asked for the anonymised log unless raw is set.
 func TestLogSearchReadsTheNewestLog(t *testing.T) {
 	t.Parallel()
 
@@ -130,8 +108,7 @@ func TestLogSearchReadsTheNewestLog(t *testing.T) {
 	}
 }
 
-// A window is searched across every log that could hold it, oldest first,
-// and no further into a file than the window's end.
+// A window is searched across every log that could hold it, oldest first, and no further into a file than the window's end.
 func TestLogSearchReadsAWindowAcrossFiles(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +120,7 @@ func TestLogSearchReadsAWindowAcrossFiles(t *testing.T) {
 	if lines := logLines(t, out); len(lines) != 3 || !strings.HasPrefix(lines[0], "2026-01-04 23:59:59.000 Info App: Stopping") || !strings.Contains(lines[2], "tv/2940") {
 		t.Errorf("entries in the window = %q", lines)
 	}
-	// the second file was read past the window's end only by the lines
-	// written within five minutes of it, which here is all of it
+	// the second file was read past the window's end only by the lines written within five minutes of it, which here is all of it
 	if number(t, out["entries_scanned"], "entries_scanned") != 10 || number(t, out["matched"], "matched") != 3 {
 		t.Errorf("scanned %v, matched %v", out["entries_scanned"], out["matched"])
 	}
@@ -175,9 +151,8 @@ func TestLogSearchReadsAWindowAcrossFiles(t *testing.T) {
 	}
 }
 
-// The other answers a search gives: counts with the same message as one
-// row, a histogram, the silence a freeze leaves, and the slow answer with
-// the request still waiting.
+// The other answers a search gives: counts with the same message as one row, a histogram, the silence a freeze leaves, and the slow answer with the
+// request still waiting.
 func TestLogSearchModes(t *testing.T) {
 	t.Parallel()
 
@@ -263,8 +238,7 @@ func TestLogSearchRefusals(t *testing.T) {
 		}
 	}
 
-	// a server that keeps many logs of its own is not read whole for a
-	// window that touches them all
+	// a server that keeps many logs of its own is not read whole for a window that touches them all
 	f := newFakeServer(t)
 	f.mux.HandleFunc("GET /System/Logs/Query", func(w http.ResponseWriter, _ *http.Request) {
 		rows := make([]map[string]any, 0, logFilesMost+1)
@@ -286,8 +260,7 @@ func TestLogSearchRefusals(t *testing.T) {
 	}
 }
 
-// Jellyfin's lines carry a zone, so a time with one is held against them as
-// an instant; it has no anonymised form, and logs no request before its
+// Jellyfin's lines carry a zone, so a time with one is held against them as an instant; it has no anonymised form, and logs no request before its
 // answer, which the search says.
 func TestLogSearchOnJellyfin(t *testing.T) {
 	t.Parallel()
@@ -347,9 +320,8 @@ Example.Data.SqliteException (0x80004005): SQLite Error 5: 'database is locked'.
 	}
 }
 
-// How far an Emby log's clock runs from UTC is judged from its last line
-// against when the server says the file was last written, and left unsaid
-// when the two do not agree.
+// How far an Emby log's clock runs from UTC is judged from its last line against when the server says the file was last written, and left unsaid when
+// the two do not agree.
 func TestLogOffset(t *testing.T) {
 	t.Parallel()
 

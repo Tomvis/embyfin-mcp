@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// busy is n lines of one message, a second apart, each with its own number
-// and id, the way a task logs every lookup it makes.
+// busy is n lines of one message, a second apart, each with its own number and id, the way a task logs every lookup it makes.
 func busy(n int) string {
 	var b strings.Builder
 	at := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
@@ -21,8 +20,7 @@ func busy(n int) string {
 	return b.String()
 }
 
-// What a search keeps is the first entries it matched, or the last, never
-// more than asked for in number or in text, and it says which of the two
+// What a search keeps is the first entries it matched, or the last, never more than asked for in number or in text, and it says which of the two
 // stopped it.
 func TestLines(t *testing.T) {
 	t.Parallel()
@@ -64,8 +62,7 @@ func TestLines(t *testing.T) {
 	}
 }
 
-// The same message logged many times is one row with a count, however its
-// numbers, ids, quoted names and queries differ from one time to the next.
+// The same message logged many times is one row with a count, however its numbers, ids, quoted names and queries differ from one time to the next.
 func TestCountsAndPatterns(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +77,7 @@ func TestCountsAndPatterns(t *testing.T) {
 	if len(top) != 3 || top[0].Count != 500 || top[0].Pattern != "HttpClient: GET https://api.example.org/N/tv/N?*" || top[0].First != "2026-01-05 09:00:00.000" || top[0].Last != "2026-01-05 09:08:19.000" || top[0].Level != "info" {
 		t.Errorf("the message logged most = %+v", top)
 	}
-	// the twelve entries of the other log are twelve messages: a lookup of
-	// a season is not a lookup of a series
+	// the twelve entries of the other log are twelve messages: a lookup of a season is not a lookup of a series
 	if c.Patterns() != 13 || c.Other != 0 {
 		t.Errorf("%d messages told apart, %d past the limit", c.Patterns(), c.Other)
 	}
@@ -111,8 +107,7 @@ func TestCountsAndPatterns(t *testing.T) {
 	}
 }
 
-// Entries are counted by the minute or the hour they were logged in, and a
-// stretch with none shows as the jump between its neighbours.
+// Entries are counted by the minute or the hour they were logged in, and a stretch with none shows as the jump between its neighbours.
 func TestHistogram(t *testing.T) {
 	t.Parallel()
 
@@ -144,8 +139,7 @@ func TestHistogram(t *testing.T) {
 	}
 }
 
-// A stretch with nothing logged is found, with the entries either side of
-// it, and only the longest are kept.
+// A stretch with nothing logged is found, with the entries either side of it, and only the longest are kept.
 func TestGaps(t *testing.T) {
 	t.Parallel()
 
@@ -181,9 +175,8 @@ func TestGaps(t *testing.T) {
 	}
 }
 
-// Emby times each answer it logs, so the slow ones are read off its log
-// with what was asked and by whom; a request it logged and never answered
-// is one still waiting. Jellyfin logs only its slow answers.
+// Emby times each answer it logs, so the slow ones are read off its log with what was asked and by whom; a request it logged and never answered is
+// one still waiting. Jellyfin logs only its slow answers.
 func TestSlow(t *testing.T) {
 	t.Parallel()
 
@@ -200,8 +193,7 @@ func TestSlow(t *testing.T) {
 	if got := s.Minutes(); !slices.Equal(got, []SlowMinute{{"2026-01-05 08:34", 1, 141832}}) {
 		t.Errorf("slow answers by the minute = %v", got)
 	}
-	// the image request at 08:32:32 was never answered: by the log's last
-	// line, at 08:34:54, it had waited 142 seconds
+	// the image request at 08:32:32 was never answered: by the log's last line, at 08:34:54, it had waited 142 seconds
 	waiting, found := s.Waiting()
 	if found != 1 || len(waiting) != 1 || waiting[0] != (Waiting{Since: "2026-01-05 08:32:32.000", Seconds: 142, Method: http.MethodGet, Path: "/emby/Items/9/Images/Primary", Client: "host3"}) {
 		t.Errorf("requests still waiting = %+v (%d)", waiting, found)
@@ -231,8 +223,7 @@ func TestSlow(t *testing.T) {
 		t.Error("an empty log has a request waiting")
 	}
 
-	// the shapes Emby 4.10 writes an answer in: closed with a point, and
-	// with the answer's headers after it
+	// the shapes Emby 4.10 writes an answer in: closed with a point, and with the answer's headers after it
 	for message, want := range map[string]Response{
 		"http/1.1 Response 204 to host1. Time: 5ms. POST http://127.0.0.1:8096/Startup/Configuration. ":                                                                      {Millis: 5, Status: 204, Method: http.MethodPost, Path: "/Startup/Configuration", Client: "host1"},
 		"http/1.1 Response 200 to host1. Time: 47ms. POST http://127.0.0.1:8096/Users/AuthenticateByName. Headers: Content-Type=application/json; charset=utf-8, Expires=-1": {Millis: 47, Status: 200, Method: http.MethodPost, Path: "/Users/AuthenticateByName", Client: "host1"},

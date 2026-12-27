@@ -10,16 +10,13 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// Limitless is a film of 2011 in the clean movie library and a series of
-// 2015 in the clean show library: one name, two titles. A lookup of a show by
-// that name is the series, never the film; a search by it is both, each as
-// what it is; and each is found by its own ids and not by the other's.
+// Limitless is a film of 2011 in the clean movie library and a series of 2015 in the clean show library: one name, two titles. A lookup of a show by
+// that name is the series, never the film; a search by it is both, each as what it is; and each is found by its own ids and not by the other's.
 func TestOneNameForAFilmAndAShow(t *testing.T) {
 	film := findItem(t, "Movies", "Movie", "Limitless")
 	series := findItem(t, "Shows", "Series", "Limitless")
 
-	// the show tools by name: the series, matched whole, and the film is not
-	// even a candidate
+	// the show tools by name: the series, matched whole, and the film is not even a candidate
 	resolved := acctest.Rows(t, suite.Call(t, "show_resolve", map[string]any{"title": "Limitless"})["candidates"], "candidates")
 	if len(resolved) != 1 || acctest.Str(resolved[0]["series_id"]) != series || acctest.Decimal(t, resolved[0]["score"], "score") != 1 {
 		t.Errorf("show_resolve Limitless = %v, want the series alone", resolved)

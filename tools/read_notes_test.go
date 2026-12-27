@@ -13,25 +13,19 @@ import (
 	"testing"
 )
 
-// growing is a canned server's items, more than one request reads, which
-// gain one more at the front before every request for items after the first
-// when grow is set: files imported mid-read with an old date sort among the
-// first. With only set, they grow before those requests alone, so one of a
-// tool's reads sees the change and the rest do not. With swap set instead,
-// the first item goes as one is added at the front, once, before the second
+// growing is a canned server's items, more than one request reads, which gain one more at the front before every request for items after the first
+// when grow is set: files imported mid-read with an old date sort among the first. With only set, they grow before those requests alone, so one of a
+// tool's reads sees the change and the rest do not. With swap set instead, the first item goes as one is added at the front, once, before the second
 // request: neither the count nor the last items read move.
 type growing struct {
 	mu   sync.Mutex
 	n    int
 	grow bool
 	swap bool
-	// drop takes the first item away before the first read in an
-	// account's view, once, and arrive puts one in at the front then
+	// drop takes the first item away before the first read in an account's view, once, and arrive puts one in at the front then
 	drop, arrive bool
-	// replace puts a whole other library in place before the second
-	// request, and failAgain answers the read again at a read's end with a
-	// 500; replaceInView puts it in place before the second request in an
-	// account's view alone, and hideInView lists nothing there
+	// replace puts a whole other library in place before the second request, and failAgain answers the read again at a read's end with a 500;
+	// replaceInView puts it in place before the second request in an account's view alone, and hideInView lists nothing there
 	replace, failAgain, replaceInView, hideInView bool
 	viewAsked                                     int
 	arrived, replaced                             bool
@@ -66,8 +60,7 @@ func (g *growing) items(t *testing.T) http.HandlerFunc {
 		if types := values(r, "IncludeItemTypes"); len(types) > 0 {
 			kind = types[0]
 		}
-		// the server holds no collection or playlist, which a delete reads
-		// for what it would leave
+		// the server holds no collection or playlist, which a delete reads for what it would leave
 		if kind == "BoxSet" || kind == "Playlist" {
 			writeJSON(t, w, page())
 
@@ -89,8 +82,7 @@ func (g *growing) items(t *testing.T) http.HandlerFunc {
 
 			return
 		}
-		// the read again at a read's end, which asks for one field alone:
-		// nothing changes under it, which comes after the pages
+		// the read again at a read's end, which asks for one field alone: nothing changes under it, which comes after the pages
 		fields := values(r, "Fields")
 		check := len(fields) == 1 && fields[0] == "DateCreated"
 		if check && g.failAgain {
@@ -154,8 +146,7 @@ func (g *growing) items(t *testing.T) http.HandlerFunc {
 		}
 		var rows []map[string]any
 		for i := start; i < min(start+limit, total); i++ {
-			// the ones added first, newest at the very front, then the
-			// first ones less any gone
+			// the ones added first, newest at the very front, then the first ones less any gone
 			id := fmt.Sprintf("a%d", i-added+gone)
 			if replaced {
 				id = fmt.Sprintf("b%d", i-added+gone)
@@ -169,8 +160,7 @@ func (g *growing) items(t *testing.T) http.HandlerFunc {
 	}
 }
 
-// growingServer is a canned Emby or Jellyfin with one library, two accounts,
-// nothing on disk outside the library, and n items that grow as g says.
+// growingServer is a canned Emby or Jellyfin with one library, two accounts, nothing on disk outside the library, and n items that grow as g says.
 func growingServer(t *testing.T, jellyfin bool, g *growing) *fakeServer {
 	t.Helper()
 
@@ -201,9 +191,8 @@ func growingServer(t *testing.T, jellyfin bool, g *growing) *fakeServer {
 	return f
 }
 
-// On Emby what people are shown is read twice, the items and then an
-// administrator's view of them: an item removed between the two is left out
-// and said to be, where its single read in the view failed the whole audit.
+// On Emby what people are shown is read twice, the items and then an administrator's view of them: an item removed between the two is left out and
+// said to be, where its single read in the view failed the whole audit.
 func TestAnItemRemovedBetweenEmbysTwoReads(t *testing.T) {
 	t.Parallel()
 
@@ -218,8 +207,7 @@ func TestAnItemRemovedBetweenEmbysTwoReads(t *testing.T) {
 	}
 }
 
-// And an item put in between Emby's two reads, which the administrator's
-// view lists and the read of the items does not, is a change while it was
+// And an item put in between Emby's two reads, which the administrator's view lists and the read of the items does not, is a change while it was
 // read: said, where it went unmentioned.
 func TestAnItemArrivingBetweenEmbysTwoReads(t *testing.T) {
 	t.Parallel()
@@ -235,12 +223,9 @@ func TestAnItemArrivingBetweenEmbysTwoReads(t *testing.T) {
 	}
 }
 
-// Emby's read of what people are shown places each item its administrator's
-// view leaves out with a read of that item alone. A view read that stopped
-// short left out everything past where it stopped, and set off a read for
-// each - hundreds of thousands on a large library - so a stopped read fails
-// the audit, and so does a view leaving out more items than it reads one at a
-// time, before any is read.
+// Emby's read of what people are shown places each item its administrator's view leaves out with a read of that item alone. A view read that stopped
+// short left out everything past where it stopped, and set off a read for each - hundreds of thousands on a large library - so a stopped read fails
+// the audit, and so does a view leaving out more items than it reads one at a time, before any is read.
 func TestEmbysShownReadNeverReadsItemByItemWithoutBound(t *testing.T) {
 	t.Parallel()
 
@@ -272,23 +257,18 @@ func TestEmbysShownReadNeverReadsItemByItemWithoutBound(t *testing.T) {
 	}
 }
 
-// foldingServer is a canned Emby holding films in pairs, a file and a second
-// version of it sharing Emby's presentation key, whose administrator's view
-// lists the first of each pair alone, as Emby shows versions; beside them a
-// cut in a folder of its own and a pair with no id, each sharing its film's
-// key; a version with no key; a version whose key two listed films share; a
-// film whose key no listed item has; and a season holding each episode in
-// two files sharing a key. It counts the items read one at a time. From the
-// pair numbered disagreeFrom on (-1 for none), its single reads name no
-// version; gone is an item removed before it is read on its own.
+// foldingServer is a canned Emby holding films in pairs, a file and a second version of it sharing Emby's presentation key, whose administrator's
+// view lists the first of each pair alone, as Emby shows versions; beside them a cut in a folder of its own and a pair with no id, each sharing its
+// film's key; a version with no key; a version whose key two listed films share; a film whose key no listed item has; and a season holding each
+// episode in two files sharing a key. It counts the items read one at a time. From the pair numbered disagreeFrom on (-1 for none), its single reads
+// name no version; gone is an item removed before it is read on its own.
 type foldingServer struct {
 	*fakeServer
 	mu           sync.Mutex
 	single       int
 	disagreeFrom int
 	gone         string
-	// askedKey says a sweep asked for the presentation key, which Emby
-	// answers only when asked
+	// askedKey says a sweep asked for the presentation key, which Emby answers only when asked
 	askedKey bool
 }
 
@@ -317,9 +297,8 @@ func newFoldingServer(t *testing.T, pairs, disagreeFrom int, gone string) *foldi
 	}
 	// a version the server gives no key, which only its own read places
 	flatA, flatB, flatC := film("fa", "/zz/films/flat/Zzyzx A.mkv", "ka"), film("fb", "/zz/films/flat/Zzyzx B.mkv", "kb"), film("fc", "/zz/films/flat/Zzyzx A - 720p.mkv", "")
-	// a cut in a folder of its own and a pair with no id, each sharing its
-	// film's key; a version whose key two listed films share, which only its
-	// own read can place; and a film whose key nothing listed has
+	// a cut in a folder of its own and a pair with no id, each sharing its film's key; a version whose key two listed films share, which only its own
+	// read can place; and a film whose key nothing listed has
 	cutA, cutB := film("ca", "/zz/films/Zzyzx C/Zzyzx C.mkv", "p-tmdb-Movie-5000-lib"), film("cb", "/zz/films/Zzyzx C Cut/Zzyzx C Cut.mkv", "p-tmdb-Movie-5000-lib")
 	noidA, noidB := film("na", "/zz/films/Zzyzx N/Zzyzx N.mkv", "0f0f0f"), film("nb", "/zz/films/Zzyzx N/Zzyzx N - 720p.mkv", "0f0f0f")
 	twinA, twinB, twinC := film("ta", "/zz/films/Zzyzx T/Zzyzx T.mkv", "p-tmdb-Movie-7000-lib"), film("tb", "/zz/films/Zzyzx T Two/Zzyzx T Two.mkv", "p-tmdb-Movie-7000-lib"), film("tc", "/zz/films/Zzyzx T/Zzyzx T - 720p.mkv", "p-tmdb-Movie-7000-lib")
@@ -393,8 +372,7 @@ func newFoldingServer(t *testing.T, pairs, disagreeFrom int, gone string) *foldi
 		pageOf(t, w, r, stored)
 	})
 	f.mux.HandleFunc("GET /Users/u1/Items", func(w http.ResponseWriter, r *http.Request) { pageOf(t, w, r, listed) })
-	// the single read, which names every version: every item of its key,
-	// and the flat folder's version is the first film's
+	// the single read, which names every version: every item of its key, and the flat folder's version is the first film's
 	f.mux.HandleFunc("GET /Users/u1/Items/{id}", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		f.single++
@@ -428,26 +406,19 @@ func newFoldingServer(t *testing.T, pairs, disagreeFrom int, gone string) *foldi
 	return f
 }
 
-// On Emby what people are shown is read as the items and an administrator's
-// view of them, and each item the view leaves out is a version of one it
-// lists. The view names no version (4.10: not even asked for its media
-// sources), only an item's own read does, so each was read on its own - 901
-// films of 20,244 held in two files were 901 reads. Emby merges the items
-// that share its presentation key, so an item left out is placed with the one
-// listed item sharing its key: matching every provider id placed a film
-// sharing only a site, or an IMDb id beside another TMDB id, into another
-// film. A sample of twenty placements, spread across them, is checked
-// against each item's own read; an item no key places, or that two listed
-// items share, is read on its own, and only those count toward the bound.
-// The note says how each was placed.
+// On Emby what people are shown is read as the items and an administrator's view of them, and each item the view leaves out is a version of one it
+// lists. The view names no version (4.10: not even asked for its media sources), only an item's own read does, so each was read on its own - 901
+// films of 20,244 held in two files were 901 reads. Emby merges the items that share its presentation key, so an item left out is placed with the one
+// listed item sharing its key: matching every provider id placed a film sharing only a site, or an IMDb id beside another TMDB id, into another film.
+// A sample of twenty placements, spread across them, is checked against each item's own read; an item no key places, or that two listed items share,
+// is read on its own, and only those count toward the bound. The note says how each was placed.
 func TestEmbysVersionsArePlacedByItsKey(t *testing.T) {
 	t.Parallel()
 
 	f := newFoldingServer(t, 2500, -1, "")
 	cs := session(t, f.fakeServer, Options{})
 	out := mustCall(t, cs, "audit_multiple_versions", map[string]any{"limit": 3000})
-	// 2,500 pairs, the flat folder's first film, three episodes, the cut,
-	// the pair with no id, and the twin its own read places
+	// 2,500 pairs, the flat folder's first film, three episodes, the cut, the pair with no id, and the twin its own read places
 	if got := number(t, out["total_findings"], "total_findings"); got != 2507 {
 		t.Errorf("total_findings = %d, want 2507", got)
 	}
@@ -488,8 +459,7 @@ func TestEmbysVersionsArePlacedByItsKey(t *testing.T) {
 		t.Error("the items were read without asking for the key Emby merges versions by, which it answers only when asked")
 	}
 
-	// audit_all counts it, and how the versions were placed is no sign of
-	// the library changing
+	// audit_all counts it, and how the versions were placed is no sign of the library changing
 	f = newFoldingServer(t, 30, -1, "")
 	cs = session(t, f.fakeServer, Options{})
 	all := mustCall(t, cs, "audit_all", map[string]any{})
@@ -503,9 +473,8 @@ func TestEmbysVersionsArePlacedByItsKey(t *testing.T) {
 	}
 }
 
-// A sample that disagrees with the key - Emby merging by another rule than it
-// did - drops every placement by key: each item left out is then read on its
-// own, as far as the bound allows, and beyond it the audit is refused.
+// A sample that disagrees with the key - Emby merging by another rule than it did - drops every placement by key: each item left out is then read on
+// its own, as far as the bound allows, and beyond it the audit is refused.
 func TestEmbysVersionsWhenTheKeyDisagrees(t *testing.T) {
 	t.Parallel()
 
@@ -523,8 +492,7 @@ func TestEmbysVersionsWhenTheKeyDisagrees(t *testing.T) {
 		t.Errorf("note = %q", text(out["note"]))
 	}
 
-	// and the sample reaches past the first placings: a key disagreeing from
-	// the thousandth pair on is caught
+	// and the sample reaches past the first placings: a key disagreeing from the thousandth pair on is caught
 	for _, from := range []int{0, 1000} {
 		f = newFoldingServer(t, 2500, from, "")
 		cs = session(t, f.fakeServer, Options{})
@@ -534,8 +502,7 @@ func TestEmbysVersionsWhenTheKeyDisagrees(t *testing.T) {
 	}
 }
 
-// A placing checked against a read of an item that has since gone is no
-// disagreement: the item is left out, and said to be, and the rest stand.
+// A placing checked against a read of an item that has since gone is no disagreement: the item is left out, and said to be, and the rest stand.
 func TestEmbysVersionsWhenASampledItemHasGone(t *testing.T) {
 	t.Parallel()
 
@@ -547,24 +514,18 @@ func TestEmbysVersionsWhenASampledItemHasGone(t *testing.T) {
 	if !strings.Contains(note, "1 item(s) it read were removed before it ended") || !strings.Contains(note, "34 were placed by the key Emby merges versions by") || strings.Contains(note, "disagreed") {
 		t.Errorf("note = %q", note)
 	}
-	// 29 pairs, the flat folder's first film, three episodes, the cut, the
-	// pair with no id, and the twin
+	// 29 pairs, the flat folder's first film, three episodes, the cut, the pair with no id, and the twin
 	if got := number(t, out["total_findings"], "total_findings"); got != 36 {
 		t.Errorf("total_findings = %d, want 36", got)
 	}
 }
 
-// A read that cannot be sure answers only what it can stand behind. When
-// the check at its end fails, the read was whole, and a read tool answers it
-// with a note; a tool whose read decides a change refuses. When the library
-// changed too much to follow, the read stopped short, and an answer saying
-// what is not there, or how many there are, cannot be given from it: those
-// tools refuse (found: false from half a read is a duplicate download, and
-// "never watched" or "missing" are the same mistake), library_export takes
-// its part-written file away, library_items answers the best matches it read
-// with no total, and audit_all leaves that audit's row uncounted. An
-// hours-long audit_all used to fail at its end, and library_export deleted a
-// file it had written whole.
+// A read that cannot be sure answers only what it can stand behind. When the check at its end fails, the read was whole, and a read tool answers it
+// with a note; a tool whose read decides a change refuses. When the library changed too much to follow, the read stopped short, and an answer saying
+// what is not there, or how many there are, cannot be given from it: those tools refuse (found: false from half a read is a duplicate download, and
+// "never watched" or "missing" are the same mistake), library_export takes its part-written file away, library_items answers the best matches it read
+// with no total, and audit_all leaves that audit's row uncounted. An hours-long audit_all used to fail at its end, and library_export deleted a file
+// it had written whole.
 func TestReadsThatCannotBeSure(t *testing.T) {
 	t.Parallel()
 
@@ -603,7 +564,7 @@ func TestReadsThatCannotBeSure(t *testing.T) {
 				if tc.n > 0 {
 					g.n = tc.n
 				}
-				cs := session(t, growingServer(t, jellyfin, g), Options{EnableDelete: true})
+				cs := session(t, growingServer(t, jellyfin, g), Options{EnableWrite: true, EnableDelete: true})
 				args := map[string]any{}
 				maps.Copy(args, tc.args)
 				path := filepath.Join(t.TempDir(), "export.jsonl")
@@ -649,8 +610,7 @@ func TestReadsThatCannotBeSure(t *testing.T) {
 						t.Errorf("%s: total %v, note %q; want the page read, no total, and %q", name, out["total"], note, want)
 					}
 				case rows:
-					// audit_all's own note names the audits, and each row
-					// says what its read saw, or that it has no count
+					// audit_all's own note names the audits, and each row says what its read saw, or that it has no count
 					var said []string
 					uncounted := false
 					for _, row := range objects(t, out["audits"], "audits") {
@@ -672,12 +632,9 @@ func TestReadsThatCannotBeSure(t *testing.T) {
 	}
 }
 
-// library_items counts a title search itself, and pages it itself: neither
-// server counts one (Emby answers 0 to a search sent with a limit, Jellyfin at
-// most three times the limit) nor lists past three times the limit
-// (Jellyfin), so total read 0, or a number short of the matches, and a caller
-// paging by it stopped early. A search too broad to read whole says it has no
-// total rather than give a wrong one.
+// library_items counts a title search itself, and pages it itself: neither server counts one (Emby answers 0 to a search sent with a limit, Jellyfin
+// at most three times the limit) nor lists past three times the limit (Jellyfin), so total read 0, or a number short of the matches, and a caller
+// paging by it stopped early. A search too broad to read whole says it has no total rather than give a wrong one.
 func TestLibraryItemsCountsASearchItself(t *testing.T) {
 	t.Parallel()
 
@@ -734,15 +691,12 @@ func TestLibraryItemsCountsASearchItself(t *testing.T) {
 	}
 }
 
-// Every answer read from a whole library says when the library was seen to
-// change under the read, and says nothing when it held still: library_export
-// and every audit read without the note, so a file or a worklist missing
-// what arrived mid-read, or holding what left, read as the whole library.
+// Every answer read from a whole library says when the library was seen to change under the read, and says nothing when it held still: library_export
+// and every audit read without the note, so a file or a worklist missing what arrived mid-read, or holding what left, read as the whole library.
 func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 	t.Parallel()
 
-	// a read of more items than one request takes; a sweep of the whole
-	// server takes ten thousand a request
+	// a read of more items than one request takes; a sweep of the whole server takes ten thousand a request
 	const items, sweep = 1500, 10500
 	played := func(r *http.Request) bool { return slices.Contains(values(r, "Filters"), "IsPlayed") }
 	inView := func(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, "/Users/") }
@@ -750,12 +704,10 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 		tool string
 		args map[string]any
 		n    int
-		// jellyfinOnly is a tool that reads the library whole on Jellyfin
-		// alone: Emby answers it in one request, and embyOnly one that reads
-		// it twice on Emby alone
+		// jellyfinOnly is a tool that reads the library whole on Jellyfin alone: Emby answers it in one request, and embyOnly one that reads it twice
+		// on Emby alone
 		jellyfinOnly, embyOnly bool
-		// only, when set, grows the library under one of the tool's reads
-		// alone, named by read
+		// only, when set, grows the library under one of the tool's reads alone, named by read
 		only func(r *http.Request) bool
 		read string
 	}{
@@ -773,8 +725,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 		{tool: "audit_unwatched"},
 		{tool: "audit_unwatched", only: played, read: "what each account played"},
 		{tool: "audit_unwatched", only: func(r *http.Request) bool { return !played(r) }, read: "what the library holds"},
-		// Emby reads what it shows people in two steps: the items, and an
-		// administrator's view of them
+		// Emby reads what it shows people in two steps: the items, and an administrator's view of them
 		{tool: "audit_multiple_versions", only: inView, read: "an administrator's view", embyOnly: true},
 		{tool: "audit_multiple_versions", only: func(r *http.Request) bool { return !inView(r) }, read: "the items", embyOnly: true},
 		{tool: "audit_orphans", n: sweep},
@@ -788,8 +739,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 		{tool: "metadata_rename", args: map[string]any{"field": "genres", "from": "Zzyzxcore", "to": "Zzyzx-core"}},
 		{tool: "item_orphans_delete", args: map[string]any{"folder": "/zz/gone"}, n: sweep},
 		{tool: "item_find_by_metadata_id", args: map[string]any{"metadata_provider": "tmdb", "id": "1", "type": "movie"}, jellyfinOnly: true},
-		// every row's read spans two requests, the sweeps of the whole
-		// server's too
+		// every row's read spans two requests, the sweeps of the whole server's too
 		{tool: "audit_all", n: sweep},
 	} {
 		for _, jellyfin := range []bool{false, true} {
@@ -797,8 +747,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 				continue
 			}
 			for _, change := range []string{"none", "growing", "one out and one in"} {
-				// the one out and one in go before the second request of the
-				// first read alone
+				// the one out and one in go before the second request of the first read alone
 				if tc.read != "" && change == "one out and one in" {
 					continue
 				}
@@ -812,7 +761,7 @@ func TestWholeLibraryReadsSayWhenTheLibraryChanged(t *testing.T) {
 					g.n = tc.n
 				}
 				f := growingServer(t, jellyfin, g)
-				cs := session(t, f, Options{EnableDelete: true, TMDBKey: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
+				cs := session(t, f, Options{EnableWrite: true, EnableDelete: true, TMDBToken: "k", ProviderTransport: tmdbTransport(t, nil), AnimeList: animeListFile(t)})
 				args := map[string]any{}
 				maps.Copy(args, tc.args)
 				if tc.tool == "library_export" {

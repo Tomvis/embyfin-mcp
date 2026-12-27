@@ -19,8 +19,7 @@ import (
 	"github.com/katbyte/embyfin-mcp/lib/testenv"
 )
 
-// The provider tools ask the server to ask TMDB, which the proxy answers
-// from the cassettes. A library with its fetchers off answers nothing, so
+// The provider tools ask the server to ask TMDB, which the proxy answers from the cassettes. A library with its fetchers off answers nothing, so
 // these run against the clean libraries.
 
 func TestItemIdentify(t *testing.T) {
@@ -68,10 +67,8 @@ func TestItemIdentify(t *testing.T) {
 	}
 }
 
-// item_identify_apply re-identifies Princess Mononoke as itself, which
-// re-fetches its metadata over what an edit left: the plot edited away is
-// replaced by the provider's, the ids are the same, and the item is still
-// the film. (On a fresh server the film holds its nfo's plot, which the
+// item_identify_apply re-identifies Princess Mononoke as itself, which re-fetches its metadata over what an edit left: the plot edited away is
+// replaced by the provider's, the ids are the same, and the item is still the film. (On a fresh server the film holds its nfo's plot, which the
 // cleanup puts back: the apply takes TMDB's over it.)
 func TestItemIdentifyApply(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Princess Mononoke")
@@ -79,10 +76,8 @@ func TestItemIdentifyApply(t *testing.T) {
 	if plot == "" {
 		t.Fatal("the clean Princess Mononoke has no plot")
 	}
-	// the apply replaces what the nfo gave the film - its plot, genres and
-	// people - with TMDB's, and the nfo Jellyfin saves beside it: the whole
-	// item and its folder go back as they were, or a later run's exact
-	// genre checks read TMDB's
+	// the apply replaces what the nfo gave the film - its plot, genres and people - with TMDB's, and the nfo Jellyfin saves beside it: the whole item
+	// and its folder go back as they were, or a later run's exact genre checks read TMDB's
 	keepFiles(t, itemFolder(t, id))
 	restoreLater(t, id)
 	const edited = "Not the plot of any film: an edit for the apply to replace."
@@ -99,8 +94,7 @@ func TestItemIdentifyApply(t *testing.T) {
 	}
 
 	applied := suite.Call(t, "item_identify_apply", withCandidateIDs(t, map[string]any{"id": id, "kind": "movie", "candidate": idx, "year": 1997}))
-	// the one thing to note is on Emby, whose match deletes the poster beside
-	// the film (keepFiles puts it back), and where a library saves nfos -
+	// the one thing to note is on Emby, whose match deletes the poster beside the film (keepFiles puts it back), and where a library saves nfos -
 	// Jellyfin's does - that the nfo written over in place is not seen
 	full := acctest.Str(applied["note"])
 	noted := beyondNfoUnseen(full)
@@ -133,8 +127,7 @@ func TestItemIdentifyApply(t *testing.T) {
 		t.Errorf("after apply = %v", got)
 	}
 
-	// a candidate the search no longer offers, and a kind that is not the
-	// film's: refused, nothing applied
+	// a candidate the search no longer offers, and a kind that is not the film's: refused, nothing applied
 	if msg := suite.CallErr(t, "item_identify_apply", map[string]any{"id": id, "kind": "movie", "candidate": 99, "year": 1997, "candidate_ids": map[string]any{"tmdb": "999999999"}}); !strings.Contains(msg, "no candidate the search offers now carries") || !strings.Contains(msg, "nothing was changed") {
 		t.Errorf("a candidate no longer offered: %s", msg)
 	}
@@ -147,12 +140,9 @@ func TestItemIdentifyApply(t *testing.T) {
 	}
 }
 
-// The clean Blade Runner's poster, replaced by a provider's and put back.
-// On replay a provider's image is the proxy's 2x2 placeholder, recorded
-// images being elided, so the size says which poster is in place. Emby
-// deletes the poster.jpg beside the film in taking the new one, which it
-// keeps in its own metadata folder, and the answer names the file; Jellyfin
-// keeps the file.
+// The clean Blade Runner's poster, replaced by a provider's and put back. On replay a provider's image is the proxy's 2x2 placeholder, recorded
+// images being elided, so the size says which poster is in place. Emby deletes the poster.jpg beside the film in taking the new one, which it keeps
+// in its own metadata folder, and the answer names the file; Jellyfin keeps the file.
 func TestItemArtwork(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Blade Runner")
 	primary := func(item string) (w, h int, ok bool) {
@@ -163,13 +153,10 @@ func TestItemArtwork(t *testing.T) {
 		}
 		return 0, 0, false
 	}
-	// The fixture's poster.jpg, 200x300, is what the set has to replace for
-	// the 2x2 after it to mean anything, and what this test puts back. A
-	// test that re-identifies the film can leave the provider's in its place
-	// (Emby takes poster.jpg off the disk for the provider's image:
-	// TestThePosterBesideAFilm), so it is laid out again first: every
-	// fixture poster is the one test pattern
-	// (.scripts/testenv.sh), and the messy copy's is never replaced.
+	// The fixture's poster.jpg, 200x300, is what the set has to replace for the 2x2 after it to mean anything, and what this test puts back. A test
+	// that re-identifies the film can leave the provider's in its place (Emby takes poster.jpg off the disk for the provider's image:
+	// TestThePosterBesideAFilm), so it is laid out again first: every fixture poster is the one test pattern (.scripts/testenv.sh), and the messy
+	// copy's is never replaced.
 	poster := filepath.Join(testenv.DataDir(), "movies", "Blade Runner (1982)", "poster.jpg")
 	fixturePoster := fixture(t, "messy-movies/Blade Runner (1982)/poster.jpg")
 	putBack := func() {
@@ -202,8 +189,7 @@ func TestItemArtwork(t *testing.T) {
 	}
 
 	t.Cleanup(putBack)
-	// the nfo beside the film, which neither server writes again for a new
-	// image unless the library saves artwork beside the media
+	// the nfo beside the film, which neither server writes again for a new image unless the library saves artwork beside the media
 	// (TestArtworkSavedBesideTheMedia)
 	keepFiles(t, filepath.Dir(poster))
 	nfo := filepath.Join(filepath.Dir(poster), "movie.nfo")
@@ -231,8 +217,7 @@ func TestItemArtwork(t *testing.T) {
 		t.Errorf("after item_artwork_set the poster is %dx%d, want the replayed 2x2", w, h)
 	}
 
-	// and a type the item had none of: the messy copy, its fetchers off, has
-	// only its poster.jpg, and takes the clean copy's backdrop
+	// and a type the item had none of: the messy copy, its fetchers off, has only its poster.jpg, and takes the clean copy's backdrop
 	backdrops := acctest.Rows(t, suite.Call(t, "item_artwork", map[string]any{"id": id, "type": "Backdrop", "limit": 2})["candidates"], "candidates")
 	if len(backdrops) == 0 {
 		t.Fatal("no backdrop candidates")
@@ -265,9 +250,8 @@ func TestItemArtwork(t *testing.T) {
 	}
 }
 
-// No subtitle provider is configured on a fresh server, so a search answers
-// with nothing on both, in any language or none, and a download of nothing is
-// refused.
+// No subtitle provider is configured on a fresh server, so a search answers with nothing on both, in any language or none, and a download of nothing
+// is refused.
 func TestSubtitles(t *testing.T) {
 	id := findItem(t, "Movies", "Movie", "Dune")
 	for _, args := range []map[string]any{{"id": id, "language": "eng"}, {"id": id}} {
@@ -275,8 +259,7 @@ func TestSubtitles(t *testing.T) {
 			t.Errorf("item_subtitle_search %v = %v, want nothing with no provider", args, out["candidates"])
 		}
 	}
-	// a download of a subtitle no provider offered: Emby refuses it with a
-	// 500, and Jellyfin answers 204 having downloaded nothing, which the tool
+	// a download of a subtitle no provider offered: Emby refuses it with a 500, and Jellyfin answers 204 having downloaded nothing, which the tool
 	// reads back for and refuses too
 	msg := suite.CallErr(t, "item_subtitle_download", map[string]any{"id": id, "subtitle_id": "nope_nope"})
 	want := "HTTP 500"

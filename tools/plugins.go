@@ -22,8 +22,8 @@ const (
 	versionsShown  = 15
 	// settingHidden stands for the value of a plugin setting whose name reads as a credential's
 	settingHidden = "(hidden)"
-	// installChecks is how many times plugin_install looks for the plugin to land before it answers, and restartChecks how many times
-	// server_restart looks for the server to go and to come back, each a settle interval apart
+	// installChecks is how many times plugin_install looks for the plugin to land before it answers, and restartChecks how many times server_restart
+	// looks for the server to go and to come back, each a settle interval apart
 	installChecks = 40
 	restartChecks = 480
 	// installLogLines is how much of the server's log is read for an install it gave up on
@@ -32,8 +32,8 @@ const (
 	pluginAwaitsRestart = "Restart"
 )
 
-// pluginSecret says whether a plugin's setting holds a credential, by its name: a plugin keeps its passwords, keys and pins among its settings,
-// and names them its own way.
+// pluginSecret says whether a plugin's setting holds a credential, by its name: a plugin keeps its passwords, keys and pins among its settings, and
+// names them its own way.
 func pluginSecret(name string) bool {
 	if at := strings.LastIndex(name, "."); at >= 0 {
 		name = name[at+1:]
@@ -43,8 +43,8 @@ func pluginSecret(name string) bool {
 	return httpc.SecretName(name) || slices.ContainsFunc([]string{"key", "pin", "pwd", "auth", "credential", "credentials"}, func(end string) bool { return strings.HasSuffix(lower, end) })
 }
 
-// pluginSettings is a plugin's settings as they are answered: a value whose name reads as a credential's is hidden, and an address loses its
-// sign-in and its query. hidden names what was hidden, by the way to it.
+// pluginSettings is a plugin's settings as they are answered: a value whose name reads as a credential's is hidden, and an address loses its sign-in
+// and its query. hidden names what was hidden, by the way to it.
 func pluginSettings(doc map[string]any) (shown map[string]any, hidden []string) {
 	var blank func(name string, v any) any
 	blank = func(name string, v any) any {
@@ -167,10 +167,8 @@ func registerPluginCatalog(r *registry) {
 		Note          string       `json:"note,omitempty"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "plugin_catalog",
-		Description: "What plugins the server's catalogue offers, and which of the installed ones it has a newer version of: each plugin's name, category, what it says it does, the version this server has and the newest finished one it can run. " +
-			"The server fetches the catalogue from outside as it answers, so it needs to reach it: Emby's own, and on Jellyfin each catalogue the server is set to read. only=updates is the short way to see what is out of date; plugin names one and lists its versions, to install one that is not the newest. " +
-			"server_plugins lists what is installed, the catalogue or not; plugin_install installs or updates one.",
+		Name:        "plugin_catalog",
+		Description: "What plugins the server's catalogue offers, and which of the installed ones it has a newer version of: each plugin's name, category, what it says it does, the version this server has and the newest finished one it can run. The server fetches the catalogue from outside as it answers, so it needs to reach it: Emby's own, and on Jellyfin each catalogue the server is set to read. only=updates is the short way to see what is out of date; plugin names one and lists its versions, to install one that is not the newest. server_plugins lists what is installed, the catalogue or not; plugin_install installs or updates one.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in catalogIn) (*mcp.CallToolResult, catalogOut, error) {
 		if !slices.Contains([]string{"", "installed", "updates", "not_installed"}, in.Only) {
 			return nil, catalogOut{}, fmt.Errorf("only is installed, updates or not_installed, not %q", in.Only)
@@ -261,9 +259,8 @@ func registerPluginSettings(r *registry) {
 		Hidden   []string       `json:"hidden,omitempty" jsonschema:"the settings given as (hidden) because their names read as a password, key, token or pin: they are set, and what to is not said"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "plugin_config",
-		Description: "One installed plugin's settings, each by the plugin's own name. A setting whose name reads as a password, key, token or pin is given as (hidden), and an address loses its sign-in and query: a plugin keeps its credentials among its settings. " +
-			"Only a plugin that keeps a settings file with the server can be read (server_plugins says which, as has_settings): one that keeps its settings its own way, as many of Emby's do, is refused by name. plugin_config_edit changes a setting.",
+		Name:        "plugin_config",
+		Description: "One installed plugin's settings, each by the plugin's own name. A setting whose name reads as a password, key, token or pin is given as (hidden), and an address loses its sign-in and query: a plugin keeps its credentials among its settings. Only a plugin that keeps a settings file with the server can be read (server_plugins says which, as has_settings): one that keeps its settings its own way, as many of Emby's do, is refused by name. plugin_config_edit changes a setting.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configIn) (*mcp.CallToolResult, configOut, error) {
 		p, err := client.FindPlugin(ctx, in.Plugin)
 		if err != nil {
@@ -295,10 +292,8 @@ func registerPluginSettings(r *registry) {
 		Note           string          `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_config_edit",
-		Description: "Change settings of one installed plugin. Each setting named has to be one the plugin has now, and its new value of the kind it holds now, or the call is refused and nothing is sent: a mistyped name does not become a new setting. " +
-			"The plugin's settings are read whole, changed and sent back whole, every other setting exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server; one whose name reads as a credential's is given as (hidden) both times. " +
-			"What a setting does is the plugin's own, and nothing here checks that a value makes sense to it: a wrong one can stop the plugin working until it is put back. Some plugins read their settings only when the server starts.",
+		Name:        "plugin_config_edit",
+		Description: "Change settings of one installed plugin. Each setting named has to be one the plugin has now, and its new value of the kind it holds now, or the call is refused and nothing is sent: a mistyped name does not become a new setting. The plugin's settings are read whole, changed and sent back whole, every other setting exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server; one whose name reads as a credential's is given as (hidden) both times. What a setting does is the plugin's own, and nothing here checks that a value makes sense to it: a wrong one can stop the plugin working until it is put back. Some plugins read their settings only when the server starts.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		if len(in.Set) == 0 {
 			return nil, editOut{}, errors.New("set is what to change: name at least one setting, as plugin_config gives them. Nothing was changed")
@@ -373,8 +368,8 @@ func noSettings(p *embyfin.Plugin, err error) error {
 	return fmt.Errorf("%s keeps no settings file with the server, so its settings cannot be read or changed here: it has none, or keeps them its own way and they are changed in the server's dashboard", p.Name)
 }
 
-// failedInstall is the newest install the server's own log says failed: the line that says so, which carries its time, and the reason under it.
-// Only the log tells: a server takes an install, fails it in the background and says nothing anywhere else. Both are "" when the log has none.
+// failedInstall is the newest install the server's own log says failed: the line that says so, which carries its time, and the reason under it. Only
+// the log tells: a server takes an install, fails it in the background and says nothing anywhere else. Both are "" when the log has none.
 func (r *registry) failedInstall(ctx context.Context) (line, reason string) {
 	files, err := r.client.LogFiles(ctx)
 	if err != nil || len(files) == 0 {
@@ -426,10 +421,8 @@ func registerPluginInstall(r *registry) {
 		Note           string   `json:"note"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_install",
-		Description: "Install a plugin from the server's catalogue, or move an installed one to another version, newer or older. The server downloads it from outside and runs it inside itself from its next start (server_restart), with everything the server can reach: its library, its accounts and its files. It needs --enable-delete. " +
-			"Left without a version it takes the newest finished one this server can run; a beta or an older one is installed only by naming it (plugin_catalog with plugin lists them). A plugin the catalogue does not offer, a version it does not list, and the version already installed are refused before anything is sent. " +
-			"The server installs in the background: the answer says whether it was seen to land, and what version was there before, which is what to install to go back. On a move to an older version Jellyfin's copy of the newer one is taken out, or it would stay listed as broken. An install the server's log says it gave up on is an error, with the log's reason.",
+		Name:        "plugin_install",
+		Description: "Install a plugin from the server's catalogue, or move an installed one to another version, newer or older. The server downloads it from outside and runs it inside itself from its next start (server_restart), with everything the server can reach: its library, its accounts and its files. It needs --enable-delete. Left without a version it takes the newest finished one this server can run; a beta or an older one is installed only by naming it (plugin_catalog with plugin lists them). A plugin the catalogue does not offer, a version it does not list, and the version already installed are refused before anything is sent. The server installs in the background: the answer says whether it was seen to land, and what version was there before, which is what to install to go back. On a move to an older version Jellyfin's copy of the newer one is taken out, or it would stay listed as broken. An install the server's log says it gave up on is an error, with the log's reason.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in installIn) (*mcp.CallToolResult, installOut, error) {
 		if err := r.refuseInstall(); err != nil {
 			return nil, installOut{}, err
@@ -554,9 +547,8 @@ func registerPluginSwitch(r *registry) {
 		Note           string `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "plugin_set_state",
-		Description: "Switch an installed plugin off or on, on Jellyfin: off, it stays installed with its settings and does not run; on, it runs again. Either takes hold at the server's next start (server_restart): until then the server gives its status as Restart, and does not say a restart is pending. The answer gives the status before and after. " +
-			"Emby has no such switch, and the call is refused there: a plugin is installed or it is not (plugin_uninstall).",
+		Name:        "plugin_set_state",
+		Description: "Switch an installed plugin off or on, on Jellyfin: off, it stays installed with its settings and does not run; on, it runs again. Either takes hold at the server's next start (server_restart): until then the server gives its status as Restart, and does not say a restart is pending. The answer gives the status before and after. Emby has no such switch, and the call is refused there: a plugin is installed or it is not (plugin_uninstall).",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in switchIn) (*mcp.CallToolResult, switchOut, error) {
 		if in.Enabled == nil {
 			return nil, switchOut{}, errors.New("enabled is required: true to switch the plugin on, false to switch it off")
@@ -608,10 +600,8 @@ func registerPluginUninstall(r *registry) {
 		Note           string `json:"note"`
 	}
 	add(r, deleteTool, &mcp.Tool{
-		Name: "plugin_uninstall",
-		Description: "Take an installed plugin out of the server. It leaves the list at once and stops at the server's next start (server_restart), and what it did stops with it: a metadata or subtitle source, a scheduled task, a notification. " +
-			"It can be installed again with plugin_install only while the server's catalogue offers it, which the answer says, with the version that went; a plugin put in by hand or since withdrawn cannot be brought back from here. A plugin that came with a Jellyfin server cannot be taken out and is refused; Emby lets one it came with go, and its catalogue is the way back. " +
-			"Without confirm=true the call is refused with what would go.",
+		Name:        "plugin_uninstall",
+		Description: "Take an installed plugin out of the server. It leaves the list at once and stops at the server's next start (server_restart), and what it did stops with it: a metadata or subtitle source, a scheduled task, a notification. It can be installed again with plugin_install only while the server's catalogue offers it, which the answer says, with the version that went; a plugin put in by hand or since withdrawn cannot be brought back from here. A plugin that came with a Jellyfin server cannot be taken out and is refused; Emby lets one it came with go, and its catalogue is the way back. Without confirm=true the call is refused with what would go.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in uninstallIn) (*mcp.CallToolResult, uninstallOut, error) {
 		p, err := client.FindPlugin(ctx, in.Plugin)
 		if err != nil {
@@ -648,8 +638,102 @@ func registerPluginUninstall(r *registry) {
 	})
 }
 
+// restartLookup is how long reading what a restart would cut off may take before the person is asked about one.
+const restartLookup = 30 * time.Second
+
+// busy is what a restart would cut off, read from the server just before one.
+type busy struct {
+	pending bool     // the server said a change was waiting for a restart
+	playing int      // devices playing
+	running []string // tasks running
+}
+
+// beforeRestart reads what a restart would cut off, and refuses one that cannot go ahead: a server that can only stop, and a busy one unless told to
+// go on anyway. It is read before the person is asked and again before the restart, since what is playing changes while a question waits.
+func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool) (busy, error) {
+	info, err := client.SystemInfo(ctx)
+	if err != nil {
+		return busy{}, err
+	}
+	if !info.CanSelfRestart {
+		return busy{}, errors.New("the server says it cannot restart itself, only stop, and nothing here could start it again. Nothing was done; restart it where it runs")
+	}
+
+	now := busy{pending: info.HasPendingRestart}
+	sessions, err := client.Sessions(ctx)
+	if err != nil {
+		return busy{}, fmt.Errorf("could not tell whether anything is playing, so the server was not restarted: %w", err)
+	}
+	for i := range sessions {
+		if sessions[i].NowPlayingItem != nil {
+			now.playing++
+		}
+	}
+
+	tasks, err := client.Tasks(ctx)
+	if err != nil {
+		return busy{}, fmt.Errorf("could not tell whether a task is running, so the server was not restarted: %w", err)
+	}
+	for i := range tasks {
+		if tasks[i].Running() {
+			now.running = append(now.running, tasks[i].Name)
+		}
+	}
+
+	if evenIfBusy || now.playing == 0 && len(now.running) == 0 {
+		return now, nil
+	}
+
+	var what []string
+	if now.playing > 0 {
+		what = append(what, fmt.Sprintf("%d playing (session_list says what)", now.playing))
+	}
+	if len(now.running) > 0 {
+		what = append(what, "running: "+strings.Join(now.running, ", "))
+	}
+
+	return busy{}, fmt.Errorf("refusing to restart the server while it is busy: %s. A restart ends each where it is. Nothing was done; even_if_busy restarts it anyway", strings.Join(what, "; "))
+}
+
+// atStake is what the person is told a restart costs right now: how many are watching, then the tasks that would end.
+func (b busy) atStake() string {
+	watching := "Nobody is watching now."
+	switch {
+	case b.playing == 1:
+		watching = "1 is watching now and is cut off."
+	case b.playing > 1:
+		watching = fmt.Sprintf("%d are watching now and are cut off.", b.playing)
+	}
+	if len(b.running) == 0 {
+		return watching + " No task is running."
+	}
+
+	return watching + " It ends " + strings.Join(b.running, ", ") + "."
+}
+
 func registerServerRestart(r *registry) {
 	client := r.client
+
+	// under --ask the person is told how many are watching, and a restart that would be refused is refused before they are asked
+	r.beforeAsk("server_restart", func(ctx context.Context, call mcpregistry.AskedCall) (mcpregistry.AskedCall, error) {
+		var in struct {
+			EvenIfBusy bool `json:"even_if_busy"`
+		}
+		if !sent(call, &in) {
+			return call, nil
+		}
+
+		ctx, cancel := context.WithTimeout(ctx, restartLookup)
+		defer cancel()
+
+		now, err := beforeRestart(ctx, client, in.EvenIfBusy)
+		if err != nil {
+			return call, err
+		}
+		call.Risk = now.atStake()
+
+		return call, nil
+	})
 
 	type restartIn struct {
 		EvenIfBusy bool `json:"even_if_busy,omitempty" jsonschema:"restart although something is playing or a task is running: left out, the call is refused with what is"`
@@ -665,49 +749,14 @@ func registerServerRestart(r *registry) {
 		Note              string   `json:"note"`
 	}
 	add(r, writeTool, &mcp.Tool{
-		Name: "server_restart",
-		Description: "Restart the media server: it stops, every stream and running task ends where it is, and it starts again, which is what makes an installed, updated, switched or uninstalled plugin and some settings take hold (pending_restart in server_info). " +
-			"While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set. A server that says it cannot restart itself is refused: it would only stop, and nothing here could start it. " +
-			"The answer waits for the server to go away and come back, up to two minutes, and says whether it did and whether it still wants a restart. Viewers are cut off for as long as that takes.",
+		Name:        "server_restart",
+		Description: "Restart the media server: it stops, every stream and running task ends where it is, and it starts again, which is what makes an installed, updated, switched or uninstalled plugin and some settings take hold (pending_restart in server_info). While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set. A server that says it cannot restart itself is refused: it would only stop, and nothing here could start it. The answer waits for the server to go away and come back, up to two minutes, and says whether it did and whether it still wants a restart. Viewers are cut off for as long as that takes.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in restartIn) (*mcp.CallToolResult, restartOut, error) {
-		info, err := client.SystemInfo(ctx)
+		before, err := beforeRestart(ctx, client, in.EvenIfBusy)
 		if err != nil {
 			return nil, restartOut{}, err
 		}
-		if !info.CanSelfRestart {
-			return nil, restartOut{}, errors.New("the server says it cannot restart itself, only stop, and nothing here could start it again. Nothing was done; restart it where it runs")
-		}
-
-		out := restartOut{WasPendingRestart: info.HasPendingRestart}
-		sessions, err := client.Sessions(ctx)
-		if err != nil {
-			return nil, restartOut{}, fmt.Errorf("could not tell whether anything is playing, so the server was not restarted: %w", err)
-		}
-		for i := range sessions {
-			if sessions[i].NowPlayingItem != nil {
-				out.WasPlaying++
-			}
-		}
-		tasks, err := client.Tasks(ctx)
-		if err != nil {
-			return nil, restartOut{}, fmt.Errorf("could not tell whether a task is running, so the server was not restarted: %w", err)
-		}
-		for i := range tasks {
-			if tasks[i].Running() {
-				out.WasRunning = append(out.WasRunning, tasks[i].Name)
-			}
-		}
-		if busy := out.WasPlaying > 0 || len(out.WasRunning) > 0; busy && !in.EvenIfBusy {
-			var what []string
-			if out.WasPlaying > 0 {
-				what = append(what, fmt.Sprintf("%d playing (session_list says what)", out.WasPlaying))
-			}
-			if len(out.WasRunning) > 0 {
-				what = append(what, "running: "+strings.Join(out.WasRunning, ", "))
-			}
-
-			return nil, restartOut{}, fmt.Errorf("refusing to restart the server while it is busy: %s. A restart ends each where it is. Nothing was done; even_if_busy restarts it anyway", strings.Join(what, "; "))
-		}
+		out := restartOut{WasPendingRestart: before.pending, WasPlaying: before.playing, WasRunning: before.running}
 
 		start := time.Now()
 		if err := client.Restart(ctx); err != nil {

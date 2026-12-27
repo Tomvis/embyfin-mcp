@@ -15,26 +15,19 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Anime held against Anime-Lists, the community mapping of every AniDB entry
-// to where TVDB and TMDB hold it.
+// Anime held against Anime-Lists, the community mapping of every AniDB entry to where TVDB and TMDB hold it.
 //
-// AniDB gives an OVA, a film or a TV special an entry of its own. TVDB and
-// TMDB often fold the same thing into the specials of another series, so a
-// library matched on them holds it there. The list records both, which is
-// what tells three things apart: a series whose ids disagree, because its
-// TMDB id is the whole show while its AniDB id is one of that show's
-// specials; specials that are an AniDB entry of their own, which a library
-// keeping those apart would split out into a series; and series already
-// kept apart, with the entry that says they should be.
+// AniDB gives an OVA, a film or a TV special an entry of its own. TVDB and TMDB often fold the same thing into the specials of another series, so a
+// library matched on them holds it there. The list records both, which is what tells three things apart: a series whose ids disagree, because its
+// TMDB id is the whole show while its AniDB id is one of that show's specials; specials that are an AniDB entry of their own, which a library keeping
+// those apart would split out into a series; and series already kept apart, with the entry that says they should be.
 
-// minSpecialS is how long a special has to run to be counted as part of an
-// entry. An opening, an ending or a trailer filed among the specials runs a
+// minSpecialS is how long a special has to run to be counted as part of an entry. An opening, an ending or a trailer filed among the specials runs a
 // minute or two and sits at the same numbers.
 const minSpecialS = 180
 
-// heldSpecials are a series' specials that have a file. They are read from
-// the specials season by its id: asking either server for season 0 by
-// number asks for every season.
+// heldSpecials are a series' specials that have a file. They are read from the specials season by its id: asking either server for season 0 by number
+// asks for every season.
 func heldSpecials(ctx context.Context, client *embyfin.Client, seriesID string) ([]embyfin.Item, error) {
 	seasons, err := client.Seasons(ctx, seriesID, "")
 	if err != nil {
@@ -55,10 +48,8 @@ func heldSpecials(ctx context.Context, client *embyfin.Client, seriesID string) 
 // placement is where the list puts an entry among a series' specials.
 type placement struct {
 	where string
-	// numbers are the specials the list names, or nil where it gives only
-	// the first; the entry then runs over the specials a library holds from
-	// there, up to stop (where the next entry begins, 0 for none) or a
-	// special the list gives to something else
+	// numbers are the specials the list names, or nil where it gives only the first; the entry then runs over the specials a library holds from
+	// there, up to stop (where the next entry begins, 0 for none) or a special the list gives to something else
 	numbers     []int
 	first, stop int
 	claimed     func(int) bool
@@ -77,10 +68,8 @@ func (p placement) in(held map[int]bool) []int {
 	return out
 }
 
-// placeIn is where an entry sits among a series' specials, by the numbering
-// of the provider that folds it in there, TVDB's first: a library named by
-// Sonarr numbers its specials TVDB's way. Two entries the list starts at
-// the same special are not placed at all, because it does not say which is
+// placeIn is where an entry sits among a series' specials, by the numbering of the provider that folds it in there, TVDB's first: a library named by
+// Sonarr numbers its specials TVDB's way. Two entries the list starts at the same special are not placed at all, because it does not say which is
 // which.
 func placeIn(list *animelist.List, e *animelist.Entry, tvdb, tmdb string) (placement, bool) {
 	inTVDB, inTMDB := e.Specials()
@@ -190,14 +179,11 @@ func registerAnimeAudit(r *registry) {
 	}
 
 	add(r, readTool, &mcp.Tool{
-		Name: "audit_anime_ids",
-		Description: "Check anime series against Anime-Lists, the community mapping of every AniDB entry to where TVDB and TMDB hold it. AniDB gives an OVA or a film an entry of its own where TVDB and TMDB often fold it into another series' specials. " +
-			"Reports series whose ids disagree (a TMDB or TVDB id that is the whole show beside an AniDB id that is one of its specials), specials that are an AniDB entry of their own and could be split out into a series, and series already kept apart, with the entry that justifies it. " +
-			"Reads the specials of each series the list says holds another entry's episodes; the list is fetched once a day. A series matched to the wrong show is matched again with item_identify and item_identify_apply; a special split into a series of its own is a move of its files into a folder of their own, which a scan of the library then reads.",
+		Name:        "audit_anime_ids",
+		Description: "Check anime series against Anime-Lists, the community mapping of every AniDB entry to where TVDB and TMDB hold it. AniDB gives an OVA or a film an entry of its own where TVDB and TMDB often fold it into another series' specials. Reports series whose ids disagree (a TMDB or TVDB id that is the whole show beside an AniDB id that is one of its specials), specials that are an AniDB entry of their own and could be split out into a series, and series already kept apart, with the entry that justifies it. Reads the specials of each series the list says holds another entry's episodes; the list is fetched once a day. A series matched to the wrong show is matched again with item_identify and item_identify_apply; a special split into a series of its own is a move of its files into a folder of their own, which a scan of the library then reads.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in animeIn) (*mcp.CallToolResult, animeOut, error) {
 		limit := mcpregistry.LimitOr(in.Limit, 50)
-		// an older copy of the list answers when it could not be read
-		// again, and the note says so
+		// an older copy of the list answers when it could not be read again, and the note says so
 		list, err := lists.Load(ctx)
 		var stale *animelist.StaleError
 		if err != nil && !errors.As(err, &stale) {
@@ -223,7 +209,7 @@ func registerAnimeAudit(r *registry) {
 
 		out := animeOut{Source: lists.Source(), Entries: list.Len(), Scanned: len(series), Note: read.Changed()}
 		if stale != nil {
-			out.Note = joinWarnings(out.Note, stale.Error())
+			out.Note = joinNotes(out.Note, stale.Error())
 		}
 		heldAs := map[string]string{} // AniDB id to the series holding it as its own
 		for i := range series {

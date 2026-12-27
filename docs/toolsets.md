@@ -1,6 +1,6 @@
 # Choosing which tools load
 
-The default is `core`: six read-only tools, about 2,000 tokens.
+The default is `core`: six tools that read, about 2,000 tokens. A session only reads until `--enable-write` is set.
 
 Every tool's definition takes room in the client's context before anyone asks a question. The whole surface is about 39,400 tokens, which is a poor way to spend a client's context by default. So a session loads the groups it needs.
 
@@ -25,7 +25,7 @@ Every tool's definition takes room in the client's context before anyone asks a 
 How the tokens are counted:
 
 - They are what the model sees: each tool's name, description and input schema.
-- They are measured over a real `tools/list` at four bytes a token, with `--enable-delete`.
+- They are measured over a real `tools/list` at four bytes a token, with `--enable-write` and `--enable-delete`.
 - Every tool also carries an output schema, another 68,000 tokens across `all`. Clients keep that to themselves to check answers, and do not send it to the model.
 
 ## Families
@@ -33,10 +33,10 @@ How the tokens are counted:
 `--toolsets` also takes a resource family, which is every tool with that prefix: `audit`, `collection`, `item`, `library`, `metadata`, `person`, `plan`, `playlist`, `plugin`, `provider`, `quality`, `server`, `session`, `show`, `task` and `user`.
 
 ```sh
-EMBYFIN_TOOLSETS=all                # every tool
-EMBYFIN_TOOLSETS=curation           # audits plus everything that fixes what they find
+EMBYFIN_TOOLSETS=all                # every tool that reads
+EMBYFIN_TOOLSETS=curation EMBYFIN_ENABLE_WRITE=true   # audits plus everything that fixes what they find
 EMBYFIN_TOOLSETS=watching,remote    # a client that plays things rather than curates them
-EMBYFIN_TOOLSETS=audit              # read-only detection, nothing that writes
+EMBYFIN_TOOLSETS=audit              # detection alone, a family with nothing that writes
 EMBYFIN_TOOLSETS=core,item,show     # core plus two whole families
 ```
 
@@ -46,8 +46,9 @@ EMBYFIN_TOOLSETS=core,item,show     # core plus two whole families
 
 ```sh
 embyfin-mcp tools                   # the default set
-embyfin-mcp tools --toolsets all    # every tool
-embyfin-mcp tools --read-only -q    # names only
+embyfin-mcp tools --toolsets all    # every tool that reads
+embyfin-mcp tools --toolsets all --enable-write --enable-delete   # every tool
+embyfin-mcp tools -q                # names only
 ```
 
 ## Allow and deny lists
@@ -63,17 +64,18 @@ embyfin-mcp tools --read-only -q    # names only
 EMBYFIN_ALLOW_TOOLS=essential                      # exactly those five
 EMBYFIN_ALLOW_TOOLS=library_*,item_get,user_*      # every library_ and user_ tool, and item_get
 EMBYFIN_ALLOW_TOOLS=audit_*                        # the audits alone
-EMBYFIN_TOOLSETS=curation EMBYFIN_ALLOW_TOOLS=task_list,task_run   # curation, and two tools from admin as well
+EMBYFIN_TOOLSETS=curation EMBYFIN_ALLOW_TOOLS=task_list,task_run   # curation, and two tools from admin as well; task_run needs EMBYFIN_ENABLE_WRITE
 EMBYFIN_TOOLSETS=curation EMBYFIN_DENY_TOOLS=audit_*   # curation without its audits
 EMBYFIN_DENY_TOOLS=*_delete,session_*
 ```
 
 A pattern that matches no tool stops the server from starting and names the pattern, so a typo cannot silently hide a tool.
 
-## Read-only and deleting
+## Writing and deleting
 
-Neither list gets a tool past these two switches.
+Neither list gets a tool past these switches.
 
-- `--read-only` loads the 65 read tools and nothing else.
-- The seven tools that delete load only with `--enable-delete`. They are listed in [tools.md](tools.md#deleting).
-- `--ask` loads nothing more. It asks the person before each call of a write or delete tool the other switches loaded, and is refused beside `--read-only`. See [configuration.md](configuration.md#asking-first).
+- With no switch a session loads only the 65 read tools.
+- The 28 write tools load only with `--enable-write`.
+- The seven tools that delete load only with `--enable-delete` beside it. They are listed in [tools.md](tools.md#deleting).
+- `--ask` loads nothing more. It asks the person before each call of a write or delete tool the other switches loaded, and needs `--enable-write`. See [configuration.md](configuration.md#asking-first).

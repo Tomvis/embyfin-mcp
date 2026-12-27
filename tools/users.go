@@ -63,16 +63,16 @@ func registerUserTools(r *registry) {
 	type historyOut struct {
 		User string `json:"user"`
 		Days int    `json:"days" jsonschema:"the period read, in days back from now"`
-		// total is the items played in the period, across every page, as far as the activity log was read, those since removed from the library included
+		// total is the items played in the period, across every page, as far as the activity log was read, those since removed from the library
+		// included
 		mcpregistry.PageOut
 		Items    []historyRow `json:"items"          jsonschema:"most recent first"`
 		Complete bool         `json:"complete"       jsonschema:"false when not all of the period could be read: it holds more activity than one call reads, or it reaches back past what the server keeps of its activity log. The answer then covers only the newest part of it, and note says how far back"`
 		Note     string       `json:"note,omitempty" jsonschema:"what of the period could not be read, and why"`
 	}
 	add(r, readTool, &mcp.Tool{
-		Name: "user_history",
-		Description: "What a user has played recently (from the activity log), most recent first: the last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box). " +
-			"A period asked for past what the server keeps comes back complete false, saying how far back can be seen. A play of an item since removed from the library is a row marked removed, with the log's line about it.",
+		Name:        "user_history",
+		Description: "What a user has played recently (from the activity log), most recent first: the last 60 days, or as many as the server keeps if fewer (Jellyfin deletes activity older than its retention, 30 days out of the box). A period asked for past what the server keeps comes back complete false, saying how far back can be seen. A play of an item since removed from the library is a row marked removed, with the log's line about it.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in historyIn) (*mcp.CallToolResult, historyOut, error) {
 		user, err := r.resolveUser(ctx, in.User)
 		if err != nil {
@@ -85,9 +85,8 @@ func registerUserTools(r *registry) {
 
 		limit := mcpregistry.LimitOr(in.Limit, 25)
 
-		// Emby's list endpoints omit LastPlayedDate from UserData (only the single-item
-		// endpoint has it), so recent history comes from the activity log's playback
-		// events, each put down to the user who played it (see playedBy).
+		// Emby's list endpoints omit LastPlayedDate from UserData (only the single-item endpoint has it), so recent history comes from the activity
+		// log's playback events, each put down to the user who played it (see playedBy).
 		window, err := client.ActivityWindow(ctx, in.Days)
 		if err != nil {
 			return nil, historyOut{}, err
@@ -121,8 +120,7 @@ func registerUserTools(r *registry) {
 			return nil, out, nil
 		}
 
-		// a batch at a time: a large limit named every id in one request,
-		// which a server refuses past a few hundred (see idsPerRequest)
+		// a batch at a time: a large limit named every id in one request, which a server refuses past a few hundred (see idsPerRequest)
 		byID := make(map[string]*embyfin.Item, len(ids))
 		for batch := range slices.Chunk(ids, idsPerRequest) {
 			items, _, err := client.Search(ctx, embyfin.SearchOptions{IDs: strings.Join(batch, ","), Limit: len(batch)})
@@ -140,8 +138,7 @@ func registerUserTools(r *registry) {
 			if it := byID[id]; it != nil {
 				row.itemSummary = summarise(it)
 			} else {
-				// removed from the library since: left out, it was counted in
-				// total and missing from the page, with nothing to say why
+				// removed from the library since: left out, it was counted in total and missing from the page, with nothing to say why
 				row.itemSummary = itemSummary{ID: id}
 				row.Removed, row.LogLine = true, e.Name
 			}
@@ -173,8 +170,7 @@ func registerUserTools(r *registry) {
 
 		limit := mcpregistry.LimitOr(in.Limit, 25)
 
-		// one more than the limit of each: cut at the limit with nothing to
-		// say so, a full list read as everything there was
+		// one more than the limit of each: cut at the limit with nothing to say so, a full list read as everything there was
 		nextUp, err := client.NextUp(ctx, user.ID, limit+1)
 		if err != nil {
 			return nil, nextUpOut{}, err
@@ -195,8 +191,7 @@ func registerUserTools(r *registry) {
 	})
 }
 
-// inProgressRow is a film or an episode part way through, with where it
-// resumes.
+// inProgressRow is a film or an episode part way through, with where it resumes.
 type inProgressRow struct {
 	itemSummary
 	PositionS  int    `json:"position_s"            jsonschema:"where playback resumes, in seconds"`
@@ -219,8 +214,7 @@ func inProgressRows(items []embyfin.Item) []inProgressRow {
 	return out
 }
 
-// playbackEvent reads an activity entry's type as a playback start or stop:
-// Emby types them playback.start and playback.stop, Jellyfin VideoPlayback
+// playbackEvent reads an activity entry's type as a playback start or stop: Emby types them playback.start and playback.stop, Jellyfin VideoPlayback
 // and VideoPlaybackStopped (Audio... for music).
 func playbackEvent(entryType string) (string, bool) {
 	switch entryType {
@@ -233,12 +227,9 @@ func playbackEvent(entryType string) (string, bool) {
 	return "", false
 }
 
-// playedBy is the id of the user an activity entry is about, or "" when it
-// is none of users. Jellyfin's entries carry the user's id, which settles it.
-// Emby's carry an internal numeric id that /Users does not expose, so there
-// the entry's text is read instead - "<user> has finished playing ..." - and
-// the longest user name it starts with wins: "Bob Smith is playing ..." is Bob
-// Smith's, not Bob's.
+// playedBy is the id of the user an activity entry is about, or "" when it is none of users. Jellyfin's entries carry the user's id, which settles
+// it. Emby's carry an internal numeric id that /Users does not expose, so there the entry's text is read instead - "<user> has finished playing
+// ..." - and the longest user name it starts with wins: "Bob Smith is playing ..." is Bob Smith's, not Bob's.
 func playedBy(e *embyfin.ActivityEntry, users []embyfin.User, byID bool) string {
 	if id := idKey(e.UserID); byID && id != "" {
 		for i := range users {
@@ -263,9 +254,8 @@ func playedBy(e *embyfin.ActivityEntry, users []embyfin.User, byID bool) string 
 	return users[best].ID
 }
 
-// idKey is a Jellyfin id to compare by, whether it was written with dashes or
-// without, in either case; an entry about no user carries the empty id, which
-// is no id at all.
+// idKey is a Jellyfin id to compare by, whether it was written with dashes or without, in either case; an entry about no user carries the empty id,
+// which is no id at all.
 func idKey(id string) string {
 	k := strings.ToLower(strings.ReplaceAll(id, "-", ""))
 	if strings.Trim(k, "0") == "" {
@@ -275,12 +265,9 @@ func idKey(id string) string {
 	return k
 }
 
-// playedAs is the ids besides its own that the activity log names a play of
-// an item by: for what holds what is played - a series, a season, an album -
-// the episodes or tracks it holds now, a list that is empty but not nil when
-// it holds none; nil for anything played itself. What holds items of any
-// other kind (a collection, a playlist, an artist, a folder) is refused: read
-// by its own id it answered no plays, which is not an answer.
+// playedAs is the ids besides its own that the activity log names a play of an item by: for what holds what is played - a series, a season, an
+// album - the episodes or tracks it holds now, a list that is empty but not nil when it holds none; nil for anything played itself. What holds items
+// of any other kind (a collection, a playlist, an artist, a folder) is refused: read by its own id it answered no plays, which is not an answer.
 func playedAs(ctx context.Context, client *embyfin.Client, it *embyfin.Item) ([]string, error) {
 	var held []embyfin.Item
 	var err error
@@ -290,8 +277,7 @@ func playedAs(ctx context.Context, client *embyfin.Client, it *embyfin.Item) ([]
 	case "Season":
 		held, err = client.Episodes(ctx, it.SeriesID, embyfin.EpisodeOptions{SeasonID: it.ID, Fields: "Path"})
 	case "MusicAlbum":
-		// a track left out would read as never played: a read that cannot
-		// be sure of them fails
+		// a track left out would read as never played: a read that cannot be sure of them fails
 		var read embyfin.ReadResult
 		read, err = client.ReadAll(ctx, embyfin.SearchOptions{ParentID: it.ID, IncludeItemTypes: "Audio", Fields: "Path"}, embyfin.ToAnswer, func(items []embyfin.Item) bool {
 			held = append(held, items...)

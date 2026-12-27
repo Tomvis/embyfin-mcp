@@ -14,9 +14,9 @@ import (
 // taskLookup is how long reading a task from the server may take before the person is asked about a call that names it.
 const taskLookup = 30 * time.Second
 
-// beforeAsk gives a tool a say over one call before the person is asked about it under --ask. The three write tools that delete on some calls
-// only use it to refuse such a call when deletes are off, as they would after a yes, and to say what is at stake in this very call. It is set
-// where the tool is queued, so a registry that holds only some tools names none it lacks.
+// beforeAsk gives a tool a say over one call before the person is asked about it under --ask. The three write tools that delete on some calls only
+// use it to refuse such a call when deletes are off, as they would after a yes, and to say what is at stake in this very call. It is set where the
+// tool is queued, so a registry that holds only some tools names none it lacks.
 func (r *registry) beforeAsk(tool string, say func(context.Context, mcpregistry.AskedCall) (mcpregistry.AskedCall, error)) {
 	r.queued()
 	r.asks[tool] = say
@@ -124,8 +124,8 @@ func (r *registry) refuseTaskRun(task *embyfin.Task) error {
 	return fmt.Errorf("refusing to start %q (%s) without --enable-delete: a task other than the library scan can delete or rewrite files, clear watch state or install updates, which no tool undoes. Nothing was started; embyfin-mcp started with --enable-delete runs it", task.Name, what)
 }
 
-// refuseFirstTrigger is why a task that nothing starts is not given the triggers asked for: for any task but the library scan that is the same
-// as running it, and needs --enable-delete as task_run does.
+// refuseFirstTrigger is why a task that nothing starts is not given the triggers asked for: for any task but the library scan that is the same as
+// running it, and needs --enable-delete as task_run does.
 func (r *registry) refuseFirstTrigger(task *embyfin.Task, wanted int) error {
 	if len(task.Triggers) > 0 || wanted == 0 || r.opts.EnableDelete || task.IsLibraryScan() {
 		return nil

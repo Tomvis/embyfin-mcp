@@ -8,11 +8,9 @@ import (
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
 
-// The session tools drive a real device, so the one they drive is the one
-// asked for: an id first, then a device, app or user name matched whole, then
-// a part of a name only one session has. A name more than one session answers
-// to is refused with the candidates, never settled by whichever the server
-// lists first.
+// The session tools drive a real device, so the one they drive is the one asked for: an id first, then a device, app or user name matched whole, then
+// a part of a name only one session has. A name more than one session answers to is refused with the candidates, never settled by whichever the
+// server lists first.
 func TestResolveSessionPicksOneDevice(t *testing.T) {
 	t.Parallel()
 

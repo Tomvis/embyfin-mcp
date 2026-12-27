@@ -127,7 +127,7 @@ func TestUserCreate(t *testing.T) {
 	t.Parallel()
 
 	s := newAccountServer(t)
-	cs := session(t, s.fakeServer, Options{EnableDelete: true})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	// refused before anything is sent: no name, no password, a name in use in another case, a library that is not there
 	for _, tc := range []struct {
@@ -167,7 +167,7 @@ func TestUserEdit(t *testing.T) {
 	t.Parallel()
 
 	s := newAccountServer(t)
-	cs := session(t, s.fakeServer, Options{EnableDelete: true})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	for _, tc := range []struct {
 		args map[string]any
@@ -221,7 +221,7 @@ func TestUserDelete(t *testing.T) {
 	t.Parallel()
 
 	s := newAccountServer(t)
-	cs := session(t, s.fakeServer, Options{EnableDelete: true})
+	cs := session(t, s.fakeServer, Options{EnableWrite: true, EnableDelete: true})
 
 	// refused without confirm, saying what the account is
 	msg := mustRefuse(t, cs, "user_delete", map[string]any{"user": "alice"})
@@ -247,7 +247,7 @@ func TestUserDelete(t *testing.T) {
 	}
 }
 
-// The delete tool is one a session has only when deleting is enabled, and the other two are writes a read-only session does not have.
+// The delete tool is one a session has only when deleting is enabled, and the other two are writes a session has only when writing is enabled.
 func TestAccountToolsAreGated(t *testing.T) {
 	t.Parallel()
 
@@ -267,13 +267,13 @@ func TestAccountToolsAreGated(t *testing.T) {
 
 		return out
 	}
-	if got := names(Options{ReadOnly: true}); slices.Contains(got, "user_create") || slices.Contains(got, "user_edit") || slices.Contains(got, "user_delete") {
-		t.Errorf("a read-only session has %v", got)
+	if got := names(Options{}); slices.Contains(got, "user_create") || slices.Contains(got, "user_edit") || slices.Contains(got, "user_delete") {
+		t.Errorf("a session that only reads has %v", got)
 	}
-	if got := names(Options{}); !slices.Contains(got, "user_create") || !slices.Contains(got, "user_edit") || slices.Contains(got, "user_delete") {
+	if got := names(Options{EnableWrite: true}); !slices.Contains(got, "user_create") || !slices.Contains(got, "user_edit") || slices.Contains(got, "user_delete") {
 		t.Errorf("a session without deletes has %v", got)
 	}
-	if got := names(Options{EnableDelete: true}); !slices.Contains(got, "user_delete") {
+	if got := names(Options{EnableWrite: true, EnableDelete: true}); !slices.Contains(got, "user_delete") {
 		t.Errorf("a session with deletes has %v", got)
 	}
 }

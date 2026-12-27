@@ -5,10 +5,8 @@ import (
 	"testing"
 )
 
-// A library's settings are laid out flat: each as the server sent it, the
-// ones kept for a kind of item under the kind's name, and neither the
-// folders, which on Emby carry a share's account, nor a setting with no
-// value.
+// A library's settings are laid out flat: each as the server sent it, the ones kept for a kind of item under the kind's name, and neither the
+// folders, which on Emby carry a share's account, nor a setting with no value.
 func TestLibrarySettingsAreLaidOutFlat(t *testing.T) {
 	t.Parallel()
 
