@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 )
@@ -33,21 +34,16 @@ func (r *registry) resolveUser(ctx context.Context, nameOrID string) (*embyfin.U
 	return u, nil
 }
 
-// visibleUsers narrows a list of accounts to the configured user under
-// Options.UserOnly, and leaves it whole otherwise.
-func (r *registry) visibleUsers(ctx context.Context, users []embyfin.User) ([]embyfin.User, error) {
-	if !r.opts.UserOnly || r.opts.User == "" {
-		return users, nil
+// visibleAccounts narrows a list with a row per account to the configured user
+// under Options.UserOnly, and leaves it whole otherwise.
+func visibleAccounts[T any](ctx context.Context, r *registry, rows []T, id func(*T) string) ([]T, error) {
+	if !r.opts.UserOnly {
+		return rows, nil
 	}
-	own, err := r.client.ResolveUser(ctx, r.opts.User)
+	own, err := r.resolveUser(ctx, "")
 	if err != nil {
-		return nil, fmt.Errorf("the configured user: %w", err)
-	}
-	for i := range users {
-		if users[i].ID == own.ID {
-			return users[i : i+1], nil
-		}
+		return nil, err
 	}
 
-	return []embyfin.User{}, nil
+	return slices.DeleteFunc(rows, func(row T) bool { return id(&row) != own.ID }), nil
 }

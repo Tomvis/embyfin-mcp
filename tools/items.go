@@ -406,7 +406,7 @@ func registerItemTools(r *registry) {
 		if err != nil {
 			return nil, lastWatchedOut{}, err
 		}
-		if users, err = r.visibleUsers(ctx, users); err != nil {
+		if users, err = visibleAccounts(ctx, r, users, func(u *embyfin.User) string { return u.ID }); err != nil {
 			return nil, lastWatchedOut{}, err
 		}
 		// the item's library, read the first time an account cannot see it

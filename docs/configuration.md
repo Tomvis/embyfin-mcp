@@ -34,7 +34,7 @@ Make the key in the server's dashboard: under Advanced, API Keys on Emby, and un
 
 An API key acts as the server, not as a user. So the tools that read or change watch state take a `user`, by name or id, and default to the first administrator.
 
-`EMBYFIN_USER` sets that default to another account. `EMBYFIN_USER_ONLY` also refuses any other account and narrows `user_list` and `item_last_watched` to it, for an instance that serves one person. Lookups the server answers only for an administrator still use the first one.
+`EMBYFIN_USER` sets that default to another account. `EMBYFIN_USER_ONLY` also refuses any other account, and keeps `user_list`, `user_options`, `item_last_watched` and `server_activity` to it, for an instance that serves one person. Sessions and devices are the whole server's and still name everyone: leave their tools out with `EMBYFIN_DENY_TOOLS`. Lookups the server answers only for an administrator still use the first one.
 
 ### Plain http
 

@@ -30,7 +30,7 @@ func registerUserTools(r *registry) {
 		if err != nil {
 			return nil, usersOut{}, err
 		}
-		if users, err = r.visibleUsers(ctx, users); err != nil {
+		if users, err = visibleAccounts(ctx, r, users, func(u *embyfin.User) string { return u.ID }); err != nil {
 			return nil, usersOut{}, err
 		}
 

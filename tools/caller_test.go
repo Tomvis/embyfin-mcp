@@ -1,9 +1,11 @@
 package tools
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -34,9 +36,10 @@ func userNames(t *testing.T, cs *mcp.ClientSession) []string {
 	if refusal != "" {
 		t.Fatal(refusal)
 	}
-	var names []string
-	for _, u := range out["users"].([]any) {
-		names = append(names, u.(map[string]any)["name"].(string))
+	users := objects(t, out["users"], "users")
+	names := make([]string, 0, len(users))
+	for _, u := range users {
+		names = append(names, fmt.Sprint(u["name"]))
 	}
 
 	return names
@@ -74,6 +77,39 @@ func TestUserOnlyRefusesOthers(t *testing.T) {
 	}
 	if got := userNames(t, cs); len(got) != 1 || got[0] != "lera" {
 		t.Errorf("user_list = %v, want [lera]", got)
+	}
+}
+
+// With user-only the tools that show every account side by side, and the log of
+// what everyone did, are kept to the one account too.
+func TestUserOnlyNarrowsOptionsAndActivity(t *testing.T) {
+	t.Parallel()
+
+	f := usersFake(t)
+	f.mux.HandleFunc("GET /System/ActivityLog/Entries", activityLog(t, time.Now().Add(-time.Hour), 3, func(i int) map[string]any {
+		return map[string]any{"Name": []string{"home", "tom", "lera"}[i] + " is playing Dune on TV", "Type": "playback.start"}
+	}))
+	cs := session(t, f, Options{User: "lera", UserOnly: true, Toolsets: []string{"all"}})
+
+	if got := fmt.Sprint(mustCall(t, cs, "user_options", map[string]any{})["users"]); got != "[lera]" {
+		t.Errorf("user_options compares %v, want [lera]", got)
+	}
+	mustRefuse(t, cs, "user_options", map[string]any{"users": []any{"tom"}})
+
+	out := mustCall(t, cs, "server_activity", map[string]any{})
+	entries := objects(t, out["entries"], "entries")
+	if out["user"] != "lera" || len(entries) != 1 || !strings.HasPrefix(fmt.Sprint(entries[0]["summary"]), "lera ") {
+		t.Errorf("server_activity = user %v, entries %v, want lera's one", out["user"], entries)
+	}
+	mustRefuse(t, cs, "server_activity", map[string]any{"user": "tom"})
+}
+
+func TestUserOnlyRefusesEditingOthers(t *testing.T) {
+	t.Parallel()
+
+	cs := session(t, usersFake(t), Options{User: "lera", UserOnly: true, Toolsets: []string{"all"}, EnableWrite: true})
+	if msg := mustRefuse(t, cs, "user_edit", map[string]any{"user": "tom", "password": "hunter2hunter2"}); !strings.Contains(msg, "only for lera") {
+		t.Errorf("user_edit tom: refusal %q, want only for lera", msg)
 	}
 }
 
