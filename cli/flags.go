@@ -36,6 +36,10 @@ type FlagData struct {
 	TMDBToken string
 	AnimeList string
 
+	// User is the account the tools that act for a user default to, and UserOnly refuses every other one
+	User     string
+	UserOnly bool
+
 	// Tools is which tools a session gets and Serve is how the server is reached: the settings every server shares, declared by go-kt
 	Tools registry.Selection
 	Serve server.Options
@@ -54,6 +58,8 @@ func configureFlags(root *cobra.Command) *FlagData {
 	pflags.StringVarP(&f.Token, "token", "t", "", "the media server API key (consider exporting to EMBYFIN_TOKEN instead)")
 	pflags.StringVar(&f.CertificateFingerprint, "certificate-fingerprint", "", "for a server on https with a certificate of its own: trust only the certificate with this SHA-256 fingerprint, whatever name is on it")
 	settings.PlainHTTPFlags(pflags, &f.Plain)
+	pflags.StringVar(&f.User, "user", "", "the account, by name or id, that tools acting for a user default to, in place of the first administrator")
+	pflags.BoolVar(&f.UserOnly, "user-only", false, "act only for --user: naming another account is refused, and account lists show only it")
 
 	pflags.StringVar(&f.TMDBToken, "tmdb-token", "", "TMDB API Read Access Token, or the older API Key, enables the provider-backed audits and show_missing's fallback (consider exporting to EMBYFIN_TMDB_TOKEN instead)")
 	pflags.StringVar(&f.AnimeList, "anime-list", "", "where audit_anime_ids reads the Anime-Lists mapping from: a URL or a file (default the list on GitHub)")
@@ -145,5 +151,7 @@ func (f *FlagData) ToolOptions() (tools.Options, error) {
 		Deny:         sel.Deny,
 		TMDBToken:    f.TMDBToken,
 		AnimeList:    f.AnimeList,
+		User:         f.User,
+		UserOnly:     f.UserOnly,
 	}, nil
 }

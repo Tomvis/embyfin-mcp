@@ -75,12 +75,12 @@ func librariesNamed(folders []embyfin.VirtualFolder, asked []string) ([]embyfin.
 }
 
 // accountNamed finds the account a write names. A write never falls back on the first administrator, as the lookups do.
-func accountNamed(ctx context.Context, client *embyfin.Client, user string) (*embyfin.User, error) {
+func accountNamed(ctx context.Context, r *registry, user string) (*embyfin.User, error) {
 	if strings.TrimSpace(user) == "" {
 		return nil, errors.New("user is required: the account's name or id")
 	}
 
-	return client.ResolveUser(ctx, strings.TrimSpace(user))
+	return r.resolveUser(ctx, strings.TrimSpace(user))
 }
 
 func registerAccountTools(r *registry) {
@@ -167,7 +167,7 @@ func registerAccountTools(r *registry) {
 		Name:        "user_edit",
 		Description: "Change an account: give it a new password, or say which libraries it sees - exactly the ones named, or every one with all_libraries. The libraries are checked against the ones the server has before anything is sent, since neither server does: an id that names no library is kept as given, and the account then sees nothing by it. An account's password cannot be taken away here: an empty one does that on both servers, and is never sent. was in the answer holds the libraries it saw before; the password is never in an answer. An administrator narrowed to some libraries no longer reads every list whole, which the tools that need an account seeing everything say when it matters.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
-		user, err := accountNamed(ctx, client, in.User)
+		user, err := accountNamed(ctx, r, in.User)
 		if err != nil {
 			return nil, editOut{}, err
 		}
@@ -226,7 +226,7 @@ func registerAccountTools(r *registry) {
 		Name:        "user_delete",
 		Description: "Delete an account, which cannot be undone: it can no longer log in, and an account made again by the same name is a new one, with a new id and none of the old one's watched marks, progress or favourites. The server's last administrator is never deleted. An account's playlists are not removed with it: both servers keep them, belonging to nobody, for the playlist tools to list and remove. On Jellyfin the delete waits three seconds first, and an account that is playing something is not deleted: Jellyfin 12.2 exits, the whole server, when an account is deleted within half a second of its watch state changing, as a watched mark does and playback does every few seconds. Without confirm=true it refuses, saying what the account is and what it sees.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
-		user, err := accountNamed(ctx, client, in.User)
+		user, err := accountNamed(ctx, r, in.User)
 		if err != nil {
 			return nil, deleteOut{}, err
 		}

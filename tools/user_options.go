@@ -95,6 +95,9 @@ func registerUserOptionsTool(r *registry) {
 		if len(all) == 0 {
 			return nil, optionsOut{}, errors.New("the server has no users")
 		}
+		if all, err = visibleAccounts(ctx, r, all, func(u *embyfin.UserSettings) string { return u.ID }); err != nil {
+			return nil, optionsOut{}, err
+		}
 		accounts, err := accountSettingsFor(all, in.Users)
 		if err != nil {
 			return nil, optionsOut{}, err

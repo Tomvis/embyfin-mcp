@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **The account tools act for can be chosen.** `--user` names it in place of the first administrator, and `--user-only` refuses every other account.
+
 ## 0.14.0 (2026-12-26)
 
 ### Breaking

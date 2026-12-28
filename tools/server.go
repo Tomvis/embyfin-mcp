@@ -234,8 +234,8 @@ func registerServerTools(r *registry) {
 				return played[e.ItemID]
 			}
 		}
-		if in.User != "" {
-			user, uerr := client.ResolveUser(ctx, in.User)
+		if in.User != "" || r.opts.UserOnly {
+			user, uerr := r.resolveUser(ctx, in.User)
 			if uerr != nil {
 				return nil, activityOut{}, uerr
 			}
