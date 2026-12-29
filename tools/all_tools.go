@@ -61,8 +61,8 @@ type Options struct {
 // "all" is every tool, which is what the library does when no toolset is asked for; the embyfin-mcp binary defaults to core instead (see
 // cli.FlagData.ToolOptions).
 //
-// --toolsets also takes a resource family - library, item, audit, show, user, person, metadata, session, playlist, collection, server, task - which
-// is every tool with that prefix. Those are derived from the registered names rather than listed here, so they cannot go stale.
+// --toolsets also takes a resource family - library, item, audit, show, user, person, metadata, session, playlist, collection, server, task, livetv -
+// which is every tool with that prefix. Those are derived from the registered names rather than listed here, so they cannot go stale.
 //
 // Every tool belongs to exactly one set (TestToolsetsPartition proves it), and core is added to whatever else is asked for, because none of the other
 // sets can find a library or open an item on their own.
@@ -77,14 +77,14 @@ var Toolsets = map[string][]string{
 		"audit_all", "audit_missing_metadata",
 		"audit_file_path", "audit_duplicates", "audit_multiple_versions", "audit_runtime",
 		"audit_quality", "audit_missing_episodes", "audit_spelling", "audit_whitespace", "audit_unwatched", "audit_language", "audit_duplicate_episodes", "audit_disc_folders", "audit_previews", "audit_anime_ids", "audit_provider", "provider_cache_clear", "quality_compare", "plan_check",
-		"item_identify", "item_identify_apply", "item_refresh", "item_previews_regenerate", "item_edit", "metadata_rename",
-		"item_artwork", "item_artwork_set", "item_subtitle_search", "item_subtitle_download",
+		"item_identify", "item_identify_apply", "item_refresh", "item_previews_regenerate", "item_edit", "metadata_rename", "item_versions_merge", "item_versions_split",
+		"item_artwork", "item_artwork_set", "item_artwork_delete", "item_subtitle_search", "item_subtitle_download", "item_subtitle_delete", "item_lyrics", "item_lyrics_set", "item_lyrics_delete",
 		"item_similar", "show_seasons", "show_episodes_exist", "show_missing", "show_resolve",
 		"library_episodes", "library_export", "library_filters", "person_get",
 	},
 	// who watched what, and keeping watch state right: the users, their history, what is next and in progress, favourites, played flags
 	"watching": {
-		"user_list", "user_get", "user_options", "user_history", "user_next_up", "user_stats",
+		"user_list", "user_get", "user_options", "user_history", "user_next_up", "user_stats", "show_upcoming",
 		"item_last_watched", "item_set_state",
 		"item_instant_mix",
 	},
@@ -97,10 +97,14 @@ var Toolsets = map[string][]string{
 	"remote": {
 		"session_list", "session_play", "session_command", "session_message",
 	},
+	// live television: the channels, the guide, and what is set to record
+	"livetv": {
+		"livetv_channels", "livetv_guide", "livetv_timers", "livetv_recordings", "livetv_record", "livetv_timer_cancel",
+	},
 	// running the server rather than using it: statistics, activity, logs, scheduled tasks, scans, libraries, what a removed library leaves behind,
 	// the tools that remove things, and the accounts: making one, saying what it sees, removing it
 	"admin": {
-		"server_health", "server_stats", "server_activity", "server_devices", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit", "server_restart",
+		"server_health", "server_stats", "server_activity", "server_devices", "server_device_delete", "server_keys", "server_key_create", "server_key_revoke", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit", "server_restart", "server_shutdown", "server_backups", "server_backup_create", "server_backup_restore", "server_notify",
 		"plugin_catalog", "plugin_config", "plugin_config_edit", "plugin_install", "plugin_set_state", "plugin_uninstall",
 		"task_list", "task_get", "task_run", "task_stop", "task_edit", "library_scan", "library_options", "library_create", "library_edit", "library_delete", "item_delete", "audit_orphans", "item_orphans_delete",
 		"user_create", "user_edit", "user_delete",
@@ -188,6 +192,8 @@ var toolHints = map[string]mcpregistry.Hints{
 	"plugin_set_state": {Idempotent: true, Risk: "Off stops the plugin at the server's next start."},
 	// every stream and running task ends
 	"server_restart": {Risk: "Every stream and running task ends."},
+	// a key more, which opens the server to whoever is given it
+	"server_key_create": {Additive: true, Risk: "The key opens the whole server to whoever holds it."},
 	// what the plugin did stops; the catalogue may no longer offer it
 	"plugin_uninstall": {Risk: "The plugin stops at the server's next start."},
 	// a task stops where it is, part of its work done; asked again of a task that has stopped, nothing more happens
@@ -229,8 +235,21 @@ var toolHints = map[string]mcpregistry.Hints{
 	"collection_edit": {Idempotent: true},
 	// a new account takes nothing away; made again, its name is taken
 	"user_create": {Additive: true},
-	// libraries and a password written over, the same ones again the second time
+	// libraries, a password and what the account may do written over, the same ones again the second time
 	"user_edit": {Idempotent: true},
+	// lyrics where the song had none: a song that has some is refused
+	"item_lyrics_set": {Additive: true},
+	// a timer more, and a file on disk when the showing airs
+	"livetv_record": {Additive: true, Risk: "The server records the showing to disk when it airs."},
+	// the timer goes, and what it would have recorded is not
+	"livetv_timer_cancel": {Risk: "A showing that was going to be recorded is not."},
+	// a message leaves the server for wherever the administrators have their notices sent
+	"server_notify": {Additive: true, Risk: "It sends a message out of the server, to the administrators' notification targets."},
+	// a file more in the server's backups folder
+	"server_backup_create": {Additive: true},
+	// films stop being listed on their own, and are again after a split; no file is touched, and the same again changes nothing more
+	"item_versions_merge": {Idempotent: true},
+	"item_versions_split": {Idempotent: true},
 
 	// a read tool that writes a file on the machine embyfin-mcp runs on. The server is only read, so it stays a read tool and a read-only session
 	// keeps it, but it does not claim to change nothing: it only ever writes a new file, which is additive
@@ -357,9 +376,16 @@ func queueTools(r *registry) {
 	registerMediaAudits(r)
 	registerItemTools(r)
 	registerItemEditTools(r)
+	registerVersionEditTools(r)
 	registerIdentifyTools(r)
 	registerArtworkTools(r)
 	registerSubtitleTools(r)
+	registerMediaDeleteTools(r)
+	registerLyricsTools(r)
+	registerAccessTools(r)
+	registerBackupTools(r)
+	registerNotifyTools(r)
+	registerLiveTVTools(r)
 	registerShowTools(r)
 	registerResolveTools(r)
 	registerUserTools(r)

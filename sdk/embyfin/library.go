@@ -394,6 +394,34 @@ func (c *Client) PathExists(ctx context.Context, path string) (bool, error) {
 	return false, nil
 }
 
+// PathChanged tells the server one folder or file under a library changed, so it reads that place again and nothing else: what a downloader's hook
+// sends. Both servers answer yes and act only once their library monitor's delay has passed (MonitorDelay), and answer yes for a path in no library
+// and for one that is not there, changing nothing (seen on Emby 4.10 and Jellyfin 12.4). A new folder appears and a removed one's items go.
+func (c *Client) PathChanged(ctx context.Context, path string) error {
+	if c.isEmby() {
+		_, err := c.emby.Library.PostLibraryMediaUpdated(ctx, emby.LibraryPostUpdatedMedia{Updates: []emby.LibraryMediaUpdateInfo{{Path: path, UpdateType: "Modified"}}})
+
+		return err
+	}
+	_, err := c.jf.Library.PostUpdatedMedia(ctx, jf.MediaUpdateInfoDto{Updates: []jf.MediaUpdateInfoPathDto{{Path: path, UpdateType: "Modified"}}})
+
+	return err
+}
+
+// MonitorDelay is how long the server waits after it is told a path changed before it reads it, in seconds: 90 on a new Emby and 60 on a new
+// Jellyfin. 0 is a server that does not say.
+func (c *Client) MonitorDelay(ctx context.Context) (int, error) {
+	var config struct {
+		Emby     int `json:"LibraryMonitorDelaySeconds"`
+		Jellyfin int `json:"LibraryMonitorDelay"`
+	}
+	if err := c.document(ctx, "/System/Configuration", "the server's settings", &config); err != nil {
+		return 0, err
+	}
+
+	return max(config.Emby, config.Jellyfin), nil
+}
+
 // ScanLibrary scans one library's folders for new, changed and removed files: a refresh of the library's own folder, recursive, that fills in
 // metadata only where it is missing (what the web clients' "scan library files" sends).
 func (c *Client) ScanLibrary(ctx context.Context, folder *VirtualFolder) error {

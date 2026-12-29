@@ -40,7 +40,10 @@ type pluginServer struct {
 	uninstalls []string
 	switches   []string
 	restarts   int
-	posted     map[string][]string
+	// shutdowns counts the asks to stop, and staysUp is a server that takes one and goes on answering
+	shutdowns int
+	staysUp   bool
+	posted    map[string][]string
 }
 
 // packageCatalogue is what the fake's catalogue offers, in Emby's words: a plugin installed and out of date, one installed and current, one not
@@ -193,6 +196,16 @@ func newPluginServer(t *testing.T) *pluginServer {
 	}
 	s.mux.HandleFunc("DELETE /Plugins/{id}", uninstall)
 	s.mux.HandleFunc("DELETE /Plugins/{id}/{version}", uninstall)
+	s.mux.HandleFunc("POST /System/Shutdown", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		s.shutdowns++
+		if !s.staysUp {
+			s.away = 1 << 30
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	s.mux.HandleFunc("POST /System/Restart", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -546,6 +559,40 @@ func TestPluginVersionsJellyfinKeeps(t *testing.T) {
 	out = mustCall(t, up.tools(t, Options{EnableWrite: true, EnableDelete: true}), "plugin_install", map[string]any{"plugin": "Zzyzx Subtitles"})
 	if out["version"] != "1.10.0.0" || out["was"] != "1.9.0.0" || out["removed"] != nil || len(up.uninstalls) != 0 {
 		t.Errorf("a move up = %v, taking out %v", out, up.uninstalls)
+	}
+}
+
+// A shutdown is refused without confirm and while the server is busy, and otherwise watches for the server to stop answering.
+func TestServerShutdown(t *testing.T) {
+	t.Parallel()
+
+	s := newPluginServer(t)
+	cs := s.tools(t, Options{EnableWrite: true, EnableDelete: true})
+
+	if msg := mustRefuse(t, cs, "server_shutdown", map[string]any{}); !strings.Contains(msg, "without confirm=true") || !strings.Contains(msg, "Nobody is watching now. No task is running.") {
+		t.Errorf("a shutdown without confirm = %q", msg)
+	}
+	s.playing, s.running = 2, true
+	if msg := mustRefuse(t, cs, "server_shutdown", map[string]any{"confirm": true}); !strings.Contains(msg, "refusing to shut down the server while it is busy: 2 playing") || !strings.Contains(msg, "running: Scan media library") || !strings.Contains(msg, "even_if_busy shuts it down anyway") {
+		t.Errorf("a shutdown of a busy server = %q", msg)
+	}
+	if msg := mustRefuse(t, cs, "server_shutdown", map[string]any{"even_if_busy": true}); !strings.Contains(msg, "2 are watching now and are cut off. It ends Scan media library.") {
+		t.Errorf("a shutdown of a busy server without confirm = %q", msg)
+	}
+	if s.shutdowns != 0 {
+		t.Fatalf("a refused shutdown was sent %d times", s.shutdowns)
+	}
+
+	// a server that takes the ask and goes on answering is not said to have stopped
+	s.staysUp = true
+	if out := mustCall(t, cs, "server_shutdown", map[string]any{"confirm": true, "even_if_busy": true}); boolean(t, out["stopped"], "stopped") || !strings.Contains(text(out["note"]), "still answering") || s.shutdowns != 1 {
+		t.Errorf("a shutdown the server took and did not do = %v", out)
+	}
+
+	s.staysUp = false
+	out := mustCall(t, cs, "server_shutdown", map[string]any{"confirm": true, "even_if_busy": true})
+	if !boolean(t, out["stopped"], "stopped") || number(t, out["was_playing"], "was_playing") != 2 || len(texts(out["was_running"])) != 1 || s.shutdowns != 2 {
+		t.Errorf("server_shutdown = %v", out)
 	}
 }
 

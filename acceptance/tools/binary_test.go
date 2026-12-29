@@ -252,10 +252,10 @@ func TestTheBinary(t *testing.T) {
 					t.Errorf("%s, a %s tool, is hinted read-only %v, destructive %v", tool.Name, kind, a.ReadOnlyHint, *a.DestructiveHint)
 				}
 			}
-			if len(kinds["read"]) != 65 || len(kinds["write"]) != 28 || len(kinds["delete"]) != 7 {
-				t.Errorf("read %d, write %d, delete %d, want 65, 28 and 7", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
+			if len(kinds["read"]) != 73 || len(kinds["write"]) != 36 || len(kinds["delete"]) != 14 {
+				t.Errorf("read %d, write %d, delete %d, want 73, 36 and 14", len(kinds["read"]), len(kinds["write"]), len(kinds["delete"]))
 			}
-			if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "plugin_uninstall", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
+			if want := []string{"collection_delete", "item_artwork_delete", "item_delete", "item_lyrics_delete", "item_orphans_delete", "item_subtitle_delete", "library_delete", "playlist_delete", "plugin_uninstall", "server_backup_restore", "server_device_delete", "server_key_revoke", "server_shutdown", "user_delete"}; !slices.Equal(acctest.Sorted(kinds["delete"]), want) {
 				t.Errorf("delete tools = %v, want %v", kinds["delete"], want)
 			}
 			if !slices.Contains(kinds["read"], "library_export") {
@@ -273,7 +273,7 @@ func TestTheBinary(t *testing.T) {
 				}
 			}
 			if want := matching(every, func(n string) bool {
-				return !slices.Contains([]string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "plugin_uninstall", "user_delete"}, n)
+				return !slices.Contains([]string{"collection_delete", "item_artwork_delete", "item_delete", "item_lyrics_delete", "item_orphans_delete", "item_subtitle_delete", "library_delete", "playlist_delete", "plugin_uninstall", "server_backup_restore", "server_device_delete", "server_key_revoke", "server_shutdown", "user_delete"}, n)
 			}); !slices.Equal(got, want) {
 				t.Errorf("tools = %v\nwant %v", got, want)
 			}
@@ -391,7 +391,7 @@ func TestTheBinary(t *testing.T) {
 			{"denied by glob and name", nil, []string{"--toolsets", "all", "--enable-write", "--enable-delete", "--deny-tools", "*_delete,audit_*,server_info"}, matching(every, func(n string) bool {
 				return !strings.HasSuffix(n, "_delete") && !strings.HasPrefix(n, "audit_") && n != "server_info"
 			})},
-			{"allowed and then denied", nil, []string{"--allow-tools", "show_*", "--deny-tools", "show_missing"}, []string{"show_episodes_exist", "show_resolve", "show_seasons"}},
+			{"allowed and then denied", nil, []string{"--allow-tools", "show_*", "--deny-tools", "show_missing"}, []string{"show_episodes_exist", "show_resolve", "show_seasons", "show_upcoming"}},
 			// beside a set an allow list adds to it: the set, core, and the tools named from another set
 			{"allowed beside a set", nil, []string{"--toolsets", "show", "--allow-tools", "task_list,server_stats"}, withCore(func(n string) bool {
 				return strings.HasPrefix(n, "show_") || n == "task_list" || n == "server_stats"

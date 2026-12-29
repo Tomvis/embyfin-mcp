@@ -80,6 +80,56 @@ func accessLost(ctx context.Context, client *embyfin.Client, given []string, fol
 	return lost, nil
 }
 
+// scanOut is what library_scan answers.
+type scanOut struct {
+	Started        bool     `json:"started"`
+	Library        string   `json:"library,omitempty"         jsonschema:"the library scanned, when one was named, or the one the path is in"`
+	Path           string   `json:"path,omitempty"            jsonschema:"the path the server was told changed"`
+	DelayS         int      `json:"delay_s,omitempty"         jsonschema:"how long the server waits before it reads a path it was told changed, in seconds"`
+	Note           string   `json:"note"                      jsonschema:"where the scan runs and how to see it end, and when every library was scanned in place of the one named"`
+	AlreadyRunning []string `json:"already_running,omitempty" jsonschema:"the scans the server showed running when this one was asked for"`
+}
+
+// scanPath tells the server one path under a library changed. Both servers answer yes for a path in no library and do nothing, so the path is checked
+// against the libraries' folders first.
+func scanPath(ctx context.Context, client *embyfin.Client, library, path string) (scanOut, error) {
+	folders, err := client.VirtualFolders(ctx)
+	if err != nil {
+		return scanOut{}, fmt.Errorf("could not read the libraries, so nothing was asked: %w", err)
+	}
+	var in *embyfin.VirtualFolder
+	roots := []string{}
+	for i := range folders {
+		for _, root := range folders[i].Locations {
+			roots = append(roots, root)
+			if in == nil && mediapath.Within(path, root) {
+				in = &folders[i]
+			}
+		}
+	}
+	switch {
+	case in == nil:
+		return scanOut{}, fmt.Errorf("%s is in no library's folder, and the server would answer yes and read nothing: the libraries hold %s. Nothing was asked", path, strings.Join(roots, ", "))
+	case library != "" && !strings.EqualFold(library, in.Name) && library != in.ItemID:
+		return scanOut{}, fmt.Errorf("%s is in the library %s, not %s: give one or the other. Nothing was asked", path, in.Name, library)
+	}
+
+	delay, err := client.MonitorDelay(ctx)
+	if err != nil {
+		return scanOut{}, fmt.Errorf("could not read how long the server waits, so nothing was asked: %w", err)
+	}
+	if err := client.PathChanged(ctx, path); err != nil {
+		return scanOut{}, err
+	}
+
+	out := scanOut{Started: true, Library: in.Name, Path: path, DelayS: delay, Note: "the server reads the path again once its library monitor's delay has passed, and no task shows it: look for what changed after that"}
+	if delay == 0 {
+		out.Note = "the server reads the path again after a delay it does not say, and no task shows it"
+	}
+
+	return out, nil
+}
+
 func registerLibraryTools(r *registry) {
 	client := r.client
 	type libraryListOut struct {
@@ -163,17 +213,17 @@ func registerLibraryTools(r *registry) {
 
 	type scanIn struct {
 		Library string `json:"library,omitempty" jsonschema:"scan only this library, by name or id; default every library"`
-	}
-	type scanOut struct {
-		Started        bool     `json:"started"`
-		Library        string   `json:"library,omitempty"         jsonschema:"the library scanned, when one was named"`
-		Note           string   `json:"note"                      jsonschema:"where the scan runs and how to see it end, and when every library was scanned in place of the one named"`
-		AlreadyRunning []string `json:"already_running,omitempty" jsonschema:"the scans the server showed running when this one was asked for"`
+		Path    string `json:"path,omitempty"    jsonschema:"read only this folder or file again, as the server sees it: one film's folder, one season. It must be inside a library's folder"`
 	}
 	add(r, writeTool, &mcp.Tool{
 		Name:        "library_scan",
-		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for.",
+		Description: "Scan the libraries' folders so new, changed and removed files are picked up: every library, or one. It answers once the scan is asked for; the scan runs in the background. What a scan changes, and nothing here undoes: an item whose file is gone is dropped, with its metadata, edits, images and places in playlists and collections; a new file becomes an item; a file written over is read again whole, and on Emby the nfo beside it is read again over any edit made since. An item deleted while a scan runs can be listed again until the next one (seen on Jellyfin). On Emby a scan saves every playlist and collection back as it found them, renumbering playlist entries, so a change made to one while it runs can be lost. Every library runs as the server's scan task, which task_list shows ending; asked for while one runs, Jellyfin cancels it and starts again. One library is a refresh of its folder, which is not a task and fills in metadata only where it is missing. A Jellyfin library not yet scanned has no folder to refresh, so naming one scans every library, which is what gives it its id. already_running says which scans were running when this one was asked for. With path the server is told only that one folder or file changed - a film's folder just written, a season, a folder taken away - and reads that place alone, which is what to ask for after a download in a large library. It acts only once its library monitor's delay has passed, delay_s in the answer: 90 seconds on a new Emby and 60 on a new Jellyfin, after which a new folder's item is there and a removed folder's items are gone (seen on Emby 4.10 and Jellyfin 12.4). The path is the server's own, and has to be inside a library's folder: both servers answer yes for any other and read nothing, so that is refused.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in scanIn) (*mcp.CallToolResult, scanOut, error) {
+		if path := strings.TrimSpace(in.Path); path != "" {
+			out, err := scanPath(ctx, client, in.Library, path)
+
+			return nil, out, err
+		}
 		folder, err := client.FindLibrary(ctx, in.Library)
 		if err != nil {
 			return nil, scanOut{}, err

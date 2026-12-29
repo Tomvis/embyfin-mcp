@@ -231,16 +231,28 @@ func registerCollectionTools(r *registry) {
 	})
 
 	type getIn struct {
-		Collection string `json:"collection" jsonschema:"collection name (case-insensitive) or id"`
+		Collection string `json:"collection"        jsonschema:"collection name (case-insensitive) or id"`
+		Missing    bool   `json:"missing,omitempty" jsonschema:"also list the films the collection lacks of the ones TMDB says belong in it, on Emby"`
+	}
+	type missingFilm struct {
+		Name                string            `json:"name"`
+		Year                int               `json:"year,omitempty"`
+		MetadataProviderIDs map[string]string `json:"metadata_provider_ids,omitempty" jsonschema:"keyed tmdb, imdb: what item_find_by_metadata_id takes"`
 	}
 	type getOut struct {
-		Name  string        `json:"name"`
-		Items []itemSummary `json:"items"`
+		Name        string        `json:"name"`
+		Items       []itemSummary `json:"items"`
+		Missing     []missingFilm `json:"missing,omitempty"      jsonschema:"with missing: the films the server holds none of that TMDB lists in the collection"`
+		MissingNote string        `json:"missing_note,omitempty" jsonschema:"with missing: why nothing is listed, when the reason is not that the collection is whole"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "collection_get",
-		Description: "A collection's contents.",
+		Description: "A collection's contents. With missing=true, on Emby, also the films it lacks: Emby looks the collection up on TMDB by the TMDB id the collection carries and lists what the server does not hold, so the call reaches out to TMDB each time and fails when that cannot be reached. A collection with no TMDB id of its own - one made by hand, as collection_create makes them - has nothing to be compared with, which missing_note says (seen on 4.10). Jellyfin has no call for this and refuses missing.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in getIn) (*mcp.CallToolResult, getOut, error) {
+		// refused before anything is read, on a server with no call for it
+		if in.Missing && client.Backend() != embyfin.Emby {
+			return nil, getOut{}, embyfin.ErrMissingOnEmby
+		}
 		col, err := client.ResolveByType(ctx, "BoxSet", in.Collection)
 		if err != nil {
 			return nil, getOut{}, err
@@ -250,8 +262,29 @@ func registerCollectionTools(r *registry) {
 		if err != nil {
 			return nil, getOut{}, err
 		}
+		out := getOut{Name: col.Name, Items: summariseAll(items)}
+		if !in.Missing {
+			return nil, out, nil
+		}
 
-		return nil, getOut{Name: col.Name, Items: summariseAll(items)}, nil
+		missing, err := client.CollectionLacks(ctx, col.ID)
+		if err != nil {
+			return nil, getOut{}, fmt.Errorf("what %s is missing could not be read: %w", col.Name, err)
+		}
+		for i := range missing {
+			film := missingFilm{Name: missing[i].Name, Year: missing[i].ProductionYear, MetadataProviderIDs: map[string]string{}}
+			for _, p := range []string{"tmdb", "imdb"} {
+				if id := providerID(&missing[i], p); id != "" {
+					film.MetadataProviderIDs[p] = id
+				}
+			}
+			out.Missing = append(out.Missing, film)
+		}
+		if len(missing) == 0 && providerID(col, "tmdb") == "" {
+			out.MissingNote = "the collection carries no TMDB id, so the server has nothing to compare it with"
+		}
+
+		return nil, out, nil
 	})
 
 	type createIn struct {

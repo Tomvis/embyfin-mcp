@@ -42,8 +42,10 @@ const (
 type Client struct {
 	backend Backend
 	baseURL string
-	emby    *embyclient.Client
-	jf      *jfclient.Client
+	// token is the key this client reads the server with, kept to tell it from the server's other keys (see Keys)
+	token string
+	emby  *embyclient.Client
+	jf    *jfclient.Client
 	// once sends a request a single time, where the others send a read again while the server is away (see Up)
 	once *apiclient.Client
 	// settle is how long to wait between checks that a change the server applies in the background has landed
@@ -72,7 +74,7 @@ func New(backend Backend, baseURL, token string, opts ...apiclient.Option) (*Cli
 		return nil, errors.New("API token is required (--token / EMBYFIN_TOKEN)")
 	}
 
-	c := &Client{backend: backend, baseURL: strings.TrimRight(baseURL, "/"), settle: 250 * time.Millisecond, saveGrain: time.Second, userGrace: 3 * time.Second}
+	c := &Client{backend: backend, baseURL: strings.TrimRight(baseURL, "/"), token: token, settle: 250 * time.Millisecond, saveGrain: time.Second, userGrace: 3 * time.Second}
 	var err error
 	// this layer's rule for sending a read again, which a caller's own option replaces
 	opts = append([]apiclient.Option{apiclient.WithRetry(readRetry)}, opts...)

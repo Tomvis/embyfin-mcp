@@ -239,6 +239,19 @@ func TestFilter(t *testing.T) {
 	}
 }
 
+// Emby writes out every header of a request for its API keys, the sign-in header with the caller's token in quotes among them. A line read from the
+// log must not carry it on, and the rest of the header stays.
+func TestCleanBlanksAQuotedToken(t *testing.T) {
+	t.Parallel()
+
+	const token = "0123456789abcdef0123456789abcdef"
+	line := `Info SessionsService: http/1.1 POST http://host1/Auth/Keys?App=Zzyzx. Source Ip: host2, Authorization=MediaBrowser Client="x", Device="x", Version="1", Token="` + token + `", Content-Length=0, X-Emby-Token=x_secret3_x, X-Emby-Authorization=Emby Client="embyfin-mcp", Token="` + token + `"`
+	want := `Info SessionsService: http/1.1 POST http://host1/Auth/Keys?App=Zzyzx. Source Ip: host2, Authorization=MediaBrowser Client="x", Device="x", Version="1", Token=***, Content-Length=0, X-Emby-Token=*** X-Emby-Authorization=Emby Client="embyfin-mcp", Token=***`
+	if got := Clean(line); got != want || strings.Contains(got, token) {
+		t.Errorf("Clean(%q) = %q, want %q", line, got, want)
+	}
+}
+
 // Jellyfin writes a session's access token into its own log when the session signs out. A line read from the log must not carry it on, however the
 // token is written after the words, and a line that only speaks of a token keeps its words.
 func TestCleanBlanksASpokenAccessToken(t *testing.T) {

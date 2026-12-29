@@ -9,9 +9,11 @@ import (
 
 type ImageInfo struct {
 	ImageType string `json:"ImageType"`
-	Width     int    `json:"Width,omitempty"`
-	Height    int    `json:"Height,omitempty"`
-	Size      int64  `json:"Size,omitempty"`
+	// Index tells one backdrop from the next: an item holds one image of every other type, at 0
+	Index  int   `json:"ImageIndex,omitempty"`
+	Width  int   `json:"Width,omitempty"`
+	Height int   `json:"Height,omitempty"`
+	Size   int64 `json:"Size,omitempty"`
 	// Path is the image's file: beside the media (poster.jpg in a film's folder) or in the server's own metadata folder
 	Path string `json:"Path,omitempty"`
 }
@@ -93,6 +95,20 @@ func (c *Client) DownloadRemoteImage(ctx context.Context, itemID, imageType, ima
 	}
 
 	_, err := c.jf.RemoteImage.DownloadRemoteImage(ctx, jf.ItemID(itemID), jf.DownloadRemoteImageOptions{Type: jf.ImageType(imageType), ImageUrl: imageURL})
+
+	return err
+}
+
+// DeleteImage takes one image off an item: the type's only one, or the backdrop at index. Both servers delete its file, the one beside the media too
+// (a film's poster.jpg), answer yes when the item has no such image, and number the backdrops after it down by one (seen on Emby 4.10 and Jellyfin
+// 12.4).
+func (c *Client) DeleteImage(ctx context.Context, itemID, imageType string, index int) error {
+	if c.isEmby() {
+		_, err := c.emby.Image.DeleteItemsByIdImagesByTypeByIndex(ctx, emby.ItemID(itemID), emby.ImageType(imageType), index)
+
+		return err
+	}
+	_, err := c.jf.Image.DeleteItemImageByIndex(ctx, jf.ItemID(itemID), jf.ImageType(imageType), index)
 
 	return err
 }

@@ -1,11 +1,13 @@
 package tools
 
 import (
+	"cmp"
 	"encoding/json"
 	"io"
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -30,6 +32,19 @@ const jellyfinSettings = `{
   }
 }`
 
+// jellyfinTranscodingSettings is how a Jellyfin transcodes, cut down, with a setting a newer server added.
+const jellyfinTranscodingSettings = `{
+  "EncodingThreadCount": -1, "EnableThrottling": false, "ThrottleDelaySeconds": 180, "HardwareAccelerationType": "none", "EnableTonemapping": false,
+  "TonemappingAlgorithm": "bt2390", "H264Crf": 23, "H265Crf": 28, "EncoderPreset": "auto", "EnableSubtitleExtraction": true,
+  "EncoderAppPathDisplay": "/usr/lib/jellyfin-ffmpeg/ffmpeg", "HardwareDecodingCodecs": ["h264", "vc1"], "FromANewerServer": 9007199254740993
+}`
+
+// embyTranscodingSettings is how an Emby transcodes.
+const embyTranscodingSettings = `{
+  "EncodingThreadCount": -1, "EnableThrottling": false, "H264Crf": 23, "EnableHardwareEncoding": true, "EnableSubtitleExtraction": true,
+  "CodecConfigurations": [], "HardwareAccelerationMode": 1, "EnableHardwareToneMapping": false, "EnableSoftwareToneMapping": false, "TranscodingMaxWidth": 0
+}`
+
 // settingsServer is a Jellyfin that keeps the settings it is sent, and every document it was sent.
 type settingsServer struct {
 	*fakeServer
@@ -37,6 +52,9 @@ type settingsServer struct {
 	mu     sync.Mutex
 	doc    string
 	posted []string
+	// transcoding is the document of how it transcodes, and transcodingPosted every one it was sent
+	transcoding       string
+	transcodingPosted []string
 	// ignore makes the server answer a change and keep what it had
 	ignore bool
 }
@@ -44,8 +62,24 @@ type settingsServer struct {
 func newSettingsServer(t *testing.T) *settingsServer {
 	t.Helper()
 
-	s := &settingsServer{fakeServer: newFakeServer(t), doc: jellyfinSettings}
+	s := &settingsServer{fakeServer: newFakeServer(t), doc: jellyfinSettings, transcoding: jellyfinTranscodingSettings}
 	s.jellyfin = true
+	s.mux.HandleFunc("GET /System/Configuration/encoding", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, s.transcoding)
+	})
+	s.mux.HandleFunc("POST /System/Configuration/encoding", func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		s.mu.Lock()
+		s.transcodingPosted = append(s.transcodingPosted, string(raw))
+		if !s.ignore {
+			s.transcoding = string(raw)
+		}
+		s.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	})
 	s.mux.HandleFunc("GET /System/Configuration", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -100,7 +134,7 @@ func TestServerConfigReadsInGroups(t *testing.T) {
 	out := mustCall(t, cs, "server_config", map[string]any{})
 	groups := object(t, out["groups"], "groups")
 	trickplay := object(t, groups["trickplay"], "trickplay")
-	if len(trickplay) != 11 || trickplay["TrickplayOptions.ProcessThreads"] != 1.0 || trickplay["TrickplayOptions.ScanBehavior"] != "NonBlocking" || len(texts(out["editable"])) != len(jellyfinEditable) || out["backend"] != "jellyfin" {
+	if len(trickplay) != 11 || trickplay["TrickplayOptions.ProcessThreads"] != 1.0 || trickplay["TrickplayOptions.ScanBehavior"] != "NonBlocking" || len(texts(out["editable"])) != len(jellyfinEditable)+len(jellyfinTranscoding) || out["backend"] != "jellyfin" {
 		t.Errorf("trickplay = %v, editable %v", trickplay, out["editable"])
 	}
 	for setting, group := range map[string]string{
@@ -122,7 +156,7 @@ func TestServerConfigReadsInGroups(t *testing.T) {
 	if repos := objects(t, object(t, groups["other"], "other")["PluginRepositories"], "PluginRepositories"); len(groups) != 2 || len(repos) != 1 || repos[0]["Name"] != "Zzyzx Plugins" {
 		t.Errorf("two groups, whole = %v", groups)
 	}
-	if msg := mustRefuse(t, cs, "server_config", map[string]any{"groups": []any{"nope"}}); !strings.Contains(msg, `no group "nope": groups are trickplay, paths, logs`) {
+	if msg := mustRefuse(t, cs, "server_config", map[string]any{"groups": []any{"nope"}}); !strings.Contains(msg, `no group "nope": groups are transcoding, trickplay, paths, logs`) {
 		t.Errorf("an unknown group = %q", msg)
 	}
 }
@@ -218,9 +252,13 @@ func TestServerConfigEditRefusals(t *testing.T) {
 		t.Errorf("a change the server did not keep = %q", msg)
 	}
 
-	// Emby's settings are read, and none is changed
+	// Emby's settings are read, and none but how it transcodes is changed
 	emby := newFakeServer(t)
 	posts := 0
+	emby.mux.HandleFunc("GET /System/Configuration/encoding", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, embyTranscodingSettings)
+	})
 	emby.mux.HandleFunc("GET /System/Configuration", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(t, w, map[string]any{"ServerName": "Zzyzx", "CertificatePassword": "sekrit", "CertificatePath": "/certs/zzyzx.pfx", "LogFileRetentionDays": 3, "DatabaseCacheSizeMB": 400})
 	})
@@ -228,10 +266,10 @@ func TestServerConfigEditRefusals(t *testing.T) {
 	ecs := session(t, emby, Options{EnableWrite: true})
 	out := mustCall(t, ecs, "server_config", map[string]any{})
 	groups := object(t, out["groups"], "groups")
-	if len(texts(out["editable"])) != 0 || out["editable"] == nil || object(t, groups["network"], "network")["CertificatePassword"] != "***" || object(t, groups["paths"], "paths")["CertificatePath"] != "/certs/zzyzx.pfx" || object(t, groups["database"], "database")["DatabaseCacheSizeMB"] != 400.0 || !strings.Contains(text(out["note"]), "none of Emby's server settings is changed") {
+	if len(texts(out["editable"])) != len(embyTranscoding) || object(t, groups["network"], "network")["CertificatePassword"] != "***" || object(t, groups["paths"], "paths")["CertificatePath"] != "/certs/zzyzx.pfx" || object(t, groups["database"], "database")["DatabaseCacheSizeMB"] != 400.0 || !strings.Contains(text(out["note"]), "changes how it transcodes and no others") {
 		t.Errorf("Emby's settings = %v", out)
 	}
-	if msg := mustRefuse(t, ecs, "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 4}}); !strings.Contains(msg, "none of Emby's server settings is changed by this tool") || posts != 0 {
+	if msg := mustRefuse(t, ecs, "server_config_edit", map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 4}}); !strings.Contains(msg, "TrickplayOptions.ProcessThreads is not a setting this tool changes on emby") || posts != 0 {
 		t.Errorf("a change on Emby = %q, with %d posts", msg, posts)
 	}
 }
@@ -249,9 +287,16 @@ func TestEditableSettingsAreTheTuningOnes(t *testing.T) {
 	if got := slices.Sorted(maps.Keys(jellyfinEditable)); !slices.Equal(got, want) {
 		t.Errorf("editable settings = %v\nwant %v", got, want)
 	}
-	for name, rule := range jellyfinEditable {
-		var good any = json.Number("4")
+	all := maps.Clone(jellyfinEditable)
+	maps.Copy(all, jellyfinTranscoding)
+	for name, rule := range embyTranscoding {
+		all["emby "+name] = rule
+	}
+	for name, rule := range all {
+		var good any = json.Number(strconv.FormatInt(max(rule.least, min(4, cmp.Or(rule.most, 4))), 10))
 		switch rule.kind {
+		case "word":
+			good = rule.words[0]
 		case "switch":
 			good = true
 		case "numbers":
@@ -260,5 +305,68 @@ func TestEditableSettingsAreTheTuningOnes(t *testing.T) {
 		if _, err := rule.check(name, good); err != nil || rule.about == "" {
 			t.Errorf("%s refuses %v (%v), or says nothing of what it is", name, good, err)
 		}
+	}
+}
+
+// How the server transcodes is listed with the rest and changed on both servers: the document is sent back whole with only what was asked for
+// changed, a word is one of those the server knows, and a call that names both documents sends each once.
+func TestServerConfigTranscoding(t *testing.T) {
+	t.Parallel()
+
+	s := newSettingsServer(t)
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
+	transcoding := object(t, object(t, mustCall(t, cs, "server_config", map[string]any{"groups": []any{"transcoding"}})["groups"], "groups")["transcoding"], "transcoding")
+	if len(transcoding) != 13 || transcoding["Encoding.HardwareAccelerationType"] != "none" || transcoding["Encoding.H264Crf"] != 23.0 {
+		t.Errorf("transcoding = %v", transcoding)
+	}
+
+	for _, c := range []struct {
+		set  map[string]any
+		want string
+	}{
+		{map[string]any{"Encoding.HardwareAccelerationType": "cuda"}, "is one of none, amf, qsv, nvenc"},
+		{map[string]any{"Encoding.H264Crf": 99}, "takes 0 to 51, not 99"},
+		{map[string]any{"Encoding.EncodingThreadCount": -2}, "takes -1 or more, not -2"},
+		{map[string]any{"Encoding.EncoderAppPathDisplay": "/elsewhere"}, "is not a setting this tool changes"},
+		{map[string]any{"Encoding.HardwareAccelerationMode": 0}, "is not a setting this tool changes on jellyfin"},
+		// the server's version has no such setting: neither document is sent
+		{map[string]any{"Encoding.AllowAv1Encoding": true, "TrickplayOptions.ProcessThreads": 4}, "hold no Encoding.AllowAv1Encoding"},
+	} {
+		if msg := mustRefuse(t, cs, "server_config_edit", map[string]any{"set": c.set}); !strings.Contains(msg, c.want) || !strings.Contains(msg, "othing was changed") {
+			t.Errorf("%v refused with %q, want %q and that nothing was changed", c.set, msg, c.want)
+		}
+	}
+	if len(s.sent(t)) != 0 || len(s.transcodingPosted) != 0 {
+		t.Errorf("a refused change sent the server %d and %d documents", len(s.sent(t)), len(s.transcodingPosted))
+	}
+
+	out := mustCall(t, cs, "server_config_edit", map[string]any{"set": map[string]any{"Encoding.HardwareAccelerationType": "vaapi", "Encoding.EnableTonemapping": true, "Encoding.H264Crf": 23, "TrickplayOptions.ProcessThreads": 4}})
+	if changed := objects(t, out["changed"], "changed"); len(changed) != 3 || changed[0]["setting"] != "TrickplayOptions.ProcessThreads" || changed[2]["setting"] != "Encoding.HardwareAccelerationType" || changed[2]["before"] != "none" || changed[2]["after"] != "vaapi" || !slices.Equal(texts(out["unchanged"]), []string{"Encoding.H264Crf"}) {
+		t.Errorf("server_config_edit = %v", out)
+	}
+	if len(s.sent(t)) != 1 || len(s.transcodingPosted) != 1 {
+		t.Fatalf("the server was sent %d and %d documents, want one of each", len(s.sent(t)), len(s.transcodingPosted))
+	}
+	want := settingsOf(t, jellyfinTranscodingSettings)
+	want["HardwareAccelerationType"], want["EnableTonemapping"] = "vaapi", true
+	if got := settingsOf(t, s.transcodingPosted[0]); !sameSetting(got, want) {
+		t.Errorf("the transcoding document sent = %v\nwant %v", got, want)
+	}
+
+	// Emby: the same, by its own names
+	emby := newSettingsServer(t)
+	emby.jellyfin, emby.transcoding = false, embyTranscodingSettings
+	ecs := session(t, emby.fakeServer, Options{EnableWrite: true})
+	if msg := mustRefuse(t, ecs, "server_config_edit", map[string]any{"set": map[string]any{"Encoding.HardwareAccelerationMode": 2}}); !strings.Contains(msg, "takes 0 to 1, not 2") {
+		t.Errorf("Emby's hardware mode 2 = %q", msg)
+	}
+	out = mustCall(t, ecs, "server_config_edit", map[string]any{"set": map[string]any{"Encoding.EnableHardwareToneMapping": true, "Encoding.HardwareAccelerationMode": 0}})
+	if changed := objects(t, out["changed"], "changed"); len(changed) != 2 || len(emby.transcodingPosted) != 1 || len(emby.sent(t)) != 0 {
+		t.Errorf("Emby: server_config_edit = %v, with %d and %d documents sent", out, len(emby.sent(t)), len(emby.transcodingPosted))
+	}
+	wantEmby := settingsOf(t, embyTranscodingSettings)
+	wantEmby["EnableHardwareToneMapping"], wantEmby["HardwareAccelerationMode"] = true, json.Number("0")
+	if got := settingsOf(t, emby.transcodingPosted[0]); !sameSetting(got, wantEmby) {
+		t.Errorf("Emby's transcoding document sent = %v\nwant %v", got, wantEmby)
 	}
 }

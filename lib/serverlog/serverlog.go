@@ -263,8 +263,9 @@ func readLine(br *bufio.Reader) (string, error) {
 // A file read as it is on disk carries them, and with them an address does not match the pattern for one.
 var zeroWidth = strings.NewReplacer("\u200b", "", "\u200c", "", "\u200d", "", "\u2060", "", "\ufeff", "")
 
-// secret is a credential in a url's query, which a log holds for every request a client made with one.
-var secret = regexp.MustCompile(`(?i)\b(api_key|apikey|x-emby-token|x-mediabrowser-token|token|access_token|password|pw)=([^&\s"'<>]+)`)
+// secret is a credential in a url's query, which a log holds for every request a client made with one, or quoted in a sign-in header: Emby writes out
+// every header of a request that reads or changes its API keys, and blanks only its own token header (seen on 4.10).
+var secret = regexp.MustCompile(`(?i)\b(api_key|apikey|x-emby-token|x-mediabrowser-token|token|access_token|password|pw)=("[^"]*"|[^&\s"'<>]+)`)
 
 // spoken is a session's access token written out in words: Jellyfin logs the token itself when a session signs out (seen on 12.2: Logging out access
 // token "..."). The token is taken quoted or bare, with or without a colon before it, so that a neighbouring line of the same kind is caught.

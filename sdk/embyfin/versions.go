@@ -7,6 +7,10 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/katbyte/embyfin-mcp/sdk/emby/4.10.0.40/emby"
+	"github.com/katbyte/embyfin-mcp/sdk/jf/12.1.0/jf"
+	apiclient "github.com/katbyte/pandorest/client"
 )
 
 // idsPerRead is how many ids one request asks for at once.
@@ -125,6 +129,34 @@ func (c *Client) VersionsOf(ctx context.Context, it *Item) ([]MediaSource, error
 	}
 
 	return shown.MediaSources, nil
+}
+
+// MergeVersions has the server show several items as one, each a version of it. Both servers want two ids they hold or more, drop one they do not,
+// and answer yes to ids of different kinds: Emby 4.10 then changes nothing, and Jellyfin 12.4 folds an episode into a film. So the ids are the
+// caller's to have read. A scan keeps the merge on both.
+func (c *Client) MergeVersions(ctx context.Context, ids []string) error {
+	if c.isEmby() {
+		_, err := c.emby.Videos.PostVideosMergeVersions(ctx, apiclient.StringIDs[emby.ItemID](ids)...)
+
+		return err
+	}
+	_, err := c.jf.Video.MergeVersions(ctx, apiclient.StringIDs[jf.ItemID](ids))
+
+	return err
+}
+
+// SplitVersions has the server show each version of an item as an item of its own again. Emby 4.10 splits files that share a folder too, and a scan
+// does not put them back; Jellyfin 12.4 answers yes for those and changes nothing, since it folds them together by where they are. Both answer yes
+// for an item with one version.
+func (c *Client) SplitVersions(ctx context.Context, id string) error {
+	if c.isEmby() {
+		_, err := c.emby.Videos.DeleteVideosByIdAlternateSources(ctx, emby.ItemID(id))
+
+		return err
+	}
+	_, err := c.jf.Video.DeleteAlternateSources(ctx, jf.ItemID(id))
+
+	return err
 }
 
 // Versions, as the servers show them to people.

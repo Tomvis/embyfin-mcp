@@ -13,7 +13,7 @@ import (
 )
 
 // toolsetOrder is how `embyfin-mcp tools` lists the sets: the base first, then the job most sessions are for.
-var toolsetOrder = []string{"core", "curation", "watching", "organise", "remote", "admin"}
+var toolsetOrder = []string{"core", "curation", "watching", "organise", "remote", "livetv", "admin"}
 
 func Make() *cobra.Command {
 	root := &cobra.Command{

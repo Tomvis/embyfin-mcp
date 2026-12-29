@@ -340,11 +340,11 @@ func TestServerConfig(t *testing.T) {
 
 	threads := map[string]any{"set": map[string]any{"TrickplayOptions.ProcessThreads": 3, "LibraryScanFanoutConcurrency": 2}}
 	if !isJellyfin() {
-		// Emby's are read, and none is on the list to change
-		if len(acctest.Texts(out["editable"])) != 0 || !strings.Contains(acctest.Str(out["note"]), "none of Emby's server settings is changed") {
+		// Emby's are read, and none but how it transcodes is on the list to change
+		if editable := acctest.Texts(out["editable"]); !slices.Contains(editable, "Encoding.H264Crf") || slices.Contains(editable, "TrickplayOptions.ProcessThreads") || !strings.Contains(acctest.Str(out["note"]), "changes how it transcodes and no others") {
 			t.Errorf("what can be changed on Emby = %v, note %q", out["editable"], out["note"])
 		}
-		if msg := suite.CallErr(t, "server_config_edit", threads); !strings.Contains(msg, "none of Emby's server settings is changed by this tool") {
+		if msg := suite.CallErr(t, "server_config_edit", threads); !strings.Contains(msg, "is not a setting this tool changes on emby") {
 			t.Errorf("a change on Emby = %q", msg)
 		}
 		if after := flat(acctest.Object(t, suite.Call(t, "server_config", nil)["groups"], "groups")); !reflect.DeepEqual(before, after) {

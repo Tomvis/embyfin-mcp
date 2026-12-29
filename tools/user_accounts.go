@@ -32,14 +32,20 @@ type accountRow struct {
 	Name         string   `json:"name"`
 	ID           string   `json:"id"`
 	Admin        bool     `json:"admin"`
-	Hidden       bool     `json:"hidden"        jsonschema:"left off the login screen, where the name has to be typed; Jellyfin makes every new account so"`
-	RemoteAccess bool     `json:"remote_access" jsonschema:"may connect from outside the local network; both servers make a new account so"`
-	Libraries    []string `json:"libraries"     jsonschema:"the libraries the account can see; every library when all_libraries"`
+	Disabled     bool     `json:"disabled"                   jsonschema:"switched off: it cannot sign in"`
+	Hidden       bool     `json:"hidden"                     jsonschema:"left off the login screen, where the name has to be typed; Jellyfin makes every new account so"`
+	RemoteAccess bool     `json:"remote_access"              jsonschema:"may connect from outside the local network; both servers make a new account so"`
+	Downloads    bool     `json:"downloads"                  jsonschema:"may keep a copy to play away from the server"`
+	Transcoding  bool     `json:"transcoding"                jsonschema:"the server converts video and audio its player cannot play as it is; false when either is off"`
+	StreamLimit  int      `json:"stream_limit"               jsonschema:"how many things it may play at once, 0 for no limit"`
+	MaxRating    *int     `json:"max_rating_score,omitempty" jsonschema:"the rating score above which items are hidden from it; absent when it has no limit. The two servers score differently"`
+	Libraries    []string `json:"libraries"                  jsonschema:"the libraries the account can see; every library when all_libraries"`
 	AllLibraries bool     `json:"all_libraries"`
 }
 
 func accountOf(u *embyfin.User, folders []embyfin.VirtualFolder) accountRow {
-	row := accountRow{Name: u.Name, ID: u.ID, Admin: u.Policy.IsAdministrator, Hidden: u.Policy.IsHidden, RemoteAccess: u.Policy.EnableRemoteAccess, AllLibraries: u.Policy.EnableAllFolders, Libraries: []string{}}
+	p := u.Policy
+	row := accountRow{Name: u.Name, ID: u.ID, Admin: p.IsAdministrator, Disabled: p.IsDisabled, Hidden: p.IsHidden, RemoteAccess: p.EnableRemoteAccess, Downloads: p.EnableContentDownloading, Transcoding: p.EnableVideoPlaybackTranscoding && p.EnableAudioPlaybackTranscoding, StreamLimit: p.StreamLimit, MaxRating: p.MaxParentalRating, AllLibraries: p.EnableAllFolders, Libraries: []string{}}
 	for i := range folders {
 		if u.CanSee(&folders[i]) {
 			row.Libraries = append(row.Libraries, folders[i].Name)
@@ -81,6 +87,67 @@ func accountNamed(ctx context.Context, r *registry, user string) (*embyfin.User,
 	}
 
 	return r.resolveUser(ctx, strings.TrimSpace(user))
+}
+
+// mayChange refuses the two changes both servers refuse, before anything is sent: switching an administrator off, and taking administrator from the
+// last account that has it and is switched on.
+func mayChange(ctx context.Context, client *embyfin.Client, user *embyfin.User, disabled, admin *bool) error {
+	stays := user.Policy.IsAdministrator && (admin == nil || *admin)
+	if disabled != nil && *disabled && stays {
+		return fmt.Errorf("%s is an administrator, and both servers refuse to switch one off: take that away first, with admin=false. Nothing was changed", user.Name)
+	}
+	if admin == nil || *admin || !user.Policy.IsAdministrator {
+		return nil
+	}
+
+	users, err := client.Users(ctx)
+	if err != nil {
+		return fmt.Errorf("could not read the accounts, so nothing was changed: %w", err)
+	}
+	for i := range users {
+		if users[i].ID != user.ID && users[i].Policy.IsAdministrator && !users[i].Policy.IsDisabled {
+			return nil
+		}
+	}
+
+	return fmt.Errorf("%s is the server's only administrator: taking that away would leave nobody able to run the server. Nothing was changed", user.Name)
+}
+
+// ratingNamed turns max_rating into the server's score for it on may, and answers the permissions asked for by the names they were given under. The
+// two servers score a rating differently, so the name is looked up on the one being changed.
+func ratingNamed(ctx context.Context, client *embyfin.Client, rating string, may *embyfin.Permissions) ([]string, error) {
+	var changed []string
+	for name, given := range map[string]bool{"disabled": may.Disabled != nil, "admin": may.Administrator != nil, "hidden": may.Hidden != nil, "remote_access": may.RemoteAccess != nil, "downloads": may.Downloads != nil, "transcoding": may.Transcoding != nil, "stream_limit": may.StreamLimit != nil, "max_rating": rating != ""} {
+		if given {
+			changed = append(changed, name)
+		}
+	}
+	slices.Sort(changed)
+
+	switch {
+	case rating == "":
+		return changed, nil
+	case strings.EqualFold(rating, "none"):
+		may.NoMaxRating = true
+
+		return changed, nil
+	}
+
+	ratings, err := client.ParentalRatings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("could not read the server's ratings, so nothing was changed: %w", err)
+	}
+	names := make([]string, 0, len(ratings))
+	for i := range ratings {
+		if strings.EqualFold(ratings[i].Name, rating) {
+			may.MaxRating = &ratings[i].Score
+
+			return changed, nil
+		}
+		names = append(names, ratings[i].Name)
+	}
+
+	return nil, fmt.Errorf("the server has no rating named %q: it has %s, and none lifts the limit. Nothing was changed", rating, strings.Join(names, ", "))
 }
 
 func registerAccountTools(r *registry) {
@@ -152,30 +219,48 @@ func registerAccountTools(r *registry) {
 		Libraries    []string `json:"libraries,omitempty"     jsonschema:"the libraries it may see, by name or id: exactly these, in place of what it saw"`
 		AllLibraries bool     `json:"all_libraries,omitempty" jsonschema:"true lets it see every library, those added later included"`
 		Password     string   `json:"password,omitempty"      jsonschema:"a new password, set with this server key's right to and without the old one"`
-	}
-	type accountWas struct {
-		Libraries    []string `json:"libraries"`
-		AllLibraries bool     `json:"all_libraries"`
+		Disabled     *bool    `json:"disabled,omitempty"      jsonschema:"true switches the account off: it cannot sign in, and what it is signed in with stops working. false switches it back on"`
+		Admin        *bool    `json:"admin,omitempty"         jsonschema:"true makes it an administrator, which needs confirm_admin=true; false takes that away"`
+		Hidden       *bool    `json:"hidden,omitempty"        jsonschema:"true leaves it off the login screen, where its name then has to be typed"`
+		RemoteAccess *bool    `json:"remote_access,omitempty" jsonschema:"whether it may connect from outside the local network"`
+		Downloads    *bool    `json:"downloads,omitempty"     jsonschema:"whether it may keep a copy to play away from the server"`
+		Transcoding  *bool    `json:"transcoding,omitempty"   jsonschema:"whether the server converts video and audio its player cannot play as it is"`
+		StreamLimit  *int     `json:"stream_limit,omitempty"  jsonschema:"how many things it may play at once; 0 lifts the limit"`
+		MaxRating    string   `json:"max_rating,omitempty"    jsonschema:"hide what is rated above this from it, by the rating's name as the server has it (PG-13, TV-14); none lifts the limit"`
+		ConfirmAdmin bool     `json:"confirm_admin,omitempty" jsonschema:"must be true beside admin=true"`
 	}
 	type editOut struct {
 		accountRow
-		Changed []string    `json:"changed"        jsonschema:"what was changed: password, libraries"`
-		Was     *accountWas `json:"was,omitempty"  jsonschema:"the libraries it saw before, when they were changed, to set them back by"`
+		Changed []string    `json:"changed"        jsonschema:"what was changed: libraries, password, and each permission by the name it was given"`
+		Was     *accountRow `json:"was,omitempty"  jsonschema:"the account as it was before, when its libraries or permissions were changed, to set them back by"`
 		Note    string      `json:"note,omitempty"`
 	}
 	add(r, writeTool, &mcp.Tool{
 		Name:        "user_edit",
-		Description: "Change an account: give it a new password, or say which libraries it sees - exactly the ones named, or every one with all_libraries. The libraries are checked against the ones the server has before anything is sent, since neither server does: an id that names no library is kept as given, and the account then sees nothing by it. An account's password cannot be taken away here: an empty one does that on both servers, and is never sent. was in the answer holds the libraries it saw before; the password is never in an answer. An administrator narrowed to some libraries no longer reads every list whole, which the tools that need an account seeing everything say when it matters.",
+		Description: "Change an account: give it a new password, say which libraries it sees - exactly the ones named, or every one with all_libraries - or change what it may do. disabled switches it off or back on: an account switched off cannot sign in, and what it was signed in with stops working at once (seen on Emby 4.10 and Jellyfin 12.4). admin makes or unmakes an administrator; making one needs confirm_admin=true, since an administrator can do anything to the server. hidden, remote_access, downloads and transcoding are each true or false, stream_limit is how many things it may play at once, and max_rating hides what is rated above a rating, named as the server names it, with none to lift it. Both servers refuse to switch an administrator off and to leave the server with no administrator, so both are refused here before anything is sent: take admin away first. The libraries are checked against the ones the server has before anything is sent, since neither server does: an id that names no library is kept as given, and the account then sees nothing by it. An account's password cannot be taken away here: an empty one does that on both servers, and is never sent. was in the answer holds the account as it was before; the password is never in an answer. An administrator narrowed to some libraries no longer reads every list whole, which the tools that need an account seeing everything say when it matters.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in editIn) (*mcp.CallToolResult, editOut, error) {
 		user, err := accountNamed(ctx, r, in.User)
 		if err != nil {
 			return nil, editOut{}, err
 		}
+		may := embyfin.Permissions{Disabled: in.Disabled, Administrator: in.Admin, Hidden: in.Hidden, RemoteAccess: in.RemoteAccess, Downloads: in.Downloads, Transcoding: in.Transcoding, StreamLimit: in.StreamLimit}
+		rating := strings.TrimSpace(in.MaxRating)
 		switch {
-		case in.Password == "" && len(in.Libraries) == 0 && !in.AllLibraries:
-			return nil, editOut{}, errors.New("nothing to change: give password, libraries or all_libraries")
+		case in.Password == "" && len(in.Libraries) == 0 && !in.AllLibraries && may.Empty() && rating == "":
+			return nil, editOut{}, errors.New("nothing to change: give password, libraries, all_libraries, or a permission (disabled, admin, hidden, remote_access, downloads, transcoding, stream_limit, max_rating)")
 		case len(in.Libraries) > 0 && in.AllLibraries:
 			return nil, editOut{}, errors.New("libraries and all_libraries are two answers to one question: give one")
+		case in.StreamLimit != nil && *in.StreamLimit < 0:
+			return nil, editOut{}, errors.New("stream_limit is how many things the account may play at once: 0 for no limit, never less. Nothing was changed")
+		case in.Admin != nil && *in.Admin && !in.ConfirmAdmin:
+			return nil, editOut{}, fmt.Errorf("refusing to make %s an administrator without confirm_admin=true: nothing was changed. An administrator can change every setting, read and remove every account, and delete media", user.Name)
+		}
+		if err := mayChange(ctx, client, user, in.Disabled, in.Admin); err != nil {
+			return nil, editOut{}, err
+		}
+		changed, err := ratingNamed(ctx, client, rating, &may)
+		if err != nil {
+			return nil, editOut{}, err
 		}
 		folders, err := client.VirtualFolders(ctx)
 		if err != nil {
@@ -193,14 +278,30 @@ func registerAccountTools(r *registry) {
 				return nil, editOut{}, err
 			}
 			was := accountOf(before, folders)
-			out.Was = &accountWas{Libraries: was.Libraries, AllLibraries: was.AllLibraries}
+			out.Was = &was
 			out.Changed = append(out.Changed, "libraries")
+			user = after
+		}
+		if !may.Empty() {
+			before, after, err := client.SetUserPermissions(ctx, user.ID, may)
+			if err != nil {
+				if len(out.Changed) > 0 {
+					return nil, editOut{}, fmt.Errorf("the libraries %s sees were changed, and what it may do was not: %w", user.Name, err)
+				}
+
+				return nil, editOut{}, err
+			}
+			if out.Was == nil {
+				was := accountOf(before, folders)
+				out.Was = &was
+			}
+			out.Changed = append(out.Changed, changed...)
 			user = after
 		}
 		if in.Password != "" {
 			if err := client.SetUserPassword(ctx, user.ID, in.Password); err != nil {
 				if len(out.Changed) > 0 {
-					return nil, editOut{}, fmt.Errorf("the libraries %s sees were changed, and its password was not: %w", user.Name, err)
+					return nil, editOut{}, fmt.Errorf("%s was changed for %s, and its password was not: %w", strings.Join(out.Changed, ", "), user.Name, err)
 				}
 
 				return nil, editOut{}, err

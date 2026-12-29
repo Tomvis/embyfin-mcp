@@ -19,7 +19,11 @@ import (
 )
 
 type MediaStream struct {
-	Type         string `json:"Type"` // Video, Audio, Subtitle
+	// Index is the stream's place among its file's streams, which is how the servers name one to delete. Path is set for a stream held in a file of
+	// its own beside the media: a subtitle file, or on Emby a song's lyrics.
+	Index        int    `json:"Index"`
+	Path         string `json:"Path,omitempty"`
+	Type         string `json:"Type"` // Video, Audio, Subtitle, and on Jellyfin Lyric
 	Codec        string `json:"Codec"`
 	Language     string `json:"Language,omitempty"`
 	Width        int    `json:"Width,omitempty"`
@@ -96,6 +100,8 @@ type MediaSource struct {
 	// ItemID is the item the version is held as. Emby stores every version as an item of its own and names it here; Jellyfin gives the version's own
 	// id, which is the item's for its first version.
 	ItemID string `json:"ItemId,omitempty"`
+	// SourceID is the server's id for the file, which Emby wants beside a stream's index to delete a subtitle: "mediasource_31" for item 31.
+	SourceID string `json:"SourceId,omitempty"`
 	// Name is the server's label for the version: "1080p" for a file named as a version of the one beside it, else the file's or folder's name.
 	Name         string        `json:"Name,omitempty"`
 	Container    string        `json:"Container"`
