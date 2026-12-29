@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Live TV can be read and set to record.** The `livetv` toolset lists channels, the guide and recordings, and sets or cancels a timer.
+- **An account can be switched off, limited or made an administrator.** `user_edit` takes `disabled`, `admin`, `remote_access`, `downloads`, `transcoding`, `stream_limit` and `max_rating`.
+- **Two copies of a film can be shown as one.** `item_versions_merge` makes them versions of one film, and `item_versions_split` sets them apart.
+- **Subtitles, pictures and lyrics can be deleted.** `item_subtitle_delete`, `item_artwork_delete` and `item_lyrics_delete` need `--enable-delete`; `item_lyrics` and `item_lyrics_set` read and add lyrics on Jellyfin.
+- **Emby's administrators can be sent a notice.** `server_notify` sends it to their notification targets and lists them.
+- **Jellyfin backups can be listed, made and put back.** `server_backups`, `server_backup_create`, and `server_backup_restore`, which needs `--enable-delete`.
+- **Transcoding settings can be read and changed.** `server_config` lists them as `Encoding.*`, and `server_config_edit` sets hardware, tone mapping, quality and throttling on both servers.
+- **API keys can be listed, made and ended, and a device signed out.** `server_keys`, `server_key_create`, and `server_key_revoke` and `server_device_delete`, which need `--enable-delete`.
+- **The server can be shut down.** `server_shutdown` stops it until someone starts it again, and needs `--enable-delete`.
+- **Episodes still to air, and the films a collection lacks.** `show_upcoming` lists the first; `collection_get` with `missing` lists the second, on Emby.
+- **One folder can be scanned.** `library_scan` takes `path`, and the server reads that folder alone, after its own delay.
+
+### Fixed
+
+- **A token in quotes is blanked in log lines.** Emby writes the caller's own into its log when its API keys are read.
+
 ## 0.14.0 (2026-12-26)
 
 ### Breaking

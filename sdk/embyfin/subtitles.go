@@ -56,3 +56,17 @@ func (c *Client) DownloadSubtitle(ctx context.Context, itemID, subtitleID string
 
 	return err
 }
+
+// DeleteSubtitle deletes the subtitle file behind one of an item's streams, named by the stream's index. Both servers delete the file beside the
+// media (seen on Emby 4.10 and Jellyfin 12.4); Emby does the same for a song's lyrics file, which it holds as a subtitle. An index that is no
+// subtitle's is answered with an error that does not say so (500 on Emby, 400 on Jellyfin), so the stream is the caller's to have read.
+func (c *Client) DeleteSubtitle(ctx context.Context, itemID, mediaSourceID string, index int) error {
+	if c.isEmby() {
+		_, err := c.emby.Subtitle.DeleteVideosByIdSubtitlesByIndex(ctx, emby.ItemID(itemID), index, emby.MediaSourceID(mediaSourceID))
+
+		return err
+	}
+	_, err := c.jf.Subtitle.DeleteSubtitle(ctx, jf.ItemID(itemID), index)
+
+	return err
+}

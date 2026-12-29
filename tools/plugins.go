@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/katbyte/embyfin-mcp/lib/serverlog"
 	"github.com/katbyte/embyfin-mcp/sdk/embyfin"
 	"github.com/katbyte/go-kt/httpc"
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
@@ -125,6 +126,7 @@ func registerPluginTools(r *registry) {
 	registerPluginSwitch(r)
 	registerPluginUninstall(r)
 	registerServerRestart(r)
+	registerServerShutdown(r)
 }
 
 func registerPluginCatalog(r *registry) {
@@ -394,7 +396,7 @@ func (r *registry) failedInstall(ctx context.Context) (line, reason string) {
 
 	for _, next := range lines[at+1 : min(len(lines), at+15)] {
 		if _, why, found := strings.CutLast(next, "Exception: "); found {
-			return strings.TrimSpace(lines[at]), strings.TrimSpace(why)
+			return serverlog.Clean(strings.TrimSpace(lines[at])), serverlog.Clean(strings.TrimSpace(why))
 		}
 	}
 
@@ -648,6 +650,14 @@ type busy struct {
 	running []string // tasks running
 }
 
+// stopping is how a refusal words what would stop the server: a restart, or a shutdown.
+type stopping struct{ verb, done, noun, anyway string }
+
+var (
+	aRestart  = stopping{"restart", "restarted", "A restart", "restarts it anyway"}
+	aShutdown = stopping{"shut down", "shut down", "A shutdown", "shuts it down anyway"}
+)
+
 // beforeRestart reads what a restart would cut off, and refuses one that cannot go ahead: a server that can only stop, and a busy one unless told to
 // go on anyway. It is read before the person is asked and again before the restart, since what is playing changes while a question waits.
 func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool) (busy, error) {
@@ -659,10 +669,14 @@ func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool)
 		return busy{}, errors.New("the server says it cannot restart itself, only stop, and nothing here could start it again. Nothing was done; restart it where it runs")
 	}
 
-	now := busy{pending: info.HasPendingRestart}
+	return beforeStopping(ctx, client, busy{pending: info.HasPendingRestart}, evenIfBusy, aRestart)
+}
+
+// beforeStopping reads what is playing and running, which stopping the server would cut off, and refuses a busy server unless told to go on anyway.
+func beforeStopping(ctx context.Context, client *embyfin.Client, now busy, evenIfBusy bool, how stopping) (busy, error) {
 	sessions, err := client.Sessions(ctx)
 	if err != nil {
-		return busy{}, fmt.Errorf("could not tell whether anything is playing, so the server was not restarted: %w", err)
+		return busy{}, fmt.Errorf("could not tell whether anything is playing, so the server was not %s: %w", how.done, err)
 	}
 	for i := range sessions {
 		if sessions[i].NowPlayingItem != nil {
@@ -672,7 +686,7 @@ func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool)
 
 	tasks, err := client.Tasks(ctx)
 	if err != nil {
-		return busy{}, fmt.Errorf("could not tell whether a task is running, so the server was not restarted: %w", err)
+		return busy{}, fmt.Errorf("could not tell whether a task is running, so the server was not %s: %w", how.done, err)
 	}
 	for i := range tasks {
 		if tasks[i].Running() {
@@ -692,7 +706,33 @@ func beforeRestart(ctx context.Context, client *embyfin.Client, evenIfBusy bool)
 		what = append(what, "running: "+strings.Join(now.running, ", "))
 	}
 
-	return busy{}, fmt.Errorf("refusing to restart the server while it is busy: %s. A restart ends each where it is. Nothing was done; even_if_busy restarts it anyway", strings.Join(what, "; "))
+	return busy{}, fmt.Errorf("refusing to %s the server while it is busy: %s. %s ends each where it is. Nothing was done; even_if_busy %s", how.verb, strings.Join(what, "; "), how.noun, how.anyway)
+}
+
+// awaitRestart watches the server go away and come back after an ask that restarts it, and answers with how it says it is once it does: it answers
+// for a moment after taking the ask, then goes, then is back. A nil answer is a server not back before this gave up waiting, and gone whether it was
+// seen to go.
+func (r *registry) awaitRestart(ctx context.Context) (now *embyfin.SystemInfo, gone bool, err error) {
+	for range restartChecks {
+		if err := r.pause(ctx); err != nil {
+			return nil, gone, err
+		}
+		if up := r.client.Up(ctx); !up || !gone {
+			gone = gone || !up
+
+			continue
+		}
+
+		// up to a question is not yet up to its work: it is asked until it says how it is
+		info, err := r.client.SystemInfo(ctx)
+		if err != nil || info.IsShuttingDown {
+			continue
+		}
+
+		return info, true, nil
+	}
+
+	return nil, gone, nil
 }
 
 // atStake is what the person is told a restart costs right now: how many are watching, then the tasks that would end.
@@ -709,6 +749,53 @@ func (b busy) atStake() string {
 	}
 
 	return watching + " It ends " + strings.Join(b.running, ", ") + "."
+}
+
+// shutdownChecks is how many times server_shutdown looks for the server to stop answering before it says it did not see it stop.
+const shutdownChecks = 60
+
+func registerServerShutdown(r *registry) {
+	client := r.client
+
+	type shutdownIn struct {
+		Confirm    bool `json:"confirm,omitempty"      jsonschema:"must be true to shut the server down; without it the call says what that would cut off"`
+		EvenIfBusy bool `json:"even_if_busy,omitempty" jsonschema:"shut down although something is playing or a task is running: left out, the call is refused with what is"`
+	}
+	type shutdownOut struct {
+		Stopped    bool     `json:"stopped"               jsonschema:"the server was seen to stop answering"`
+		WasPlaying int      `json:"was_playing,omitempty" jsonschema:"devices that were playing when the server was shut down"`
+		WasRunning []string `json:"was_running,omitempty" jsonschema:"tasks that were running when the server was shut down"`
+		Note       string   `json:"note"`
+	}
+	add(r, deleteTool, &mcp.Tool{
+		Name:        "server_shutdown",
+		Description: "Shut the media server down: it stops, every stream and running task ends where it is, and it stays down until someone starts it where it runs. Nothing here can start it again, and no other tool works until it is back, so this is for a server about to be moved, repaired or switched off; server_restart is the one that stops it and brings it back. While anything is playing or a task is running the call is refused with what is, unless even_if_busy is set, and without confirm it only says what it would cut off. Where the server runs under something that starts it again by itself, such as a container set to always restart, it comes straight back.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in shutdownIn) (*mcp.CallToolResult, shutdownOut, error) {
+		before, err := beforeStopping(ctx, client, busy{}, in.EvenIfBusy, aShutdown)
+		if err != nil {
+			return nil, shutdownOut{}, err
+		}
+		if !in.Confirm {
+			return nil, shutdownOut{}, fmt.Errorf("refusing to shut the server down without confirm=true: nothing was changed. It would stop the server, which nothing here can start again: it stays down until it is started where it runs. %s", before.atStake())
+		}
+
+		if err := client.Shutdown(ctx); err != nil {
+			return nil, shutdownOut{}, fmt.Errorf("the server did not take the shutdown: %w", err)
+		}
+		out := shutdownOut{WasPlaying: before.playing, WasRunning: before.running, Note: "the server took the shutdown and was still answering when this gave up watching: server_info says whether it is up"}
+		for range shutdownChecks {
+			if err := r.pause(ctx); err != nil {
+				return nil, shutdownOut{}, err
+			}
+			if !client.Up(ctx) {
+				out.Stopped, out.Note = true, "the server stopped answering, and stays down until it is started where it runs"
+
+				break
+			}
+		}
+
+		return nil, out, nil
+	})
 }
 
 func registerServerRestart(r *registry) {
@@ -763,24 +850,11 @@ func registerServerRestart(r *registry) {
 			return nil, restartOut{}, fmt.Errorf("the server did not take the restart: %w", err)
 		}
 
-		// it answers for a moment after taking the ask, then goes, then is back
-		gone := false
-		for range restartChecks {
-			if err := r.pause(ctx); err != nil {
-				return nil, restartOut{}, err
-			}
-			if up := client.Up(ctx); !up || !gone {
-				gone = gone || !up
-
-				continue
-			}
-
-			// up to a question is not yet up to its work: it is asked until it says how it is
-			now, err := client.SystemInfo(ctx)
-			if err != nil || now.IsShuttingDown {
-				continue
-			}
-
+		now, gone, err := r.awaitRestart(ctx)
+		if err != nil {
+			return nil, restartOut{}, err
+		}
+		if now != nil {
 			out.Restarted, out.ServerVersion, out.PendingRestart, out.TookSeconds = true, now.Version, now.HasPendingRestart, int(time.Since(start).Seconds())
 			out.Note = "the server went away and is back"
 			if out.PendingRestart {

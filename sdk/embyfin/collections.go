@@ -442,3 +442,21 @@ func (c *Client) holds(ctx context.Context, id string) (bool, error) {
 
 	return len(items) > 0 && items[0].ID == id, nil
 }
+
+// ErrMissingOnEmby is what CollectionLacks answers on Jellyfin, which has no call for it.
+var ErrMissingOnEmby = errors.New("what a collection is missing is read on Emby alone: Jellyfin has no call for it")
+
+// CollectionLacks lists the films a collection does not hold of the ones its provider says belong in it: Emby looks the collection up on TMDB by the
+// TMDB id the collection carries, at each call, and answers nothing for a collection with no such id (seen on 4.10). The items are the provider's,
+// with no id on the server.
+func (c *Client) CollectionLacks(ctx context.Context, collectionID string) ([]Item, error) {
+	if !c.isEmby() {
+		return nil, ErrMissingOnEmby
+	}
+	res, err := c.emby.Collection.GetCollectionsByIdMissingComplete(ctx, emby.ItemID(collectionID), emby.GetCollectionsByIdMissingOptions{Fields: "ProviderIds,ProductionYear,PremiereDate"})
+	if err != nil {
+		return nil, err
+	}
+
+	return itemsFromEmby(res.Items), nil
+}

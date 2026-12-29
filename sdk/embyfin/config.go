@@ -12,8 +12,11 @@ import (
 	apiclient "github.com/katbyte/pandorest/client"
 )
 
-// configPath is where both servers keep their settings document.
-const configPath = "/System/Configuration"
+// configPath is where both servers keep their settings document, and transcodingPath the one for how they transcode.
+const (
+	configPath      = "/System/Configuration"
+	transcodingPath = "/System/Configuration/encoding"
+)
 
 // ServerConfig reads the server's settings as one document, every setting by the server's own name and as the server sent it: a number keeps its
 // digits (json.Number), a group of settings is a document inside it.
@@ -72,14 +75,45 @@ func (c *Client) EditServerConfig(ctx context.Context, change func(doc map[strin
 	if c.isEmby() {
 		return nil, nil, ErrConfigNotEditable
 	}
-	unlock := lock.ByString(c.baseURL + " server settings")
+
+	return c.editDocument(ctx, configPath, "the server's settings", change)
+}
+
+// TranscodingConfig reads how the server transcodes as one document, as ServerConfig reads the rest: hardware, tone mapping, quality, throttling.
+func (c *Client) TranscodingConfig(ctx context.Context) (map[string]any, error) {
+	var doc map[string]any
+	if err := c.document(ctx, transcodingPath, "the server's transcoding settings", &doc); err != nil {
+		return nil, err
+	}
+
+	return doc, nil
+}
+
+// EditTranscodingConfig changes how the server transcodes, on either server, the way EditServerConfig changes the rest: read whole, handed to change,
+// sent back whole. Both servers reset every setting a document leaves out, and keep a number no dashboard would allow (seen on Emby 4.10 and Jellyfin
+// 12.4), so the caller checks what it sets.
+func (c *Client) EditTranscodingConfig(ctx context.Context, change func(doc map[string]any) error) (before, after map[string]any, err error) {
+	return c.editDocument(ctx, transcodingPath, "the server's transcoding settings", change)
+}
+
+// editDocument is the read, change and send behind both: see EditServerConfig.
+func (c *Client) editDocument(ctx context.Context, path, what string, change func(doc map[string]any) error) (before, after map[string]any, err error) {
+	unlock := lock.ByString(c.baseURL + " " + path)
 	defer unlock()
 
-	if before, err = c.ServerConfig(ctx); err != nil {
+	read := func() (map[string]any, error) {
+		var doc map[string]any
+		if err := c.document(ctx, path, what, &doc); err != nil {
+			return nil, err
+		}
+
+		return doc, nil
+	}
+	if before, err = read(); err != nil {
 		return nil, nil, err
 	}
 	// a second copy to change, so that before stays as it was read
-	doc, err := c.ServerConfig(ctx)
+	doc, err := read()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -95,7 +129,7 @@ func (c *Client) EditServerConfig(ctx context.Context, change func(doc map[strin
 		ContentType:         "application/json",
 		ExpectedStatusCodes: []int{http.StatusNoContent, http.StatusOK},
 		HTTPMethod:          http.MethodPost,
-		Path:                configPath,
+		Path:                path,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -106,7 +140,7 @@ func (c *Client) EditServerConfig(ctx context.Context, change func(doc map[strin
 	if _, err := req.Execute(ctx); err != nil {
 		return nil, nil, err
 	}
-	if after, err = c.ServerConfig(ctx); err != nil {
+	if after, err = read(); err != nil {
 		return before, nil, fmt.Errorf("the server took the change, and its settings could not be read again to check it: %w", err)
 	}
 

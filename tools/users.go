@@ -145,6 +145,48 @@ func registerUserTools(r *registry) {
 		return nil, out, nil
 	})
 
+	type upcomingIn struct {
+		User   string `json:"user,omitempty"   jsonschema:"user name or id, whose libraries are looked in; defaults to the first administrator"`
+		Limit  int    `json:"limit,omitempty"  jsonschema:"maximum rows, default 25"`
+		Offset int    `json:"offset,omitempty" jsonschema:"rows to skip, for the next page"`
+	}
+	type upcomingRow struct {
+		ID      string `json:"id"`
+		Series  string `json:"series,omitempty"`
+		Season  *int   `json:"season,omitempty"`
+		Episode *int   `json:"episode,omitempty"`
+		Name    string `json:"name"`
+		Airs    string `json:"airs,omitempty"    jsonschema:"the date the server holds for its first airing"`
+		Path    string `json:"path,omitempty"    jsonschema:"the file, when the server already holds one for it"`
+	}
+	type upcomingOut struct {
+		User     string        `json:"user"`
+		Episodes []upcomingRow `json:"episodes" jsonschema:"soonest first"`
+		Total    int           `json:"total"    jsonschema:"how many there are in all"`
+	}
+	add(r, readTool, &mcp.Tool{
+		Name:        "show_upcoming",
+		Description: "The episodes still to air, soonest first: what the servers' own Upcoming row shows, with total saying how many there are. It is only as good as the air dates the server holds. Jellyfin lists every episode dated in the future, one it already holds a file for included (seen on 12.4); Emby does not list an episode it holds a file for, whatever its date (seen on 4.10).",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in upcomingIn) (*mcp.CallToolResult, upcomingOut, error) {
+		user, err := client.ResolveUser(ctx, in.User)
+		if err != nil {
+			return nil, upcomingOut{}, err
+		}
+		episodes, total, err := client.Upcoming(ctx, user.ID, max(in.Offset, 0), mcpregistry.LimitOr(in.Limit, 25))
+		if err != nil {
+			return nil, upcomingOut{}, err
+		}
+
+		out := upcomingOut{User: user.Name, Episodes: make([]upcomingRow, 0, len(episodes)), Total: total}
+		for i := range episodes {
+			e := &episodes[i]
+			airs, _, _ := strings.Cut(e.PremiereDate, "T")
+			out.Episodes = append(out.Episodes, upcomingRow{ID: e.ID, Series: e.SeriesName, Season: e.ParentIndexNumber, Episode: e.IndexNumber, Name: e.Name, Airs: airs, Path: e.Path})
+		}
+
+		return nil, out, nil
+	})
+
 	type nextUpIn struct {
 		User  string `json:"user,omitempty"  jsonschema:"user name or id; defaults to the first administrator"`
 		Limit int    `json:"limit,omitempty" jsonschema:"maximum rows in each list, default 25"`

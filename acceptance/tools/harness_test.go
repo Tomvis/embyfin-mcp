@@ -411,13 +411,28 @@ func start() error {
 		const why = "Jellyfin keeps trickplay tiles, which the preview thumbnail tools do not read yet: both say so"
 		cannotAnswer["audit_previews"], cannotAnswer["item_previews_regenerate"] = why, why
 	}
-	// and the server settings that can be changed are Jellyfin's
-	if !isJellyfin() {
-		cannotAnswer["server_config_edit"] = "none of Emby's server settings is on the list it changes, and it says so"
-	}
 	// and a plugin is switched off and on only on Jellyfin
 	if !isJellyfin() {
 		cannotAnswer["plugin_set_state"] = "Emby has no switch for a plugin, and the tool says so"
+	}
+	// and a song's lyrics are read and changed by calls only Jellyfin has
+	if !isJellyfin() {
+		const why = "Emby holds a song's lyrics as a subtitle of the song, and the lyrics tools say so"
+		cannotAnswer["item_lyrics"], cannotAnswer["item_lyrics_set"], cannotAnswer["item_lyrics_delete"] = why, why, why
+	}
+	// and Live TV on Emby lists nothing to record without Emby Premiere
+	if !isJellyfin() {
+		const why = "Live TV on Emby needs Emby Premiere, which a test server has not: no showing is listed to record, and no timer to cancel"
+		cannotAnswer["livetv_record"], cannotAnswer["livetv_timer_cancel"] = why, why
+	}
+	// and a notice to the administrators is Emby's
+	if isJellyfin() {
+		cannotAnswer["server_notify"] = "Jellyfin has no call that sends its administrators a notice, and the tool says so"
+	}
+	// and backups are made and put back over the API only on Jellyfin
+	if !isJellyfin() {
+		const why = "Emby's backups are its Backup & Restore plugin's, and the backup tools say so"
+		cannotAnswer["server_backups"], cannotAnswer["server_backup_create"], cannotAnswer["server_backup_restore"] = why, why, why
 	}
 	connected.CannotAnswer = cannotAnswer
 	suite.Suite = connected

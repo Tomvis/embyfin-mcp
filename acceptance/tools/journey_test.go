@@ -831,6 +831,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"item_identify":            {{"id": blade, "kind": "movie"}, {"id": messyMononoke, "kind": "movie"}},
 		"item_instant_mix":         {{"id": blade, "limit": 5}},
 		"item_last_watched":        {{"id": mononoke}},
+		"item_lyrics":              {{"id": findItem(t, "Music", "Audio", "Welcome to the Afterworld")}},
 		"item_similar":             {{"id": blade, "limit": 5}},
 		"item_subtitle_search":     {{"id": blade, "language": "eng"}},
 		"library_episodes":         {{"series_id": severance}},
@@ -849,8 +850,14 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"plugin_config":       {{"plugin": withSettings}},
 		"quality_compare":     {{"a": map[string]any{"item_id": arrival}, "b": map[string]any{"item_id": messyArrival}}},
 		"server_activity":     {{"days": 1, "limit": 5}, {"item": mononoke, "days": 7}, {"user": "alice", "days": 1}},
+		"livetv_channels":     {nil},
+		"livetv_guide":        {nil, {"hours": 2, "limit": 5}},
+		"livetv_recordings":   {nil},
+		"livetv_timers":       {nil},
+		"server_backups":      {nil},
 		"server_config":       {nil, {"groups": []any{"scanning"}, "full": true}},
 		"server_devices":      {nil},
+		"server_keys":         {nil},
 		"server_health":       {nil, {"last": "1h", "limit": 2}},
 		"server_info":         {nil},
 		"server_log":          {{"lines": 5}},
@@ -862,6 +869,7 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"show_missing":        {{"series_id": severance}},
 		"show_resolve":        {{"title": "Severance.S02E07.1080p.ATVP.WEB-DL.H264-GROUP", "library": "Shows"}},
 		"show_seasons":        {{"series_id": severance}},
+		"show_upcoming":       {nil, {"user": "alice", "limit": 5}},
 		"task_get":            {{"task": "Scan media library"}},
 		"task_list":           {nil},
 		"user_get":            {{"user": "alice"}},
@@ -870,6 +878,11 @@ func TestLookupsChangeNothing(t *testing.T) {
 		"user_next_up":        {{"user": "alice"}},
 		"user_options":        {nil, {"users": []any{"alice"}, "options": []any{"Policy."}, "differing": true}},
 		"user_stats":          {{"user": "alice"}},
+	}
+	// Jellyfin's trickplay tiles are not read yet (TestPreviewThumbnailsFoundAndMadeAgain); lyrics and backups are read on Jellyfin alone
+	refuses := map[string]string{"item_lyrics": "on Jellyfin alone", "server_backups": "on Jellyfin alone"}
+	if isJellyfin() {
+		refuses = map[string]string{"audit_previews": "read on Emby alone so far"}
 	}
 	res, err := session.ListTools(ctx, nil)
 	if err != nil {
@@ -892,10 +905,10 @@ func TestLookupsChangeNothing(t *testing.T) {
 			continue
 		}
 		for _, args := range calls {
-			// Jellyfin's trickplay tiles are not read yet, and there the audit says so (TestPreviewThumbnailsFoundAndMadeAgain)
-			if isJellyfin() && name == "audit_previews" {
-				if msg := suite.CallErr(t, name, args); !strings.Contains(msg, "read on Emby alone so far") {
-					t.Errorf("audit_previews on Jellyfin said: %s", msg)
+			// a tool one kind of server cannot answer says so there
+			if why, refused := refuses[name]; refused {
+				if msg := suite.CallErr(t, name, args); !strings.Contains(msg, why) {
+					t.Errorf("%s said: %s", name, msg)
 				}
 
 				continue

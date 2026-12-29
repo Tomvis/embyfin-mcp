@@ -107,3 +107,26 @@ func (c *Client) EpisodesAndRecords(ctx context.Context, seriesID string) ([]Ite
 
 	return held, nil
 }
+
+// Upcoming lists the episodes with an air date still to come, soonest first, as an account sees them, and how many there are in all. Jellyfin lists
+// every such episode, one it holds a file for included; Emby does not list one it holds a file for, whatever its date (seen on Jellyfin 12.4 and Emby
+// 4.10).
+func (c *Client) Upcoming(ctx context.Context, userID string, start, limit int) ([]Item, int, error) {
+	const fields = "Path,PremiereDate,ProviderIds"
+	if c.isEmby() {
+		res, err := c.emby.TvShows.GetShowsUpcoming(ctx, emby.GetShowsUpcomingOptions{UserId: emby.UserID(userID), Fields: fields, StartIndex: nz(start), Limit: nz(limit)})
+		if err != nil {
+			return nil, 0, err
+		}
+		page := orEmpty(res.Answer)
+
+		return itemsFromEmby(page.Items), page.TotalRecordCount, nil
+	}
+
+	res, err := c.jf.Show.GetUpcomingEpisodes(ctx, jf.GetUpcomingEpisodesOptions{UserId: jf.UserID(userID), Fields: list[jf.ItemFields](fields), StartIndex: nz(start), Limit: nz(limit)})
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return itemsFromJF(res.Answer.Items), res.Answer.TotalRecordCount, nil
+}

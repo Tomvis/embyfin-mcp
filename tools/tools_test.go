@@ -104,7 +104,7 @@ func TestRegisterAllKinds(t *testing.T) {
 	}
 }
 
-// The surface is 100 tools, 65 of them reads and 7 deletes, and the essential preset is enough to find things, read them and keep watch state in
+// The surface is 123 tools, 73 of them reads and 14 deletes, and the essential preset is enough to find things, read them and keep watch state in
 // sync. A tool added, merged, removed or moved between kinds changes these on purpose, and this is where that is said.
 func TestSurfaceSize(t *testing.T) {
 	t.Parallel()
@@ -117,8 +117,8 @@ func TestSurfaceSize(t *testing.T) {
 	for _, ti := range list {
 		kinds[ti.Kind]++
 	}
-	if len(list) != 100 || kinds["read"] != 65 || kinds["write"] != 28 || kinds["delete"] != 7 {
-		t.Errorf("surface = %d tools: %v, want 100 with 65 read, 28 write, 7 delete", len(list), kinds)
+	if len(list) != 123 || kinds["read"] != 73 || kinds["write"] != 36 || kinds["delete"] != 14 {
+		t.Errorf("surface = %d tools: %v, want 123 with 73 read, 36 write, 14 delete", len(list), kinds)
 	}
 	for _, gone := range []string{
 		"library_search", "user_favourites", "item_set_watched", "item_set_favourite", "item_set_progress", "item_batch_edit", "library_people", "audit_year_mismatch", "audit_title_mismatch", "audit_media_facts", "audit_unprobed", "audit_movie_ids", "user_in_progress", "show_episodes",

@@ -2,7 +2,7 @@
 
 The default is `core`: six tools that read, about 2,000 tokens. A session only reads until `--enable-write` is set.
 
-Every tool's definition takes room in the client's context before anyone asks a question. The whole surface is about 39,400 tokens, which is a poor way to spend a client's context by default. So a session loads the groups it needs.
+Every tool's definition takes room in the client's context before anyone asks a question. The whole surface is about 44,900 tokens, which is a poor way to spend a client's context by default. So a session loads the groups it needs.
 
 ## Toolsets
 
@@ -12,25 +12,27 @@ Every tool's definition takes room in the client's context before anyone asks a 
 |---|---|---|---|
 | `core` (default) | 6 | 6 | 2,000 |
 | `remote` | 4 | 10 | 2,800 |
-| `admin` | 32 | 38 | 12,300 |
-| `watching` | 9 | 15 | 4,100 |
-| `organise` | 10 | 16 | 5,200 |
-| `curation` | 39 | 45 | 23,000 |
-| `all` | 100 | 100 | 39,400 |
+| `livetv` | 6 | 12 | 2,900 |
+| `admin` | 41 | 47 | 14,900 |
+| `watching` | 10 | 16 | 4,300 |
+| `organise` | 10 | 16 | 5,400 |
+| `curation` | 46 | 52 | 24,500 |
+| `all` | 123 | 123 | 44,900 |
 
 - **`curation`** is for curating a library: every audit but `audit_orphans`, and everything that fixes what they find.
 - **`admin`** holds cleaning up after a removed library; see [recovery.md](recovery.md).
+- **`livetv`** is Live TV: channels, the guide, and what is set to record. On Emby it needs Emby Premiere.
 - **`all`** loads every tool.
 
 How the tokens are counted:
 
 - They are what the model sees: each tool's name, description and input schema.
 - They are measured over a real `tools/list` at four bytes a token, with `--enable-write` and `--enable-delete`.
-- Every tool also carries an output schema, another 68,000 tokens across `all`. Clients keep that to themselves to check answers, and do not send it to the model.
+- Every tool also carries an output schema, another 73,000 tokens across `all`. Clients keep that to themselves to check answers, and do not send it to the model.
 
 ## Families
 
-`--toolsets` also takes a resource family, which is every tool with that prefix: `audit`, `collection`, `item`, `library`, `metadata`, `person`, `plan`, `playlist`, `plugin`, `provider`, `quality`, `server`, `session`, `show`, `task` and `user`.
+`--toolsets` also takes a resource family, which is every tool with that prefix: `audit`, `collection`, `item`, `library`, `livetv`, `metadata`, `person`, `plan`, `playlist`, `plugin`, `provider`, `quality`, `server`, `session`, `show`, `task` and `user`.
 
 ```sh
 EMBYFIN_TOOLSETS=all                # every tool that reads
@@ -75,7 +77,7 @@ A pattern that matches no tool stops the server from starting and names the patt
 
 Neither list gets a tool past these switches.
 
-- With no switch a session loads only the 65 read tools.
-- The 28 write tools load only with `--enable-write`.
-- The seven tools that delete load only with `--enable-delete` beside it. They are listed in [tools.md](tools.md#deleting).
+- With no switch a session loads only the 73 read tools.
+- The 36 write tools load only with `--enable-write`.
+- The fourteen tools that delete load only with `--enable-delete` beside it. They are listed in [tools.md](tools.md#deleting).
 - `--ask` loads nothing more. It asks the person before each call of a write or delete tool the other switches loaded, and needs `--enable-write`. See [configuration.md](configuration.md#asking-first).

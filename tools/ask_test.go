@@ -247,7 +247,7 @@ func TestTheToolsThatTakeConfirm(t *testing.T) {
 	}
 	slices.Sort(takes)
 
-	if want := []string{"collection_delete", "item_delete", "item_orphans_delete", "library_delete", "playlist_delete", "plugin_uninstall", "user_delete"}; !slices.Equal(takes, want) {
+	if want := []string{"collection_delete", "item_artwork_delete", "item_delete", "item_lyrics_delete", "item_orphans_delete", "item_subtitle_delete", "library_delete", "playlist_delete", "plugin_uninstall", "server_backup_restore", "server_device_delete", "server_key_revoke", "server_shutdown", "user_delete"}; !slices.Equal(takes, want) {
 		t.Errorf("the tools that take confirm are %v, want %v", takes, want)
 	}
 }

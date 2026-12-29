@@ -107,7 +107,7 @@ func itemFromEmby(d *emby.BaseItemDto) Item {
 }
 
 func mediaSourceFromEmby(d *emby.MediaSourceInfo) MediaSource {
-	ms := MediaSource{ItemID: string(d.ItemId), Name: d.Name, Container: d.Container, Size: d.Size, Bitrate: int64(d.Bitrate), Path: d.Path, RunTimeTicks: d.RunTimeTicks}
+	ms := MediaSource{ItemID: string(d.ItemId), SourceID: string(d.Id), Name: d.Name, Container: d.Container, Size: d.Size, Bitrate: int64(d.Bitrate), Path: d.Path, RunTimeTicks: d.RunTimeTicks}
 	if len(d.MediaStreams) > 0 {
 		ms.MediaStreams = make([]MediaStream, 0, len(d.MediaStreams))
 		for i := range d.MediaStreams {
@@ -120,7 +120,7 @@ func mediaSourceFromEmby(d *emby.MediaSourceInfo) MediaSource {
 
 func mediaStreamFromEmby(d *emby.MediaStream) MediaStream {
 	return MediaStream{
-		Type: string(d.Type), Codec: d.Codec, Language: d.Language, Width: d.Width, Height: d.Height,
+		Index: d.Index, Path: d.Path, Type: string(d.Type), Codec: d.Codec, Language: d.Language, Width: d.Width, Height: d.Height,
 		BitRate: int64(d.BitRate), Channels: d.Channels, DisplayTitle: d.DisplayTitle, IsExternal: pointer.From(d.IsExternal),
 		IsForced: pointer.From(d.IsForced),
 		// the servers give both; AverageFrameRate is the one over the whole file, RealFrameRate the container's nominal one, and either is enough to
@@ -194,6 +194,7 @@ func userFromEmby(d *emby.UserDto) User {
 			EnableContentDeletion: pointer.From(p.EnableContentDeletion), EnableRemoteAccess: pointer.From(p.EnableRemoteAccess),
 			BlockedTags: blocked, AllowedTags: allowed, BlockUnratedItems: unrated(p.BlockUnratedItems), BlockedFolders: p.ExcludedSubFolders,
 			EnableAllChannels: pointer.From(p.EnableAllChannels), MaxParentalRating: p.MaxParentalRating, EnableUserPreferenceAccess: pointer.From(p.EnableUserPreferenceAccess),
+			EnableContentDownloading: pointer.From(p.EnableContentDownloading), EnableVideoPlaybackTranscoding: pointer.From(p.EnableVideoPlaybackTranscoding), EnableAudioPlaybackTranscoding: pointer.From(p.EnableAudioPlaybackTranscoding), StreamLimit: p.SimultaneousStreamLimit,
 		}
 	}
 	if c := d.Configuration; c != nil {
@@ -311,7 +312,7 @@ func remoteSearchResultToEmby(r *RemoteSearchResult) emby.RemoteSearchResult {
 }
 
 func imageInfoFromEmby(d *emby.ImageInfo) ImageInfo {
-	return ImageInfo{ImageType: string(d.ImageType), Width: d.Width, Height: d.Height, Size: d.Size, Path: d.Path}
+	return ImageInfo{ImageType: string(d.ImageType), Index: d.ImageIndex, Width: d.Width, Height: d.Height, Size: d.Size, Path: d.Path}
 }
 
 func remoteImageFromEmby(d *emby.RemoteImageInfo) RemoteImage {

@@ -288,18 +288,12 @@ func registerServerTools(r *registry) {
 		return nil, out, nil
 	})
 
-	type deviceOut struct {
-		Name         string `json:"name"`
-		App          string `json:"app"`
-		LastUser     string `json:"last_user,omitempty"`
-		LastActivity string `json:"last_activity,omitempty"`
-	}
 	type devicesOut struct {
 		Devices []deviceOut `json:"devices"`
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "server_devices",
-		Description: "Devices and apps that have connected to the server, with last user and last-seen time.",
+		Description: "Devices and apps that have connected to the server, with last user and last-seen time. id is what server_device_delete takes to sign one out.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, devicesOut, error) {
 		devices, err := client.Devices(ctx)
 		if err != nil {
@@ -307,13 +301,8 @@ func registerServerTools(r *registry) {
 		}
 
 		out := devicesOut{}
-		for _, d := range devices {
-			out.Devices = append(out.Devices, deviceOut{
-				Name:         d.Name,
-				App:          strings.TrimSpace(d.AppName + " " + d.AppVersion),
-				LastUser:     d.LastUserName,
-				LastActivity: d.DateLastActivity,
-			})
+		for i := range devices {
+			out.Devices = append(out.Devices, deviceRow(&devices[i]))
 		}
 
 		return nil, out, nil

@@ -242,10 +242,89 @@ func (c *Client) jellyfinMayDelete(ctx context.Context, userID string) error {
 	}
 }
 
-// SetUserLibraries says which libraries an account sees, every one or only those given, and answers with the account before and after. The policy is
-// read whole and sent back whole with the two settings changed, since neither server takes one setting alone. Neither checks the ids it is given, so
-// the libraries are the caller's to have read; changes to one account from this process take turns, or the later would undo the earlier.
+// SetUserLibraries says which libraries an account sees, every one or only those given, and answers with the account before and after. Neither server
+// checks the ids it is given, so the libraries are the caller's to have read.
 func (c *Client) SetUserLibraries(ctx context.Context, userID string, all bool, libraries []VirtualFolder) (before, after *User, err error) {
+	enabled := make([]string, 0, len(libraries))
+	for i := range libraries {
+		id := libraries[i].ItemID
+		if libraries[i].GUID != "" {
+			id = libraries[i].GUID
+		}
+		if id == "" {
+			return nil, nil, fmt.Errorf("the library %s has no id to give the account", libraries[i].Name)
+		}
+		enabled = append(enabled, id)
+	}
+	if all {
+		enabled = []string{}
+	}
+
+	return c.changePolicy(ctx, userID, func(policy map[string]any) { policy["EnableAllFolders"], policy["EnabledFolders"] = all, enabled })
+}
+
+// Permissions are changes to what an account may do. A nil field is left as the account has it.
+type Permissions struct {
+	Disabled      *bool // cannot sign in, and what it was signed in with stops working
+	Administrator *bool
+	Hidden        *bool // left off the login screen
+	RemoteAccess  *bool // may connect from outside the local network
+	Downloads     *bool // may keep a copy to play away from the server
+	Transcoding   *bool // the server converts video and audio the account's player cannot play as it is
+	StreamLimit   *int  // how many things it may play at once, 0 for no limit
+	// MaxRating is the rating score above which items are hidden from the account, as ParentalRatings scores them; NoMaxRating lifts the limit
+	MaxRating   *int
+	NoMaxRating bool
+}
+
+// Empty reports whether the permissions change nothing.
+func (p Permissions) Empty() bool {
+	return p.Disabled == nil && p.Administrator == nil && p.Hidden == nil && p.RemoteAccess == nil && p.Downloads == nil && p.Transcoding == nil && p.StreamLimit == nil && p.MaxRating == nil && !p.NoMaxRating
+}
+
+// SetUserPermissions changes what an account may do and answers with the account before and after. Both servers refuse to disable an administrator
+// and to leave the server with none (seen on Emby 4.10 and Jellyfin 12.4), each with an error that says so. They go by the account as it stands, so
+// one that is unmade an administrator and switched off at once is refused too: that is sent as two changes, the first taking administrator away.
+func (c *Client) SetUserPermissions(ctx context.Context, userID string, p Permissions) (before, after *User, err error) {
+	if p.Disabled != nil && *p.Disabled && p.Administrator != nil && !*p.Administrator {
+		if before, _, err = c.changePolicy(ctx, userID, func(policy map[string]any) { policy["IsAdministrator"] = false }); err != nil {
+			return nil, nil, err
+		}
+		p.Administrator = nil
+		if _, after, err = c.SetUserPermissions(ctx, userID, p); err != nil {
+			return before, nil, fmt.Errorf("the account is no longer an administrator, and the rest was not changed: %w", err)
+		}
+
+		return before, after, nil
+	}
+
+	limit := "SimultaneousStreamLimit"
+	if c.backend == Jellyfin {
+		limit = "MaxActiveSessions"
+	}
+
+	return c.changePolicy(ctx, userID, func(policy map[string]any) {
+		for name, value := range map[string]*bool{"IsDisabled": p.Disabled, "IsAdministrator": p.Administrator, "IsHidden": p.Hidden, "EnableRemoteAccess": p.RemoteAccess, "EnableContentDownloading": p.Downloads, "EnableVideoPlaybackTranscoding": p.Transcoding, "EnableAudioPlaybackTranscoding": p.Transcoding} {
+			if value != nil {
+				policy[name] = *value
+			}
+		}
+		if p.StreamLimit != nil {
+			policy[limit] = *p.StreamLimit
+		}
+		if p.MaxRating != nil {
+			policy["MaxParentalRating"] = *p.MaxRating
+		}
+		if p.NoMaxRating {
+			policy["MaxParentalRating"] = nil
+		}
+	})
+}
+
+// changePolicy reads an account's policy whole, lets change alter it, and sends it back whole, since neither server takes one setting alone: what
+// change leaves is kept as the server gave it, settings this client knows nothing of included. Changes to one account from this process take turns,
+// or the later would undo the earlier.
+func (c *Client) changePolicy(ctx context.Context, userID string, change func(policy map[string]any)) (before, after *User, err error) {
 	unlock := lock.ByString(c.baseURL + " account " + strings.ToLower(userID))
 	defer unlock()
 
@@ -262,22 +341,7 @@ func (c *Client) SetUserLibraries(ctx context.Context, userID string, all bool, 
 	if account.Policy == nil {
 		return nil, nil, errors.New("the server answered the account without its policy, so nothing was changed")
 	}
-
-	enabled := make([]string, 0, len(libraries))
-	for i := range libraries {
-		id := libraries[i].ItemID
-		if libraries[i].GUID != "" {
-			id = libraries[i].GUID
-		}
-		if id == "" {
-			return nil, nil, fmt.Errorf("the library %s has no id to give the account", libraries[i].Name)
-		}
-		enabled = append(enabled, id)
-	}
-	if all {
-		enabled = []string{}
-	}
-	account.Policy["EnableAllFolders"], account.Policy["EnabledFolders"] = all, enabled
+	change(account.Policy)
 
 	req, err := c.base().NewRequest(ctx, apiclient.RequestOptions{
 		ContentType:         "application/json",
@@ -300,4 +364,31 @@ func (c *Client) SetUserLibraries(ctx context.Context, userID string, all bool, 
 	}
 
 	return before, after, nil
+}
+
+// Rating is a parental rating as the server scores it: an account's limit is a score, and items rated above it are hidden from the account.
+type Rating struct {
+	Name  string
+	Score int
+}
+
+// ParentalRatings lists the ratings the server knows with the score of each. The two servers score differently (PG-13 is 7 on Emby 4.10 and 13 on
+// Jellyfin 12.4), so a limit is looked up here and never carried from one to the other. A rating with no score, as Jellyfin's Unrated, is left out.
+func (c *Client) ParentalRatings(ctx context.Context) ([]Rating, error) {
+	var listed []struct {
+		Name  string `json:"Name"`
+		Value *int   `json:"Value"`
+	}
+	if err := c.document(ctx, "/Localization/ParentalRatings", "the server's ratings", &listed); err != nil {
+		return nil, err
+	}
+
+	ratings := make([]Rating, 0, len(listed))
+	for _, r := range listed {
+		if r.Value != nil {
+			ratings = append(ratings, Rating{Name: r.Name, Score: *r.Value})
+		}
+	}
+
+	return ratings, nil
 }

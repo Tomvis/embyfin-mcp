@@ -58,6 +58,13 @@ type UserPolicy struct {
 	BlockedFolders    []string `json:"BlockedFolders,omitempty"`
 	// EnableAllChannels says the account sees every channel, whose items a playlist can hold
 	EnableAllChannels bool `json:"EnableAllChannels"`
+	// what the account may do with what it sees: keep a copy to play away from the server, and have the server convert video or audio its player
+	// cannot play as it is
+	EnableContentDownloading       bool `json:"EnableContentDownloading"`
+	EnableVideoPlaybackTranscoding bool `json:"EnableVideoPlaybackTranscoding"`
+	EnableAudioPlaybackTranscoding bool `json:"EnableAudioPlaybackTranscoding"`
+	// StreamLimit is how many things the account may play at once, 0 for no limit: Emby's SimultaneousStreamLimit and Jellyfin's MaxActiveSessions.
+	StreamLimit int `json:"StreamLimit,omitempty"`
 }
 
 // Unlimited reports whether the account's policy lets it see everything the libraries hold: enabled, given every library - by the setting, or with

@@ -3,7 +3,6 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -20,6 +19,7 @@ var configGroups = []struct {
 	name  string
 	holds func(setting string) bool
 }{
+	{"transcoding", func(s string) bool { return strings.HasPrefix(s, transcodingPrefix) }},
 	{"trickplay", func(s string) bool { return strings.HasPrefix(s, "TrickplayOptions") }},
 	{"paths", func(s string) bool {
 		return strings.HasSuffix(s, "Path") || strings.HasSuffix(s, "Paths") || s == "PathSubstitutions"
@@ -38,6 +38,10 @@ var configGroups = []struct {
 	}},
 	{"other", func(string) bool { return true }},
 }
+
+// transcodingPrefix starts the name of every setting from the server's transcoding document, which is kept apart from its other settings: a name with
+// it is read from and written to that document.
+const transcodingPrefix = "Encoding."
 
 func containsAny(s string, parts ...string) bool {
 	return slices.ContainsFunc(parts, func(p string) bool { return strings.Contains(s, p) })
@@ -100,6 +104,8 @@ type configRule struct {
 	kind string
 	// least and most bound a number, or each of a list of them; most 0 is no upper bound
 	least, most int64
+	// words are the values a word may be
+	words []string
 	// about says what the setting does, for the refusal that names it
 	about string
 }
@@ -121,6 +127,61 @@ var jellyfinEditable = map[string]configRule{
 	"TrickplayOptions.WidthResolutions":             {kind: "numbers", least: 1, about: "the widths, in pixels, images are made at"},
 	"LibraryScanFanoutConcurrency":                  {kind: "number", least: 0, about: "how many folders a scan reads at once, 0 for the server's own choice"},
 	"LibraryMetadataRefreshConcurrency":             {kind: "number", least: 0, about: "how many items a scan refreshes at once, 0 for the server's own choice"},
+}
+
+// crf bounds a quality number, and threads a thread count.
+var (
+	crfH264 = configRule{kind: "number", least: 0, most: 51, about: "quality of an H.264 transcode: lower is better and bigger, 23 the usual"}
+	threads = configRule{kind: "number", least: -1, about: "threads a transcode is given, -1 for the server's own choice"}
+)
+
+// jellyfinTranscoding are the transcoding settings server_config_edit changes on Jellyfin, and embyTranscoding the ones it changes on Emby: what
+// costs speed, quality or a failed transcode when wrong, and no data. Where ffmpeg is, which device it uses and which codecs it decodes on hardware
+// are left to the dashboard. Both servers keep a number no dashboard would allow, so the bounds here are the only ones.
+var jellyfinTranscoding = map[string]configRule{
+	"Encoding.HardwareAccelerationType":      {kind: "word", words: []string{"none", "amf", "qsv", "nvenc", "v4l2m2m", "vaapi", "videotoolbox", "rkmpp"}, about: "what transcodes on hardware; one the machine lacks fails every transcode"},
+	"Encoding.EnableHardwareEncoding":        {kind: "switch", about: "encode on hardware as well as decode"},
+	"Encoding.EnableTonemapping":             {kind: "switch", about: "map HDR to SDR for a device that shows no HDR"},
+	"Encoding.EnableVppTonemapping":          {kind: "switch", about: "tone map on Intel's own filter"},
+	"Encoding.EnableVideoToolboxTonemapping": {kind: "switch", about: "tone map on Apple's own filter"},
+	"Encoding.TonemappingAlgorithm":          {kind: "word", words: []string{"none", "clip", "linear", "gamma", "reinhard", "hable", "mobius", "bt2390"}, about: "how HDR is mapped to SDR"},
+	"Encoding.EnableThrottling":              {kind: "switch", about: "pause a transcode that is far ahead of playback"},
+	"Encoding.ThrottleDelaySeconds":          {kind: "number", least: 1, about: "seconds ahead of playback at which a transcode pauses"},
+	"Encoding.EnableSegmentDeletion":         {kind: "switch", about: "delete the parts of a transcode already played"},
+	"Encoding.SegmentKeepSeconds":            {kind: "number", least: 1, about: "seconds of a transcode kept behind playback"},
+	"Encoding.AllowHevcEncoding":             {kind: "switch", about: "transcode to HEVC for a device that plays it"},
+	"Encoding.AllowAv1Encoding":              {kind: "switch", about: "transcode to AV1 for a device that plays it"},
+	"Encoding.H264Crf":                       crfH264,
+	"Encoding.H265Crf":                       {kind: "number", least: 0, most: 51, about: "quality of an HEVC transcode: lower is better and bigger, 28 the usual"},
+	"Encoding.EncodingThreadCount":           threads,
+	"Encoding.EncoderPreset":                 {kind: "word", words: []string{"auto", "placebo", "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast", "superfast", "ultrafast"}, about: "how hard the encoder works for its quality"},
+	"Encoding.DeinterlaceMethod":             {kind: "word", words: []string{"yadif", "bwdif"}, about: "how interlaced video is made progressive"},
+	"Encoding.DeinterlaceDoubleRate":         {kind: "switch", about: "double the frame rate when deinterlacing"},
+	"Encoding.EnableSubtitleExtraction":      {kind: "switch", about: "take a subtitle out of the file to send beside the video, where it would otherwise be burned into the picture"},
+	"Encoding.EnableFallbackFont":            {kind: "switch", about: "use the fallback fonts for a burned-in subtitle whose own font is missing"},
+}
+
+var embyTranscoding = map[string]configRule{
+	"Encoding.HardwareAccelerationMode":  {kind: "number", least: 0, most: 1, about: "transcode on hardware: 0 for never, 1 as a new server has it"},
+	"Encoding.EnableHardwareEncoding":    {kind: "switch", about: "encode on hardware as well as decode"},
+	"Encoding.EnableHardwareToneMapping": {kind: "switch", about: "map HDR to SDR on hardware"},
+	"Encoding.EnableSoftwareToneMapping": {kind: "switch", about: "map HDR to SDR in software"},
+	"Encoding.EnableThrottling":          {kind: "switch", about: "pause a transcode that is far ahead of playback"},
+	"Encoding.EnableHevcEncoding":        {kind: "switch", about: "transcode to HEVC for a device that plays it"},
+	"Encoding.EnableSubtitleExtraction":  {kind: "switch", about: "take a subtitle out of the file to send beside the video, where it would otherwise be burned into the picture"},
+	"Encoding.H264Crf":                   crfH264,
+	"Encoding.EncodingThreadCount":       threads,
+}
+
+// editableOn are the settings server_config_edit changes on a server of that kind.
+func editableOn(backend embyfin.Backend) map[string]configRule {
+	if backend == embyfin.Emby {
+		return embyTranscoding
+	}
+	all := maps.Clone(jellyfinEditable)
+	maps.Copy(all, jellyfinTranscoding)
+
+	return all
 }
 
 // whole reads a JSON number as a whole number.
@@ -159,6 +220,13 @@ func (r configRule) check(name string, v any) (any, error) {
 		return nil
 	}
 	switch r.kind {
+	case "word":
+		w, ok := v.(string)
+		if !ok || !slices.Contains(r.words, w) {
+			return nil, fmt.Errorf("%s (%s) is one of %s, not %v", name, r.about, strings.Join(r.words, ", "), v)
+		}
+
+		return w, nil
 	case "switch":
 		b, ok := v.(bool)
 		if !ok {
@@ -223,7 +291,7 @@ func registerConfigTools(r *registry) {
 	client := r.client
 
 	type configIn struct {
-		Groups []string `json:"groups,omitempty" jsonschema:"the groups to give: trickplay, paths, logs, database, network, scanning, playback, metadata, other. Empty gives every group"`
+		Groups []string `json:"groups,omitempty" jsonschema:"the groups to give: transcoding, trickplay, paths, logs, database, network, scanning, playback, metadata, other. Empty gives every group"`
 		Full   bool     `json:"full,omitempty"   jsonschema:"give the settings that are lists of groups whole - what fetches metadata for each kind of item, where plugins come from - where by default only how many each holds is said"`
 	}
 	type configOut struct {
@@ -234,7 +302,7 @@ func registerConfigTools(r *registry) {
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "server_config",
-		Description: "The server's own settings, in groups, each by the server's name for it: how it makes trickplay images, how hard it scans, what it logs and for how long, where it keeps things, who may reach it. These are the server-wide settings; a library's own are library_get's. editable names the ones server_config_edit can change. A setting that is a credential is never given.",
+		Description: "The server's own settings, in groups, each by the server's name for it: how it transcodes (hardware, tone mapping, quality, throttling - the names that begin Encoding.), how it makes trickplay images, how hard it scans, what it logs and for how long, where it keeps things, who may reach it. These are the server-wide settings; a library's own are library_get's. editable names the ones server_config_edit can change. A setting that is a credential is never given.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configIn) (*mcp.CallToolResult, configOut, error) {
 		known := make([]string, 0, len(configGroups))
 		for _, g := range configGroups {
@@ -253,7 +321,16 @@ func registerConfigTools(r *registry) {
 			return nil, configOut{}, err
 		}
 
-		out := configOut{Backend: string(client.Backend()), Groups: map[string]map[string]any{}, Editable: []string{}}
+		// how it transcodes is a document of its own, listed with the rest under names that begin Encoding.
+		if len(want) == 0 || want["transcoding"] {
+			transcoding, err := client.TranscodingConfig(ctx)
+			if err != nil {
+				return nil, configOut{}, err
+			}
+			doc[strings.TrimSuffix(transcodingPrefix, ".")] = transcoding
+		}
+
+		out := configOut{Backend: string(client.Backend()), Groups: map[string]map[string]any{}, Editable: slices.Sorted(maps.Keys(editableOn(client.Backend())))}
 		for name, value := range configFlat(doc, in.Full) {
 			group := configGroupOf(name)
 			if len(want) > 0 && !want[group] {
@@ -264,10 +341,8 @@ func registerConfigTools(r *registry) {
 			}
 			out.Groups[group][name] = value
 		}
-		if client.Backend() == embyfin.Jellyfin {
-			out.Editable = slices.Sorted(maps.Keys(jellyfinEditable))
-		} else {
-			out.Note = "none of Emby's server settings is changed by server_config_edit so far; what it keeps for making preview thumbnails is each library's own setting"
+		if client.Backend() == embyfin.Emby {
+			out.Note = "of Emby's server settings server_config_edit changes how it transcodes and no others so far; what it keeps for making preview thumbnails is each library's own setting"
 		}
 
 		return nil, out, nil
@@ -289,20 +364,18 @@ func registerConfigTools(r *registry) {
 	}
 	add(r, writeTool, &mcp.Tool{
 		Name:        "server_config_edit",
-		Description: "Change the server-wide settings that tune how the server works, and no others, on Jellyfin: how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them. Each value is checked against the bounds Jellyfin's own dashboard puts on it before anything is sent, every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. A wrong value here costs speed or a failed run of a task, not data: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The trickplay settings take effect for images made from then on; images already made are not made again.",
+		Description: "Change the server-wide settings that tune how the server works, and no others. On both servers, how it transcodes: on hardware or not, tone mapping of HDR, quality, threads, throttling, whether a subtitle is taken out of the file where it would otherwise be burned in. On Jellyfin also how it makes trickplay images (on hardware or not, key frames only, threads, interval, tile size, quality, widths) and how many folders and items a scan handles at once. server_config's editable lists them for this server. Each value is checked before anything is sent - neither server refuses a number no dashboard would allow - every other setting is sent back exactly as the server gave it, and the answer gives each changed setting before and after, read back from the server. A wrong value here costs speed, quality or a failed transcode or task, not data - a kind of hardware the machine lacks fails every transcode until it is set back: the settings that say where the server keeps its data, where it fetches plugins from and who may reach it are not on the list, and are refused by name. The transcoding settings take effect for the next transcode, and the trickplay settings for images made from then on; images already made are not made again.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in configEditIn) (*mcp.CallToolResult, configEditOut, error) {
-		if client.Backend() != embyfin.Jellyfin {
-			return nil, configEditOut{}, errors.New("none of Emby's server settings is changed by this tool so far: it changes Jellyfin's trickplay and scan settings. Nothing was changed")
-		}
+		editable := editableOn(client.Backend())
 		if len(in.Set) == 0 {
-			return nil, configEditOut{}, fmt.Errorf("set is what to change: name at least one of %s", strings.Join(slices.Sorted(maps.Keys(jellyfinEditable)), ", "))
+			return nil, configEditOut{}, fmt.Errorf("set is what to change: name at least one of %s", strings.Join(slices.Sorted(maps.Keys(editable)), ", "))
 		}
 		// every value is checked before anything is read or sent
 		values := map[string]any{}
 		for _, name := range slices.Sorted(maps.Keys(in.Set)) {
-			rule, ok := jellyfinEditable[name]
+			rule, ok := editable[name]
 			if !ok {
-				return nil, configEditOut{}, fmt.Errorf("%s is not a setting this tool changes: it changes %s. Nothing was changed", name, strings.Join(slices.Sorted(maps.Keys(jellyfinEditable)), ", "))
+				return nil, configEditOut{}, fmt.Errorf("%s is not a setting this tool changes on %s: it changes %s. Nothing was changed", name, client.Backend(), strings.Join(slices.Sorted(maps.Keys(editable)), ", "))
 			}
 			value, err := rule.check(name, in.Set[name])
 			if err != nil {
@@ -311,42 +384,77 @@ func registerConfigTools(r *registry) {
 			values[name] = value
 		}
 
-		before, after, err := client.EditServerConfig(ctx, func(doc map[string]any) error {
-			changed := false
-			for _, name := range slices.Sorted(maps.Keys(values)) {
-				holder, key, found := configAt(doc, name)
-				if !found {
-					return fmt.Errorf("this server's settings hold no %s, so it was not set and nothing was changed: its version may not have it (server_config lists what it has)", name)
-				}
-				if !sameSetting(holder[key], values[name]) {
-					holder[key], changed = values[name], true
+		// how the server transcodes is a document of its own: each document is read, changed and sent once, the server's own settings first
+		type part struct {
+			names []string
+			read  func(context.Context) (map[string]any, error)
+			edit  func(context.Context, func(map[string]any) error) (map[string]any, map[string]any, error)
+		}
+		parts := []part{{read: client.ServerConfig, edit: client.EditServerConfig}, {read: client.TranscodingConfig, edit: client.EditTranscodingConfig}}
+		for _, name := range slices.Sorted(maps.Keys(values)) {
+			at := 0
+			if strings.HasPrefix(name, transcodingPrefix) {
+				at = 1
+			}
+			parts[at].names = append(parts[at].names, name)
+		}
+		// a setting the server's version lacks is found before anything is sent, so that one document is not changed and the other refused
+		for _, p := range parts {
+			if len(p.names) == 0 {
+				continue
+			}
+			doc, err := p.read(ctx)
+			if err != nil {
+				return nil, configEditOut{}, err
+			}
+			for _, name := range p.names {
+				if _, _, found := configAt(doc, strings.TrimPrefix(name, transcodingPrefix)); !found {
+					return nil, configEditOut{}, fmt.Errorf("this server's settings hold no %s, so it was not set and nothing was changed: its version may not have it (server_config lists what it has)", name)
 				}
 			}
-			// nothing to change is nothing to send: the server is not asked to save what it already has
-			if !changed {
-				return embyfin.ErrConfigUnchanged
-			}
-
-			return nil
-		})
-		if err != nil {
-			return nil, configEditOut{}, err
 		}
 
 		out := configEditOut{Changed: []configChange{}, Unchanged: []string{}}
-		for _, name := range slices.Sorted(maps.Keys(values)) {
-			wasIn, wasKey, _ := configAt(before, name)
-			nowIn, nowKey, _ := configAt(after, name)
-			was, now := wasIn[wasKey], nowIn[nowKey]
-			if !sameSetting(now, values[name]) {
-				return nil, configEditOut{}, fmt.Errorf("the server took the change and gives %s as %v, not the %v asked for", name, now, values[name])
-			}
-			if sameSetting(was, now) {
-				out.Unchanged = append(out.Unchanged, name)
-
+		for _, p := range parts {
+			if len(p.names) == 0 {
 				continue
 			}
-			out.Changed = append(out.Changed, configChange{Setting: name, Before: was, After: now})
+			before, after, err := p.edit(ctx, func(doc map[string]any) error {
+				changed := false
+				for _, name := range p.names {
+					holder, key, found := configAt(doc, strings.TrimPrefix(name, transcodingPrefix))
+					if !found {
+						return fmt.Errorf("this server's settings no longer hold %s, so it was not set", name)
+					}
+					if !sameSetting(holder[key], values[name]) {
+						holder[key], changed = values[name], true
+					}
+				}
+				// nothing to change is nothing to send: the server is not asked to save what it already has
+				if !changed {
+					return embyfin.ErrConfigUnchanged
+				}
+
+				return nil
+			})
+			if err != nil {
+				return nil, configEditOut{}, err
+			}
+
+			for _, name := range p.names {
+				wasIn, wasKey, _ := configAt(before, strings.TrimPrefix(name, transcodingPrefix))
+				nowIn, nowKey, _ := configAt(after, strings.TrimPrefix(name, transcodingPrefix))
+				was, now := wasIn[wasKey], nowIn[nowKey]
+				if !sameSetting(now, values[name]) {
+					return nil, configEditOut{}, fmt.Errorf("the server took the change and gives %s as %v, not the %v asked for", name, now, values[name])
+				}
+				if sameSetting(was, now) {
+					out.Unchanged = append(out.Unchanged, name)
+
+					continue
+				}
+				out.Changed = append(out.Changed, configChange{Setting: name, Before: was, After: now})
+			}
 		}
 		if info, err := client.SystemInfo(ctx); err == nil {
 			out.PendingRestart = info.HasPendingRestart

@@ -98,6 +98,9 @@ func newAccountServer(t *testing.T) *accountServer {
 		find(r.PathValue("id"))["Policy"] = policy
 		w.WriteHeader(http.StatusNoContent)
 	})
+	s.mux.HandleFunc("GET /Localization/ParentalRatings", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(t, w, []map[string]any{{"Name": "G", "Value": 1}, {"Name": "PG-13", "Value": 7}, {"Name": "R", "Value": 9}, {"Name": "Unrated", "Value": nil}})
+	})
 	s.mux.HandleFunc("DELETE /Users/{id}", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -291,5 +294,86 @@ func TestLeftoverNote(t *testing.T) {
 	}
 	if note := leftoverNote(embyfin.Leftover{Cleared: 1, Unchecked: "clearing Alien failed: boom"}); !strings.Contains(note, "could not be cleared of them: clearing Alien failed: boom") || !strings.Contains(note, "may be another account's") {
 		t.Errorf("the note for a clearing that failed = %q, want why, and that its lists may be another's", note)
+	}
+}
+
+// user_edit changes what an account may do: the policy is sent back whole with only the settings asked for changed, and the two changes both servers
+// refuse are refused before anything is sent.
+func TestUserEditPermissions(t *testing.T) {
+	t.Parallel()
+
+	s := newAccountServer(t)
+	cs := session(t, s.fakeServer, Options{EnableWrite: true})
+
+	for _, tc := range []struct {
+		args map[string]any
+		want string
+	}{
+		{map[string]any{"user": "alice", "stream_limit": -1}, "never less"},
+		{map[string]any{"user": "alice", "admin": true}, "without confirm_admin=true"},
+		{map[string]any{"user": "root", "disabled": true}, "both servers refuse to switch one off"},
+		{map[string]any{"user": "root", "admin": false}, "only administrator"},
+		{map[string]any{"user": "alice", "max_rating": "PG-14"}, "it has G, PG-13, R, and none lifts the limit"},
+	} {
+		if msg := mustRefuse(t, cs, "user_edit", tc.args); !strings.Contains(msg, tc.want) {
+			t.Errorf("user_edit %v = %q, want %q in it", tc.args, msg, tc.want)
+		}
+	}
+	if sent := len(s.bodies["policy"]); sent != 0 {
+		t.Fatalf("a refused user_edit sent the policy %d times", sent)
+	}
+
+	sent := func() map[string]any {
+		t.Helper()
+
+		var policy map[string]any
+		if err := json.Unmarshal([]byte(s.bodies["policy"][len(s.bodies["policy"])-1]), &policy); err != nil {
+			t.Fatal(err)
+		}
+
+		return policy
+	}
+
+	// switched off: the one setting changes, what the account sees is kept, and was says how it stood
+	out := mustCall(t, cs, "user_edit", map[string]any{"user": "alice", "disabled": true})
+	was, ok := out["was"].(map[string]any)
+	if !ok || !boolean(t, out["disabled"], "disabled") || boolean(t, was["disabled"], "was.disabled") || !slices.Equal(texts(out["changed"]), []string{"disabled"}) {
+		t.Errorf("user_edit disabled = %v", out)
+	}
+	if policy := sent(); !boolean(t, policy["IsDisabled"], "IsDisabled") || !boolean(t, policy["EnableRemoteAccess"], "EnableRemoteAccess") || len(texts(policy["EnabledFolders"])) != 1 {
+		t.Errorf("the policy sent to switch alice off = %v, want the rest of it kept", policy)
+	}
+
+	// several at once, with the rating looked up by name on this server
+	out = mustCall(t, cs, "user_edit", map[string]any{"user": "alice", "disabled": false, "remote_access": false, "downloads": true, "transcoding": true, "stream_limit": 2, "max_rating": "pg-13", "hidden": true})
+	if boolean(t, out["disabled"], "disabled") || boolean(t, out["remote_access"], "remote_access") || !boolean(t, out["downloads"], "downloads") || !boolean(t, out["transcoding"], "transcoding") || out["stream_limit"] != float64(2) || out["max_rating_score"] != float64(7) || !boolean(t, out["hidden"], "hidden") {
+		t.Errorf("user_edit with several permissions = %v", out)
+	}
+	if got, want := texts(out["changed"]), []string{"disabled", "downloads", "hidden", "max_rating", "remote_access", "stream_limit", "transcoding"}; !slices.Equal(got, want) {
+		t.Errorf("changed = %v, want %v", got, want)
+	}
+	if policy := sent(); policy["SimultaneousStreamLimit"] != float64(2) || policy["MaxParentalRating"] != float64(7) || !boolean(t, policy["EnableVideoPlaybackTranscoding"], "EnableVideoPlaybackTranscoding") || !boolean(t, policy["EnableAudioPlaybackTranscoding"], "EnableAudioPlaybackTranscoding") {
+		t.Errorf("the policy sent = %v", policy)
+	}
+
+	// none lifts the rating limit
+	out = mustCall(t, cs, "user_edit", map[string]any{"user": "alice", "max_rating": "none"})
+	if _, limited := out["max_rating_score"]; limited || sent()["MaxParentalRating"] != nil {
+		t.Errorf("user_edit max_rating none = %v, sent %v", out, sent()["MaxParentalRating"])
+	}
+
+	// an administrator is made with confirm_admin, is then not switched off, and can be unmade while another is left
+	out = mustCall(t, cs, "user_edit", map[string]any{"user": "alice", "admin": true, "confirm_admin": true})
+	if !boolean(t, out["admin"], "admin") {
+		t.Errorf("user_edit admin = %v", out)
+	}
+	if msg := mustRefuse(t, cs, "user_edit", map[string]any{"user": "alice", "disabled": true}); !strings.Contains(msg, "take that away first") {
+		t.Errorf("switching an administrator off = %q", msg)
+	}
+	// both servers refuse the two together, going by the account as it stands, so they are sent as two changes
+	writes := len(s.bodies["policy"])
+	out = mustCall(t, cs, "user_edit", map[string]any{"user": "alice", "admin": false, "disabled": true})
+	if boolean(t, out["admin"], "admin") || !boolean(t, out["disabled"], "disabled") || len(s.bodies["policy"]) != writes+2 {
+		t.Errorf("unmaking an administrator and switching it off in one call = %v, in %d writes, want two", out, len(s.bodies["policy"])-writes)
 	}
 }

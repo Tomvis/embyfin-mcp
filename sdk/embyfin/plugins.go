@@ -352,6 +352,18 @@ func (c *Client) EditPluginConfig(ctx context.Context, p *Plugin, change func(do
 	return before, after, nil
 }
 
+// Shutdown asks the server to stop. It answers once the server has taken the ask: every stream and task ends, and nothing here can start it again.
+func (c *Client) Shutdown(ctx context.Context) error {
+	var err error
+	if c.isEmby() {
+		_, err = c.emby.System.PostSystemShutdown(ctx)
+	} else {
+		_, err = c.jf.System.ShutdownApplication(ctx)
+	}
+
+	return err
+}
+
 // Restart asks the server to stop and start again. It answers once the server has taken the ask: the server then goes away for a while, and every
 // stream and task it was running ends.
 func (c *Client) Restart(ctx context.Context) error {
