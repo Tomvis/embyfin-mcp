@@ -1,6 +1,6 @@
 # The tools
 
-There are 123 tools: 73 read, 36 write and 14 delete. `embyfin-mcp tools --toolsets all --enable-write --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
+There are 124 tools: 73 read, 37 write and 14 delete. `embyfin-mcp tools --toolsets all --enable-write --enable-delete` prints every one with what it does, and needs no server. Which of them load is in [toolsets.md](toolsets.md).
 
 ## What holds for every tool
 
@@ -17,7 +17,7 @@ There are 123 tools: 73 read, 36 write and 14 delete. `embyfin-mcp tools --tools
 
 ## Server
 
-- `server_info`: the server's name and version, whether a restart is pending, and the machine as the server's log describes it.
+- `server_info`: the server's name, version and address, whether a restart is pending, and the machine as the server's log describes it.
 - `server_health`: how the server is doing in one call. Tasks running and failed, who is playing and how, and what the last stretch of the log shows.
 - `server_stats`: counts of films, series, episodes, music, users and active sessions.
 - `server_activity`: the activity log, or the entries about one item or one user.
@@ -108,7 +108,7 @@ A plugin change takes hold when the server next starts. `plugin_uninstall` is un
 ## Users
 
 - `user_list`: the accounts.
-- `user_get`: one account's permissions, libraries, playback preferences and every other setting, and whether it may change its own password.
+- `user_get`: one account's permissions, libraries, playback preferences and every other setting, and whether it may change its own password. Live TV, downloads, subtitle fetching and sharing are answered by name.
 - `user_options`: every account's settings side by side, and which accounts are set differently.
 - `user_history`: what a user has played recently.
 - `user_next_up`: the next episode of each series, and everything part way through, with positions.
@@ -116,6 +116,7 @@ A plugin change takes hold when the server next starts. `plugin_uninstall` is un
 - `user_stats`: films and episodes watched, in progress and favourited, hours, series finished, top genres and series, in one pass.
 - `user_create`: an ordinary account, always with a password, seeing every library or only the ones named.
 - `user_edit`: a new password, which libraries the account sees, or what it may do: switched off or on, administrator, remote access, downloads, transcoding, a stream limit and a rating limit.
+- `user_options_edit`: change what one or many accounts may do, a setting at a time by the server's own name, answering each as it was and as it is now.
 - `user_delete`: remove an account. See [Deleting](#deleting).
 
 ## Sessions

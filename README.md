@@ -69,7 +69,7 @@ Each audit checks a whole library for one thing that goes wrong. Each name links
 
 ## The tools
 
-There are 123 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`. A session only reads until `EMBYFIN_ENABLE_WRITE` is set.
+There are 124 tools. Only `core` loads by default, because every tool's description takes room in the client's context. Load what the job needs with `EMBYFIN_TOOLSETS`. A session only reads until `EMBYFIN_ENABLE_WRITE` is set.
 
 | Toolset | For | Tools |
 |---|---|---|
@@ -79,8 +79,8 @@ There are 123 tools. Only `core` loads by default, because every tool's descript
 | `organise` | Playlists and collections | 10 |
 | `remote` | What is playing, and controlling it | 4 |
 | `livetv` | Live TV channels, the guide, and what is set to record | 6 |
-| `admin` | Libraries, scans, tasks, logs, accounts, plugins and deleting files | 41 |
-| `all` | Everything | 123 |
+| `admin` | Libraries, scans, tasks, logs, accounts, plugins and deleting files | 42 |
+| `all` | Everything | 124 |
 
 Four more settings matter early:
 
