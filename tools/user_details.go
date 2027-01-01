@@ -70,6 +70,13 @@ func registerUserDetailTools(r *registry) {
 		CanDelete         bool     `json:"can_delete"                    jsonschema:"may delete media from the server"`
 		RemoteAccess      bool     `json:"remote_access"                 jsonschema:"may connect from outside the local network"`
 		CanChangePassword bool     `json:"can_change_password"           jsonschema:"may change its own password. Off, the server refuses it (seen on Emby 4.10 and Jellyfin 12.2). It is the server's EnableUserPreferenceAccess, which Emby's dashboard labels as the password and profile image; on Jellyfin it also stops the account changing its own preferences, which Emby still lets it do"`
+		Downloads         bool     `json:"downloads"                     jsonschema:"may keep a copy to play away from the server"`
+		Transcoding       bool     `json:"transcoding"                   jsonschema:"the server converts video and audio its player cannot play as it is; false when either is off"`
+		StreamLimit       int      `json:"stream_limit"                  jsonschema:"how many things it may play at once, 0 for no limit"`
+		LiveTV            *bool    `json:"live_tv,omitempty"             jsonschema:"may watch live television (EnableLiveTvAccess)"`
+		LiveTVManagement  *bool    `json:"live_tv_management,omitempty"  jsonschema:"may set and cancel recordings and change how live television is set up (EnableLiveTvManagement)"`
+		SubtitleDownloads *bool    `json:"subtitle_downloads,omitempty"  jsonschema:"may have the server fetch subtitles for an item (EnableSubtitleDownloading). Emby only: Jellyfin keeps no such setting"`
+		SharesOwnItems    *bool    `json:"shares_own_items,omitempty"    jsonschema:"may share what is its own, a playlist for one, with other accounts (AllowSharingPersonalItems). Emby only"`
 		Libraries         []string `json:"libraries"                     jsonschema:"the libraries the account can see; every library when all_libraries"`
 		AllLibraries      bool     `json:"all_libraries"`
 		MaxParentalRating *int     `json:"max_parental_rating,omitempty" jsonschema:"the server's rating score above which items are hidden, absent when nothing is hidden by rating. 0 is a limit, not none: Jellyfin scores G, TV-G and TV-Y 0, so an account held to those reads 0"`
@@ -86,7 +93,7 @@ func registerUserDetailTools(r *registry) {
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "user_get",
-		Description: "One account in depth: whether it is an administrator, disabled or hidden, what it may do, which libraries it sees, when it last logged in, and its playback preferences (audio and subtitle language, subtitle mode). policy and configuration hold every other setting the server keeps for it, by the server's own names. What it has watched is user_stats, and every account's settings side by side is user_options.",
+		Description: "One account in depth: whether it is an administrator, disabled or hidden, what it may do (delete, download, transcode, watch and manage live television, fetch subtitles, share), which libraries it sees, when it last logged in, and its playback preferences (audio and subtitle language, subtitle mode). A right the server keeps no setting for is left out. policy and configuration hold every other setting the server keeps for it, by the server's own names. What it has watched is user_stats, and every account's settings side by side is user_options.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in userRef) (*mcp.CallToolResult, getOut, error) {
 		u, err := r.resolveUser(ctx, in.User)
 		if err != nil {
@@ -96,6 +103,7 @@ func registerUserDetailTools(r *registry) {
 		out := getOut{
 			Name: u.Name, ID: u.ID, Admin: p.IsAdministrator, Disabled: p.IsDisabled, Hidden: p.IsHidden,
 			HasPassword: u.HasPassword, CanDelete: p.EnableContentDeletion, RemoteAccess: p.EnableRemoteAccess, CanChangePassword: p.EnableUserPreferenceAccess,
+			Downloads: p.EnableContentDownloading, Transcoding: p.EnableVideoPlaybackTranscoding && p.EnableAudioPlaybackTranscoding, StreamLimit: p.StreamLimit,
 			AllLibraries: p.EnableAllFolders, MaxParentalRating: p.MaxParentalRating,
 			LastLogin: u.LastLoginDate, LastActivity: u.LastActivityDate, Libraries: []string{},
 			AudioLanguage: u.Preferences.AudioLanguage, SubtitleLanguage: u.Preferences.SubtitleLanguage,
@@ -121,6 +129,16 @@ func registerUserDetailTools(r *registry) {
 			return nil, getOut{}, fmt.Errorf("%s was not among the accounts when their settings were read a moment later: it may have just been removed", u.Name)
 		}
 		out.Policy, out.Configuration = settings[at].Policy, settings[at].Configuration
+
+		// the rights only the server's own document has, each left out when this server keeps no such setting
+		may := func(name string) *bool {
+			if on, ok := out.Policy[name].(bool); ok {
+				return &on
+			}
+
+			return nil
+		}
+		out.LiveTV, out.LiveTVManagement, out.SubtitleDownloads, out.SharesOwnItems = may("EnableLiveTvAccess"), may("EnableLiveTvManagement"), may("EnableSubtitleDownloading"), may("AllowSharingPersonalItems")
 
 		return nil, out, nil
 	})

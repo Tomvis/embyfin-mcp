@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/katbyte/embyfin-mcp/lib/serverlog"
@@ -35,6 +36,17 @@ func serverLog(files []embyfin.LogFile) (name string, own bool) {
 	return latest(func(string) bool { return true }), false
 }
 
+// addressOf is a server's address as an answer may hold it: without a name and password written into it, or anything after a question mark.
+func addressOf(base string) string {
+	u, err := url.Parse(base)
+	if err != nil {
+		return ""
+	}
+	u.User, u.RawQuery, u.Fragment = nil, "", ""
+
+	return u.String()
+}
+
 func registerServerTools(r *registry) {
 	client := r.client
 	// serverInfoOut names both versions, because both change what a caller can rely on: the media server's decides what the API answers, and this
@@ -43,6 +55,7 @@ func registerServerTools(r *registry) {
 	type serverInfoOut struct {
 		Backend           string            `json:"backend"`
 		ServerName        string            `json:"server_name"`
+		Address           string            `json:"address"             jsonschema:"the address this MCP server reaches the media server at, as it was configured: what tells one server from another of the same name"`
 		ServerVersion     string            `json:"server_version"`
 		SDKAPIVersion     string            `json:"sdk_api_version"     jsonschema:"the server API version this MCP server's client was generated from; a server ahead of it may answer with fields the client does not read"`
 		SDKAPIVersions    map[string]string `json:"sdk_api_versions"    jsonschema:"the API version this MCP server's client is built for on each kind of server it can talk to, by backend; sdk_api_version is the one for the server it is connected to"`
@@ -62,7 +75,7 @@ func registerServerTools(r *registry) {
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "server_info",
-		Description: "Check connectivity to the media server and return its name and version, the API version this MCP server's client was built against, and the version of this MCP server; whether the server is waiting for a restart or has an update out; and what it says of the machine it runs on - processors, architecture, when it started, where it keeps its data, logs, cache and metadata - which it writes at the top of its log as it starts and gives no other way.",
+		Description: "Check connectivity to the media server and return its name, version and the address it is reached at, the API version this MCP server's client was built against, and the version of this MCP server; whether the server is waiting for a restart or has an update out; and what it says of the machine it runs on - processors, architecture, when it started, where it keeps its data, logs, cache and metadata - which it writes at the top of its log as it starts and gives no other way.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, serverInfoOut, error) {
 		info, err := client.SystemInfo(ctx)
 		if err != nil {
@@ -71,6 +84,7 @@ func registerServerTools(r *registry) {
 		out := serverInfoOut{
 			Backend:           string(client.Backend()),
 			ServerName:        info.ServerName,
+			Address:           addressOf(client.BaseURL()),
 			ServerVersion:     info.Version,
 			SDKAPIVersion:     client.APIVersion(),
 			SDKAPIVersions:    map[string]string{string(embyfin.Emby): embyfin.EmbyAPIVersion, string(embyfin.Jellyfin): embyfin.JellyfinAPIVersion},

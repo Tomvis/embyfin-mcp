@@ -332,30 +332,13 @@ func (c *Client) changePolicy(ctx context.Context, userID string, change func(po
 		return nil, nil, err
 	}
 
-	var account struct {
-		Policy map[string]any `json:"Policy"`
-	}
-	if err := c.document(ctx, "/Users/"+userID, "the account's settings", &account); err != nil {
-		return nil, nil, err
-	}
-	if account.Policy == nil {
-		return nil, nil, errors.New("the server answered the account without its policy, so nothing was changed")
-	}
-	change(account.Policy)
-
-	req, err := c.base().NewRequest(ctx, apiclient.RequestOptions{
-		ContentType:         "application/json",
-		ExpectedStatusCodes: []int{http.StatusNoContent, http.StatusOK},
-		HTTPMethod:          http.MethodPost,
-		Path:                "/Users/" + userID + "/Policy",
-	})
+	policy, err := c.policy(ctx, userID)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := req.Marshal(account.Policy); err != nil {
-		return nil, nil, err
-	}
-	if _, err := req.Execute(ctx); err != nil {
+	change(policy)
+
+	if err := c.sendPolicy(ctx, userID, policy); err != nil {
 		return nil, nil, err
 	}
 
@@ -364,6 +347,81 @@ func (c *Client) changePolicy(ctx context.Context, userID string, change func(po
 	}
 
 	return before, after, nil
+}
+
+// policy is an account's policy whole, as the server's own JSON.
+func (c *Client) policy(ctx context.Context, userID string) (map[string]any, error) {
+	var account struct {
+		Policy map[string]any `json:"Policy"`
+	}
+	if err := c.document(ctx, "/Users/"+userID, "the account's settings", &account); err != nil {
+		return nil, err
+	}
+	if account.Policy == nil {
+		return nil, errors.New("the server answered the account without its policy, so nothing was changed")
+	}
+
+	return account.Policy, nil
+}
+
+// sendPolicy gives an account the policy, which both servers take only whole.
+func (c *Client) sendPolicy(ctx context.Context, userID string, policy map[string]any) error {
+	req, err := c.base().NewRequest(ctx, apiclient.RequestOptions{
+		ContentType:         "application/json",
+		ExpectedStatusCodes: []int{http.StatusNoContent, http.StatusOK},
+		HTTPMethod:          http.MethodPost,
+		Path:                "/Users/" + userID + "/Policy",
+	})
+	if err != nil {
+		return err
+	}
+	if err := req.Marshal(policy); err != nil {
+		return err
+	}
+	_, err = req.Execute(ctx)
+
+	return err
+}
+
+// SetUserSettings changes settings in an account's policy, each by the server's own name, and answers with each as it was and as the server holds it
+// after. The names are the caller's to have read from the account: one the policy does not hold is refused, since neither server says when it
+// ignores a name. A setting the server took and did not keep as asked is an error naming it.
+func (c *Client) SetUserSettings(ctx context.Context, userID string, settings map[string]any) (was, now map[string]any, err error) {
+	unlock := lock.ByString(c.baseURL + " account " + strings.ToLower(userID))
+	defer unlock()
+
+	policy, err := c.policy(ctx, userID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	was = make(map[string]any, len(settings))
+	for name, value := range settings {
+		held, ok := policy[name]
+		if !ok {
+			return nil, nil, fmt.Errorf("the account's policy holds no setting named %s, so nothing was changed", name)
+		}
+		was[name], policy[name] = held, value
+	}
+
+	if err := c.sendPolicy(ctx, userID, policy); err != nil {
+		return nil, nil, err
+	}
+
+	after, err := c.policy(ctx, userID)
+	if err != nil {
+		return was, nil, fmt.Errorf("the server took the change, and the account could not be read again to check it: %w", err)
+	}
+
+	now = make(map[string]any, len(settings))
+	for name, value := range settings {
+		now[name] = after[name]
+		if asked, held := fmt.Sprint(value), fmt.Sprint(after[name]); asked != held {
+			return was, now, fmt.Errorf("the server took the change and still holds %s as %s, not %s", name, held, asked)
+		}
+	}
+
+	return was, now, nil
 }
 
 // Rating is a parental rating as the server scores it: an account's limit is a score, and items rated above it are hidden from the account.

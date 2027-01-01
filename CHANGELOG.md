@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 (2026-12-31)
+
+### Added
+
+- **Any account right can be changed, on many accounts at once.** `user_options_edit` takes `users` and `options`.
+- **More is answered by name.** `user_get` gives live TV, downloads, subtitle fetching and sharing; `server_info` gives its `address`.
+
 ## 0.15.0 (2026-12-29)
 
 ### Added

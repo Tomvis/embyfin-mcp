@@ -107,7 +107,7 @@ var Toolsets = map[string][]string{
 		"server_health", "server_stats", "server_activity", "server_devices", "server_device_delete", "server_keys", "server_key_create", "server_key_revoke", "server_plugins", "server_log", "server_log_search", "server_config", "server_config_edit", "server_restart", "server_shutdown", "server_backups", "server_backup_create", "server_backup_restore", "server_notify",
 		"plugin_catalog", "plugin_config", "plugin_config_edit", "plugin_install", "plugin_set_state", "plugin_uninstall",
 		"task_list", "task_get", "task_run", "task_stop", "task_edit", "library_scan", "library_options", "library_create", "library_edit", "library_delete", "item_delete", "audit_orphans", "item_orphans_delete",
-		"user_create", "user_edit", "user_delete",
+		"user_create", "user_edit", "user_options_edit", "user_delete",
 	},
 }
 
@@ -237,6 +237,8 @@ var toolHints = map[string]mcpregistry.Hints{
 	"user_create": {Additive: true},
 	// libraries, a password and what the account may do written over, the same ones again the second time
 	"user_edit": {Idempotent: true},
+	// the settings named written over on each account named, the same ones again the second time
+	"user_options_edit": {Idempotent: true},
 	// lyrics where the song had none: a song that has some is refused
 	"item_lyrics_set": {Additive: true},
 	// a timer more, and a file on disk when the showing airs
@@ -391,6 +393,7 @@ func queueTools(r *registry) {
 	registerUserTools(r)
 	registerUserDetailTools(r)
 	registerUserOptionsTool(r)
+	registerUserOptionsEditTool(r)
 	registerAccountTools(r)
 	registerPersonTools(r)
 	registerSessionTools(r)
